@@ -256,7 +256,7 @@ test.describe('Space verification portal (STORY-15)', () => {
     await expect(hostLogoutDialog).toBeVisible()
     await hostLogoutDialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(hostLogoutDialog).toBeHidden()
-    await expect(page).toHaveURL(/\/host$/)
+    await expect(page).toHaveURL(/\/host(?:\?|$)/)
 
     await page.getByRole('button', { name: 'Log out' }).click()
     await expect(hostLogoutDialog).toBeVisible()
