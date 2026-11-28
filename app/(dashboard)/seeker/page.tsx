@@ -1,9 +1,5 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Search } from 'lucide-react'
 
-import { buttonVariants } from '@/components/ui/button'
-import { getReservationHistory } from '@/lib/data/history'
 import { getMyReservation } from '@/lib/data/reservations'
 import {
   getManilaMinutesFromDate,
@@ -11,13 +7,10 @@ import {
   searchVerifiedSpaces,
 } from '@/lib/data/spaces'
 import { createClient } from '@/lib/supabase/server'
-import { cn } from '@/lib/utils'
 
 import { CurrentHoldCard } from './_components/current-hold-card'
 import { FeaturedSpacesCard } from './_components/featured-spaces-card'
 import { FindSpaceCard } from './_components/find-space-card'
-import { SeekerHistoryDialog } from './_components/seeker-history-dialog'
-import { SeekerProfileDialog } from './_components/seeker-profile-dialog'
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -26,9 +19,9 @@ const HOLD_STATUSES = new Set(['pending_payment', 'reserved', 'occupied'])
 
 /**
  * Streamlined Seeker Dashboard (STORY-04, STORY-09, STORY-10, STORY-16, STORY-17):
- * Surfaces only Seeker-relevant operational content on entry — active seat hold,
- * instant Metro Cebu map discovery, and full-width verified study hubs — while keeping
- * Profile Details and Reservation History + one-click Re-booking in clean floating dialogs.
+ * Surfaces Seeker-relevant operational content on entry — active seat hold,
+ * instant Metro Cebu map discovery, and full-width verified study hubs — while
+ * Profile Details, My Reservations, and Find a Space live in the top SeekerHeader.
  */
 export default async function SeekerPage({
   searchParams,
@@ -58,15 +51,13 @@ export default async function SeekerPage({
 
   if (!profile) redirect('/login')
 
-  // Fetch active hold, reservation history, and verified Spaces in parallel.
-  const [hold, history, verifiedSpaces] = await Promise.all([
+  // Fetch active hold and verified Spaces in parallel.
+  const [hold, verifiedSpaces] = await Promise.all([
     getMyReservation(supabase, reservationId),
-    getReservationHistory(supabase, { shown: 20 }),
     searchVerifiedSpaces(supabase, {}),
   ])
 
   const hasHold = hold !== null && HOLD_STATUSES.has(hold.status)
-  const historyItems = history?.items ?? []
 
   const nowManilaMinutes = getManilaMinutesFromDate(new Date())
   const openNowCount = verifiedSpaces.filter((space) =>
@@ -124,29 +115,9 @@ export default async function SeekerPage({
             Seeker Dashboard
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Hold an open study seat right away, jump straight to past hubs, or explore
-            verified spaces across Metro Cebu.
+            Hold an open study seat right away or explore verified spaces across Metro
+            Cebu.
           </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SeekerHistoryDialog items={historyItems} hasMore={history?.hasMore ?? false} />
-          <SeekerProfileDialog
-            profile={profile}
-            email={user.email ?? null}
-            triggerLabel="Profile details"
-            variant="surface"
-          />
-          <Link
-            href="/spaces"
-            className={cn(
-              buttonVariants({ variant: 'default' }),
-              'h-auto min-h-12 max-w-full min-w-12 rounded-xl bg-gradient-to-r from-primary to-forest-mid px-5 py-2.5 font-semibold whitespace-normal text-white shadow-sm hover:from-primary-hover hover:to-forest-deep',
-            )}
-          >
-            <Search aria-hidden="true" className="size-4" />
-            <span>Explore map</span>
-          </Link>
         </div>
       </header>
 

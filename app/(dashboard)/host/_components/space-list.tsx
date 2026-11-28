@@ -331,7 +331,7 @@ function SpaceCard({
               href={`/host/spaces/${space.id}/occupancy`}
               className={cn(
                 buttonVariants({ variant: 'default' }),
-                'h-auto min-h-12 max-w-full flex-1 gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold whitespace-normal shadow-xs',
+                'h-auto min-h-12 max-w-full shrink-0 gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold whitespace-normal shadow-xs sm:flex-1',
               )}
             >
               <Users className="size-3.5 shrink-0" aria-hidden="true" />
@@ -341,7 +341,7 @@ function SpaceCard({
               href={`/host/spaces/${space.id}/check-in`}
               className={cn(
                 buttonVariants({ variant: 'brass' }),
-                'h-auto min-h-12 max-w-full flex-1 gap-1.5 rounded-xl px-4 py-2 text-xs font-bold whitespace-normal shadow-xs',
+                'h-auto min-h-12 max-w-full shrink-0 gap-1.5 rounded-xl px-4 py-2 text-xs font-bold whitespace-normal shadow-xs sm:flex-1',
               )}
             >
               <QrCode className="size-3.5 shrink-0" aria-hidden="true" />

@@ -98,14 +98,14 @@ export function TypingFocusHeadline() {
       <span className="sr-only">{PHRASE}</span>
       <span
         aria-hidden="true"
-        className="inline-flex min-h-[1.08em] items-baseline justify-center sm:whitespace-nowrap"
+        className="inline-block min-h-[1.08em] text-center sm:whitespace-nowrap"
       >
         <span className="aurora-gradient-text">{typedText || '\u200B'}</span>
         {!reducedMotion && (
           <span
             aria-hidden="true"
             className={cn(
-              'ml-1 inline-block h-[0.78em] w-[3px] translate-y-[0.06em] rounded-[1px] bg-primary',
+              '-mr-[3px] ml-0.5 inline-block h-[0.78em] w-[3px] translate-y-[0.06em] rounded-[1px] bg-primary align-baseline',
               caretOn ? 'opacity-100' : 'opacity-0',
             )}
           />

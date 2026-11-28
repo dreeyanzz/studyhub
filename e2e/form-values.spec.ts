@@ -122,6 +122,7 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     })
     await wizard.getByLabel('Space name').fill(name)
     await wizard.getByLabel('Address').fill('12 Example Street')
+    await wizard.getByText('Enter coordinates manually').click()
     await wizard.getByLabel('Latitude').fill('10.3540')
     await wizard.getByLabel('Longitude').fill('123.9114')
     await wizard.getByRole('button', { name: 'Next step' }).click()

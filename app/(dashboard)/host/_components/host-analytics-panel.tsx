@@ -131,7 +131,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
 
       {/* Raw Per-Space Data Table & Visual Utilization Split */}
       {spaceMetrics.length > 0 && (
-        <div className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-card">
+        <div className="min-w-0 overflow-hidden rounded-3xl border border-border/80 bg-card shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-surface-subtle/80 px-5 py-3.5">
             <div className="flex items-center gap-2">
               <CheckCircle2 aria-hidden="true" className="size-4 text-primary" />
@@ -152,9 +152,9 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] text-left text-sm">
+            <table className="w-full min-w-[680px] text-left text-sm">
               <thead>
-                <tr className="border-b border-border/60 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+                <tr className="border-b border-border/60 font-mono text-[11px] tracking-wider whitespace-nowrap text-muted-foreground uppercase">
                   <th scope="col" className="px-5 py-3 font-semibold">
                     Study Hub
                   </th>
@@ -190,36 +190,36 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                       key={row.spaceId}
                       className="transition-colors hover:bg-surface-subtle/50"
                     >
-                      <td className="px-5 py-3.5 font-semibold wrap-anywhere text-foreground">
+                      <td className="px-5 py-3.5 font-semibold text-foreground">
                         {row.spaceName}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-4 py-3.5 whitespace-nowrap">
                         <span
                           className={cn(
-                            'inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal',
+                            'inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
                             badge.className,
                           )}
                         >
                           {badge.label}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono font-semibold text-foreground tabular-nums">
+                      <td className="px-4 py-3.5 text-right font-mono font-semibold whitespace-nowrap text-foreground tabular-nums">
                         {row.totalUnits}
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono text-primary tabular-nums">
+                      <td className="px-4 py-3.5 text-right font-mono whitespace-nowrap text-primary tabular-nums">
                         {row.availableUnits}
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono text-foreground tabular-nums">
+                      <td className="px-4 py-3.5 text-right font-mono whitespace-nowrap text-foreground tabular-nums">
                         {row.occupiedUnits}
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono text-foreground tabular-nums">
+                      <td className="px-4 py-3.5 text-right font-mono whitespace-nowrap text-foreground tabular-nums">
                         {reservedAll}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-5 py-3.5 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
                           <div
                             aria-hidden="true"
-                            className="h-2.5 w-24 overflow-hidden rounded-full bg-secondary"
+                            className="h-2.5 w-24 shrink-0 overflow-hidden rounded-full bg-secondary"
                           >
                             <div
                               className="h-full rounded-full bg-primary transition-[width] duration-300"
@@ -231,7 +231,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                           </span>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold text-foreground tabular-nums">
+                      <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold whitespace-nowrap text-foreground tabular-nums">
                         {row.averageRating !== null
                           ? `${row.averageRating} (${row.reviewCount})`
                           : 'No reviews'}

@@ -132,6 +132,7 @@ async function createSpace(host: Page, name: string) {
     })
     await wizard.getByLabel('Space name').fill(name)
     await wizard.getByLabel('Address').fill('12 Journey St, Cebu City')
+    await wizard.getByText('Enter coordinates manually').click()
     await wizard.getByLabel('Latitude').fill('10.3540')
     await wizard.getByLabel('Longitude').fill('123.9114')
     await wizard.getByRole('button', { name: 'Next step' }).click()
@@ -272,6 +273,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     })
     await wizard.getByLabel('Space name').fill(name)
     await wizard.getByLabel('Address').fill('12 Journey St, Cebu City')
+    await wizard.getByText('Enter coordinates manually').click()
     await wizard.getByLabel('Latitude').fill('95')
     await wizard.getByRole('button', { name: 'Next step' }).click()
 

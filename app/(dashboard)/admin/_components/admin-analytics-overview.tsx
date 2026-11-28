@@ -173,7 +173,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
       {expanded && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {/* Graph 1: Role Mix Donut + Breakdown Bars (Seekers vs Hosts vs Admins) */}
-          <article className="flex flex-col justify-between space-y-4 rounded-2xl border border-border/80 bg-surface-subtle/50 p-5">
+          <article className="flex flex-col space-y-5 rounded-2xl border border-border/80 bg-surface-subtle/50 p-5">
             <div className="space-y-0.5">
               <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
                 User Composition
@@ -183,8 +183,8 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
               </h3>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-5 sm:flex-nowrap">
-              <div className="relative size-36 shrink-0">
+            <div className="flex flex-col items-center gap-5 2xl:flex-row">
+              <div className="relative size-[144px] max-w-full shrink-0">
                 <svg
                   viewBox="0 0 120 120"
                   role="img"
@@ -246,17 +246,17 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                 </div>
               </div>
 
-              <ul className="min-w-0 flex-1 space-y-2.5 text-xs">
+              <ul className="w-full min-w-0 flex-1 space-y-2.5 text-xs">
                 <li>
-                  <div className="flex items-center justify-between gap-2 font-semibold">
-                    <span className="flex items-center gap-1.5 text-foreground">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-semibold">
+                    <span className="flex items-center gap-1.5 whitespace-nowrap text-foreground">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-sm bg-primary"
                       />
                       Seekers
                     </span>
-                    <span className="font-mono tabular-nums">
+                    <span className="font-mono whitespace-nowrap tabular-nums">
                       {users.seekers} ({users.seekerSharePct}%)
                     </span>
                   </div>
@@ -269,15 +269,15 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                 </li>
 
                 <li>
-                  <div className="flex items-center justify-between gap-2 font-semibold">
-                    <span className="flex items-center gap-1.5 text-foreground">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-semibold">
+                    <span className="flex items-center gap-1.5 whitespace-nowrap text-foreground">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-sm bg-brass-hover"
                       />
                       Hosts
                     </span>
-                    <span className="font-mono tabular-nums">
+                    <span className="font-mono whitespace-nowrap tabular-nums">
                       {users.hosts} ({users.hostSharePct}%)
                     </span>
                   </div>
@@ -290,15 +290,15 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                 </li>
 
                 <li>
-                  <div className="flex items-center justify-between gap-2 font-semibold">
-                    <span className="flex items-center gap-1.5 text-foreground">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-semibold">
+                    <span className="flex items-center gap-1.5 whitespace-nowrap text-foreground">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-sm bg-forest-deep"
                       />
                       Admins
                     </span>
-                    <span className="font-mono tabular-nums">
+                    <span className="font-mono whitespace-nowrap tabular-nums">
                       {users.admins} ({users.adminSharePct}%)
                     </span>
                   </div>
@@ -314,7 +314,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
           </article>
 
           {/* Graph 2: Recent Account Registration Velocity SVG Bar Chart */}
-          <article className="flex flex-col justify-between space-y-4 rounded-2xl border border-border/80 bg-surface-subtle/50 p-5">
+          <article className="flex flex-col space-y-5 rounded-2xl border border-border/80 bg-surface-subtle/50 p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-0.5">
                 <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">

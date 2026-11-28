@@ -68,18 +68,23 @@ export async function fetchHeaderViewer(
   }
 }
 
-function PublicMainNav() {
+function PublicMainNav({ pathname }: { pathname: string | null }) {
+  const isLanding = pathname === '/'
+
   return (
     <nav
       aria-label="Main"
-      className="flex flex-wrap items-center gap-1 rounded-xl bg-surface-subtle/90 p-1"
+      className="flex flex-wrap items-center gap-0.5 rounded-xl bg-surface-subtle/90 p-1 sm:gap-1"
     >
       <Link
         href="/#how-it-works"
         className={cn(
           buttonVariants({ variant: 'ghost' }),
           headerFocus,
-          'h-auto min-h-12 rounded-lg px-3.5 py-2.5 text-sm font-semibold whitespace-normal text-foreground hover:bg-card hover:shadow-2xs sm:px-4',
+          'h-auto min-h-12 rounded-lg px-2.5 py-2 text-sm whitespace-normal hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4 sm:py-2.5',
+          isLanding
+            ? 'font-semibold text-foreground'
+            : 'font-medium text-muted-foreground',
         )}
       >
         How it Works
@@ -89,7 +94,7 @@ function PublicMainNav() {
         className={cn(
           buttonVariants({ variant: 'ghost' }),
           headerFocus,
-          'h-auto min-h-12 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4',
+          'h-auto min-h-12 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4 sm:py-2.5',
         )}
       >
         For Seekers
@@ -99,7 +104,7 @@ function PublicMainNav() {
         className={cn(
           buttonVariants({ variant: 'ghost' }),
           headerFocus,
-          'h-auto min-h-12 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4',
+          'h-auto min-h-12 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4 sm:py-2.5',
         )}
       >
         For Hosts
@@ -222,7 +227,7 @@ export function SiteHeaderNavView({
   if (viewer.status === 'loading') {
     return (
       <>
-        <PublicMainNav />
+        <PublicMainNav pathname={pathname} />
         <div aria-hidden="true" className="flex items-center gap-1.5 sm:gap-2">
           <div className="h-12 w-20 rounded-xl bg-surface-subtle/80 motion-safe:animate-pulse" />
           <div className="h-12 w-24 rounded-xl bg-surface-subtle/80 motion-safe:animate-pulse" />
@@ -233,7 +238,7 @@ export function SiteHeaderNavView({
 
   return (
     <>
-      <PublicMainNav />
+      <PublicMainNav pathname={pathname} />
 
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <Link

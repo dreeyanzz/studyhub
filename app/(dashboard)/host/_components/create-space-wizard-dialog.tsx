@@ -14,7 +14,6 @@ import {
   DoorClosed,
   ImagePlus,
   Loader2,
-  MapPin,
   PersonStanding,
   Plus,
   Send,
@@ -66,6 +65,7 @@ import {
   prepareCompleteSpaceAction,
   rollbackIncompleteSpaceAction,
 } from '../actions'
+import { MapPinPicker } from './map-pin-picker'
 
 interface CreateSpaceWizardDialogProps {
   curatedTags: CuratedTagOption[]
@@ -885,61 +885,19 @@ export function CreateSpaceWizardDialog({
                 )}
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-border/80 bg-surface-subtle/75 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <MapPin aria-hidden="true" className="size-4 text-primary" />
-                    <span className="text-sm font-semibold text-foreground">
-                      Map pin coordinates (optional)
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-auto min-h-10 rounded-lg px-3 py-1 text-xs font-semibold"
-                    onClick={() => {
-                      setLatitude('10.3304')
-                      setLongitude('123.9061')
-                    }}
-                  >
-                    Use Cebu IT Park pin
-                  </Button>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="wizard-latitude">Latitude</Label>
-                    <Input
-                      id="wizard-latitude"
-                      value={latitude}
-                      onChange={(e) => setLatitude(e.target.value)}
-                      inputMode="decimal"
-                      placeholder="10.3157"
-                      aria-invalid={Boolean(stepErrors.latitude)}
-                    />
-                    {stepErrors.latitude && (
-                      <p className="text-xs font-medium text-destructive">
-                        {stepErrors.latitude}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="wizard-longitude">Longitude</Label>
-                    <Input
-                      id="wizard-longitude"
-                      value={longitude}
-                      onChange={(e) => setLongitude(e.target.value)}
-                      inputMode="decimal"
-                      placeholder="123.8854"
-                      aria-invalid={Boolean(stepErrors.longitude)}
-                    />
-                    {stepErrors.longitude && (
-                      <p className="text-xs font-medium text-destructive">
-                        {stepErrors.longitude}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <MapPinPicker
+                latitude={latitude}
+                longitude={longitude}
+                onChange={({ latitude: nextLat, longitude: nextLng }) => {
+                  setLatitude(nextLat)
+                  setLongitude(nextLng)
+                }}
+                latitudeErrors={stepErrors.latitude ? [stepErrors.latitude] : undefined}
+                longitudeErrors={
+                  stepErrors.longitude ? [stepErrors.longitude] : undefined
+                }
+                disabled={isSubmitting}
+              />
             </div>
           )}
 
