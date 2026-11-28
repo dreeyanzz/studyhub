@@ -250,8 +250,17 @@ test.describe('Space verification portal (STORY-15)', () => {
       page.getByText('Space created. It is pending verification.'),
     ).toBeVisible()
 
-    // Host logs out before Administrator signs in
+    // Host opens the logout confirmation dialog, cancels once, then confirms logout
     await page.getByRole('button', { name: 'Log out' }).click()
+    const hostLogoutDialog = page.getByRole('alertdialog')
+    await expect(hostLogoutDialog).toBeVisible()
+    await hostLogoutDialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(hostLogoutDialog).toBeHidden()
+    await expect(page).toHaveURL(/\/host$/)
+
+    await page.getByRole('button', { name: 'Log out' }).click()
+    await expect(hostLogoutDialog).toBeVisible()
+    await hostLogoutDialog.getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL('/')
 
     // 2. Administrator signs in and visits /admin
@@ -321,6 +330,9 @@ test.describe('Space verification portal (STORY-15)', () => {
 
     // 5. Host signs back in and verifies status in Host portal
     await page.getByRole('button', { name: 'Log out' }).click()
+    const adminLogoutDialog = page.getByRole('alertdialog')
+    await expect(adminLogoutDialog).toBeVisible()
+    await adminLogoutDialog.getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL('/')
 
     await page.goto('/login?returnUrl=%2Fhost')

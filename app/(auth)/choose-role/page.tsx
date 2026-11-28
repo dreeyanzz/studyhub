@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
-import { Button } from '@/components/ui/button'
+import { LogoutButton } from '@/components/auth/logout-button'
 import { landingPathFor } from '@/lib/auth/role-guard'
 import { createClient } from '@/lib/supabase/server'
 import { parseRegistrationRole, sanitizeReturnUrl } from '@/lib/validation/auth'
 
 import { AuthShell } from '../_components/auth-shell'
-import { signOut } from '../actions'
 import { ChooseRoleForm } from './_components/choose-role-form'
 
 export const metadata: Metadata = { title: 'Finish setting up your account' }
@@ -61,15 +60,13 @@ export default async function ChooseRolePage({
           defaultRole={defaultRole}
           returnUrl={returnUrl}
         />
-        <form action={signOut}>
-          <Button
-            type="submit"
-            variant="ghost"
-            className="h-auto min-h-12 w-full py-3 whitespace-normal"
-          >
-            Log out and use a different account
-          </Button>
-        </form>
+        <LogoutButton
+          variant="ghost"
+          className="h-auto min-h-12 w-full py-3 whitespace-normal"
+          dialogDescription="You will be signed out of this account so you can log in with a different one."
+        >
+          Log out and use a different account
+        </LogoutButton>
       </div>
     </AuthShell>
   )
