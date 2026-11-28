@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
-import { signOut } from '@/app/(auth)/actions'
+import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 
@@ -75,16 +75,11 @@ export async function HostHeader() {
               <p className="text-xs text-muted-foreground">Host Portal</p>
             </div>
           </div>
-          <form action={signOut}>
-            <Button
-              variant="outline"
-              size="default"
-              type="submit"
-              className="h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle"
-            >
-              Log out
-            </Button>
-          </form>
+          <LogoutButton
+            variant="outline"
+            size="default"
+            className="h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle"
+          />
         </div>
       </div>
     </header>

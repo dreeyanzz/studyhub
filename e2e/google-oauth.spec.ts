@@ -210,6 +210,9 @@ test.describe('Google OAuth onboarding and callback journey (STORY-21, D-095)', 
     await page
       .getByRole('button', { name: 'Log out and use a different account' })
       .click()
+    const logoutDialog = page.getByRole('alertdialog')
+    await expect(logoutDialog).toBeVisible()
+    await logoutDialog.getByRole('button', { name: 'Log out' }).click()
 
     await expect(page).toHaveURL(/\/$/)
 

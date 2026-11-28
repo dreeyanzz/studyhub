@@ -4,9 +4,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-import { signOut } from '@/app/(auth)/actions'
+import { LogoutButton } from '@/components/auth/logout-button'
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { dashboardFor, type UserRole } from '@/lib/auth/role-guard'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
@@ -158,19 +158,14 @@ export function SiteHeaderNavView({
             </span>
             <Badge variant="secondary">{roleLabels[viewer.role]}</Badge>
           </div>
-          <form action={signOut}>
-            <Button
-              variant="outline"
-              size="default"
-              type="submit"
-              className={cn(
-                headerFocus,
-                'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
-              )}
-            >
-              Log out
-            </Button>
-          </form>
+          <LogoutButton
+            variant="outline"
+            size="default"
+            className={cn(
+              headerFocus,
+              'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
+            )}
+          />
         </div>
       </>
     )
@@ -203,19 +198,14 @@ export function SiteHeaderNavView({
           >
             Finish sign-up
           </Link>
-          <form action={signOut}>
-            <Button
-              variant="outline"
-              size="default"
-              type="submit"
-              className={cn(
-                headerFocus,
-                'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
-              )}
-            >
-              Log out
-            </Button>
-          </form>
+          <LogoutButton
+            variant="outline"
+            size="default"
+            className={cn(
+              headerFocus,
+              'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
+            )}
+          />
         </div>
       </>
     )
