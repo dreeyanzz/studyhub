@@ -86,7 +86,7 @@ describe('HistoryRow (STORY-16 design §3)', () => {
     expect(linkMatch).toContain('min-w-12')
     expect(linkMatch).toContain('whitespace-normal')
     expect(linkMatch).toContain('View details')
-    expect(linkMatch).toContain('<span class="sr-only"> for Kapihan Study Hall</span>')
+    expect(linkMatch).toContain('<span class="sr-only"> for Desk 1 reservation</span>')
 
     const unlistedHtml = renderToStaticMarkup(
       <HistoryRow item={{ ...baseItem, spaceListed: false }} />,
