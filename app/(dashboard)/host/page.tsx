@@ -108,7 +108,7 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
   )
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 wrap-anywhere">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-6">
         <div className="min-w-0 space-y-1.5">
           <p className="inline-block rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-foreground">

@@ -84,7 +84,7 @@ export async function SeekerHeader() {
                 </p>
                 <Badge
                   variant="secondary"
-                  className="rounded-full bg-brass px-2.5 py-0.5 text-[10px] font-bold text-brass-foreground uppercase"
+                  className="max-w-full rounded-full bg-brass px-2.5 py-0.5 text-[10px] font-bold whitespace-normal text-brass-foreground uppercase"
                 >
                   {roleLabels[profile.role]}
                 </Badge>

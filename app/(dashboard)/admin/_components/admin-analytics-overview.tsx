@@ -55,7 +55,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
   return (
     <section
       aria-labelledby="admin-analytics-heading"
-      className="space-y-4 rounded-3xl border border-border/80 bg-card/85 p-5 shadow-card sm:p-6"
+      className="space-y-4 rounded-3xl border border-border/80 bg-card/85 p-4 wrap-anywhere shadow-card sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
         <div className="flex items-center gap-3">
@@ -526,9 +526,12 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
               <Link
                 href="/admin/moderation"
-                className="inline-flex min-h-12 min-w-12 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary/45 hover:bg-surface-subtle"
+                className="inline-flex h-auto min-h-12 max-w-full min-w-12 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold whitespace-normal text-foreground hover:border-primary/45 hover:bg-surface-subtle"
               >
-                <MessageSquare aria-hidden="true" className="size-3.5 text-primary" />
+                <MessageSquare
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 text-primary"
+                />
                 <span>
                   Reviews ({moderation.visibleReviews} visible / {moderation.openReports}{' '}
                   reports)
@@ -536,7 +539,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
               </Link>
               <Link
                 href="/admin/payments"
-                className="inline-flex min-h-12 min-w-12 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary/45 hover:bg-surface-subtle"
+                className="inline-flex h-auto min-h-12 max-w-full min-w-12 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold whitespace-normal text-foreground hover:border-primary/45 hover:bg-surface-subtle"
               >
                 <CreditCard aria-hidden="true" className="size-3.5 text-primary" />
                 <span>{payments.refundableCount} refundable</span>

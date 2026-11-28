@@ -73,7 +73,7 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
 
   // Keyed by tab, so switching lists starts with that list's own state.
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 wrap-anywhere">
       <AdminAnalyticsOverview analytics={analytics} />
       <VerificationQueue key={tab} tab={tab} initialSpaces={result.spaces} />
     </div>

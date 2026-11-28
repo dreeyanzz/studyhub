@@ -30,7 +30,7 @@ export function FeaturedSpacesCard({
   return (
     <section
       aria-labelledby="featured-spaces-heading"
-      className="space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card sm:p-7"
+      className="space-y-5 rounded-3xl border border-border/80 bg-card p-4 shadow-card sm:p-7"
     >
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/70 pb-4">
         <div className="min-w-0 space-y-1.5">
@@ -53,7 +53,7 @@ export function FeaturedSpacesCard({
 
         <Link
           href="/spaces"
-          className="inline-flex min-h-12 min-w-12 shrink-0 items-center gap-2 rounded-xl border border-primary/25 bg-secondary px-4 py-2 text-sm font-semibold whitespace-normal text-foreground transition-colors hover:border-primary/50 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="inline-flex h-auto min-h-12 max-w-full min-w-12 shrink items-center gap-2 rounded-xl border border-primary/25 bg-secondary px-4 py-2 text-sm font-semibold whitespace-normal text-foreground transition-colors hover:border-primary/50 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
         >
           <span>Open full map</span>
           <ArrowRight aria-hidden="true" className="size-4 text-primary" />

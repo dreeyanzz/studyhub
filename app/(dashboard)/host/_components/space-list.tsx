@@ -209,7 +209,7 @@ function SpaceCard({
     >
       <CardHeader
         className={cn(
-          'space-y-2 rounded-t-3xl border-b pb-4',
+          'space-y-2 rounded-t-3xl border-b px-4 pb-4 sm:px-6',
           isVerified && 'border-primary/15 bg-secondary/45',
           isPending && 'border-brass-border/30 bg-brass-soft/65',
           isAttention && 'border-destructive/20 bg-destructive/[0.04]',
@@ -240,7 +240,7 @@ function SpaceCard({
           <Badge
             variant={status.variant}
             className={cn(
-              'shrink-0 rounded-full px-3 py-1 font-semibold',
+              'max-w-full shrink rounded-full px-3 py-1 font-semibold whitespace-normal',
               isPending && 'border border-brass-border bg-brass text-brass-foreground',
             )}
           >
@@ -253,7 +253,7 @@ function SpaceCard({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="flex-1 space-y-4 pt-5">
+      <CardContent className="flex-1 space-y-4 px-4 pt-5 sm:px-6">
         {space.description ? (
           <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-foreground/90">
             {space.description}
