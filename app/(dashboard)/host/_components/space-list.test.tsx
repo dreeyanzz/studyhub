@@ -6,6 +6,7 @@ vi.mock('../actions', () => ({ resubmitSpaceAction: vi.fn() }))
 
 import {
   canResubmit,
+  SpaceDetailsBody,
   SpaceList,
   statusBadges,
   statusReasonLabel,
@@ -39,7 +40,9 @@ describe('SpaceList component (STORY-05, STORY-11 TSK-11.2)', () => {
   ]
 
   it('renders a "Tags" link for each space card with accessible context (STORY-08)', () => {
-    const html = renderToStaticMarkup(<SpaceList spaces={mockSpaces} canCreate={true} />)
+    const html = mockSpaces
+      .map((space) => renderToStaticMarkup(<SpaceDetailsBody space={space} />))
+      .join('')
 
     expect(html).toContain(
       'href="/host/spaces/e0000000-0000-4000-8000-000000000001/tags"',
@@ -52,7 +55,9 @@ describe('SpaceList component (STORY-05, STORY-11 TSK-11.2)', () => {
   })
 
   it('renders "Photos" action link for each space card with accessible context', () => {
-    const html = renderToStaticMarkup(<SpaceList spaces={mockSpaces} canCreate={true} />)
+    const html = mockSpaces
+      .map((space) => renderToStaticMarkup(<SpaceDetailsBody space={space} />))
+      .join('')
 
     // Verify Photos link for Space 1
     expect(html).toContain(
@@ -91,7 +96,9 @@ describe('SpaceList component (STORY-05, STORY-11 TSK-11.2)', () => {
   })
 
   it('renders an "Occupancy" link for each space card, after "Seat map" (STORY-12)', () => {
-    const html = renderToStaticMarkup(<SpaceList spaces={mockSpaces} canCreate={true} />)
+    const html = mockSpaces
+      .map((space) => renderToStaticMarkup(<SpaceDetailsBody space={space} />))
+      .join('')
 
     for (const space of mockSpaces) {
       expect(html).toContain(`href="/host/spaces/${space.id}/occupancy"`)
@@ -115,7 +122,9 @@ describe('SpaceList component (STORY-05, STORY-11 TSK-11.2)', () => {
   })
 
   it('links verified Spaces to their public Space page, and omits it for pending Spaces (STORY-17)', () => {
-    const html = renderToStaticMarkup(<SpaceList spaces={mockSpaces} canCreate={true} />)
+    const html = mockSpaces
+      .map((space) => renderToStaticMarkup(<SpaceDetailsBody space={space} />))
+      .join('')
 
     expect(html).toContain('href="/spaces/e0000000-0000-4000-8000-000000000001"')
     expect(html).toContain(
@@ -126,20 +135,12 @@ describe('SpaceList component (STORY-05, STORY-11 TSK-11.2)', () => {
 
   it('shows setup checklist items for incomplete or pending Spaces (STORY-17)', () => {
     const html = renderToStaticMarkup(
-      <SpaceList
-        spaces={mockSpaces}
-        canCreate={true}
-        setupBySpaceId={{
-          'e0000000-0000-4000-8000-000000000001': {
-            hasUnits: true,
-            hasPhotos: true,
-            hasTags: true,
-          },
-          'e0000000-0000-4000-8000-000000000002': {
-            hasUnits: true,
-            hasPhotos: false,
-            hasTags: false,
-          },
+      <SpaceDetailsBody
+        space={mockSpaces[1]!}
+        setup={{
+          hasUnits: true,
+          hasPhotos: false,
+          hasTags: false,
         }}
       />,
     )

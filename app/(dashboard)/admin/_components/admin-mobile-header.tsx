@@ -56,7 +56,7 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/spaces"
+            href="/admin/map"
             aria-label="View Discovery Map"
             title="View Discovery Map"
             className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/8 px-3.5 text-xs font-semibold text-white transition hover:border-brass/60 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"

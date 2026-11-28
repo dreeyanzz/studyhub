@@ -269,6 +269,36 @@ export function VerificationCard({
         </dl>
 
         <SpaceEventsList events={space.events} />
+
+        {/* Attached Space Photos */}
+        {space.photos && space.photos.length > 0 ? (
+          <div className="space-y-2 rounded-xl border border-border/70 bg-surface-subtle/50 p-3.5">
+            <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
+              Attached Photos ({space.photos.length})
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {space.photos.slice(0, 4).map((url, idx) => (
+                <div
+                  key={url}
+                  className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border/70 bg-muted"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`${space.name} (${idx + 1})`}
+                    className="size-full object-cover"
+                    loading="lazy"
+                  />
+                  {idx === 3 && space.photos && space.photos.length > 4 ? (
+                    <span className="absolute inset-0 flex items-center justify-center bg-forest-deep/65 font-mono text-xs font-bold text-white">
+                      +{space.photos.length - 4} more
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </CardContent>
 
       <CardFooter className="flex flex-wrap justify-end gap-3 rounded-b-2xl border-t border-border/70 bg-muted/25 px-4 py-4 sm:px-6">

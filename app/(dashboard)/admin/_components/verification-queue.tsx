@@ -66,7 +66,7 @@ export function successMessage(
   holds?: HoldCleanupSummary,
 ): string {
   const base = {
-    approve: `${name} has been approved.`,
+    approve: `Space approval successful! ${name} has been approved.`,
     reject: `${name} has been rejected.`,
     take_down: `${name} has been taken down.`,
     undo: `Rejection undone. ${name} is now Verified.`,
@@ -227,10 +227,6 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
 
   async function handleAction(space: PendingSpace, action: VerificationAction) {
     if (stale.has(space.id)) return
-    if (action === 'approve') {
-      await submit(space, 'approve')
-      return
-    }
     setInspectingSpace(null)
     if (action === 'reject') setReasonDialog({ space, mode: 'rejected' })
     else if (action === 'take_down') setReasonDialog({ space, mode: 'taken_down' })

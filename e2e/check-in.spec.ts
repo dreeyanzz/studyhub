@@ -122,7 +122,10 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
 
     try {
       await logInAs(hostPage, 'host2@example.test', '/host')
-      const deskLink = hostPage.getByRole('link', {
+      await hostPage
+        .getByRole('button', { name: 'Manage & view details for Sulok Co-working' })
+        .click()
+      const deskLink = hostPage.getByRole('dialog').getByRole('link', {
         name: 'Check-in desk for Sulok Co-working',
       })
       await expect(deskLink).toBeVisible()

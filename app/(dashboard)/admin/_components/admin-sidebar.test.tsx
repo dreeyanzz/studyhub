@@ -36,7 +36,7 @@ describe('AdminSidebar (STORY-17)', () => {
       <AdminSidebar displayName="Admin John" pendingCount={0} />,
     )
 
-    expect(html).toContain('href="/spaces"')
+    expect(html).toContain('href="/admin/map"')
     expect(html).not.toContain('target="_blank"')
     expect(html).not.toContain('rel="noopener noreferrer"')
     expect(html).not.toContain('opens in new tab')

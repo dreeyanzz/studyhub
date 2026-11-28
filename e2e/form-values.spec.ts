@@ -143,10 +143,30 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     await wizard.getByRole('button', { name: 'Add tag' }).click()
     await wizard.getByRole('button', { name: 'Submit Space for Verification' }).click()
 
-    await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 20_000 })
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: /Space created with seat map, photos, and tags/i }),
+    ).toBeVisible({ timeout: 20_000 })
 
-    // Open the edit form, then delete the Space in a second tab.
-    await page.getByRole('link', { name: `Edit ${name}` }).click()
+    // Expand Pending Verification if collapsed, open Space details, then open the edit form.
+    const pendingToggle = page.getByRole('button', { name: /Pending Verification/ })
+    if (
+      (await pendingToggle.count()) > 0 &&
+      (await pendingToggle.getAttribute('aria-expanded')) === 'false'
+    ) {
+      await pendingToggle.click()
+    }
+    const spaceCard = page.locator('[data-slot="card"]').filter({
+      has: page.getByRole('heading', { level: 3, name }),
+    })
+    await expect(spaceCard).toBeVisible({ timeout: 20_000 })
+
+    await spaceCard.getByRole('button', { name: /Manage & view details/ }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('link', { name: `Edit ${name}` })
+      .click()
     await expect(page).toHaveURL(/\/edit$/)
     const otherTab = await context.newPage()
     await otherTab.goto(page.url().replace(/\/edit$/, '/delete'))
