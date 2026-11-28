@@ -80,39 +80,15 @@ function isPlainLeftClick(event: MouseEvent): boolean {
 }
 
 /**
- * Updates `?view=` and `?unit=` in the browser URL without triggering a full
- * Server Component navigation (matching DiscoveryShell's Next.js 16 History API pattern).
- */
-export function buildSeatMapSyncUrl(
-  currentHref: string,
-  nextView: 'grid' | 'list',
-  nextUnitId: string | null,
-): string {
-  const url = new URL(currentHref)
-  url.searchParams.set('view', nextView)
-  if (nextUnitId) {
-    url.searchParams.set('unit', nextUnitId)
-  } else {
-    url.searchParams.delete('unit')
-  }
-  url.searchParams.delete('refused')
-  url.searchParams.delete('from')
-  url.searchParams.delete('unit_removed')
-  return `${url.pathname}${url.search}${url.hash}`
-}
-
-function syncSeatMapUrl(nextView: 'grid' | 'list', nextUnitId: string | null) {
-  if (typeof window === 'undefined') return
-  const nextHref = buildSeatMapSyncUrl(window.location.href, nextView, nextUnitId)
-  window.history.replaceState(null, '', nextHref)
-}
-
-/**
  * Seat Map & Accessible List View with Unit Selection (STORY-11 design §3 Screen 1, TSK-11.5).
  *
  * Implements:
  * - URL parameter view switcher (`?view=grid` vs `?view=list`) working before JS loads (SRS §3.2.2),
- *   enhanced with instant client-side state updates and shallow URL sync once hydrated.
+ *   enhanced with instant client-side state updates once hydrated. We intentionally keep interactive
+ *   view/unit changes in React state rather than calling `window.history.replaceState`, because
+ *   mutating `location.search` outside the App Router desyncs `canonicalUrl` from `renderedSearch`
+ *   and causes `SeatMapRefresh`'s `router.refresh()` to trigger a Next.js tree-mismatch retry that
+ *   scrolls the page back to the top.
  * - Shared SeatMapGrid embedding directly without extra card padding (D-062).
  * - Per-unit freshness in list view and tile accessible names.
  * - Unit selection with `holdPanelConfig` / `renderSelectedUnitAction` slot for STORY-09 hold flow.
@@ -164,14 +140,12 @@ export function SpaceSeatMapView({
     if (!isPlainLeftClick(event)) return
     event.preventDefault()
     setSelectedUnitIdState(unitId)
-    syncSeatMapUrl(view, unitId)
   }
 
   const handleSwitchView = (nextView: 'grid' | 'list', event: MouseEvent) => {
     if (!isPlainLeftClick(event)) return
     event.preventDefault()
     setView(nextView)
-    syncSeatMapUrl(nextView, selectedUnitId)
   }
 
   return (

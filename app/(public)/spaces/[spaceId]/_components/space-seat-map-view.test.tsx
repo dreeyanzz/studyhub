@@ -5,7 +5,7 @@ vi.mock('../actions', () => ({ holdUnit: vi.fn() }))
 
 import { formatDateTime } from '@/lib/space/format'
 import type { SeatMapZone } from '@/lib/seat-map/grid'
-import { buildSeatMapSyncUrl, SpaceSeatMapView } from './space-seat-map-view'
+import { SpaceSeatMapView } from './space-seat-map-view'
 
 const mockZones: SeatMapZone[] = [
   {
@@ -280,27 +280,5 @@ describe('SpaceSeatMapView (STORY-11, TSK-11.5)', () => {
     expect(html).toContain('Hold S1')
     expect(html).toContain('Hold this unit')
     expect(html).toContain('Reservation fee: ₱50.00.')
-  })
-})
-
-describe('buildSeatMapSyncUrl', () => {
-  it('updates view and unit while preserving review params and clearing one-shot notices', () => {
-    const next = buildSeatMapSyncUrl(
-      'https://worq.example/spaces/abc?sort=highest&reviews=20&refused=unit_not_available&from=history&unit_removed=1#seat-selection-heading',
-      'list',
-      'u2',
-    )
-    expect(next).toBe(
-      '/spaces/abc?sort=highest&reviews=20&view=list&unit=u2#seat-selection-heading',
-    )
-  })
-
-  it('removes unit param when no unit is selected', () => {
-    const next = buildSeatMapSyncUrl(
-      'https://worq.example/spaces/abc?view=list&unit=u1',
-      'grid',
-      null,
-    )
-    expect(next).toBe('/spaces/abc?view=grid')
   })
 })

@@ -195,6 +195,7 @@ export function SpaceReviews({
                         view,
                         unit,
                       })}
+                      scroll={false}
                       aria-current={isCurrent ? 'page' : undefined}
                       className={cn(
                         'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border px-4 py-2 text-center text-sm font-semibold transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
@@ -328,6 +329,7 @@ export function SpaceReviews({
                       view,
                       unit,
                     })}
+                    scroll={false}
                     className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full bg-card px-5 py-2 text-center text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                   >
                     Show more reviews
