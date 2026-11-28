@@ -197,4 +197,26 @@ describe('getHoldViewer', () => {
     expect(await getHoldViewer(supabase)).toEqual({ role: null, currentHold: null })
     expect(rpc).not.toHaveBeenCalled()
   })
+
+  it('skips auth.getUser when a prefetched user is supplied', async () => {
+    const getUser = vi.fn()
+    const maybeSingleProfile = vi.fn(async () => ({
+      data: { role: 'host', role_confirmed: true },
+      error: null,
+    }))
+    const supabase = {
+      auth: { getUser },
+      from: vi.fn(() => ({
+        select: () => ({ eq: () => ({ maybeSingle: maybeSingleProfile }) }),
+      })),
+      rpc: vi.fn(),
+    } as unknown as SupabaseClient<Database>
+
+    expect(await getHoldViewer(supabase, null)).toEqual({ role: null, currentHold: null })
+    expect(await getHoldViewer(supabase, { id: 'host-1' })).toEqual({
+      role: 'host',
+      currentHold: null,
+    })
+    expect(getUser).not.toHaveBeenCalled()
+  })
 })

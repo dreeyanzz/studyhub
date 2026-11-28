@@ -24,18 +24,13 @@ export async function getSeatMap(
     return []
   }
 
-  const { data: zonesData, error: zonesError } = await supabase
-    .from('zones')
-    .select('id, name, position, created_at')
-    .eq('space_id', parsedId.data)
-    .order('position', { ascending: true })
-    .order('created_at', { ascending: true })
-
-  if (zonesError || !zonesData || zonesData.length === 0) {
-    return []
-  }
-
-  const [unitsResult, statesResult] = await Promise.all([
+  const [zonesResult, unitsResult, statesResult] = await Promise.all([
+    supabase
+      .from('zones')
+      .select('id, name, position, created_at')
+      .eq('space_id', parsedId.data)
+      .order('position', { ascending: true })
+      .order('created_at', { ascending: true }),
     supabase
       .from('units')
       .select(
@@ -46,6 +41,11 @@ export async function getSeatMap(
       .order('grid_col', { ascending: true }),
     supabase.rpc('unit_states', { p_space_id: parsedId.data }),
   ])
+
+  const { data: zonesData, error: zonesError } = zonesResult
+  if (zonesError || !zonesData || zonesData.length === 0) {
+    return []
+  }
 
   if (
     unitsResult.error ||

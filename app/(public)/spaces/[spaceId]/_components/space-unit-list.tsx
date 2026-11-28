@@ -1,5 +1,6 @@
 'use client'
 
+import type { MouseEvent } from 'react'
 import Link from 'next/link'
 import {
   Armchair,
@@ -60,6 +61,7 @@ const STATE_CONFIG: Record<
 export interface SpaceUnitListProps {
   zones: SeatMapZone[]
   selectedUnitId?: string | null
+  onSelectUnit?: (unitId: string, event: MouseEvent) => void
 }
 
 /**
@@ -68,7 +70,11 @@ export interface SpaceUnitListProps {
  * Grouped by Zone, displaying Label, Type, Capacity, State, individual freshness timestamp,
  * and Select action. Fully operable by keyboard before JavaScript loads via standard links.
  */
-export function SpaceUnitList({ zones, selectedUnitId }: SpaceUnitListProps) {
+export function SpaceUnitList({
+  zones,
+  selectedUnitId,
+  onSelectUnit,
+}: SpaceUnitListProps) {
   if (zones.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">No units available in this Space.</p>
@@ -156,6 +162,12 @@ export function SpaceUnitList({ zones, selectedUnitId }: SpaceUnitListProps) {
                       <Link
                         href={`?view=list&unit=${encodeURIComponent(unit.id)}`}
                         scroll={false}
+                        prefetch={false}
+                        onClick={
+                          onSelectUnit
+                            ? (event) => onSelectUnit(unit.id, event)
+                            : undefined
+                        }
                         className={cn(
                           'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
                           isSelected
