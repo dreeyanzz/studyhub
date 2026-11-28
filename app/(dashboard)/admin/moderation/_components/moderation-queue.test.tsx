@@ -10,7 +10,11 @@ vi.mock('../actions', () => ({
 }))
 
 import type { AdminReviewQueueItem, ModerationEventItem } from '@/lib/data/admin'
-import { ModerationQueue, queueCountLabel } from './moderation-queue'
+import {
+  filterModerationItems,
+  ModerationQueue,
+  queueCountLabel,
+} from './moderation-queue'
 
 const REVIEW_ID = '11111111-1111-4111-8111-111111111111'
 const SPACE_ID = '22222222-2222-4222-8222-222222222222'
@@ -102,6 +106,48 @@ describe('ModerationQueue (STORY-14, TSK-14.3)', () => {
     expect(html).toContain(`data-testid="moderation-hide-${REVIEW_ID}"`)
     expect(html).toContain(`data-testid="moderation-remove-${REVIEW_ID}"`)
     expect(html).not.toContain(`data-testid="moderation-restore-${REVIEW_ID}"`)
+  })
+
+  it('renders the search bar across Reported, Hidden, and Removed tabs and filters by Space, reviewer, or comment (#471)', () => {
+    for (const list of ['reported', 'hidden', 'removed'] as const) {
+      const html = renderToStaticMarkup(
+        <ModerationQueue
+          items={[sampleItem()]}
+          historyByReviewId={sampleHistory}
+          list={list}
+          shown={25}
+          hasMore={false}
+        />,
+      )
+      expect(html).toContain('data-testid="moderation-search-input"')
+      expect(html).toContain('Search reviews by Space name, reviewer, or comment')
+    }
+
+    const items: AdminReviewQueueItem[] = [
+      sampleItem({
+        reviewId: 'r-1',
+        spaceName: 'Kapihan Study Hall',
+        authorFullName: 'Rina Bautista',
+        comment: 'Quiet desks and fast Wi-Fi.',
+      }),
+      sampleItem({
+        reviewId: 'r-2',
+        spaceName: 'Lumina Co-Working',
+        authorFullName: 'Marco Tan',
+        comment: null,
+      }),
+    ]
+
+    expect(filterModerationItems(items, '').map((i) => i.reviewId)).toEqual([
+      'r-1',
+      'r-2',
+    ])
+    expect(filterModerationItems(items, 'lumina').map((i) => i.reviewId)).toEqual(['r-2'])
+    expect(filterModerationItems(items, 'RINA').map((i) => i.reviewId)).toEqual(['r-1'])
+    expect(filterModerationItems(items, 'fast wi-fi').map((i) => i.reviewId)).toEqual([
+      'r-1',
+    ])
+    expect(filterModerationItems(items, 'unmatched')).toEqual([])
   })
 
   it('shows Restore and Remove on Hidden (with plain-text unverified Space name) and no action buttons on Removed', () => {
