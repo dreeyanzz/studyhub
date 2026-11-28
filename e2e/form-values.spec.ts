@@ -143,6 +143,12 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     await wizard.getByRole('button', { name: 'Add tag' }).click()
     await wizard.getByRole('button', { name: 'Submit Space for Verification' }).click()
 
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: /Space created with seat map, photos, and tags/i }),
+    ).toBeVisible({ timeout: 20_000 })
+
     // Expand Pending Verification if collapsed, open Space details, then open the edit form.
     const pendingToggle = page.getByRole('button', { name: /Pending Verification/ })
     if (
@@ -151,9 +157,12 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     ) {
       await pendingToggle.click()
     }
-    await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 20_000 })
+    const spaceCard = page.locator('[data-slot="card"]').filter({
+      has: page.getByRole('heading', { level: 3, name }),
+    })
+    await expect(spaceCard).toBeVisible({ timeout: 20_000 })
 
-    await page.getByRole('button', { name: `Manage & view details for ${name}` }).click()
+    await spaceCard.getByRole('button', { name: /Manage & view details/ }).click()
     await page
       .getByRole('dialog')
       .getByRole('link', { name: `Edit ${name}` })
