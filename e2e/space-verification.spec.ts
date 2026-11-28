@@ -72,10 +72,11 @@ async function createWizardSpace(
     await wizard.getByRole('button', { name: 'Add tag' }).click()
     await wizard.getByRole('button', { name: 'Submit Space for Verification' }).click()
 
-    await expect(page.getByRole('status')).toContainText(
-      /Space created with seat map, photos, and tags/i,
-      { timeout: 20_000 },
-    )
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: /Space created with seat map, photos, and tags/i }),
+    ).toBeVisible({ timeout: 20_000 })
   } finally {
     await page.unroute('**/storage/v1/object/upload/sign/space-photos/**', storageHandler)
   }
