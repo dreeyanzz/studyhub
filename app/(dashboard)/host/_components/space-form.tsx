@@ -19,6 +19,7 @@ import {
 } from '@/lib/validation/space'
 
 import type { SpaceFormState, SpaceFormValues } from '../actions'
+import { MapPinPicker } from './map-pin-picker'
 import { SpaceFormField } from './space-form-field'
 import { VerifiedEditWarningDialog } from './verified-edit-warning-dialog'
 
@@ -334,37 +335,19 @@ export function SpaceForm(props: SpaceFormProps) {
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm leading-none font-medium">Map pin</legend>
         <p className="text-sm text-muted-foreground">
-          Optional. Without a pin, Seekers won&apos;t find your Space on the map. To get
-          the numbers, right-click your Space on openstreetmap.org, choose Show address,
-          and copy the two numbers from the search box.
+          Optional. Click the map to drop a pin for your Space, or drag it to fine-tune
+          its position. Without a pin, Seekers won&apos;t find your Space on the map.
         </p>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <SpaceFormField
-            name="latitude"
-            label="Latitude"
-            hint="For example, 10.3157"
-            errors={errors.latitude}
-          >
-            {(control) => (
-              <Input {...control} {...bind('latitude')} type="text" inputMode="decimal" />
-            )}
-          </SpaceFormField>
-          <SpaceFormField
-            name="longitude"
-            label="Longitude"
-            hint="For example, 123.8854"
-            errors={errors.longitude}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                {...bind('longitude')}
-                type="text"
-                inputMode="decimal"
-              />
-            )}
-          </SpaceFormField>
-        </div>
+        <MapPinPicker
+          latitude={values.latitude ?? ''}
+          longitude={values.longitude ?? ''}
+          onChange={({ latitude, longitude }) =>
+            setValues((current) => ({ ...current, latitude, longitude }))
+          }
+          latitudeErrors={errors.latitude}
+          longitudeErrors={errors.longitude}
+          disabled={pending}
+        />
       </fieldset>
       <div className="flex flex-wrap gap-3 pt-2">
         <Button
