@@ -158,10 +158,11 @@ async function createSpace(host: Page, name: string) {
     await expect(submit).toBeEnabled()
     await submit.click()
 
-    await expect(host.getByRole('status')).toContainText(
-      /Space created with seat map, photos, and tags/i,
-      { timeout: 20_000 },
-    )
+    await expect(
+      host
+        .getByRole('status')
+        .filter({ hasText: /Space created with seat map, photos, and tags/i }),
+    ).toBeVisible({ timeout: 20_000 })
     return (await requireSpace(name)).id
   } finally {
     await host.unroute('**/storage/v1/object/upload/sign/space-photos/**', storageHandler)
@@ -308,10 +309,11 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await expect(submit).toBeEnabled()
     await submit.click()
 
-    await expect(page.getByRole('status')).toContainText(
-      /Space created with seat map, photos, and tags/i,
-      { timeout: 20_000 },
-    )
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: /Space created with seat map, photos, and tags/i }),
+    ).toBeVisible({ timeout: 20_000 })
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
     expect((await requireSpace(name)).status).toBe('pending')
   })
