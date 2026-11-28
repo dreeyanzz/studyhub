@@ -50,7 +50,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
             Study Hub Analytics &amp; Raw Occupancy
           </h2>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 font-mono text-xs font-semibold text-foreground shadow-2xs">
+        <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 font-mono text-xs font-semibold text-foreground shadow-2xs">
           <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
           <span>{analytics.activeHoldsCount} active holds right now</span>
         </span>

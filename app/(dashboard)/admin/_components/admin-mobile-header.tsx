@@ -31,7 +31,7 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin"
-          className="flex min-h-[48px] min-w-[48px] items-center gap-2.5 rounded-xl px-1 py-1 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
+          className="flex min-h-[48px] max-w-full min-w-[48px] items-center gap-2.5 rounded-xl px-1 py-1 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
         >
           <div
             aria-hidden="true"
@@ -82,12 +82,12 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
       {/* Mobile Tab Bar */}
       <nav
         aria-label="Mobile administrator navigation"
-        className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-0.5"
+        className="mt-3 flex flex-wrap items-center gap-1.5 pb-0.5"
       >
         <Link
           href="/admin"
           className={cn(
-            'flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
             isVerification
               ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
               : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',
@@ -101,7 +101,7 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
         <Link
           href="/admin/moderation"
           className={cn(
-            'flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
             isModeration
               ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
               : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',
@@ -115,7 +115,7 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
         <Link
           href="/admin/payments"
           className={cn(
-            'flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
             isPayments
               ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
               : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',

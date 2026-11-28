@@ -64,7 +64,7 @@ export async function SeekerHeader() {
         </div>
 
         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5 rounded-xl border border-white/12 bg-white/6 px-3 py-1.5">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5 rounded-xl border border-white/12 bg-white/6 px-3 py-1.5">
             <div className="relative shrink-0">
               <div
                 aria-hidden="true"

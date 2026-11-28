@@ -112,7 +112,7 @@ export default async function SeekerPage({
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-card px-3.5 py-1 text-xs font-semibold text-foreground shadow-2xs">
+            <p className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-primary/20 bg-card px-3.5 py-1 text-xs font-semibold wrap-anywhere text-foreground shadow-2xs">
               <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
               <span>Seeker Portal{firstName ? ` · Welcome back, ${firstName}` : ''}</span>
             </p>

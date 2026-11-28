@@ -489,7 +489,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
 
               {/* Segmented Sandbox Payment Mix Bar */}
               <div className="space-y-1.5 border-t border-border/70 pt-3">
-                <div className="flex items-center justify-between font-semibold">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
                   <span className="text-foreground">Fee Ledger Mix</span>
                   <span className="font-mono text-muted-foreground tabular-nums">
                     {payments.paidCount} paid · {payments.forfeitedCount} forfeited ·{' '}
