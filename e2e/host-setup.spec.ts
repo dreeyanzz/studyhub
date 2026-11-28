@@ -105,8 +105,10 @@ async function createSpace(host: Page, name: string) {
   await host.getByLabel('Address').fill('12 Journey St, Cebu City')
   await host.getByLabel('Opening time').fill('00:00')
   await host.getByLabel('Closing time').fill('00:00')
-  await host.getByLabel('Latitude').fill('10.3540')
-  await host.getByLabel('Longitude').fill('123.9114')
+  const mapPicker = host.getByTestId('map-pin-picker-container')
+  await expect(mapPicker.locator('.leaflet-tile-pane')).toBeAttached()
+  await mapPicker.click()
+  await expect(host.getByText(/Pin placed:/)).toBeVisible()
   await host.getByRole('button', { name: 'Create Space' }).click()
   await expect(host.getByText('Space created. It is pending verification.')).toBeVisible()
   return (await requireSpace(name)).id
@@ -191,6 +193,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await page.getByLabel('Address').fill('12 Journey St, Cebu City')
     await page.getByLabel('Opening time').fill('08:00')
     await page.getByLabel('Closing time').fill('20:00')
+    await page.getByText('Enter coordinates manually').click()
     await page.getByLabel('Latitude').fill('95')
     await page.getByRole('button', { name: 'Create Space' }).click()
 
@@ -199,8 +202,10 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await expect(page.getByLabel('Address')).toHaveValue('12 Journey St, Cebu City')
     expect(await findSpace(name)).toBeUndefined()
 
-    await page.getByLabel('Latitude').fill('10.3540')
-    await page.getByLabel('Longitude').fill('123.9114')
+    const mapPicker = page.getByTestId('map-pin-picker-container')
+    await expect(mapPicker.locator('.leaflet-tile-pane')).toBeAttached()
+    await mapPicker.click()
+    await expect(page.getByText(/Pin placed:/)).toBeVisible()
     await page.getByRole('button', { name: 'Create Space' }).click()
 
     await expect(

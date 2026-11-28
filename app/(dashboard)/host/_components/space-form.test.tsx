@@ -74,10 +74,12 @@ describe('SpaceForm component (STORY-05, STORY-09 TSK-09.7)', () => {
     expect(html).toMatch(/<input[^>]*name="priceTier"[^>]*checked=""[^>]*value="budget"/)
   })
 
-  it('renders empty, optional latitude and longitude fields on create (STORY-08)', () => {
+  it('renders the interactive map pin picker and optional coordinate inputs on create (STORY-08)', () => {
     const html = renderToStaticMarkup(<SpaceForm mode="create" action={dummyAction} />)
 
     expect(html).toContain('>Map pin</legend>')
+    expect(html).toContain('data-testid="map-pin-picker-container"')
+    expect(html).toContain('Enter coordinates manually')
     expect(html).toMatch(
       /<input[^>]*id="space-latitude"[^>]*name="latitude"[^>]*value=""/,
     )
