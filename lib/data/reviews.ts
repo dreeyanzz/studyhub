@@ -317,10 +317,12 @@ export function formatReviewerShortName(fullName: string | null | undefined): st
  */
 export async function getMyShortName(
   supabase: SupabaseClient<Database>,
+  prefetchedUser?: { id: string } | null,
 ): Promise<string> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user =
+    prefetchedUser !== undefined
+      ? prefetchedUser
+      : (await supabase.auth.getUser()).data.user
   if (!user) return 'Worq Seeker'
 
   const { data: profile } = await supabase

@@ -143,10 +143,12 @@ export interface HoldViewer {
  */
 export async function getHoldViewer(
   supabase: SupabaseClient<Database>,
+  prefetchedUser?: { id: string } | null,
 ): Promise<HoldViewer> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user =
+    prefetchedUser !== undefined
+      ? prefetchedUser
+      : (await supabase.auth.getUser()).data.user
   if (!user) return { role: null, currentHold: null }
 
   const { data: profile } = await supabase

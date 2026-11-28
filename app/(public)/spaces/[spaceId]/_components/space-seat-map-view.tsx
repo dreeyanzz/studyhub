@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import { AlertCircle, Armchair, Clock, LayoutGrid, List } from 'lucide-react'
 
@@ -13,8 +13,10 @@ import {
   formatFreshnessLabel,
   useFreshnessNow,
 } from '@/components/space/freshness-badge'
+import type { HoldTerms, ViewerRole } from '@/lib/data/reservations'
 import type { SeatMapUnit, SeatMapZone, SeatState, UnitType } from '@/lib/seat-map/grid'
 import { cn } from '@/lib/utils'
+import { HoldUnitPanel } from './hold-unit-panel'
 import { SpaceUnitList } from './space-unit-list'
 
 const DISCOVERY_HREF = '/spaces'
@@ -39,11 +41,23 @@ const STATE_DOT_CLASS: Record<SeatState, string> = {
   occupied: 'bg-amber-600',
 }
 
+export interface SpaceSeatMapHoldConfig {
+  spaceId: string
+  terms: HoldTerms | null
+  viewerRole: ViewerRole | null
+  currentHold: { id: string; unitLabel: string; spaceName: string } | null
+}
+
 export interface SpaceSeatMapViewProps {
   zones: SeatMapZone[]
   isOpen: boolean
   initialView?: 'grid' | 'list'
   initialSelectedUnitId?: string | null
+  /**
+   * Space-level hold panel config so clicking any unit updates the hold panel
+   * instantaneously on the client without triggering a full Server Component round-trip.
+   */
+  holdPanelConfig?: SpaceSeatMapHoldConfig
   /**
    * Slot for STORY-09 hold actions. Suppressed when Space is closed.
    */
@@ -54,14 +68,54 @@ export interface SpaceSeatMapViewProps {
   selectedUnitActionSlot?: ReactNode
 }
 
+function isPlainLeftClick(event: MouseEvent): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  )
+}
+
+/**
+ * Updates `?view=` and `?unit=` in the browser URL without triggering a full
+ * Server Component navigation (matching DiscoveryShell's Next.js 16 History API pattern).
+ */
+export function buildSeatMapSyncUrl(
+  currentHref: string,
+  nextView: 'grid' | 'list',
+  nextUnitId: string | null,
+): string {
+  const url = new URL(currentHref)
+  url.searchParams.set('view', nextView)
+  if (nextUnitId) {
+    url.searchParams.set('unit', nextUnitId)
+  } else {
+    url.searchParams.delete('unit')
+  }
+  url.searchParams.delete('refused')
+  url.searchParams.delete('from')
+  url.searchParams.delete('unit_removed')
+  return `${url.pathname}${url.search}${url.hash}`
+}
+
+function syncSeatMapUrl(nextView: 'grid' | 'list', nextUnitId: string | null) {
+  if (typeof window === 'undefined') return
+  const nextHref = buildSeatMapSyncUrl(window.location.href, nextView, nextUnitId)
+  window.history.replaceState(null, '', nextHref)
+}
+
 /**
  * Seat Map & Accessible List View with Unit Selection (STORY-11 design §3 Screen 1, TSK-11.5).
  *
  * Implements:
- * - URL parameter view switcher (`?view=grid` vs `?view=list`) working before JS loads (SRS §3.2.2).
+ * - URL parameter view switcher (`?view=grid` vs `?view=list`) working before JS loads (SRS §3.2.2),
+ *   enhanced with instant client-side state updates and shallow URL sync once hydrated.
  * - Shared SeatMapGrid embedding directly without extra card padding (D-062).
  * - Per-unit freshness in list view and tile accessible names.
- * - Unit selection with `renderSelectedUnitAction` slot for STORY-09 hold flow.
+ * - Unit selection with `holdPanelConfig` / `renderSelectedUnitAction` slot for STORY-09 hold flow.
  * - Suppressed hold slot when Space is closed (seeker-space-closed).
  */
 export function SpaceSeatMapView({
@@ -69,16 +123,31 @@ export function SpaceSeatMapView({
   isOpen,
   initialView = 'grid',
   initialSelectedUnitId,
+  holdPanelConfig,
   renderSelectedUnitAction,
   selectedUnitActionSlot,
 }: SpaceSeatMapViewProps) {
   const now = useFreshnessNow()
-  const view = initialView
+  const [view, setView] = useState<'grid' | 'list'>(initialView)
+  const [selectedUnitIdState, setSelectedUnitIdState] = useState<string | null>(
+    initialSelectedUnitId ?? null,
+  )
+  const [prevInitialView, setPrevInitialView] = useState(initialView)
+  const [prevInitialUnitId, setPrevInitialUnitId] = useState(
+    initialSelectedUnitId ?? null,
+  )
 
-  // Resolve selected unit from server-synced URL prop so selectedUnitActionSlot
-  // always matches the current ?unit=<id> (STORY-09 design §8).
+  if (initialView !== prevInitialView) {
+    setPrevInitialView(initialView)
+    setView(initialView)
+  }
+  if ((initialSelectedUnitId ?? null) !== prevInitialUnitId) {
+    setPrevInitialUnitId(initialSelectedUnitId ?? null)
+    setSelectedUnitIdState(initialSelectedUnitId ?? null)
+  }
+
   const allUnits = zones.flatMap((z) => z.units)
-  const selectedUnit = allUnits.find((u) => u.id === initialSelectedUnitId) ?? null
+  const selectedUnit = allUnits.find((u) => u.id === selectedUnitIdState) ?? null
   const selectedZone = selectedUnit
     ? zones.find((z) => z.units.some((u) => u.id === selectedUnit.id))
     : null
@@ -90,6 +159,20 @@ export function SpaceSeatMapView({
   const listHref = selectedUnit
     ? `?view=list&unit=${encodeURIComponent(selectedUnit.id)}`
     : '?view=list'
+
+  const handleSelectUnit = (unitId: string, event: MouseEvent) => {
+    if (!isPlainLeftClick(event)) return
+    event.preventDefault()
+    setSelectedUnitIdState(unitId)
+    syncSeatMapUrl(view, unitId)
+  }
+
+  const handleSwitchView = (nextView: 'grid' | 'list', event: MouseEvent) => {
+    if (!isPlainLeftClick(event)) return
+    event.preventDefault()
+    setView(nextView)
+    syncSeatMapUrl(nextView, selectedUnitId)
+  }
 
   return (
     <section
@@ -123,6 +206,8 @@ export function SpaceSeatMapView({
           <Link
             href={gridHref}
             scroll={false}
+            prefetch={false}
+            onClick={(event) => handleSwitchView('grid', event)}
             aria-current={view === 'grid' ? 'page' : undefined}
             className={cn(
               'inline-flex min-h-12 min-w-12 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none sm:text-sm',
@@ -138,6 +223,8 @@ export function SpaceSeatMapView({
           <Link
             href={listHref}
             scroll={false}
+            prefetch={false}
+            onClick={(event) => handleSwitchView('list', event)}
             aria-current={view === 'list' ? 'page' : undefined}
             className={cn(
               'inline-flex min-h-12 min-w-12 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none sm:text-sm',
@@ -176,6 +263,8 @@ export function SpaceSeatMapView({
                     <Link
                       href={`?view=grid&unit=${encodeURIComponent(unit.id)}`}
                       scroll={false}
+                      prefetch={false}
+                      onClick={(event) => handleSelectUnit(unit.id, event)}
                       aria-label={tileAria}
                       aria-current={isSelected ? 'true' : undefined}
                       className={cn(
@@ -196,7 +285,11 @@ export function SpaceSeatMapView({
               />
             </div>
           ) : (
-            <SpaceUnitList zones={zones} selectedUnitId={selectedUnitId} />
+            <SpaceUnitList
+              zones={zones}
+              selectedUnitId={selectedUnitId}
+              onSelectUnit={handleSelectUnit}
+            />
           )}
         </div>
 
@@ -301,15 +394,27 @@ export function SpaceSeatMapView({
                       data-testid="selected-unit-hold-action"
                       className="border-t border-dashed border-border pt-5"
                     >
-                      {renderSelectedUnitAction
-                        ? renderSelectedUnitAction(selectedUnit)
-                        : ((selectedUnit.id === initialSelectedUnitId
-                            ? selectedUnitActionSlot
-                            : undefined) ?? (
-                            <p className="text-xs text-muted-foreground">
-                              Ready for reservation hold.
-                            </p>
-                          ))}
+                      {renderSelectedUnitAction ? (
+                        renderSelectedUnitAction(selectedUnit)
+                      ) : holdPanelConfig ? (
+                        <HoldUnitPanel
+                          key={selectedUnit.id}
+                          spaceId={holdPanelConfig.spaceId}
+                          unit={{ id: selectedUnit.id, label: selectedUnit.label }}
+                          terms={holdPanelConfig.terms}
+                          viewerRole={holdPanelConfig.viewerRole}
+                          view={view}
+                          currentHold={holdPanelConfig.currentHold}
+                        />
+                      ) : (
+                        ((selectedUnit.id === initialSelectedUnitId
+                          ? selectedUnitActionSlot
+                          : undefined) ?? (
+                          <p className="text-xs text-muted-foreground">
+                            Ready for reservation hold.
+                          </p>
+                        ))
+                      )}
                     </div>
                   ) : (
                     <div className="flex items-center gap-2.5 rounded-2xl border border-amber-600/25 bg-amber-50 p-4 text-xs text-amber-900">

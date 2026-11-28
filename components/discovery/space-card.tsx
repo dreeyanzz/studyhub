@@ -1,8 +1,12 @@
 import Image from 'next/image'
-import { ArrowRight, Clock, MapPin, ShieldCheck } from 'lucide-react'
+import { Clock, MapPin, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { ReviewRating } from '@/components/review/review-rating'
 import { PriceTierBadge } from './price-tier-badge'
+import {
+  ViewSpaceLinkContent,
+  ViewSpaceTitlePendingIndicator,
+} from './view-space-link-content'
 import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 import {
   getManilaMinutesFromDate,
@@ -143,6 +147,7 @@ export function SpaceCard({
                 className="decoration-primary/40 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 {space.name}
+                <ViewSpaceTitlePendingIndicator />
               </Link>
             </h2>
 
@@ -247,11 +252,7 @@ export function SpaceCard({
             onClick={() => onSelect?.(space.id)}
             className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-forest-mid px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 outline-none hover:from-primary-hover hover:to-forest-deep hover:shadow-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
           >
-            <span>View Space</span>
-            <ArrowRight
-              className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
+            <ViewSpaceLinkContent />
           </Link>
         </div>
       </div>

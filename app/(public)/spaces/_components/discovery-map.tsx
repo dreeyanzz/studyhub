@@ -2,6 +2,7 @@
 
 import type * as LeafletType from 'leaflet'
 import { LocateFixed } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { PRICE_TIER_LABELS } from '@/components/discovery/price-tier-badge'
 import { formatReviewRating } from '@/components/review/review-rating'
@@ -223,6 +224,7 @@ export default function DiscoveryMap({
   zoom = DEFAULT_ZOOM,
   className = 'h-full w-full',
 }: DiscoveryMapProps) {
+  const router = useRouter()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<LeafletType.Map | null>(null)
   const leafletModuleRef = useRef<typeof LeafletType | null>(null)
@@ -402,6 +404,43 @@ export default function DiscoveryMap({
       map.off('moveend', openPopup)
     }
   }, [mapReady, activeSpaceId, spaces, focusRequest])
+
+  // Intercept normal left-clicks on Leaflet popup "View Space" links so they use
+  // Next.js client navigation (triggering /spaces/[spaceId]/loading.tsx instantly)
+  // instead of a full browser page reload, with immediate "Opening…" feedback.
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    function handlePopupLinkClick(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return
+      }
+      const target = event.target as Element | null
+      const anchor = target?.closest<HTMLAnchorElement>('a[href^="/spaces/"]')
+      if (!anchor) return
+      const href = anchor.getAttribute('href')
+      if (!href) return
+
+      event.preventDefault()
+      anchor.setAttribute('aria-busy', 'true')
+      anchor.style.opacity = '0.8'
+      anchor.textContent = 'Opening…'
+      router.push(href)
+    }
+
+    container.addEventListener('click', handlePopupLinkClick)
+    return () => {
+      container.removeEventListener('click', handlePopupLinkClick)
+    }
+  }, [router])
 
   // Re-center map when search center or geolocation coordinates change (STORY-08, FR-1.1)
   useEffect(() => {

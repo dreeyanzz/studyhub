@@ -2,14 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
-  ArrowUpRight,
-  CreditCard,
-  LogOut,
-  MapPin,
-  MessageSquare,
-  ShieldCheck,
-} from 'lucide-react'
+import { CreditCard, LogOut, MapPin, MessageSquare, ShieldCheck } from 'lucide-react'
 
 import { signOut } from '@/app/(auth)/actions'
 import { WorqMark } from '@/components/brand/worq-mark'
@@ -65,15 +58,12 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/spaces"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="View Discovery Map (opens in new tab)"
+            aria-label="View Discovery Map"
             title="View Discovery Map"
             className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/8 px-3.5 text-xs font-semibold text-white transition hover:border-brass/60 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
           >
             <MapPin className="size-3.5 text-brass" aria-hidden="true" />
             <span className="hidden sm:inline">Map</span>
-            <ArrowUpRight className="size-3 text-white/75" aria-hidden="true" />
           </Link>
 
           <form action={signOut}>
