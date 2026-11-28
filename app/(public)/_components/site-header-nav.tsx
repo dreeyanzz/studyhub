@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { MotionConfig, motion } from 'framer-motion'
 import { Building2, Compass, History, LayoutDashboard, Search } from 'lucide-react'
 
 import { signOut } from '@/app/(auth)/actions'
@@ -127,20 +128,21 @@ function PublicMainNav({ isSpaces }: { isSpaces: boolean }) {
   )
 }
 
-const iconOnlyLinkClass = cn(
+const portalNavLinkClass = cn(
   buttonVariants({ variant: 'ghost' }),
   headerFocus,
-  'group relative h-12 min-h-12 min-w-12 rounded-xl px-3 py-2 text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none hover:scale-[1.03] hover:bg-surface-subtle hover:text-foreground active:scale-[0.97]',
+  'relative isolate h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-muted-foreground transition-colors duration-200 hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
 )
 
-const centeredActivePillClass = cn(
-  buttonVariants({ variant: 'ghost' }),
-  headerFocus,
-  'h-auto min-h-12 min-w-12 gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none hover:bg-primary-hover hover:text-primary-foreground active:scale-[0.98]',
-)
+const portalNavActiveTextClass =
+  'text-primary-foreground hover:bg-transparent hover:text-primary-foreground'
 
-const iconTooltipClass =
-  'pointer-events-none absolute top-full left-1/2 z-50 mt-2 hidden -translate-x-1/2 translate-y-1 rounded-lg bg-forest-deep px-2.5 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:block'
+const PILL_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 34,
+  mass: 0.85,
+}
 
 export function SiteHeaderNavView({
   viewer,
@@ -155,84 +157,90 @@ export function SiteHeaderNavView({
 
   if (viewer.status === 'confirmed') {
     const dashboardHref = dashboardFor(viewer.role)
-    const isMorphSpacesNav =
-      isSpaces && (viewer.role === 'seeker' || viewer.role === 'host')
 
-    if (isMorphSpacesNav) {
-      const collapseLabelClass = animateFromPortal
-        ? 'inline-block overflow-hidden whitespace-nowrap motion-safe:animate-[worq-nav-label-collapse_320ms_cubic-bezier(0.22,1,0.36,1)_both]'
-        : 'sr-only'
+    if (viewer.role === 'seeker' || viewer.role === 'host') {
+      const isSeeker = viewer.role === 'seeker'
+      const pillInitial = animateFromPortal
+        ? { x: isSeeker ? -180 : -110, opacity: 0.75 }
+        : false
 
       return (
-        <>
-          <nav aria-label="Main" className="flex items-center gap-1 sm:mr-auto">
-            {viewer.role === 'seeker' ? (
+        <MotionConfig reducedMotion="user">
+          <nav
+            aria-label="Main"
+            className={cn(
+              'flex max-w-full min-w-0 flex-wrap items-center sm:mr-auto',
+              isSeeker ? 'gap-1' : 'gap-1.5',
+            )}
+          >
+            {isSeeker ? (
               <>
                 <Link
                   href="/seeker"
-                  aria-label="Dashboard"
-                  title="Dashboard"
                   onClick={() => markToPortalTransition('spaces-to-seeker')}
-                  className={iconOnlyLinkClass}
+                  className={portalNavLinkClass}
                 >
                   <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
-                  <span className={collapseLabelClass}>Dashboard</span>
-                  <span aria-hidden="true" className={iconTooltipClass}>
-                    Dashboard
-                  </span>
+                  Dashboard
                 </Link>
                 <Link
                   href="/seeker/reservations"
-                  aria-label="My reservations"
-                  title="My reservations"
                   onClick={() => markToPortalTransition('spaces-to-seeker')}
-                  className={iconOnlyLinkClass}
+                  className={portalNavLinkClass}
                 >
                   <History aria-hidden="true" className="size-4 shrink-0" />
-                  <span className={collapseLabelClass}>My reservations</span>
-                  <span aria-hidden="true" className={iconTooltipClass}>
-                    My reservations
-                  </span>
+                  My reservations
+                </Link>
+                <Link
+                  href="/spaces"
+                  aria-current={isSpaces ? 'page' : undefined}
+                  className={cn(portalNavLinkClass, isSpaces && portalNavActiveTextClass)}
+                >
+                  {isSpaces && (
+                    <motion.span
+                      layoutId="seeker-nav-highlight"
+                      aria-hidden="true"
+                      initial={pillInitial}
+                      animate={{ x: 0, opacity: 1 }}
+                      transition={PILL_SPRING}
+                      className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+                    />
+                  )}
+                  <Search aria-hidden="true" className="size-4 shrink-0" />
+                  Find a Space
                 </Link>
               </>
             ) : (
-              <Link
-                href="/host"
-                aria-label="Spaces"
-                title="Spaces"
-                onClick={() => markToPortalTransition('spaces-to-host')}
-                className={iconOnlyLinkClass}
-              >
-                <Building2 aria-hidden="true" className="size-4 shrink-0" />
-                <span className={collapseLabelClass}>Spaces</span>
-                <span aria-hidden="true" className={iconTooltipClass}>
+              <>
+                <Link
+                  href="/host"
+                  onClick={() => markToPortalTransition('spaces-to-host')}
+                  className={portalNavLinkClass}
+                >
+                  <Building2 aria-hidden="true" className="size-4 shrink-0" />
                   Spaces
-                </span>
-              </Link>
+                </Link>
+                <Link
+                  href="/spaces"
+                  aria-current={isSpaces ? 'page' : undefined}
+                  className={cn(portalNavLinkClass, isSpaces && portalNavActiveTextClass)}
+                >
+                  {isSpaces && (
+                    <motion.span
+                      layoutId="host-nav-highlight"
+                      aria-hidden="true"
+                      initial={pillInitial}
+                      animate={{ x: 0, opacity: 1 }}
+                      transition={PILL_SPRING}
+                      className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+                    />
+                  )}
+                  <Compass aria-hidden="true" className="size-4 shrink-0" />
+                  Discovery map
+                </Link>
+              </>
             )}
           </nav>
-
-          <Link
-            href="/spaces"
-            aria-current="page"
-            className={cn(
-              centeredActivePillClass,
-              animateFromPortal &&
-                'motion-safe:animate-[worq-nav-pill-center_340ms_cubic-bezier(0.22,1,0.36,1)_both]',
-            )}
-          >
-            {viewer.role === 'host' ? (
-              <>
-                <Compass aria-hidden="true" className="size-4 shrink-0" />
-                <span>Discovery map</span>
-              </>
-            ) : (
-              <>
-                <Search aria-hidden="true" className="size-4 shrink-0" />
-                <span>Find a Space</span>
-              </>
-            )}
-          </Link>
 
           <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3 sm:ml-auto">
             <div className="flex min-w-0 flex-wrap items-center gap-2.5">
@@ -268,7 +276,7 @@ export function SiteHeaderNavView({
               </Button>
             </form>
           </div>
-        </>
+        </MotionConfig>
       )
     }
 

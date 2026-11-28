@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { MotionConfig, motion } from 'framer-motion'
 import { Building2, Compass } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -12,10 +13,17 @@ const NAV_TRANSITION_KEY = 'worq:nav-transition'
 
 const linkClass = cn(
   buttonVariants({ variant: 'ghost' }),
-  'h-auto min-h-12 min-w-12 max-w-full shrink rounded-xl px-4 py-2 text-muted-foreground whitespace-normal transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
+  'relative h-auto min-h-12 min-w-12 max-w-full shrink rounded-xl px-4 py-2 text-muted-foreground whitespace-normal transition-colors duration-200 hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
 )
-const currentClass =
-  'bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover hover:text-primary-foreground'
+const currentTextClass =
+  'text-primary-foreground hover:bg-transparent hover:text-primary-foreground'
+
+const PILL_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 34,
+  mass: 0.85,
+}
 
 function markToSpacesTransition() {
   try {
@@ -31,7 +39,7 @@ function markToSpacesTransition() {
  */
 export function HostNav() {
   const pathname = usePathname()
-  const [animateExpand, setAnimateExpand] = useState(false)
+  const [slideFromRight, setSlideFromRight] = useState(false)
   const spacesCurrent =
     pathname === '/host' ? 'page' : pathname.startsWith('/host/') ? 'true' : undefined
 
@@ -40,7 +48,7 @@ export function HostNav() {
     try {
       if (sessionStorage.getItem(NAV_TRANSITION_KEY) === 'spaces-to-host') {
         sessionStorage.removeItem(NAV_TRANSITION_KEY)
-        frame = requestAnimationFrame(() => setAnimateExpand(true))
+        frame = requestAnimationFrame(() => setSlideFromRight(true))
       }
     } catch {
       // Ignore storage failures.
@@ -51,27 +59,31 @@ export function HostNav() {
   }, [])
 
   return (
-    <nav aria-label="Host portal" className="flex flex-wrap items-center gap-1.5">
-      <Link
-        href="/host"
-        aria-current={spacesCurrent}
-        className={cn(linkClass, spacesCurrent && currentClass)}
-      >
-        <Building2 aria-hidden="true" className="size-4 shrink-0" />
-        <span
-          className={
-            animateExpand
-              ? 'inline-block overflow-hidden whitespace-nowrap motion-safe:animate-[worq-nav-label-expand_320ms_cubic-bezier(0.22,1,0.36,1)_both]'
-              : undefined
-          }
+    <MotionConfig reducedMotion="user">
+      <nav aria-label="Host portal" className="flex flex-wrap items-center gap-1.5">
+        <Link
+          href="/host"
+          aria-current={spacesCurrent}
+          className={cn(linkClass, spacesCurrent && currentTextClass)}
         >
-          Spaces
-        </span>
-      </Link>
-      <Link href="/spaces" onClick={markToSpacesTransition} className={linkClass}>
-        <Compass aria-hidden="true" className="size-4 shrink-0" />
-        <span>Discovery map</span>
-      </Link>
-    </nav>
+          {spacesCurrent && (
+            <motion.span
+              layoutId="host-nav-highlight"
+              aria-hidden="true"
+              initial={slideFromRight ? { x: 110, opacity: 0.7 } : false}
+              animate={{ x: 0, opacity: 1 }}
+              transition={PILL_SPRING}
+              className="absolute inset-0 rounded-xl bg-primary shadow-sm"
+            />
+          )}
+          <Building2 aria-hidden="true" className="relative z-10 size-4 shrink-0" />
+          <span className="relative z-10">Spaces</span>
+        </Link>
+        <Link href="/spaces" onClick={markToSpacesTransition} className={linkClass}>
+          <Compass aria-hidden="true" className="relative z-10 size-4 shrink-0" />
+          <span className="relative z-10">Discovery map</span>
+        </Link>
+      </nav>
+    </MotionConfig>
   )
 }

@@ -111,7 +111,7 @@ describe('SiteHeaderNavView', () => {
     expect(html).not.toContain('Dashboard')
   })
 
-  it('shows Seeker icon links on the left, highlighted Find a Space, and Seeker Portal on /spaces', () => {
+  it('shows Seeker nav with icons + text and highlighted Find a Space on /spaces', () => {
     const html = renderToStaticMarkup(
       <SiteHeaderNavView
         viewer={{ status: 'confirmed', role: 'seeker', displayName: 'Maria Clara' }}
@@ -120,14 +120,13 @@ describe('SiteHeaderNavView', () => {
     )
 
     expect(html).toContain('href="/seeker"')
-    expect(html).toContain('aria-label="Dashboard"')
     expect(html).toContain('Dashboard')
     expect(html).toContain('href="/seeker/reservations"')
-    expect(html).toContain('aria-label="My reservations"')
     expect(html).toContain('My reservations')
     expect(html).toMatch(
       /<a[^>]*aria-current="page"[^>]*href="\/spaces"[^>]*>.*Find a Space/,
     )
+    expect(html).not.toContain('sr-only')
     expect(html).toContain('Maria Clara')
     expect(html).toContain('Seeker')
     expect(html).toContain('Seeker Portal')
@@ -136,7 +135,7 @@ describe('SiteHeaderNavView', () => {
     expect(html).not.toContain('href="/register"')
   })
 
-  it('shows Host Spaces icon link on the left, highlighted Discovery map, and Host Portal on /spaces', () => {
+  it('shows Host Spaces + Discovery map with icons + text and highlighted Discovery map on /spaces', () => {
     const html = renderToStaticMarkup(
       <SiteHeaderNavView
         viewer={{ status: 'confirmed', role: 'host', displayName: 'Jose Rizal' }}
@@ -145,10 +144,11 @@ describe('SiteHeaderNavView', () => {
     )
 
     expect(html).toContain('href="/host"')
-    expect(html).toContain('aria-label="Spaces"')
+    expect(html).toContain('Spaces')
     expect(html).toMatch(
       /<a[^>]*aria-current="page"[^>]*href="\/spaces"[^>]*>.*Discovery map/,
     )
+    expect(html).not.toContain('sr-only')
     expect(html).toContain('Host')
     expect(html).toContain('Host Portal')
     expect(html).toContain('Log out')

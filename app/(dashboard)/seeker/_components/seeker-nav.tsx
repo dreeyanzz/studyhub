@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { MotionConfig, motion } from 'framer-motion'
 import { History, LayoutDashboard, Search } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -48,10 +49,17 @@ export function reservationsCurrent(pathname: string): 'page' | 'true' | undefin
 // min-h-12 min-w-12: a 48 x 48 px target (SRS §3.2.2).
 const linkClass = cn(
   buttonVariants({ variant: 'ghost' }),
-  'h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
+  'relative isolate h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-muted-foreground transition-colors duration-200 hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
 )
-const currentClass =
-  'bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover hover:text-primary-foreground'
+const currentTextClass =
+  'text-primary-foreground hover:bg-transparent hover:text-primary-foreground'
+
+const PILL_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 34,
+  mass: 0.85,
+}
 
 function markToSpacesTransition() {
   try {
@@ -65,14 +73,14 @@ export function SeekerNav() {
   const pathname = usePathname()
   const dashboard = dashboardCurrent(pathname)
   const reservations = reservationsCurrent(pathname)
-  const [animateExpand, setAnimateExpand] = useState(false)
+  const [slideFromRight, setSlideFromRight] = useState(false)
 
   useEffect(() => {
     let frame = 0
     try {
       if (sessionStorage.getItem(NAV_TRANSITION_KEY) === 'spaces-to-seeker') {
         sessionStorage.removeItem(NAV_TRANSITION_KEY)
-        frame = requestAnimationFrame(() => setAnimateExpand(true))
+        frame = requestAnimationFrame(() => setSlideFromRight(true))
       }
     } catch {
       // Ignore storage failures.
@@ -82,42 +90,55 @@ export function SeekerNav() {
     }
   }, [])
 
-  const expandLabelClass =
-    'inline-block overflow-hidden whitespace-nowrap motion-safe:animate-[worq-nav-label-expand_320ms_cubic-bezier(0.22,1,0.36,1)_both]'
+  const pillInitial = slideFromRight ? { x: 140, opacity: 0.75 } : false
 
   return (
-    <nav
-      aria-label="Seeker portal"
-      className="flex max-w-full min-w-0 flex-wrap items-center gap-1"
-    >
-      <Link
-        href="/seeker"
-        aria-current={dashboard}
-        className={cn(linkClass, dashboard && currentClass)}
+    <MotionConfig reducedMotion="user">
+      <nav
+        aria-label="Seeker portal"
+        className="flex max-w-full min-w-0 flex-wrap items-center gap-1"
       >
-        <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
-        {animateExpand ? (
-          <span className={expandLabelClass}>Dashboard</span>
-        ) : (
-          'Dashboard'
-        )}
-      </Link>
-      <Link
-        href={RESERVATIONS_PATH}
-        aria-current={reservations}
-        className={cn(linkClass, reservations && currentClass)}
-      >
-        <History aria-hidden="true" className="size-4 shrink-0" />
-        {animateExpand ? (
-          <span className={expandLabelClass}>My reservations</span>
-        ) : (
-          'My reservations'
-        )}
-      </Link>
-      <Link href="/spaces" onClick={markToSpacesTransition} className={linkClass}>
-        <Search aria-hidden="true" className="size-4 shrink-0" />
-        Find a Space
-      </Link>
-    </nav>
+        <Link
+          href="/seeker"
+          aria-current={dashboard}
+          className={cn(linkClass, dashboard && currentTextClass)}
+        >
+          {dashboard && (
+            <motion.span
+              layoutId="seeker-nav-highlight"
+              aria-hidden="true"
+              initial={pillInitial}
+              animate={{ x: 0, opacity: 1 }}
+              transition={PILL_SPRING}
+              className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+            />
+          )}
+          <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
+          Dashboard
+        </Link>
+        <Link
+          href={RESERVATIONS_PATH}
+          aria-current={reservations}
+          className={cn(linkClass, reservations && currentTextClass)}
+        >
+          {reservations && (
+            <motion.span
+              layoutId="seeker-nav-highlight"
+              aria-hidden="true"
+              initial={pillInitial}
+              animate={{ x: 0, opacity: 1 }}
+              transition={PILL_SPRING}
+              className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+            />
+          )}
+          <History aria-hidden="true" className="size-4 shrink-0" />
+          My reservations
+        </Link>
+        <Link href="/spaces" onClick={markToSpacesTransition} className={linkClass}>
+          <Search aria-hidden="true" className="size-4 shrink-0" />
+          Find a Space
+        </Link>
+      </nav>
+    </MotionConfig>
   )
 }
