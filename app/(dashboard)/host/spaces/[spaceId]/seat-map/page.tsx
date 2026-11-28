@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 
-import { statusBadges } from '@/app/(dashboard)/host/_components/space-list'
+import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
 import { Badge } from '@/components/ui/badge'
 import { getSeatMap } from '@/lib/data/seat-map'
 import type { SeatMapZone } from '@/lib/seat-map/grid'

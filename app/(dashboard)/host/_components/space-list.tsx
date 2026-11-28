@@ -47,6 +47,9 @@ import type { Database } from '@/lib/supabase/database.types'
 import { cn } from '@/lib/utils'
 
 import { ResubmitSpaceButton } from './resubmit-space-button'
+import { statusBadges } from './space-status'
+
+export { statusBadges }
 
 type SpaceRow = Database['public']['Tables']['spaces']['Row']
 type SpaceStatus = Database['public']['Enums']['space_status']
@@ -64,19 +67,6 @@ export type SpaceListItem = Pick<
   | 'status_reason'
   | 'updated_at'
 >
-
-// Every Verification status is written out, so no meaning depends on the badge
-// color alone (design §3.2 and §3.6). The seat map page shows the same badge.
-export const statusBadges: Record<
-  SpaceStatus,
-  { label: string; variant: 'default' | 'secondary' | 'destructive' }
-> = {
-  pending: { label: 'Pending verification', variant: 'secondary' },
-  verified: { label: 'Verified', variant: 'default' },
-  rejected: { label: 'Rejected', variant: 'destructive' },
-  // STORY-20 (D-084).
-  taken_down: { label: 'Taken down', variant: 'destructive' },
-}
 
 /** Completion flags for a Space's initial setup steps (STORY-17). */
 export interface SpaceSetupStatus {
@@ -267,7 +257,7 @@ function CompactSpaceCard({
 
         <CardDescription className="flex items-start gap-1.5 text-xs wrap-anywhere text-muted-foreground">
           <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="line-clamp-1">{space.address}</span>
+          <span>{space.address}</span>
         </CardDescription>
       </CardHeader>
 
@@ -293,9 +283,7 @@ function CompactSpaceCard({
         {reasonLabel ? (
           <div className="rounded-xl border-l-4 border-destructive bg-destructive/5 px-3 py-2 text-xs">
             <p className="font-semibold text-destructive">{reasonLabel}</p>
-            <p className="line-clamp-2 wrap-anywhere text-foreground/90">
-              {space.status_reason}
-            </p>
+            <p className="wrap-anywhere text-foreground/90">{space.status_reason}</p>
           </div>
         ) : null}
       </CardContent>
