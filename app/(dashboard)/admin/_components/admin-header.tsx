@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
-import { signOut } from '@/app/(auth)/actions'
+import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { dashboardFor } from '@/lib/auth/role-guard'
 import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
@@ -70,15 +70,10 @@ export async function AdminHeader() {
 
         <div className="flex flex-wrap items-center gap-2">
           <AdminNav />
-          <form action={signOut}>
-            <Button
-              variant="outline"
-              type="submit"
-              className="h-auto min-h-12 min-w-12 py-2 whitespace-normal"
-            >
-              Log out
-            </Button>
-          </form>
+          <LogoutButton
+            variant="outline"
+            className="h-auto min-h-12 min-w-12 py-2 whitespace-normal"
+          />
         </div>
       </div>
     </header>

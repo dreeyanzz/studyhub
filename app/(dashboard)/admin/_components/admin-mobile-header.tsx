@@ -4,10 +4,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { CreditCard, LogOut, MapPin, MessageSquare, ShieldCheck } from 'lucide-react'
 
-import { signOut } from '@/app/(auth)/actions'
+import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 interface AdminMobileHeaderProps {
@@ -66,16 +65,13 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
             <span className="hidden sm:inline">Map</span>
           </Link>
 
-          <form action={signOut}>
-            <Button
-              variant="outline"
-              type="submit"
-              className="min-h-[48px] min-w-[48px] gap-1.5 rounded-full border-white/20 bg-white/8 px-4 text-xs font-semibold text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]"
-            >
-              <LogOut className="size-3.5" aria-hidden="true" />
-              <span>Log out</span>
-            </Button>
-          </form>
+          <LogoutButton
+            variant="outline"
+            className="min-h-[48px] min-w-[48px] gap-1.5 rounded-full border-white/20 bg-white/8 px-4 text-xs font-semibold text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]"
+          >
+            <LogOut className="size-3.5" aria-hidden="true" />
+            <span>Log out</span>
+          </LogoutButton>
         </div>
       </div>
 

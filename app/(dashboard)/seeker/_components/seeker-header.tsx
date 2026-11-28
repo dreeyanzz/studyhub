@@ -2,10 +2,10 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { LogOut } from 'lucide-react'
 
-import { signOut } from '@/app/(auth)/actions'
+import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 
@@ -92,7 +92,6 @@ export async function SeekerHeader() {
               <p className="text-xs text-white/75">Seeker Portal</p>
             </div>
           </div>
-
           <SeekerProfileDialog
             profile={{
               full_name: profile.full_name,
@@ -103,17 +102,14 @@ export async function SeekerHeader() {
             variant="header"
           />
 
-          <form action={signOut}>
-            <Button
-              variant="outline"
-              size="default"
-              type="submit"
-              className="h-auto min-h-12 max-w-full shrink gap-2 rounded-xl border-white/20 bg-white/8 px-4 py-2 whitespace-normal text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar"
-            >
-              <LogOut aria-hidden="true" className="size-4 shrink-0" />
-              <span>Log out</span>
-            </Button>
-          </form>
+          <LogoutButton
+            variant="outline"
+            size="default"
+            className="h-auto min-h-12 max-w-full shrink gap-2 rounded-xl border-white/20 bg-white/8 px-4 py-2 whitespace-normal text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar"
+          >
+            <LogOut aria-hidden="true" className="size-4 shrink-0" />
+            <span>Log out</span>
+          </LogoutButton>
         </div>
       </div>
     </header>
