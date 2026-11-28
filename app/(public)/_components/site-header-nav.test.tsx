@@ -111,7 +111,7 @@ describe('SiteHeaderNavView', () => {
     expect(html).not.toContain('Dashboard')
   })
 
-  it('shows Seeker links, badge, and Log out instead of Log in / Sign up on /spaces', () => {
+  it('shows Seeker icon links on the left, highlighted Find a Space, and Seeker Portal on /spaces', () => {
     const html = renderToStaticMarkup(
       <SiteHeaderNavView
         viewer={{ status: 'confirmed', role: 'seeker', displayName: 'Maria Clara' }}
@@ -120,38 +120,58 @@ describe('SiteHeaderNavView', () => {
     )
 
     expect(html).toContain('href="/seeker"')
+    expect(html).toContain('aria-label="Dashboard"')
     expect(html).toContain('Dashboard')
     expect(html).toContain('href="/seeker/reservations"')
+    expect(html).toContain('aria-label="My reservations"')
     expect(html).toContain('My reservations')
-    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/spaces"/)
+    expect(html).toMatch(
+      /<a[^>]*aria-current="page"[^>]*href="\/spaces"[^>]*>.*Find a Space/,
+    )
     expect(html).toContain('Maria Clara')
     expect(html).toContain('Seeker')
+    expect(html).toContain('Seeker Portal')
     expect(html).toContain('Log out')
     expect(html).not.toContain('href="/login"')
     expect(html).not.toContain('href="/register"')
   })
 
-  it.each([
-    ['host', '/host', 'Host'],
-    ['admin', '/admin', 'Administrator'],
-  ] as const)(
-    'links Dashboard to %s and omits My reservations for %s',
-    (role, expectedHref, expectedLabel) => {
-      const html = renderToStaticMarkup(
-        <SiteHeaderNavView
-          viewer={{ status: 'confirmed', role, displayName: 'Jose Rizal' }}
-          pathname="/spaces"
-        />,
-      )
+  it('shows Host Spaces icon link on the left, highlighted Discovery map, and Host Portal on /spaces', () => {
+    const html = renderToStaticMarkup(
+      <SiteHeaderNavView
+        viewer={{ status: 'confirmed', role: 'host', displayName: 'Jose Rizal' }}
+        pathname="/spaces"
+      />,
+    )
 
-      expect(html).toContain(`href="${expectedHref}"`)
-      expect(html).toContain(expectedLabel)
-      expect(html).toContain('Log out')
-      expect(html).not.toContain('href="/seeker/reservations"')
-      expect(html).not.toContain('href="/login"')
-      expect(html).not.toContain('href="/register"')
-    },
-  )
+    expect(html).toContain('href="/host"')
+    expect(html).toContain('aria-label="Spaces"')
+    expect(html).toMatch(
+      /<a[^>]*aria-current="page"[^>]*href="\/spaces"[^>]*>.*Discovery map/,
+    )
+    expect(html).toContain('Host')
+    expect(html).toContain('Host Portal')
+    expect(html).toContain('Log out')
+    expect(html).not.toContain('href="/seeker/reservations"')
+    expect(html).not.toContain('href="/login"')
+    expect(html).not.toContain('href="/register"')
+  })
+
+  it('links Dashboard to /admin and omits My reservations for admin on /spaces', () => {
+    const html = renderToStaticMarkup(
+      <SiteHeaderNavView
+        viewer={{ status: 'confirmed', role: 'admin', displayName: 'Alma Reyes' }}
+        pathname="/spaces"
+      />,
+    )
+
+    expect(html).toContain('href="/admin"')
+    expect(html).toContain('Administrator')
+    expect(html).toContain('Log out')
+    expect(html).not.toContain('href="/seeker/reservations"')
+    expect(html).not.toContain('href="/login"')
+    expect(html).not.toContain('href="/register"')
+  })
 
   it('shows Finish sign-up and Log out for unconfirmed OAuth users', () => {
     const html = renderToStaticMarkup(
