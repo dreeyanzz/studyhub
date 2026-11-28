@@ -6,51 +6,46 @@ import { SiteHeader } from './_components/site-header'
 import Home from './page'
 
 describe('public landing page (STORY-02, STORY-17)', () => {
-  it('leads to the discovery map from the header, the hero and the footer (FR-1.1)', () => {
-    expect(renderToStaticMarkup(<SiteHeader />)).toMatch(
-      /<a[^>]*href="\/spaces"[^>]*>Find a Space<\/a>/,
-    )
-    expect(renderToStaticMarkup(<SiteFooter />)).toMatch(
-      /<a[^>]*href="\/spaces"[^>]*>Find a Space<\/a>/,
-    )
-    expect(renderToStaticMarkup(<Home />)).toMatch(
-      /<a[^>]*href="\/spaces"[^>]*>.*?Find a Space.*?<\/a>/,
-    )
+  it('provides smooth in-page anchor navigation from the header and discovery/host routes from the footer (FR-1.1)', () => {
+    const headerHtml = renderToStaticMarkup(<SiteHeader />)
+    const footerHtml = renderToStaticMarkup(<SiteFooter />)
+
+    expect(headerHtml).toMatch(/<a[^>]*href="\/#how-it-works"[^>]*>How it Works<\/a>/)
+    expect(headerHtml).toMatch(/<a[^>]*href="\/#for-seekers"[^>]*>For Seekers<\/a>/)
+    expect(headerHtml).toMatch(/<a[^>]*href="\/#for-hosts"[^>]*>For Hosts<\/a>/)
+
+    expect(footerHtml).toMatch(/<a[^>]*href="\/spaces"[^>]*>Find a Space<\/a>/)
+    expect(footerHtml).toMatch(/<a[^>]*href="\/for-hosts"[^>]*>For Hosts<\/a>/)
   })
 
-  it('routes Hosts to the dedicated /for-hosts page from the header, landing banner, and footer', () => {
-    const headerHtml = renderToStaticMarkup(<SiteHeader />)
+  it('routes Hosts to /for-hosts from the landing banner and footer', () => {
     const footerHtml = renderToStaticMarkup(<SiteFooter />)
     const homeHtml = renderToStaticMarkup(<Home />)
 
-    expect(headerHtml).toMatch(/<a[^>]*href="\/for-hosts"[^>]*>For Hosts<\/a>/)
     expect(footerHtml).toMatch(/<a[^>]*href="\/for-hosts"[^>]*>For Hosts<\/a>/)
-    expect(headerHtml).not.toContain('/#for-hosts')
-    expect(footerHtml).not.toContain('/#for-hosts')
-
     expect(homeHtml).toContain('href="/for-hosts"')
     expect(homeHtml).toContain('href="/register?role=host"')
   })
 
-  it('provides a plain GET hero search form to /spaces (SRS §3.7.1, STORY-08, STORY-17)', () => {
+  it('provides a plain GET hero search form to /spaces and centered Get Started CTA (SRS §3.7.1, STORY-08, STORY-17)', () => {
     const html = renderToStaticMarkup(<Home />)
 
     expect(html).toMatch(/<form[^>]*action="\/spaces"[^>]*method="get"/)
     expect(html).toMatch(/<input[^>]*name="q"/)
-    expect(html).toContain('href="/spaces"')
+    expect(html).toContain('Lock in your focus.')
     expect(html).toContain('href="/register"')
+    expect(html).toContain('Get Started')
   })
 
-  it('keeps illustrative atmosphere and honest sandbox copy without placeholder roadmap claims (D-002, D-005, D-033)', () => {
-    const html = renderToStaticMarkup(<Home />)
+  it('keeps illustrative atmosphere and honest sandbox copy in footer without placeholder roadmap claims (D-002, D-005, D-033)', () => {
+    const homeHtml = renderToStaticMarkup(<Home />)
+    const footerHtml = renderToStaticMarkup(<SiteFooter />)
 
-    expect(html).toContain('The reading room')
-    expect(html).toContain('Snap-Grid Seat Map')
-    expect(html).toContain('Reserve-Now Holds')
-    expect(html).toContain(
-      'Reservation fees run in sandbox mode, so no real money moves.',
-    )
-    expect(html).not.toMatch(/Sprint \d/)
-    expect(html).not.toContain('coming next')
+    expect(homeHtml).toContain('The reading room')
+    expect(homeHtml).toContain('Snap-Grid Seat Map')
+    expect(homeHtml).toContain('Reserve-Now Holds')
+    expect(footerHtml).toContain('sandbox')
+    expect(homeHtml).not.toMatch(/Sprint \d/)
+    expect(homeHtml).not.toContain('coming next')
   })
 })

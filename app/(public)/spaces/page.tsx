@@ -37,8 +37,8 @@ export default async function SpacesPage() {
   const spaces = await getDiscoverySpaces(supabase)
 
   return (
-    <div className="discovery-page min-h-[calc(100vh-8rem)] w-full bg-background py-6 sm:py-8">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div className="discovery-page min-h-[calc(100vh-8rem)] w-full py-6 sm:py-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
         <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
           <div className="space-y-1.5">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">

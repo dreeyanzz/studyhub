@@ -2,7 +2,7 @@
 
 .discovery-home {
   position: relative;
-  background: var(--background);
+  background: transparent;
   color: var(--foreground);
   overflow-wrap: anywhere;
 }
@@ -10,8 +10,8 @@
   min-width: 0;
 }
 .discovery-container {
-  max-width: 72rem;
-  padding-inline: min(1.5rem, 4vw);
+  width: 100%;
+  padding-inline: clamp(1rem, 2.5vw, 2.5rem);
   margin-inline: auto;
 }
 .discovery-home h1,
@@ -70,20 +70,87 @@
 .aurora-hero {
   position: relative;
   padding-top: clamp(2.25rem, 4.5vw, 4rem);
-  padding-bottom: clamp(3rem, 5.5vw, 5rem);
+  padding-bottom: clamp(3rem, 5vw, 4.5rem);
+  background: transparent;
+}
+.aurora-stage-band {
+  position: relative;
+  width: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+.aurora-stage-surface {
+  position: relative;
+  width: 100%;
+  margin-top: -1px;
+  padding-top: clamp(4.5rem, 8vw, 6.75rem);
+  padding-bottom: clamp(3.5rem, 6vw, 5rem);
   background:
-    radial-gradient(ellipse 60% 45% at 20% 10%, rgba(33, 92, 63, 0.08), transparent 70%),
+    radial-gradient(ellipse 56% 62% at 22% 48%, rgba(46, 117, 82, 0.44), transparent 70%),
     radial-gradient(
-      ellipse 55% 44% at 82% 10%,
-      rgba(255, 255, 255, 0.38),
+      ellipse 48% 58% at 84% 72%,
+      rgba(231, 203, 131, 0.2),
       transparent 70%
     ),
-    radial-gradient(
-      ellipse 50% 40% at 50% 35%,
-      rgba(231, 203, 131, 0.22),
-      transparent 70%
-    ),
-    var(--background);
+    linear-gradient(180deg, #133828 0%, #194531 52%, #102b20 100%);
+}
+.aurora-stage-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(231, 203, 131, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent 85%);
+}
+.aurora-stage-inner {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2rem);
+}
+@keyframes auroraWaveSlide {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.aurora-wave-track {
+  width: 200%;
+  will-change: transform;
+  animation: auroraWaveSlide 18s linear infinite;
+}
+.aurora-wave-track-slow {
+  width: 200%;
+  will-change: transform;
+  animation: auroraWaveSlide 26s linear infinite reverse;
+}
+.aurora-wave-track-bottom {
+  width: 200%;
+  will-change: transform;
+  animation: auroraWaveSlide 21s linear infinite reverse;
+}
+@keyframes heroSketchDrift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-280px, -280px, 0);
+  }
+}
+.aurora-sketch-drift {
+  will-change: transform;
+  animation: heroSketchDrift 36s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurora-wave-track,
+  .aurora-wave-track-slow,
+  .aurora-wave-track-bottom,
+  .aurora-sketch-drift {
+    animation: none;
+  }
 }
 .aurora-hero-inner {
   display: flex;
@@ -363,6 +430,17 @@
 /* 2. Floating 3-Card Sculptural Pillars */
 .aurora-pillars-wrap {
   padding-block: clamp(2rem, 4vw, 3.5rem);
+  background:
+    radial-gradient(
+      ellipse 60% 70% at 14% 50%,
+      rgba(167, 212, 155, 0.2),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 70% at 86% 50%,
+      rgba(231, 203, 131, 0.16),
+      transparent 70%
+    );
 }
 .aurora-pillars {
   display: grid;
@@ -426,6 +504,17 @@
 /* 3. Light-Glass Curated Environments Gallery */
 .aurora-gallery-section {
   padding-block: clamp(3rem, 5.5vw, 5rem);
+  background:
+    radial-gradient(
+      ellipse 60% 60% at 82% 22%,
+      rgba(167, 212, 155, 0.24),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 60% at 15% 78%,
+      rgba(231, 203, 131, 0.18),
+      transparent 70%
+    );
 }
 .aurora-section-head {
   display: flex;

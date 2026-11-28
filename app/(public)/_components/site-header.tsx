@@ -15,7 +15,7 @@ const headerFocus =
 export function SiteHeader() {
   return (
     <header className="z-40 px-3 pt-3 pb-1 sm:sticky sm:top-0 sm:px-6 lg:px-8">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/90 bg-white/82 px-3 py-2 shadow-float backdrop-blur-xl sm:px-4">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/90 bg-white/82 px-3 py-2 shadow-float backdrop-blur-xl sm:px-4">
         <Link
           href="/"
           className={cn(
@@ -33,31 +33,31 @@ export function SiteHeader() {
           className="flex flex-wrap items-center gap-1 rounded-xl bg-surface-subtle/90 p-1"
         >
           <Link
-            href="/spaces"
-            className={cn(
-              buttonVariants({ variant: 'ghost' }),
-              headerFocus,
-              'h-auto min-h-12 rounded-lg px-3 py-2.5 text-sm font-semibold whitespace-normal text-foreground hover:bg-card hover:shadow-2xs sm:px-4',
-            )}
-          >
-            Find a Space
-          </Link>
-          <Link
             href="/#how-it-works"
             className={cn(
               buttonVariants({ variant: 'ghost' }),
               headerFocus,
-              'hidden h-auto min-h-12 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs md:inline-flex',
+              'h-auto min-h-12 rounded-lg px-3.5 py-2.5 text-sm font-semibold whitespace-normal text-foreground hover:bg-card hover:shadow-2xs sm:px-4',
             )}
           >
-            How it works
+            How it Works
           </Link>
           <Link
-            href="/for-hosts"
+            href="/#for-seekers"
             className={cn(
               buttonVariants({ variant: 'ghost' }),
               headerFocus,
-              'h-auto min-h-12 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-3.5',
+              'h-auto min-h-12 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4',
+            )}
+          >
+            For Seekers
+          </Link>
+          <Link
+            href="/#for-hosts"
+            className={cn(
+              buttonVariants({ variant: 'ghost' }),
+              headerFocus,
+              'h-auto min-h-12 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4',
             )}
           >
             For Hosts

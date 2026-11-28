@@ -13,7 +13,7 @@ export function SiteFooter() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent"
       />
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+      <div className="w-full px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 pb-10 wrap-anywhere md:grid-cols-[minmax(0,1.5fr)_minmax(0,3fr)]">
           {/* Brand Column */}
           <div className="space-y-4">

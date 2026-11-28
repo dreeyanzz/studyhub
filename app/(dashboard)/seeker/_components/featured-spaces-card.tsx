@@ -77,7 +77,7 @@ export function FeaturedSpacesCard({
           className={cn(
             'grid grid-cols-1 gap-5',
             isTwo && 'md:grid-cols-2',
-            !isSingle && !isTwo && 'md:grid-cols-2 xl:grid-cols-3',
+            !isSingle && !isTwo && 'md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
           )}
         >
           {spaces.map((space) => {
