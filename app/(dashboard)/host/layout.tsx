@@ -6,7 +6,7 @@ import { HostHeader } from './_components/host-header'
  */
 export default function HostLayout({ children }: LayoutProps<'/host'>) {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background bg-[radial-gradient(ellipse_65%_32%_at_15%_0%,rgba(255,255,255,0.35),transparent_65%),radial-gradient(ellipse_55%_30%_at_85%_0%,rgba(231,203,131,0.18),transparent_65%)] text-foreground">
       <a
         href="#main-content"
         className="sr-only z-50 inline-flex min-h-12 min-w-12 items-center rounded-lg bg-primary px-4 font-medium text-primary-foreground outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"

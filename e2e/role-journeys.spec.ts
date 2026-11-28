@@ -270,7 +270,9 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
     try {
       await signIn(page, 'seeker@example.test', '/seeker')
 
-      const profileForm = page.locator('form', {
+      await page.getByRole('button', { name: 'Profile', exact: true }).click()
+      const profileDialog = page.getByRole('dialog', { name: 'Seeker profile details' })
+      const profileForm = profileDialog.locator('form', {
         has: page.getByRole('button', { name: 'Save Profile' }),
       })
       const fullNameInput = profileForm.getByLabel('Full Name')
@@ -297,24 +299,40 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
       )
 
       await page.reload()
-      await expect(profileForm.getByLabel('Full Name')).toHaveValue('Sam Dela Cruz Jr.')
-      await expect(profileForm.getByLabel('Phone Number')).toHaveValue('+63 917 555 0101')
+      await page.getByRole('button', { name: 'Profile', exact: true }).click()
+      const reloadedProfileForm = page
+        .getByRole('dialog', { name: 'Seeker profile details' })
+        .locator('form', {
+          has: page.getByRole('button', { name: 'Save Profile' }),
+        })
+      await expect(reloadedProfileForm.getByLabel('Full Name')).toHaveValue(
+        'Sam Dela Cruz Jr.',
+      )
+      await expect(reloadedProfileForm.getByLabel('Phone Number')).toHaveValue(
+        '+63 917 555 0101',
+      )
 
       // Clearing the optional phone number persists as null in Postgres.
-      await profileForm
+      await reloadedProfileForm
         .getByLabel('Full Name')
         .fill(originalSeekerProfile.fullName ?? 'Sam Dela Cruz')
-      await profileForm.getByLabel('Phone Number').fill('')
-      await profileForm.getByRole('button', { name: 'Save Profile' }).click()
-      await expect(profileForm.getByRole('status')).toContainText(
+      await reloadedProfileForm.getByLabel('Phone Number').fill('')
+      await reloadedProfileForm.getByRole('button', { name: 'Save Profile' }).click()
+      await expect(reloadedProfileForm.getByRole('status')).toContainText(
         'Profile changes saved.',
       )
 
       await page.reload()
-      await expect(profileForm.getByLabel('Full Name')).toHaveValue(
+      await page.getByRole('button', { name: 'Profile', exact: true }).click()
+      const finalProfileForm = page
+        .getByRole('dialog', { name: 'Seeker profile details' })
+        .locator('form', {
+          has: page.getByRole('button', { name: 'Save Profile' }),
+        })
+      await expect(finalProfileForm.getByLabel('Full Name')).toHaveValue(
         originalSeekerProfile.fullName ?? 'Sam Dela Cruz',
       )
-      await expect(profileForm.getByLabel('Phone Number')).toHaveValue('')
+      await expect(finalProfileForm.getByLabel('Phone Number')).toHaveValue('')
 
       const stored = await readProfile(SEEKER_1_ID)
       expect(stored.phoneNumber).toBeNull()
