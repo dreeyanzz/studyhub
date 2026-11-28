@@ -226,7 +226,9 @@ async function run() {
 
   const adminId = userIdsByKey.get('admin')
 
-  // 2. Optional full reset of spaces + storage photos (D-092: empty photos first)
+  // 2. Optional full reset of spaces + storage photos (D-092: empty photos first).
+  // Clear reservations before deleting spaces so check_unit_held_before_delete (D-052)
+  // does not block re-seeding spaces that have active holds.
   if (shouldReset) {
     const { data: existingSpaces, error: fetchErr } = await supabase
       .from('spaces')
@@ -235,6 +237,14 @@ async function run() {
 
     const existingIds = (existingSpaces || []).map((s) => s.id)
     if (existingIds.length > 0) {
+      const { error: resDelErr } = await supabase
+        .from('reservations')
+        .delete()
+        .in('space_id', existingIds)
+      if (resDelErr) {
+        fail(`Failed to clear existing reservations: ${resDelErr.message}`)
+      }
+
       const removedPhotos = await emptySpacePhotos(supabase, existingIds)
       const { error: delErr } = await supabase
         .from('spaces')
@@ -248,8 +258,17 @@ async function run() {
   } else {
     // Even without --reset, delete previous demo-catalog spaces so re-running is idempotent
     const demoIds = catalog.spaces.map((s) => s.id)
+    const { error: resDelErr } = await supabase
+      .from('reservations')
+      .delete()
+      .in('space_id', demoIds)
+    if (resDelErr) {
+      fail(`Failed to clear demo reservations: ${resDelErr.message}`)
+    }
+
     await emptySpacePhotos(supabase, demoIds)
-    await supabase.from('spaces').delete().in('id', demoIds)
+    const { error: delErr } = await supabase.from('spaces').delete().in('id', demoIds)
+    if (delErr) fail(`Failed to clear demo spaces: ${delErr.message}`)
   }
 
   // 3. Insert 50 spaces
