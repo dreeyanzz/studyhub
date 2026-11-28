@@ -1,3 +1,5 @@
+import '@/app/(public)/spaces/leaflet-overrides.css'
+
 import { HostHeader } from './_components/host-header'
 
 /**
