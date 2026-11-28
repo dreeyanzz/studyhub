@@ -53,7 +53,7 @@ export function parseCoordinates(
 
 function createPickerPinIcon(L: typeof LeafletType) {
   const svg = `
-    <div style="width: 36px; height: 46px; display: flex; align-items: center; justify-content: center; cursor: grab;">
+    <div style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; cursor: grab;">
       <svg width="34" height="44" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 3px 5px rgba(16,43,32,0.38));">
         <path d="M17 0C7.611 0 0 7.611 0 17C0 28.5 17 44 17 44C17 44 34 28.5 34 17C34 7.611 26.389 0 17 0Z" fill="#215c3f" stroke="#ffffff" stroke-width="2.2"/>
         <circle cx="17" cy="16" r="7.5" fill="#ffffff"/>
@@ -64,8 +64,8 @@ function createPickerPinIcon(L: typeof LeafletType) {
   return L.divIcon({
     className: 'host-map-pin-picker-marker',
     html: svg,
-    iconSize: [36, 46],
-    iconAnchor: [18, 46],
+    iconSize: [48, 48],
+    iconAnchor: [24, 46],
   })
 }
 
@@ -269,31 +269,31 @@ export function MapPinPicker({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div
           role="status"
           aria-live="polite"
-          className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-surface-subtle/80 px-3.5 py-1.5 text-xs font-medium text-foreground"
+          className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-2xl border border-border/80 bg-surface-subtle/80 px-3.5 py-1.5 text-xs font-medium text-foreground"
         >
           <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           {parsed ? (
-            <span className="font-mono tabular-nums">
+            <span className="min-w-0 font-mono wrap-anywhere tabular-nums">
               Pin placed: {formatCoordinate(parsed[0])}, {formatCoordinate(parsed[1])}
             </span>
           ) : (
-            <span className="text-muted-foreground">
+            <span className="min-w-0 wrap-anywhere text-muted-foreground">
               No pin placed yet — click the map to drop one
             </span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
             disabled={disabled || locating}
             onClick={handleUseMyLocation}
-            className="h-auto min-h-12 gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
+            className="h-auto min-h-12 max-w-full gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal"
           >
             <Crosshair className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
             <span>{locating ? 'Locating…' : 'Use my location'}</span>
@@ -304,7 +304,7 @@ export function MapPinPicker({
               variant="outline"
               disabled={disabled}
               onClick={handleClearPin}
-              className="h-auto min-h-12 gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="h-auto min-h-12 max-w-full gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Clear pin</span>
@@ -319,7 +319,7 @@ export function MapPinPicker({
         </p>
       )}
 
-      <div className="relative isolate z-0 overflow-hidden rounded-2xl border border-border/90 bg-surface-subtle shadow-2xs">
+      <div className="relative isolate z-0 w-full max-w-full overflow-hidden rounded-2xl border border-border/90 bg-surface-subtle shadow-2xs">
         <div
           ref={containerRef}
           data-testid="map-pin-picker-container"
@@ -335,10 +335,10 @@ export function MapPinPicker({
         onToggle={(event) => {
           setManualOpen((event.currentTarget as HTMLDetailsElement).open)
         }}
-        className="group rounded-xl border border-border/80 bg-surface-subtle/40 px-4 py-1"
+        className="group min-w-0 rounded-xl border border-border/80 bg-surface-subtle/40 px-4 py-1"
       >
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-foreground select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-          <span>Enter coordinates manually</span>
+          <span className="min-w-0 wrap-anywhere">Enter coordinates manually</span>
           <ChevronDown
             className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
             aria-hidden="true"

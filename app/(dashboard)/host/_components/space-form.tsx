@@ -332,7 +332,7 @@ export function SpaceForm(props: SpaceFormProps) {
       </fieldset>
       {/* The map pin (STORY-08 design §3). Optional, but both or neither: the schema
           refuses one coordinate on its own. A Space with no pin is left off the map. */}
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="mb-2 text-sm leading-none font-medium">Map pin</legend>
         <p className="text-sm text-muted-foreground">
           Optional. Click the map to drop a pin for your Space, or drag it to fine-tune
