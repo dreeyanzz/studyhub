@@ -352,6 +352,10 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     const id = await createSpace(page, name)
 
     await page.goto(`/host/spaces/${id}/seat-map`)
+    const zoneButton = page.getByRole('button', { name: 'Zone', exact: true })
+    if ((await zoneButton.getAttribute('aria-expanded')) !== 'true') {
+      await zoneButton.click()
+    }
     await page.getByLabel('New zone name').fill('Quiet desks')
     await page.getByRole('button', { name: 'Add zone' }).click()
 

@@ -200,7 +200,7 @@ function SpaceCard({
   return (
     <Card
       className={cn(
-        'flex h-full flex-col overflow-hidden rounded-3xl bg-card shadow-card transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover',
+        'flex h-full flex-col rounded-3xl bg-card shadow-card transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover',
         isVerified && 'border-l-[5px] border-primary/35 border-l-primary',
         isPending &&
           'border-l-[5px] border-brass-border/75 border-l-brass-border bg-card',
@@ -209,7 +209,7 @@ function SpaceCard({
     >
       <CardHeader
         className={cn(
-          'space-y-2 border-b pb-4',
+          'space-y-2 rounded-t-3xl border-b pb-4',
           isVerified && 'border-primary/15 bg-secondary/45',
           isPending && 'border-brass-border/30 bg-brass-soft/65',
           isAttention && 'border-destructive/20 bg-destructive/[0.04]',

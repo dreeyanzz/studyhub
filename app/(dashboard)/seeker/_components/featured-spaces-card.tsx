@@ -40,7 +40,7 @@ export function FeaturedSpacesCard({
           </p>
           <h2
             id="featured-spaces-heading"
-            className="font-heading text-2xl font-bold tracking-[-0.025em] text-foreground sm:text-3xl"
+            className="font-heading text-2xl font-bold tracking-[-0.025em] wrap-anywhere text-foreground sm:text-3xl"
           >
             Explore Verified Spaces
           </h2>

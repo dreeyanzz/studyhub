@@ -50,7 +50,7 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
       <div className="space-y-6">
         <AdminAnalyticsOverview analytics={analytics} />
         <div>
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="font-heading text-2xl font-bold tracking-tight wrap-anywhere text-foreground sm:text-3xl">
             Space Verification
           </h1>
           <p className="text-sm text-muted-foreground">

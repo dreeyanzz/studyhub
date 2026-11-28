@@ -111,37 +111,41 @@
 }
 @keyframes auroraWaveSlide {
   from {
-    transform: translate3d(0, 0, 0);
+    background-position-x: 0;
   }
   to {
-    transform: translate3d(-50%, 0, 0);
+    background-position-x: -1440px;
   }
 }
 .aurora-wave-track {
-  width: 200%;
-  will-change: transform;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0,56 C240,12 480,12 720,56 C960,100 1200,100 1440,56 L1440,101 L0,101 Z' fill='%23133828'/%3E%3Cpath d='M0,56 C240,12 480,12 720,56 C960,100 1200,100 1440,56' fill='none' stroke='rgba(231,203,131,0.52)' stroke-width='2.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 1440px 100%;
   animation: auroraWaveSlide 18s linear infinite;
 }
 .aurora-wave-track-slow {
-  width: 200%;
-  will-change: transform;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0,42 C240,88 480,88 720,42 C960,-4 1200,-4 1440,42 L1440,101 L0,101 Z' fill='%231b4b35'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 1440px 100%;
   animation: auroraWaveSlide 26s linear infinite reverse;
 }
 .aurora-wave-track-bottom {
-  width: 200%;
-  will-change: transform;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0,-1 L1440,-1 L1440,44 C1200,88 960,88 720,44 C480,0 240,0 0,44 Z' fill='%23102b20'/%3E%3Cpath d='M0,44 C240,0 480,0 720,44 C960,88 1200,88 1440,44' fill='none' stroke='rgba(231,203,131,0.45)' stroke-width='2.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 1440px 100%;
   animation: auroraWaveSlide 21s linear infinite reverse;
 }
 @keyframes heroSketchDrift {
   from {
-    transform: translate3d(0, 0, 0);
+    background-position: 0 0;
   }
   to {
-    transform: translate3d(-280px, -280px, 0);
+    background-position: -280px -280px;
   }
 }
 .aurora-sketch-drift {
-  will-change: transform;
+  background-repeat: repeat;
+  background-size: 280px 280px;
   animation: heroSketchDrift 36s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {

@@ -39,13 +39,13 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
   return (
     <section aria-labelledby="host-analytics-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-0.5">
+        <div className="min-w-0 space-y-0.5">
           <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
             Live Hub Telemetry
           </p>
           <h2
             id="host-analytics-heading"
-            className="font-heading text-xl font-bold tracking-[-0.02em] text-foreground sm:text-2xl"
+            className="font-heading text-xl font-bold tracking-[-0.02em] wrap-anywhere text-foreground sm:text-2xl"
           >
             Study Hub Analytics &amp; Raw Occupancy
           </h2>
@@ -196,7 +196,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                       <td className="px-4 py-3.5">
                         <span
                           className={cn(
-                            'inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+                            'inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal',
                             badge.className,
                           )}
                         >

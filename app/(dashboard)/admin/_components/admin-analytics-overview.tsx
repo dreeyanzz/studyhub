@@ -68,7 +68,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
             </p>
             <h2
               id="admin-analytics-heading"
-              className="font-heading text-xl font-bold tracking-[-0.02em] text-foreground sm:text-2xl"
+              className="font-heading text-xl font-bold tracking-[-0.02em] wrap-anywhere text-foreground sm:text-2xl"
             >
               Users, Spaces &amp; Payments Overview
             </h2>
@@ -246,19 +246,19 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                 </div>
               </div>
 
-              <dl className="min-w-0 flex-1 space-y-2.5 text-xs">
-                <div>
+              <ul className="min-w-0 flex-1 space-y-2.5 text-xs">
+                <li>
                   <div className="flex items-center justify-between gap-2 font-semibold">
-                    <dt className="flex items-center gap-1.5 text-foreground">
+                    <span className="flex items-center gap-1.5 text-foreground">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-sm bg-primary"
                       />
                       Seekers
-                    </dt>
-                    <dd className="font-mono tabular-nums">
+                    </span>
+                    <span className="font-mono tabular-nums">
                       {users.seekers} ({users.seekerSharePct}%)
-                    </dd>
+                    </span>
                   </div>
                   <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted">
                     <div
@@ -266,20 +266,20 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                       style={{ width: `${users.seekerSharePct}%` }}
                     />
                   </div>
-                </div>
+                </li>
 
-                <div>
+                <li>
                   <div className="flex items-center justify-between gap-2 font-semibold">
-                    <dt className="flex items-center gap-1.5 text-foreground">
+                    <span className="flex items-center gap-1.5 text-foreground">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-sm bg-brass-hover"
                       />
                       Hosts
-                    </dt>
-                    <dd className="font-mono tabular-nums">
+                    </span>
+                    <span className="font-mono tabular-nums">
                       {users.hosts} ({users.hostSharePct}%)
-                    </dd>
+                    </span>
                   </div>
                   <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted">
                     <div
@@ -287,20 +287,20 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                       style={{ width: `${users.hostSharePct}%` }}
                     />
                   </div>
-                </div>
+                </li>
 
-                <div>
+                <li>
                   <div className="flex items-center justify-between gap-2 font-semibold">
-                    <dt className="flex items-center gap-1.5 text-foreground">
+                    <span className="flex items-center gap-1.5 text-foreground">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-sm bg-forest-deep"
                       />
                       Admins
-                    </dt>
-                    <dd className="font-mono tabular-nums">
+                    </span>
+                    <span className="font-mono tabular-nums">
                       {users.admins} ({users.adminSharePct}%)
-                    </dd>
+                    </span>
                   </div>
                   <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted">
                     <div
@@ -308,8 +308,8 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                       style={{ width: `${users.adminSharePct}%` }}
                     />
                   </div>
-                </div>
-              </dl>
+                </li>
+              </ul>
             </div>
           </article>
 
@@ -497,6 +497,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                   </span>
                 </div>
                 <div
+                  role="img"
                   aria-label="Fee status proportions"
                   className="flex h-3 w-full overflow-hidden rounded-full bg-muted"
                 >
@@ -525,7 +526,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
               <Link
                 href="/admin/moderation"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground hover:border-primary/45 hover:bg-surface-subtle"
+                className="inline-flex min-h-12 min-w-12 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary/45 hover:bg-surface-subtle"
               >
                 <MessageSquare aria-hidden="true" className="size-3.5 text-primary" />
                 <span>
@@ -535,7 +536,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
               </Link>
               <Link
                 href="/admin/payments"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground hover:border-primary/45 hover:bg-surface-subtle"
+                className="inline-flex min-h-12 min-w-12 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary/45 hover:bg-surface-subtle"
               >
                 <CreditCard aria-hidden="true" className="size-3.5 text-primary" />
                 <span>{payments.refundableCount} refundable</span>

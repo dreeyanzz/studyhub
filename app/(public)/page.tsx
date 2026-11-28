@@ -152,34 +152,9 @@ export default function Home() {
       {/* Distinct Sculptural Pine-Emerald Architectural Stage Band with Looping Waves */}
       <section className="aurora-stage-band" aria-hidden="true">
         {/* Top layered animated green waves: transparent above so the aurora gradient flows into them */}
-        <div className="pointer-events-none relative h-16 w-full overflow-hidden sm:h-24">
-          <svg
-            viewBox="0 0 2880 100"
-            preserveAspectRatio="none"
-            className="aurora-wave-track-slow absolute inset-y-0 left-0 h-full opacity-55"
-          >
-            <path
-              d="M0,42 C240,88 480,88 720,42 C960,-4 1200,-4 1440,42 C1680,88 1920,88 2160,42 C2400,-4 2640,-4 2880,42 L2880,101 L0,101 Z"
-              fill="#1b4b35"
-            />
-          </svg>
-          <svg
-            viewBox="0 0 2880 100"
-            preserveAspectRatio="none"
-            className="aurora-wave-track relative block h-full"
-          >
-            <path
-              d="M0,56 C240,12 480,12 720,56 C960,100 1200,100 1440,56 C1680,12 1920,12 2160,56 C2400,100 2640,100 2880,56 L2880,101 L0,101 Z"
-              fill="#133828"
-            />
-            <path
-              d="M0,56 C240,12 480,12 720,56 C960,100 1200,100 1440,56 C1680,12 1920,12 2160,56 C2400,100 2640,100 2880,56"
-              fill="none"
-              stroke="rgba(231, 203, 131, 0.52)"
-              strokeWidth="2.5"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
+        <div className="pointer-events-none relative h-16 w-full sm:h-24">
+          <div className="aurora-wave-track-slow absolute inset-0 opacity-55" />
+          <div className="aurora-wave-track absolute inset-0" />
         </div>
 
         <div className="aurora-stage-surface">
@@ -267,25 +242,7 @@ export default function Home() {
         </div>
 
         {/* Bottom animated green wave: transparent below so lower sage sections flow smoothly */}
-        <div className="pointer-events-none relative -mt-px h-16 w-full overflow-hidden sm:h-24">
-          <svg
-            viewBox="0 0 2880 100"
-            preserveAspectRatio="none"
-            className="aurora-wave-track-bottom block h-full"
-          >
-            <path
-              d="M0,-1 L2880,-1 L2880,44 C2640,88 2400,88 2160,44 C1920,0 1680,0 1440,44 C1200,88 960,88 720,44 C480,0 240,0 0,44 Z"
-              fill="#102b20"
-            />
-            <path
-              d="M0,44 C240,0 480,0 720,44 C960,88 1200,88 1440,44 C1680,0 1920,0 2160,44 C2400,88 2640,88 2880,44"
-              fill="none"
-              stroke="rgba(231, 203, 131, 0.45)"
-              strokeWidth="2.5"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        </div>
+        <div className="aurora-wave-track-bottom pointer-events-none relative -mt-px h-16 w-full sm:h-24" />
       </section>
 
       {/* 2. Floating 3-Card Sculptural Feature Bento (#for-seekers) */}
