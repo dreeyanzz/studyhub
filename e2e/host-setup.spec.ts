@@ -181,12 +181,23 @@ function adminCard(admin: Page, name: string) {
   })
 }
 
+async function openHostSection(host: Page, heading: string) {
+  const toggle = host.getByRole('button', { name: new RegExp(heading) })
+  if (
+    (await toggle.count()) > 0 &&
+    (await toggle.getAttribute('aria-expanded')) === 'false'
+  ) {
+    await toggle.click()
+  }
+}
+
 /** V2, from the Pending list. */
 async function approveSpace(admin: Page, name: string) {
   await admin.goto('/admin')
   await adminCard(admin, name)
     .getByRole('button', { name: `Approve ${name}` })
     .click()
+  await admin.getByRole('button', { name: 'Confirm approval' }).click()
   await expect(admin.getByRole('status')).toContainText(`${name} has been approved.`)
 }
 
@@ -314,6 +325,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
         .getByRole('status')
         .filter({ hasText: /Space created with seat map, photos, and tags/i }),
     ).toBeVisible({ timeout: 20_000 })
+    await openHostSection(page, 'Pending Verification')
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
     expect((await requireSpace(name)).status).toBe('pending')
   })
@@ -340,8 +352,13 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     )
 
     await page.goto('/host')
+    await openHostSection(page, 'Pending Verification')
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
     await hostCard(page, name)
+      .getByRole('button', { name: `Manage & view details for ${name}` })
+      .click()
+    await page
+      .getByRole('dialog')
       .getByRole('link', { name: `Seat map for ${name}` })
       .click()
     await expect(page.getByRole('heading', { level: 1, name: 'Seat map' })).toBeVisible()
@@ -487,6 +504,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await page.getByLabel('Description').fill('Quiet tables by the window.')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await page.goto('/host')
+    await openHostSection(page, 'Pending Verification')
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
     expect((await requireSpace(name)).status).toBe('pending')
 
@@ -495,6 +513,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await adminCard(admin, name)
       .getByRole('button', { name: `Approve ${name}` })
       .click()
+    await admin.getByRole('button', { name: 'Confirm approval' }).click()
     await expect(admin.getByRole('status')).toContainText(`${name} has been approved.`)
 
     // The Host refreshes the list and sees Verified.
@@ -553,6 +572,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await expect(reasonDialog).toBeHidden()
 
     await page.reload()
+    await openHostSection(page, 'Needs Action')
     const card = hostCard(page, name)
     await expect(card.getByText('Rejected', { exact: true })).toBeVisible()
     // STORY-20 TSK-20.2 (D-084): the Host reads the reason and can resubmit.
@@ -593,6 +613,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
         'Space changes saved. It is back to Pending verification until an Administrator reviews it.',
       ),
     ).toBeVisible()
+    await openHostSection(page, 'Pending Verification')
     await expect(hostCard(page, renamed).getByText('Pending verification')).toBeVisible()
     expect((await requireSpace(renamed)).status).toBe('pending')
 
@@ -622,10 +643,12 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     // V8: the Host resubmits it from their list.
     await page.goto('/host')
+    await openHostSection(page, 'Needs Action')
     await hostCard(page, name)
       .getByRole('button', { name: `Resubmit ${name}` })
       .click()
     await expect(page.getByText('Space resubmitted for verification.')).toBeVisible()
+    await openHostSection(page, 'Pending Verification')
     const card = hostCard(page, name)
     await expect(card.getByText('Pending verification')).toBeVisible()
     await expect(card.getByText('Previous reason:')).toBeVisible()
@@ -669,6 +692,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await expectHiddenFromSeekers(seeker, id, name)
 
     await page.goto('/host')
+    await openHostSection(page, 'Needs Action')
     const card = hostCard(page, name)
     await expect(card.getByText('Taken down', { exact: true })).toBeVisible()
     await expect(card.getByText('Take-down reason:')).toBeVisible()
@@ -707,6 +731,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     // Its Host sees Verified, with no reason left on the card (N12).
     await page.goto('/host')
+    await openHostSection(page, 'Needs Action')
     const card = hostCard(page, name)
     await expect(card.getByText('Verified', { exact: true })).toBeVisible()
     await expect(card.getByText('Take-down reason:')).toHaveCount(0)

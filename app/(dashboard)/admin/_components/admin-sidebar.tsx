@@ -37,6 +37,7 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
   const isVerification = pathname === '/admin'
   const isModeration = pathname.startsWith('/admin/moderation')
   const isPayments = pathname.startsWith('/admin/payments')
+  const isMap = pathname.startsWith('/admin/map')
 
   // Global power-user keyboard shortcut (Ctrl+B / Cmd+B) to toggle the sidebar
   useEffect(() => {
@@ -331,9 +332,13 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
             </p>
           )}
           <Link
-            href="/spaces"
+            href="/admin/map"
+            aria-current={isMap ? 'page' : undefined}
             className={cn(
-              'flex items-center rounded-xl text-xs font-semibold text-white/85 transition hover:bg-sidebar-accent hover:text-white',
+              'flex items-center rounded-xl text-xs font-semibold transition',
+              isMap
+                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-xs'
+                : 'text-white/85 hover:bg-sidebar-accent hover:text-white',
               isCollapsed
                 ? 'size-12 justify-center'
                 : 'min-h-[48px] justify-between px-3 py-2',
@@ -343,7 +348,10 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
           >
             <span className="flex items-center gap-2">
               <MapPin
-                className={cn('text-brass', isCollapsed ? 'size-5' : 'size-3.5')}
+                className={cn(
+                  isMap ? 'text-sidebar-primary-foreground' : 'text-brass',
+                  isCollapsed ? 'size-5' : 'size-3.5',
+                )}
                 aria-hidden="true"
               />
               {!isCollapsed && <span>View Discovery Map</span>}

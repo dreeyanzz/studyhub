@@ -42,7 +42,6 @@ import { Label } from '@/components/ui/label'
 import {
   GRID_COLS,
   hasCollision,
-  nextSuggestedLabel,
   type SeatMapUnit,
   type SeatMapZone,
   type UnitType,
@@ -118,10 +117,44 @@ const TAG_CATEGORY_HEADINGS: { id: string; heading: string }[] = [
   { id: 'ac', heading: 'Air conditioning' },
 ]
 
-const UNIT_TYPE_OPTIONS: { value: UnitType; label: string; icon: typeof Armchair }[] = [
-  { value: 'seat', label: 'Seat', icon: Armchair },
-  { value: 'standing_desk', label: 'Standing desk', icon: PersonStanding },
-  { value: 'room', label: 'Whole room', icon: DoorClosed },
+type SeatingPreset = 'table' | 'long_desk' | 'solo_cubicle' | 'standing_desk' | 'room'
+
+const SEATING_PRESET_OPTIONS: {
+  id: SeatingPreset
+  unitType: UnitType
+  label: string
+  prefix: string
+  icon: typeof Armchair
+}[] = [
+  { id: 'table', unitType: 'seat', label: 'Table', prefix: 'T', icon: Armchair },
+  {
+    id: 'long_desk',
+    unitType: 'seat',
+    label: 'Long desk',
+    prefix: 'LD',
+    icon: Armchair,
+  },
+  {
+    id: 'solo_cubicle',
+    unitType: 'seat',
+    label: 'Solo cubicle',
+    prefix: 'SC',
+    icon: Armchair,
+  },
+  {
+    id: 'standing_desk',
+    unitType: 'standing_desk',
+    label: 'Standing desk',
+    prefix: 'SD',
+    icon: PersonStanding,
+  },
+  {
+    id: 'room',
+    unitType: 'room',
+    label: 'Private room / pod',
+    prefix: 'R',
+    icon: DoorClosed,
+  },
 ]
 
 const textareaClassName =
@@ -167,6 +200,7 @@ export function CreateSpaceWizardDialog({
   const [newZoneName, setNewZoneName] = useState('')
   const [zoneError, setZoneError] = useState<string | null>(null)
   const [units, setUnits] = useState<WizardStagedUnit[]>([])
+  const [seatingPreset, setSeatingPreset] = useState<SeatingPreset>('table')
   const [placingType, setPlacingType] = useState<UnitType>('seat')
   const [roomWidth, setRoomWidth] = useState('2')
   const [roomCapacity, setRoomCapacity] = useState('4')
@@ -221,6 +255,7 @@ export function CreateSpaceWizardDialog({
     setNewZoneName('')
     setZoneError(null)
     setUnits([])
+    setSeatingPreset('table')
     setPlacingType('seat')
     setRoomWidth('2')
     setRoomCapacity('4')
@@ -271,11 +306,15 @@ export function CreateSpaceWizardDialog({
   }, [zones, units])
 
   const suggestedLabel = useMemo(() => {
-    return nextSuggestedLabel(
-      units.map((u) => ({ label: u.label })),
-      placingType,
-    )
-  }, [units, placingType])
+    const activePreset = SEATING_PRESET_OPTIONS.find((p) => p.id === seatingPreset)
+    const prefix = activePreset?.prefix ?? 'S'
+    const existing = new Set(units.map((u) => u.label.trim().toLowerCase()))
+    let nextNum = 1
+    while (existing.has(`${prefix}${nextNum}`.toLowerCase())) {
+      nextNum += 1
+    }
+    return `${prefix}${nextNum}`
+  }, [units, seatingPreset])
 
   // Step Validators
   function validateStep1(): boolean {
@@ -708,7 +747,7 @@ export function CreateSpaceWizardDialog({
 
       <DialogContent
         showCloseButton={false}
-        className="flex max-h-[92vh] flex-col overflow-hidden rounded-3xl border border-border bg-background p-0 shadow-hero sm:max-w-4xl"
+        className="flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-3xl border border-border bg-background p-0 shadow-hero sm:max-w-4xl"
       >
         <DialogTitle className="sr-only">Create and verify a new Study Space</DialogTitle>
         <DialogDescription className="sr-only">
@@ -717,7 +756,7 @@ export function CreateSpaceWizardDialog({
         </DialogDescription>
 
         {/* Deep Night Pine Sticky Top Navigation Bar with Back to Dashboard */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar px-5 py-3.5 text-sidebar-foreground">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar px-5 py-3.5 text-sidebar-foreground">
           <div className="flex items-center gap-3">
             <DialogClose
               render={
@@ -749,64 +788,84 @@ export function CreateSpaceWizardDialog({
           </Badge>
         </div>
 
-        {/* Sequential 5-Step Progress Strip */}
-        <nav
-          aria-label="Create a Space steps"
-          className="border-b border-border/80 bg-card px-5 py-3"
-        >
-          <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {/* Linear 5-Step Progress Bar */}
+        <div className="shrink-0 border-b border-border/80 bg-card px-5 py-3.5">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+            <span className="text-foreground">
+              Step {step} of {STEPS.length}:{' '}
+              <span className="text-primary">{STEPS[step - 1]?.title}</span>
+            </span>
+            <span className="font-mono text-muted-foreground tabular-nums">
+              {Math.round((step / STEPS.length) * 100)}% complete
+            </span>
+          </div>
+
+          <div
+            role="progressbar"
+            aria-label="Create a Space progress"
+            aria-valuemin={1}
+            aria-valuemax={STEPS.length}
+            aria-valuenow={step}
+            className="h-2.5 w-full overflow-hidden rounded-full bg-secondary"
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-primary to-brass transition-[width] duration-300"
+              style={{ width: `${Math.round((step / STEPS.length) * 100)}%` }}
+            />
+          </div>
+
+          <ol
+            aria-label="Step indicators"
+            className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+          >
             {STEPS.map((item) => {
               const active = step === item.id
               const completed =
                 (item.id === 1 && detailsReady && step > 1) ||
                 (item.id === 2 && detailsReady && step > 2) ||
-                (item.id === 3 && seatMapReady && step !== 3) ||
-                (item.id === 4 && photosReady && step !== 4) ||
-                (item.id === 5 && tagsReady && step !== 5)
+                (item.id === 3 && seatMapReady && step > 3) ||
+                (item.id === 4 && photosReady && step > 4) ||
+                (item.id === 5 && tagsReady && step > 5)
+              const canJump = !isSubmitting && item.id <= step
               return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    disabled={isSubmitting || item.id > step + 1}
-                    onClick={() => {
-                      if (item.id <= step) setStep(item.id)
-                      else if (item.id === step + 1) goToNextStep()
-                    }}
+                <li key={item.id} className="flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
                     className={cn(
-                      'flex min-h-12 w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold',
                       active
-                        ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
+                        ? 'bg-primary text-primary-foreground'
                         : completed
-                          ? 'border-primary/35 bg-secondary/75 text-foreground hover:bg-secondary'
-                          : 'border-border/80 bg-surface-subtle/60 text-muted-foreground hover:bg-surface-subtle disabled:opacity-60',
+                          ? 'bg-primary/15 text-primary'
+                          : 'bg-muted text-muted-foreground',
                     )}
                   >
-                    <span
+                    {completed ? <Check className="size-3" /> : item.id}
+                  </span>
+                  {canJump ? (
+                    <button
+                      type="button"
+                      onClick={() => setStep(item.id)}
                       className={cn(
-                        'flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold',
-                        active
-                          ? 'bg-brass text-brass-foreground'
-                          : completed
-                            ? 'bg-primary text-white'
-                            : 'bg-border/70 text-foreground',
+                        'font-semibold underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none',
+                        active ? 'text-primary' : 'text-foreground',
                       )}
                     >
-                      {completed && !active ? (
-                        <Check aria-hidden="true" className="size-3" />
-                      ) : (
-                        item.id
-                      )}
+                      {item.short}
+                    </button>
+                  ) : (
+                    <span className="font-medium text-muted-foreground">
+                      {item.short}
                     </span>
-                    <span className="truncate">{item.short}</span>
-                  </button>
+                  )}
                 </li>
               )
             })}
           </ol>
-        </nav>
+        </div>
 
         {/* Step Body Scroll Area */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
           {submitError && (
             <Alert variant="destructive" role="alert" className="mb-5">
               <AlertCircle className="size-4" />
@@ -1100,19 +1159,22 @@ export function CreateSpaceWizardDialog({
                   {/* Unit Placement Toolbar */}
                   <div className="space-y-3 rounded-3xl border border-border/80 bg-card p-4 shadow-card">
                     <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
-                      Unit Toolbar
+                      Seating &amp; Room Type
                     </p>
-                    <div className="grid grid-cols-3 gap-2">
-                      {UNIT_TYPE_OPTIONS.map((opt) => {
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {SEATING_PRESET_OPTIONS.map((opt) => {
                         const Icon = opt.icon
-                        const active = placingType === opt.value
+                        const active = seatingPreset === opt.id
                         return (
                           <button
-                            key={opt.value}
+                            key={opt.id}
                             type="button"
-                            onClick={() => setPlacingType(opt.value)}
+                            onClick={() => {
+                              setSeatingPreset(opt.id)
+                              setPlacingType(opt.unitType)
+                            }}
                             className={cn(
-                              'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-xs font-semibold transition-colors',
+                              'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center text-xs font-semibold transition-colors',
                               active
                                 ? 'border-primary bg-accent text-foreground shadow-2xs'
                                 : 'border-border bg-surface-subtle/60 text-muted-foreground hover:bg-surface-subtle',
@@ -1130,7 +1192,7 @@ export function CreateSpaceWizardDialog({
                         htmlFor="wizard-unit-label"
                         className="text-xs font-semibold"
                       >
-                        Next label (defaults to {suggestedLabel})
+                        Next unit label (auto-prefixes by style)
                       </Label>
                       <Input
                         id="wizard-unit-label"
@@ -1142,40 +1204,46 @@ export function CreateSpaceWizardDialog({
                     </div>
 
                     {placingType === 'room' && (
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <Label
-                            htmlFor="wizard-room-width"
-                            className="text-xs font-semibold"
-                          >
-                            Columns (width)
-                          </Label>
-                          <select
-                            id="wizard-room-width"
-                            value={roomWidth}
-                            onChange={(e) => setRoomWidth(e.target.value)}
-                            className={selectClassName}
-                          >
-                            <option value="2">2 cols</option>
-                            <option value="3">3 cols</option>
-                          </select>
+                      <div className="space-y-2 rounded-2xl border border-border/70 bg-surface-subtle/60 p-3">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label
+                              htmlFor="wizard-room-width"
+                              className="text-xs font-semibold"
+                            >
+                              Room width (grid columns)
+                            </Label>
+                            <select
+                              id="wizard-room-width"
+                              value={roomWidth}
+                              onChange={(e) => setRoomWidth(e.target.value)}
+                              className={selectClassName}
+                            >
+                              <option value="2">2 columns wide (1/3 row)</option>
+                              <option value="3">3 columns wide (half row)</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <Label
+                              htmlFor="wizard-room-capacity"
+                              className="text-xs font-semibold"
+                            >
+                              Room capacity (seats)
+                            </Label>
+                            <Input
+                              id="wizard-room-capacity"
+                              type="number"
+                              min={1}
+                              max={50}
+                              value={roomCapacity}
+                              onChange={(e) => setRoomCapacity(e.target.value)}
+                            />
+                          </div>
                         </div>
-                        <div className="space-y-1">
-                          <Label
-                            htmlFor="wizard-room-capacity"
-                            className="text-xs font-semibold"
-                          >
-                            Room capacity
-                          </Label>
-                          <Input
-                            id="wizard-room-capacity"
-                            type="number"
-                            min={1}
-                            max={50}
-                            value={roomCapacity}
-                            onChange={(e) => setRoomCapacity(e.target.value)}
-                          />
-                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          Each row on the seat map has 6 columns — choose how many columns
+                          this private room/pod spans.
+                        </p>
                       </div>
                     )}
                   </div>
@@ -1353,7 +1421,7 @@ export function CreateSpaceWizardDialog({
                   </Badge>
                 </div>
 
-                <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                   {[
                     {
                       label: 'Details & Hours',
@@ -1385,7 +1453,7 @@ export function CreateSpaceWizardDialog({
                       type="button"
                       onClick={() => setStep(check.jumpStep)}
                       className={cn(
-                        'flex min-h-14 items-start gap-2.5 rounded-2xl border p-3 text-left transition-colors',
+                        'flex min-h-12 min-w-0 items-start gap-2.5 rounded-2xl border p-3 text-left transition-colors',
                         check.done
                           ? 'border-primary/30 bg-secondary/55'
                           : 'border-brass-border bg-brass-soft/80 hover:bg-brass-soft',
@@ -1402,8 +1470,10 @@ export function CreateSpaceWizardDialog({
                           className="mt-0.5 size-4 shrink-0 text-brass-foreground"
                         />
                       )}
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-foreground">{check.label}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold wrap-anywhere text-foreground">
+                          {check.label}
+                        </p>
                         <p className="truncate text-[11px] text-muted-foreground">
                           {check.hint}
                         </p>
@@ -1420,9 +1490,9 @@ export function CreateSpaceWizardDialog({
                 </Alert>
               )}
 
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {/* Curated Tags by Category */}
-                <div className="space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                <div className="min-w-0 space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
                   <div className="flex items-center gap-2">
                     <Tag aria-hidden="true" className="size-4 text-primary" />
                     <h3 className="font-heading text-lg font-bold text-foreground">
@@ -1476,7 +1546,7 @@ export function CreateSpaceWizardDialog({
                 </div>
 
                 {/* Custom Tags Panel */}
-                <div className="space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                <div className="min-w-0 space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
                   <h3 className="font-heading text-lg font-bold text-foreground">
                     Custom Highlights
                   </h3>
@@ -1484,7 +1554,7 @@ export function CreateSpaceWizardDialog({
                     Optional extras such as &ldquo;Free brewed coffee&rdquo; or
                     &ldquo;Ergonomic chairs&rdquo; (up to 10 tags).
                   </p>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Input
                       value={customTagDraft}
                       onChange={(e) => setCustomTagDraft(e.target.value)}
@@ -1497,12 +1567,13 @@ export function CreateSpaceWizardDialog({
                       placeholder="Type a custom tag"
                       aria-label="Add custom tag"
                       maxLength={30}
+                      className="min-w-0 flex-1"
                     />
                     <Button
                       type="button"
                       variant="outline"
                       onClick={handleAddCustomTag}
-                      className="shrink-0"
+                      className="min-h-12 shrink-0"
                     >
                       Add tag
                     </Button>
@@ -1535,7 +1606,7 @@ export function CreateSpaceWizardDialog({
         </div>
 
         {/* Sticky Wizard Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-card px-5 py-3.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-card px-5 py-3.5">
           <div>
             {step > 1 ? (
               <Button

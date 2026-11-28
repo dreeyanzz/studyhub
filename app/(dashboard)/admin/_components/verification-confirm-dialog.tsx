@@ -18,11 +18,19 @@ import {
 import { Button } from '@/components/ui/button'
 import type { VerificationCardItem } from './verification-card'
 
-/** Undo a rejection (V9) or put a taken-down Space back (V10). */
-export type ConfirmMode = 'undo' | 'put_back'
+/** Confirm approval (V2), undo a rejection (V9), or put a taken-down Space back (V10). */
+export type ConfirmMode = 'approve' | 'undo' | 'put_back'
 
 /** The design's words for each confirmation (STORY-20 design §3, screen 1). */
 export function confirmCopy(mode: ConfirmMode, name: string) {
+  if (mode === 'approve') {
+    return {
+      title: 'Approve this Space?',
+      body: `Are you sure you want to approve ${name}? It will become Verified and visible to Seekers on the Discovery Map right away.`,
+      confirm: 'Confirm approval',
+      pending: 'Approving...',
+    }
+  }
   return mode === 'undo'
     ? {
         title: 'Undo rejection?',

@@ -372,6 +372,7 @@ test.describe('Space verification portal (STORY-15)', () => {
     await approveCard
       .getByRole('button', { name: new RegExp(`Approve ${uniqueApprovedName}`) })
       .click()
+    await page.getByRole('button', { name: 'Confirm approval' }).click()
 
     // Status alert announces success (role="status", aria-live="polite")
     const successAlert = page.getByRole('status')
@@ -427,6 +428,10 @@ test.describe('Space verification portal (STORY-15)', () => {
     await expect(hostApprovedCard.getByText('Verified', { exact: true })).toBeVisible()
 
     // Host portal reflects Rejected status for rejected space
+    const needsActionToggle = page.getByRole('button', { name: /Needs Action/ })
+    if ((await needsActionToggle.getAttribute('aria-expanded')) === 'false') {
+      await needsActionToggle.click()
+    }
     const hostRejectedCard = page
       .locator('article, .rounded-lg, [data-slot="card"]')
       .filter({
@@ -502,6 +507,7 @@ test.describe('The live notice (STORY-20, D-086)', () => {
 
     // The decision is on the latest version.
     await latest.getByRole('button', { name: `Approve ${renamed}` }).click()
+    await admin.getByRole('button', { name: 'Confirm approval' }).click()
     await expect(
       admin.getByRole('status').filter({ hasText: 'has been approved' }),
     ).toContainText(`${renamed} has been approved.`)

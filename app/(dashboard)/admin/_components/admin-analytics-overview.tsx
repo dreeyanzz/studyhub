@@ -173,7 +173,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
       {expanded && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {/* Graph 1: Role Mix Donut + Breakdown Bars (Seekers vs Hosts vs Admins) */}
-          <article className="flex flex-col space-y-5 rounded-2xl border border-border/80 bg-surface-subtle/50 p-5">
+          <article className="flex flex-col justify-between space-y-4 rounded-2xl border border-border/80 bg-surface-subtle/50 p-5">
             <div className="space-y-0.5">
               <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
                 User Composition
@@ -183,8 +183,8 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
               </h3>
             </div>
 
-            <div className="flex flex-col items-center gap-5 2xl:flex-row">
-              <div className="relative size-[144px] max-w-full shrink-0">
+            <div className="flex flex-wrap items-center justify-center gap-5 sm:flex-nowrap">
+              <div className="relative size-36 shrink-0">
                 <svg
                   viewBox="0 0 120 120"
                   role="img"
@@ -246,17 +246,17 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                 </div>
               </div>
 
-              <ul className="w-full min-w-0 flex-1 space-y-2.5 text-xs">
+              <ul className="min-w-0 flex-1 space-y-2.5 text-xs">
                 <li>
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-semibold">
-                    <span className="flex items-center gap-1.5 whitespace-nowrap text-foreground">
+                  <div className="flex items-center justify-between gap-2 font-semibold">
+                    <span className="flex items-center gap-1.5 text-foreground">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-sm bg-primary"
                       />
                       Seekers
                     </span>
-                    <span className="font-mono whitespace-nowrap tabular-nums">
+                    <span className="font-mono tabular-nums">
                       {users.seekers} ({users.seekerSharePct}%)
                     </span>
                   </div>
@@ -269,15 +269,15 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                 </li>
 
                 <li>
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-semibold">
-                    <span className="flex items-center gap-1.5 whitespace-nowrap text-foreground">
+                  <div className="flex items-center justify-between gap-2 font-semibold">
+                    <span className="flex items-center gap-1.5 text-foreground">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-sm bg-brass-hover"
                       />
                       Hosts
                     </span>
-                    <span className="font-mono whitespace-nowrap tabular-nums">
+                    <span className="font-mono tabular-nums">
                       {users.hosts} ({users.hostSharePct}%)
                     </span>
                   </div>
@@ -290,15 +290,15 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                 </li>
 
                 <li>
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-semibold">
-                    <span className="flex items-center gap-1.5 whitespace-nowrap text-foreground">
+                  <div className="flex items-center justify-between gap-2 font-semibold">
+                    <span className="flex items-center gap-1.5 text-foreground">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-sm bg-forest-deep"
                       />
                       Admins
                     </span>
-                    <span className="font-mono whitespace-nowrap tabular-nums">
+                    <span className="font-mono tabular-nums">
                       {users.admins} ({users.adminSharePct}%)
                     </span>
                   </div>
@@ -313,8 +313,8 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
             </div>
           </article>
 
-          {/* Graph 2: Recent Account Registration Velocity SVG Bar Chart */}
-          <article className="flex flex-col space-y-5 rounded-2xl border border-border/80 bg-surface-subtle/50 p-5">
+          {/* Graph 2: Recent Account Registration Velocity SVG Line & Area Chart */}
+          <article className="flex flex-col justify-between space-y-4 rounded-2xl border border-border/80 bg-surface-subtle/50 p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-0.5">
                 <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
@@ -324,13 +324,19 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                   Signups by Role &amp; Day
                 </h3>
               </div>
-              <div className="flex items-center gap-2.5 text-[11px] font-semibold text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <span aria-hidden="true" className="size-2 rounded-xs bg-primary" />
+              <div className="flex items-center gap-3 text-[11px] font-semibold text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="h-0.5 w-3.5 rounded-full bg-primary"
+                  />
                   Seekers
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span aria-hidden="true" className="size-2 rounded-xs bg-brass-hover" />
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="h-0.5 w-3.5 rounded-full bg-brass-hover"
+                  />
                   Hosts
                 </span>
               </div>
@@ -343,104 +349,144 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
             ) : (
               <div className="rounded-2xl border border-border/70 bg-card p-3.5">
                 <svg
-                  viewBox="0 0 280 128"
+                  viewBox="0 0 280 132"
                   role="img"
-                  aria-label="Grouped vertical bar chart showing Seeker and Host signups per day"
-                  className="h-32 w-full overflow-visible"
+                  aria-label="Line graph showing Seeker and Host signups per day"
+                  className="h-36 w-full overflow-visible"
                 >
+                  <defs>
+                    <linearGradient id="admin-seeker-area" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#173c2d" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="#173c2d" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
                   {/* Baseline gridlines */}
                   <line
-                    x1="6"
-                    y1="96"
-                    x2="274"
-                    y2="96"
+                    x1="12"
+                    y1="98"
+                    x2="268"
+                    y2="98"
                     stroke="var(--border)"
                     strokeWidth="1"
                   />
                   <line
-                    x1="6"
-                    y1="52"
-                    x2="274"
-                    y2="52"
+                    x1="12"
+                    y1="56"
+                    x2="268"
+                    y2="56"
                     stroke="var(--border)"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
-                  {users.recentSignups.map((point, index) => {
-                    const slotWidth = 264 / Math.max(users.recentSignups.length, 1)
-                    const center = 8 + index * slotWidth + slotWidth / 2
-                    const barW = Math.min(14, Math.max(8, slotWidth * 0.28))
-                    const maxBarHeight = 76
-                    const seekerH = Math.max(
-                      point.seekers > 0 ? 6 : 0,
-                      (point.seekers / maxDailyTotal) * maxBarHeight,
-                    )
-                    const hostH = Math.max(
-                      point.hosts > 0 ? 6 : 0,
-                      (point.hosts / maxDailyTotal) * maxBarHeight,
-                    )
+                  <line
+                    x1="12"
+                    y1="16"
+                    x2="268"
+                    y2="16"
+                    stroke="var(--border)"
+                    strokeDasharray="3 3"
+                    strokeWidth="1"
+                  />
+                  {(() => {
+                    const count = users.recentSignups.length
+                    const padX = 24
+                    const plotW = 280 - padX * 2
+                    const pts = users.recentSignups.map((point, index) => {
+                      const x =
+                        count === 1
+                          ? 140
+                          : padX + (index / Math.max(count - 1, 1)) * plotW
+                      const ySeeker = 98 - (point.seekers / maxDailyTotal) * 76
+                      const yHost = 98 - (point.hosts / maxDailyTotal) * 76
+                      return { ...point, x, ySeeker, yHost }
+                    })
+                    const seekerLine = pts.map((p) => `${p.x},${p.ySeeker}`).join(' ')
+                    const hostLine = pts.map((p) => `${p.x},${p.yHost}`).join(' ')
+                    const firstPt = pts[0]
+                    const lastPt = pts[pts.length - 1]
+                    const seekerArea =
+                      firstPt && lastPt
+                        ? `M ${firstPt.x},98 L ${pts
+                            .map((p) => `${p.x},${p.ySeeker}`)
+                            .join(' L ')} L ${lastPt.x},98 Z`
+                        : ''
+
                     return (
-                      <g key={point.dateKey}>
-                        <rect
-                          x={center - barW - 1.5}
-                          y={96 - seekerH}
-                          width={barW}
-                          height={seekerH}
-                          rx={3}
-                          fill="var(--primary)"
-                        />
-                        {point.seekers > 0 && (
-                          <text
-                            x={center - barW / 2 - 1.5}
-                            y={Math.max(12, 92 - seekerH)}
-                            textAnchor="middle"
-                            fontSize="9"
-                            fontWeight="700"
-                            fill="var(--foreground)"
-                          >
-                            {point.seekers}
-                          </text>
+                      <>
+                        <path d={seekerArea} fill="url(#admin-seeker-area)" />
+                        {pts.length > 1 && (
+                          <>
+                            <polyline
+                              fill="none"
+                              stroke="var(--brass-hover)"
+                              strokeWidth="2.2"
+                              strokeDasharray="4 3"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              points={hostLine}
+                            />
+                            <polyline
+                              fill="none"
+                              stroke="var(--primary)"
+                              strokeWidth="2.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              points={seekerLine}
+                            />
+                          </>
                         )}
-                        <rect
-                          x={center + 1.5}
-                          y={96 - hostH}
-                          width={barW}
-                          height={hostH}
-                          rx={3}
-                          fill="var(--brass-hover)"
-                        />
-                        {point.hosts > 0 && (
-                          <text
-                            x={center + barW / 2 + 1.5}
-                            y={Math.max(12, 92 - hostH)}
-                            textAnchor="middle"
-                            fontSize="9"
-                            fontWeight="700"
-                            fill="var(--foreground)"
-                          >
-                            {point.hosts}
-                          </text>
-                        )}
-                        <text
-                          x={center}
-                          y={114}
-                          textAnchor="middle"
-                          fontSize="9"
-                          fontWeight="600"
-                          fill="var(--muted-foreground)"
-                        >
-                          {point.label}
-                        </text>
-                      </g>
+                        {pts.map((p) => (
+                          <g key={p.dateKey}>
+                            <circle
+                              cx={p.x}
+                              cy={p.yHost}
+                              r="3.5"
+                              fill="var(--brass)"
+                              stroke="var(--brass-hover)"
+                              strokeWidth="1.8"
+                            />
+                            <circle
+                              cx={p.x}
+                              cy={p.ySeeker}
+                              r="4"
+                              fill="var(--primary)"
+                              stroke="#ffffff"
+                              strokeWidth="1.5"
+                            />
+                            {p.seekers > 0 && (
+                              <text
+                                x={p.x}
+                                y={Math.max(11, p.ySeeker - 7)}
+                                textAnchor="middle"
+                                fontSize="9"
+                                fontWeight="700"
+                                fill="var(--primary)"
+                              >
+                                {p.seekers}
+                              </text>
+                            )}
+                            <text
+                              x={p.x}
+                              y="116"
+                              textAnchor="middle"
+                              fontSize="9"
+                              fontWeight="600"
+                              fill="var(--muted-foreground)"
+                            >
+                              {p.label}
+                            </text>
+                          </g>
+                        ))}
+                      </>
                     )
-                  })}
+                  })()}
                 </svg>
               </div>
             )}
           </article>
 
           {/* Graph 3: Space Verification Pipeline & Payments/Moderation Health */}
-          <article className="flex flex-col justify-between space-y-4 rounded-2xl border border-border/80 bg-surface-subtle/50 p-5">
+          <article className="flex flex-col justify-between space-y-4 rounded-2xl border border-border/80 bg-surface-subtle/50 p-4 sm:p-5">
             <div className="space-y-0.5">
               <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
                 Operations Pipeline
