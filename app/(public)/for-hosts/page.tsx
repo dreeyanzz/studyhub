@@ -72,7 +72,7 @@ export default function ForHostsPage() {
         aria-labelledby="hosts-hero-title"
         className="relative overflow-hidden border-b border-border/80 bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,rgba(221,235,204,0.72),transparent_70%)]"
       >
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12 lg:px-8 lg:py-20">
+        <div className="mx-auto grid w-full grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12 lg:px-8 lg:py-20">
           <div className="min-w-0 space-y-6">
             <EditorialReveal immediate y={10}>
               <p className="inline-flex items-center gap-2 rounded-full border border-border bg-white/85 px-3.5 py-1.5 font-mono text-xs font-semibold tracking-wider text-primary uppercase shadow-2xs backdrop-blur-sm">
@@ -179,7 +179,7 @@ export default function ForHostsPage() {
 
       {/* Section 2: Interactive Host Front-Desk Preview */}
       <section aria-labelledby="host-desk-title" className="py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-6xl space-y-12 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full space-y-12 px-4 sm:px-6 lg:px-8">
           <EditorialReveal className="grid grid-cols-1 items-end gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div className="min-w-0 space-y-3">
               <p className="inline-block rounded-full bg-accent px-3 py-0.5 font-mono text-xs font-semibold tracking-wider text-accent-foreground uppercase">
@@ -209,7 +209,7 @@ export default function ForHostsPage() {
         aria-labelledby="host-onboarding-title"
         className="border-y border-border/80 bg-surface-subtle/75 py-16 lg:py-24"
       >
-        <div className="mx-auto w-full max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full space-y-10 px-4 sm:px-6 lg:px-8">
           <EditorialReveal className="space-y-3">
             <p className="inline-block rounded-full bg-accent px-3 py-0.5 font-mono text-xs font-semibold tracking-wider text-accent-foreground uppercase">
               02 / From sign-up to Verified
@@ -253,7 +253,7 @@ export default function ForHostsPage() {
 
       {/* Section 4: Honest Host Ground Rules / FAQ */}
       <section aria-labelledby="host-faq-title" className="py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full space-y-10 px-4 sm:px-6 lg:px-8">
           <EditorialReveal className="space-y-3">
             <p className="inline-block rounded-full bg-accent px-3 py-0.5 font-mono text-xs font-semibold tracking-wider text-accent-foreground uppercase">
               03 / Ground rules
@@ -297,7 +297,7 @@ export default function ForHostsPage() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_80%_20%,rgba(33,92,63,0.45),transparent_70%)]"
         />
-        <EditorialReveal className="relative mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+        <EditorialReveal className="relative mx-auto flex w-full flex-col items-start justify-between gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
           <div className="max-w-2xl space-y-3">
             <p className="font-mono text-xs font-semibold tracking-widest text-brass uppercase">
               Ready to host

@@ -98,18 +98,75 @@ function uniqueName(label: string) {
   return `${NAME_PREFIX} ${label} ${Date.now()}`
 }
 
-/** Creates a Space through the Host's form, with a map pin, and returns its id. */
+/** Creates a complete Space through the floating 5-step Host wizard and returns its id. */
 async function createSpace(host: Page, name: string) {
-  await host.goto('/host')
-  await host.getByLabel('Space name').fill(name)
-  await host.getByLabel('Address').fill('12 Journey St, Cebu City')
-  await host.getByLabel('Opening time').fill('00:00')
-  await host.getByLabel('Closing time').fill('00:00')
-  await host.getByLabel('Latitude').fill('10.3540')
-  await host.getByLabel('Longitude').fill('123.9114')
-  await host.getByRole('button', { name: 'Create Space' }).click()
-  await expect(host.getByText('Space created. It is pending verification.')).toBeVisible()
-  return (await requireSpace(name)).id
+  const storageHandler = async (route: import('@playwright/test').Route) => {
+    const path = decodeURIComponent(
+      new URL(route.request().url()).pathname.split(
+        '/object/upload/sign/space-photos/',
+      )[1] ?? '',
+    )
+    const sql = db()
+    try {
+      await sql`
+        insert into storage.objects (bucket_id, name, owner_id, metadata)
+        values ('space-photos', ${path}, ${HOST_ID}, ${sql.json({ size: PNG.length, mimetype: 'image/png' })})
+      `
+    } finally {
+      await sql.end()
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ Key: `space-photos/${path}` }),
+    })
+  }
+
+  await host.route('**/storage/v1/object/upload/sign/space-photos/**', storageHandler)
+  try {
+    await host.goto('/host')
+    await host.getByRole('button', { name: 'Create a Space' }).click()
+
+    const wizard = host.getByRole('dialog', {
+      name: 'Create and verify a new Study Space',
+    })
+    await wizard.getByLabel('Space name').fill(name)
+    await wizard.getByLabel('Address').fill('12 Journey St, Cebu City')
+    await wizard.getByText('Enter coordinates manually').click()
+    await wizard.getByLabel('Latitude').fill('10.3540')
+    await wizard.getByLabel('Longitude').fill('123.9114')
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByLabel('Opening time').fill('00:00')
+    await wizard.getByLabel('Closing time').fill('00:00')
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard
+      .locator('#wizard-photo-input')
+      .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByLabel('Add custom tag').fill('Quiet setup spot')
+    await wizard.getByRole('button', { name: 'Add tag' }).click()
+
+    const submit = wizard.getByRole('button', {
+      name: 'Submit Space for Verification',
+    })
+    await expect(submit).toBeEnabled()
+    await submit.click()
+
+    await expect(
+      host
+        .getByRole('status')
+        .filter({ hasText: /Space created with seat map, photos, and tags/i }),
+    ).toBeVisible({ timeout: 20_000 })
+    return (await requireSpace(name)).id
+  } finally {
+    await host.unroute('**/storage/v1/object/upload/sign/space-photos/**', storageHandler)
+  }
 }
 
 function hostCard(host: Page, name: string) {
@@ -179,33 +236,84 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
   test.beforeAll(deleteJourneySpaces)
   test.afterAll(deleteJourneySpaces)
 
-  test('host-open-portal, host-space-create-invalid, host-space-created-pending: a Host opens the portal, fixes invalid details, and creates a Pending Space', async ({
+  test('host-open-portal, host-space-create-invalid, host-space-created-pending: a Host opens the floating wizard, fixes invalid details, requires seat map/photos/tags, and creates a Pending Space', async ({
     page,
   }) => {
     await signIn(page, 'host@example.test', '/host')
-    await expect(page.getByLabel('Space name')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Create Space' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create a Space' })).toBeVisible()
 
     const name = uniqueName('Created')
-    await page.getByLabel('Space name').fill(name)
-    await page.getByLabel('Address').fill('12 Journey St, Cebu City')
-    await page.getByLabel('Opening time').fill('08:00')
-    await page.getByLabel('Closing time').fill('20:00')
-    await page.getByLabel('Latitude').fill('95')
-    await page.getByRole('button', { name: 'Create Space' }).click()
+    await page.route(
+      '**/storage/v1/object/upload/sign/space-photos/**',
+      async (route) => {
+        const path = decodeURIComponent(
+          new URL(route.request().url()).pathname.split(
+            '/object/upload/sign/space-photos/',
+          )[1] ?? '',
+        )
+        const sql = db()
+        try {
+          await sql`
+          insert into storage.objects (bucket_id, name, owner_id, metadata)
+          values ('space-photos', ${path}, ${HOST_ID}, ${sql.json({ size: PNG.length, mimetype: 'image/png' })})
+        `
+        } finally {
+          await sql.end()
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ Key: `space-photos/${path}` }),
+        })
+      },
+    )
 
-    await expect(page.getByText('Latitude must be between -90 and 90')).toBeVisible()
-    await expect(page.getByLabel('Space name')).toHaveValue(name)
-    await expect(page.getByLabel('Address')).toHaveValue('12 Journey St, Cebu City')
+    await page.getByRole('button', { name: 'Create a Space' }).click()
+    const wizard = page.getByRole('dialog', {
+      name: 'Create and verify a new Study Space',
+    })
+    await wizard.getByLabel('Space name').fill(name)
+    await wizard.getByLabel('Address').fill('12 Journey St, Cebu City')
+    await wizard.getByText('Enter coordinates manually').click()
+    await wizard.getByLabel('Latitude').fill('95')
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await expect(wizard.getByText('Latitude must be between -90 and 90')).toBeVisible()
+    await expect(wizard.getByLabel('Space name')).toHaveValue(name)
+    await expect(wizard.getByLabel('Address')).toHaveValue('12 Journey St, Cebu City')
     expect(await findSpace(name)).toBeUndefined()
 
-    await page.getByLabel('Latitude').fill('10.3540')
-    await page.getByLabel('Longitude').fill('123.9114')
-    await page.getByRole('button', { name: 'Create Space' }).click()
+    await wizard.getByLabel('Latitude').fill('10.3540')
+    await wizard.getByLabel('Longitude').fill('123.9114')
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByLabel('Opening time').fill('08:00')
+    await wizard.getByLabel('Closing time').fill('20:00')
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard
+      .locator('#wizard-photo-input')
+      .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    // Gate enforces at least 1 tag before Submit unlocks
+    const submit = wizard.getByRole('button', {
+      name: 'Submit Space for Verification',
+    })
+    await expect(submit).toBeDisabled()
+    await wizard.getByLabel('Add custom tag').fill('Desk lamps')
+    await wizard.getByRole('button', { name: 'Add tag' }).click()
+    await expect(submit).toBeEnabled()
+    await submit.click()
 
     await expect(
-      page.getByText('Space created. It is pending verification.'),
-    ).toBeVisible()
+      page
+        .getByRole('status')
+        .filter({ hasText: /Space created with seat map, photos, and tags/i }),
+    ).toBeVisible({ timeout: 20_000 })
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
     expect((await requireSpace(name)).status).toBe('pending')
   })
@@ -248,6 +356,10 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     const id = await createSpace(page, name)
 
     await page.goto(`/host/spaces/${id}/seat-map`)
+    const zoneButton = page.getByRole('button', { name: 'Zone', exact: true })
+    if ((await zoneButton.getAttribute('aria-expanded')) !== 'true') {
+      await zoneButton.click()
+    }
     await page.getByLabel('New zone name').fill('Quiet desks')
     await page.getByRole('button', { name: 'Add zone' }).click()
 
@@ -298,7 +410,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
       >`
         select u.label, u.unit_type, u.capacity
         from public.units u join public.zones z on z.id = u.zone_id
-        where z.space_id = ${id} order by u.label
+        where z.space_id = ${id} and z.name = 'Quiet desks' order by u.label
       `
       expect(units).toEqual([
         { label: 'J1', unit_type: 'seat', capacity: null },
@@ -368,7 +480,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
       timeout: 20_000,
     })
     await page.reload()
-    await expect(page.getByText(/Uploaded Photos \(1\)/)).toBeVisible()
+    await expect(page.getByText(/Uploaded Photos \(\d+\)/)).toBeVisible()
 
     // An edit keeps Pending (D-027).
     await page.goto(`/host/spaces/${id}/edit`)

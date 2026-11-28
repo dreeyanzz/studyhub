@@ -5,6 +5,7 @@
 // server for the `?unit=<id>` unit. "Hold this unit" posts to holdUnit, which works
 // without JavaScript too. A refusal comes back as `?refused=`, and the page shows its
 // message above the seat map.
+import { Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useFormStatus } from 'react-dom'
 
@@ -45,7 +46,7 @@ function linkClass(variant: 'default' | 'outline' = 'default'): string {
   return cn(buttonVariants({ variant }), WRAPPING_BUTTON)
 }
 
-/** Disabled while the hold is being made, so a second tap waits (W2 covers one anyway). */
+/** Disabled with a spinner while the hold is being made, so a second tap waits (W2 covers one anyway). */
 function HoldButton() {
   const { pending } = useFormStatus()
   return (
@@ -53,9 +54,11 @@ function HoldButton() {
       type="submit"
       variant="brass"
       disabled={pending}
-      className={cn(WRAPPING_BUTTON, 'px-6')}
+      aria-busy={pending}
+      className={cn(WRAPPING_BUTTON, 'gap-2 px-6')}
     >
-      Hold this unit
+      {pending && <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />}
+      <span>{pending ? 'Holding unit…' : 'Hold this unit'}</span>
     </Button>
   )
 }

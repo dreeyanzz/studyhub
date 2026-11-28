@@ -49,10 +49,10 @@ export function reservationsCurrent(pathname: string): 'page' | 'true' | undefin
 // min-h-12 min-w-12: a 48 x 48 px target (SRS §3.2.2).
 const linkClass = cn(
   buttonVariants({ variant: 'ghost' }),
-  'relative isolate h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-muted-foreground transition-colors duration-200 hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
+  'relative isolate h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-white/85 transition-colors duration-200 hover:bg-sidebar-accent hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar active:scale-[0.98]',
 )
 const currentTextClass =
-  'text-primary-foreground hover:bg-transparent hover:text-primary-foreground'
+  'text-brass-foreground hover:bg-transparent hover:text-brass-foreground'
 
 const PILL_SPRING = {
   type: 'spring' as const,
@@ -110,7 +110,7 @@ export function SeekerNav() {
               initial={pillInitial}
               animate={{ x: 0, opacity: 1 }}
               transition={PILL_SPRING}
-              className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+              className="absolute inset-0 -z-10 rounded-xl bg-brass shadow-sm"
             />
           )}
           <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
@@ -128,7 +128,7 @@ export function SeekerNav() {
               initial={pillInitial}
               animate={{ x: 0, opacity: 1 }}
               transition={PILL_SPRING}
-              className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+              className="absolute inset-0 -z-10 rounded-xl bg-brass shadow-sm"
             />
           )}
           <History aria-hidden="true" className="size-4 shrink-0" />

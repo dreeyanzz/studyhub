@@ -17,7 +17,7 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
         Skip to main content
       </a>
       <header className="sticky top-0 z-40 px-3 pt-3 pb-1 sm:px-6 lg:px-8">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/90 bg-white/82 px-4 py-2 shadow-float backdrop-blur-xl">
+        <div className="flex w-full flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/90 bg-white/82 px-4 py-2 shadow-float backdrop-blur-xl">
           <Link
             href="/"
             className={cn(

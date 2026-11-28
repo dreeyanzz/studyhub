@@ -10,11 +10,16 @@ import { z } from 'zod'
 
 import { createClient } from '@/lib/supabase/server'
 import {
+  completeSpaceWizardSchema,
+  type CompleteSpaceWizardInput,
+} from '@/lib/validation/complete-space'
+import {
   spaceIdSchema,
   spaceSchema,
   type SpaceField,
   type SpaceInput,
 } from '@/lib/validation/space'
+import type { ALLOWED_PHOTO_MIME_TYPES } from '@/lib/validation/space-photos'
 import { resubmitSpaceSchema } from '@/lib/validation/verification'
 
 export type SpaceFormValues = Partial<Record<SpaceField, string>>
@@ -268,4 +273,301 @@ export async function deleteSpace(
   revalidatePath('/spaces')
   revalidatePath(`/spaces/${spaceId.data}`)
   redirect('/host?notice=deleted')
+}
+
+export interface WizardSignedUploadInfo {
+  fileName: string
+  path: string
+  signedUrl: string
+  token: string
+}
+
+export type CompleteSpaceWizardActionResult = {
+  success?: boolean
+  formError?: string
+  data?: {
+    spaceId: string
+    uploads: WizardSignedUploadInfo[]
+  }
+}
+
+const WIZARD_PHOTO_EXTENSIONS: Record<(typeof ALLOWED_PHOTO_MIME_TYPES)[number], string> =
+  {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+  }
+
+async function cleanupSpaceFolderAndRow(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  spaceId: string,
+  hostId: string,
+) {
+  const photos = supabase.storage.from('space-photos')
+  const { data: listed } = await photos.list(spaceId, { limit: 100 })
+  if (listed && listed.length > 0) {
+    await photos.remove(listed.map((file) => `${spaceId}/${file.name}`))
+  }
+  await supabase
+    .from('spaces')
+    .delete()
+    .eq('id', spaceId)
+    .eq('host_id', hostId)
+    .eq('status', 'pending')
+}
+
+/**
+ * Step 1 of atomic Create Space submission (STORY-17):
+ * Validates Space details, Seat Map (>= 1 unit), Tags (>= 1 tag), and Photos (>= 1 photo),
+ * inserts the pending Space with its Zones, Units, and Tags, and generates signed Storage
+ * upload URLs. Rolls back the Space row if any insert or URL preparation fails so
+ * incomplete Spaces never enter the Administrator verification queue.
+ */
+export async function prepareCompleteSpaceAction(
+  payload: CompleteSpaceWizardInput,
+): Promise<CompleteSpaceWizardActionResult> {
+  const parsed = completeSpaceWizardSchema.safeParse(payload)
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message
+    return {
+      success: false,
+      formError: firstIssue ?? 'Complete all required steps before submitting.',
+    }
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) {
+    return { success: false, formError: 'You must be signed in as a Host.' }
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle()
+  if (!profile || profile.role !== 'host') {
+    return { success: false, formError: 'Only Host accounts can create Spaces.' }
+  }
+
+  const { space, zones, units, curatedTagIds, customTagNames, files } = parsed.data
+
+  // Validate curated tags exist before creating rows.
+  const uniqueCuratedIds = [...new Set(curatedTagIds)]
+  if (uniqueCuratedIds.length > 0) {
+    const { data: catalog, error: catalogError } = await supabase
+      .from('curated_tags')
+      .select('id')
+      .in('id', uniqueCuratedIds)
+    if (catalogError || !catalog || catalog.length !== uniqueCuratedIds.length) {
+      return {
+        success: false,
+        formError: 'One or more selected amenity tags are invalid. Please review Step 5.',
+      }
+    }
+  }
+
+  // 1. Insert the Space row (starts as pending verification by DB default).
+  const { data: createdSpace, error: spaceError } = await supabase
+    .from('spaces')
+    .insert(spaceColumns(space))
+    .select('id')
+    .single()
+
+  if (spaceError || !createdSpace) {
+    return {
+      success: false,
+      formError:
+        'We could not create this Space. Please verify your entries and try again.',
+    }
+  }
+
+  const spaceId = createdSpace.id
+
+  try {
+    // 2. Insert zones and map temporary IDs to Postgres UUIDs.
+    const { data: insertedZones, error: zonesError } = await supabase
+      .from('zones')
+      .insert(
+        zones.map((zone, index) => ({
+          space_id: spaceId,
+          name: zone.name,
+          position: index,
+        })),
+      )
+      .select('id, position')
+      .order('position', { ascending: true })
+
+    if (zonesError || !insertedZones || insertedZones.length !== zones.length) {
+      await cleanupSpaceFolderAndRow(supabase, spaceId, user.id)
+      return {
+        success: false,
+        formError: 'Could not save seat map zones. Your draft was not submitted.',
+      }
+    }
+
+    const zoneIdMap = new Map<string, string>()
+    zones.forEach((z, idx) => {
+      const dbZone =
+        insertedZones.find((row) => row.position === idx) ?? insertedZones[idx]
+      if (dbZone) zoneIdMap.set(z.tempId, dbZone.id)
+    })
+
+    // 3. Insert seat map units using mapped zone IDs.
+    const unitRows = units.map((unit) => {
+      const zoneId = zoneIdMap.get(unit.zoneTempId)
+      if (!zoneId) throw new Error('Missing mapped zone ID')
+      return {
+        space_id: spaceId,
+        zone_id: zoneId,
+        unit_type: unit.unitType,
+        label: unit.label,
+        capacity: unit.unitType === 'room' ? (unit.capacity ?? 2) : null,
+        grid_row: unit.row,
+        grid_col: unit.col,
+        col_span: unit.unitType === 'room' ? unit.colSpan : 1,
+      }
+    })
+
+    const { error: unitsError } = await supabase.from('units').insert(unitRows)
+    if (unitsError) {
+      await cleanupSpaceFolderAndRow(supabase, spaceId, user.id)
+      return {
+        success: false,
+        formError:
+          'Could not save your seat map layout. Check for overlapping seats or duplicate labels.',
+      }
+    }
+
+    // 4. Attach curated & custom tags.
+    if (uniqueCuratedIds.length > 0) {
+      const { error: curatedInsertError } = await supabase
+        .from('space_curated_tags')
+        .insert(uniqueCuratedIds.map((tagId) => ({ space_id: spaceId, tag_id: tagId })))
+      if (curatedInsertError) {
+        await cleanupSpaceFolderAndRow(supabase, spaceId, user.id)
+        return {
+          success: false,
+          formError: 'Could not save selected amenity tags. Please try again.',
+        }
+      }
+    }
+
+    if (customTagNames.length > 0) {
+      const { error: customInsertError } = await supabase
+        .from('space_custom_tags')
+        .insert(customTagNames.map((name) => ({ space_id: spaceId, name })))
+      if (customInsertError) {
+        await cleanupSpaceFolderAndRow(supabase, spaceId, user.id)
+        return {
+          success: false,
+          formError:
+            'Could not save custom tags. Please ensure names are unique and try again.',
+        }
+      }
+    }
+
+    // 5. Prepare signed Storage URLs for mandatory Space photos.
+    const uploads: WizardSignedUploadInfo[] = []
+    for (const file of files) {
+      const ext =
+        WIZARD_PHOTO_EXTENSIONS[file.type as keyof typeof WIZARD_PHOTO_EXTENSIONS]
+      const fileName = `${crypto.randomUUID()}.${ext}`
+      const path = `${spaceId}/${fileName}`
+      const { data: signed, error: signError } = await supabase.storage
+        .from('space-photos')
+        .createSignedUploadUrl(path)
+      if (signError || !signed) {
+        await cleanupSpaceFolderAndRow(supabase, spaceId, user.id)
+        return {
+          success: false,
+          formError: 'Could not prepare photo upload links. Nothing was submitted.',
+        }
+      }
+      uploads.push({
+        fileName,
+        path,
+        signedUrl: signed.signedUrl,
+        token: signed.token,
+      })
+    }
+
+    return {
+      success: true,
+      data: { spaceId, uploads },
+    }
+  } catch {
+    await cleanupSpaceFolderAndRow(supabase, spaceId, user.id)
+    return {
+      success: false,
+      formError:
+        'An unexpected error occurred while assembling your Space. Please try again.',
+    }
+  }
+}
+
+/**
+ * Rolls back a newly created pending Space if browser photo upload to Storage fails,
+ * enforcing that incomplete Spaces never reach Administrators without photos.
+ */
+export async function rollbackIncompleteSpaceAction(spaceIdInput: string): Promise<void> {
+  const spaceId = spaceIdSchema.safeParse(spaceIdInput)
+  if (!spaceId.success) return
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return
+
+  await cleanupSpaceFolderAndRow(supabase, spaceId.data, user.id)
+}
+
+/**
+ * Finalizes the 5-step Create Space submission after all Storage photos upload cleanly.
+ */
+export async function finalizeCompleteSpaceAction(spaceIdInput: string): Promise<{
+  success: boolean
+  formError?: string
+}> {
+  const spaceId = spaceIdSchema.safeParse(spaceIdInput)
+  if (!spaceId.success) {
+    return { success: false, formError: 'Invalid Space identifier.' }
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) {
+    return { success: false, formError: 'Session expired. Please sign in again.' }
+  }
+
+  const [spaceRes, photoListRes] = await Promise.all([
+    supabase
+      .from('spaces')
+      .select('id')
+      .eq('id', spaceId.data)
+      .eq('host_id', user.id)
+      .maybeSingle(),
+    supabase.storage.from('space-photos').list(spaceId.data, { limit: 5 }),
+  ])
+
+  const hasPhotos = (photoListRes.data ?? []).some(
+    (f) => Boolean(f.name) && !f.name.startsWith('.'),
+  )
+  if (!spaceRes.data || !hasPhotos) {
+    await cleanupSpaceFolderAndRow(supabase, spaceId.data, user.id)
+    return {
+      success: false,
+      formError: 'Photo verification failed. Your draft was rolled back cleanly.',
+    }
+  }
+
+  revalidatePath('/host')
+  revalidatePath('/admin')
+  revalidatePath('/spaces')
+  return { success: true }
 }

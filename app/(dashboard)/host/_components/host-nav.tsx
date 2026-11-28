@@ -13,10 +13,10 @@ const NAV_TRANSITION_KEY = 'worq:nav-transition'
 
 const linkClass = cn(
   buttonVariants({ variant: 'ghost' }),
-  'relative h-auto min-h-12 min-w-12 max-w-full shrink rounded-xl px-4 py-2 text-muted-foreground whitespace-normal transition-colors duration-200 hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
+  'relative isolate h-auto min-h-12 min-w-12 max-w-full shrink rounded-xl px-4 py-2 whitespace-normal text-white/85 transition-colors duration-200 hover:bg-sidebar-accent hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar active:scale-[0.98]',
 )
 const currentTextClass =
-  'text-primary-foreground hover:bg-transparent hover:text-primary-foreground'
+  'text-brass-foreground hover:bg-transparent hover:text-brass-foreground'
 
 const PILL_SPRING = {
   type: 'spring' as const,
@@ -35,7 +35,8 @@ function markToSpacesTransition() {
 
 /**
  * Host portal primary navigation (STORY-05, STORY-17).
- * Marks "Spaces" as current page on /host and current section ("true") on nested Space routes.
+ * Marks "Spaces" as current page on /host and current section ("true") on nested Space routes,
+ * gliding the active Lamp Brass highlight pill smoothly with Framer Motion.
  */
 export function HostNav() {
   const pathname = usePathname()
@@ -73,15 +74,15 @@ export function HostNav() {
               initial={slideFromRight ? { x: 110, opacity: 0.7 } : false}
               animate={{ x: 0, opacity: 1 }}
               transition={PILL_SPRING}
-              className="absolute inset-0 rounded-xl bg-primary shadow-sm"
+              className="absolute inset-0 -z-10 rounded-xl bg-brass shadow-sm"
             />
           )}
-          <Building2 aria-hidden="true" className="relative z-10 size-4 shrink-0" />
-          <span className="relative z-10">Spaces</span>
+          <Building2 aria-hidden="true" className="size-4 shrink-0" />
+          Spaces
         </Link>
         <Link href="/spaces" onClick={markToSpacesTransition} className={linkClass}>
-          <Compass aria-hidden="true" className="relative z-10 size-4 shrink-0" />
-          <span className="relative z-10">Discovery map</span>
+          <Compass aria-hidden="true" className="size-4 shrink-0" />
+          Discovery map
         </Link>
       </nav>
     </MotionConfig>

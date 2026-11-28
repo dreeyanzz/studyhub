@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  ArrowUpRight,
   CreditCard,
   LogOut,
   MapPin,
@@ -15,7 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 
-import { signOut } from '@/app/(auth)/actions'
+import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -333,8 +332,6 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
           )}
           <Link
             href="/spaces"
-            target="_blank"
-            rel="noopener noreferrer"
             className={cn(
               'flex items-center rounded-xl text-xs font-semibold text-white/85 transition hover:bg-sidebar-accent hover:text-white',
               isCollapsed
@@ -342,7 +339,7 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
                 : 'min-h-[48px] justify-between px-3 py-2',
             )}
             title="View Discovery Map"
-            aria-label="View Discovery Map (opens in new tab)"
+            aria-label="View Discovery Map"
           >
             <span className="flex items-center gap-2">
               <MapPin
@@ -351,35 +348,29 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
               />
               {!isCollapsed && <span>View Discovery Map</span>}
             </span>
-            {!isCollapsed && (
-              <ArrowUpRight className="size-3.5 text-white/60" aria-hidden="true" />
-            )}
           </Link>
         </div>
       </div>
 
       {/* Log Out Footer */}
       <div className="border-t border-sidebar-border pt-3">
-        <form action={signOut}>
-          <Button
-            variant="outline"
-            type="submit"
-            className={cn(
-              'rounded-xl border-white/20 bg-white/6 text-xs font-semibold text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]',
-              isCollapsed
-                ? 'size-12 justify-center p-0'
-                : 'min-h-[48px] w-full justify-center gap-2',
-            )}
-            title={isCollapsed ? 'Log out' : undefined}
-            aria-label={isCollapsed ? 'Log out' : undefined}
-          >
-            <LogOut
-              className={cn('shrink-0', isCollapsed ? 'size-4.5' : 'size-3.5')}
-              aria-hidden="true"
-            />
-            {!isCollapsed && <span>Log out</span>}
-          </Button>
-        </form>
+        <LogoutButton
+          variant="outline"
+          className={cn(
+            'rounded-xl border-white/20 bg-white/6 text-xs font-semibold text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]',
+            isCollapsed
+              ? 'size-12 justify-center p-0'
+              : 'min-h-[48px] w-full justify-center gap-2',
+          )}
+          title={isCollapsed ? 'Log out' : undefined}
+          aria-label={isCollapsed ? 'Log out' : undefined}
+        >
+          <LogOut
+            className={cn('shrink-0', isCollapsed ? 'size-4.5' : 'size-3.5')}
+            aria-hidden="true"
+          />
+          {!isCollapsed && <span>Log out</span>}
+        </LogoutButton>
       </div>
     </aside>
   )

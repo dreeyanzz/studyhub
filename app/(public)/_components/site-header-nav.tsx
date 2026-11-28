@@ -6,9 +6,9 @@ import { useEffect, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
 import { Building2, Compass, History, LayoutDashboard, Search } from 'lucide-react'
 
-import { signOut } from '@/app/(auth)/actions'
+import { LogoutButton } from '@/components/auth/logout-button'
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { dashboardFor, type UserRole } from '@/lib/auth/role-guard'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
@@ -54,6 +54,22 @@ const navPillClass = cn(
 
 const activePillClass = 'bg-card font-semibold text-foreground shadow-2xs'
 
+const portalNavLinkClass = cn(
+  buttonVariants({ variant: 'ghost' }),
+  headerFocus,
+  'relative isolate h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-muted-foreground transition-colors duration-200 hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
+)
+
+const portalNavActiveTextClass =
+  'text-primary-foreground hover:bg-transparent hover:text-primary-foreground'
+
+const PILL_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 34,
+  mass: 0.85,
+}
+
 export async function fetchHeaderViewer(
   supabase: ReturnType<typeof createClient>,
 ): Promise<HeaderViewer> {
@@ -86,62 +102,49 @@ export async function fetchHeaderViewer(
   }
 }
 
-function PublicMainNav({ isSpaces }: { isSpaces: boolean }) {
+function PublicMainNav({ pathname }: { pathname: string | null }) {
+  const isLanding = pathname === '/'
+
   return (
     <nav
       aria-label="Main"
-      className="flex flex-wrap items-center gap-1 rounded-xl bg-surface-subtle/90 p-1 sm:mr-auto"
+      className="flex flex-wrap items-center gap-0.5 rounded-xl bg-surface-subtle/90 p-1 sm:gap-1"
     >
-      <Link
-        href="/spaces"
-        aria-current={isSpaces ? 'page' : undefined}
-        className={cn(
-          buttonVariants({ variant: 'ghost' }),
-          headerFocus,
-          'h-auto min-h-12 rounded-lg px-3 py-2.5 text-sm font-semibold whitespace-normal text-foreground hover:bg-card hover:shadow-2xs sm:px-4',
-          isSpaces && activePillClass,
-        )}
-      >
-        Find a Space
-      </Link>
       <Link
         href="/#how-it-works"
         className={cn(
           buttonVariants({ variant: 'ghost' }),
           headerFocus,
-          'hidden h-auto min-h-12 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs md:inline-flex',
+          'h-auto min-h-12 rounded-lg px-2.5 py-2 text-sm whitespace-normal hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4 sm:py-2.5',
+          isLanding
+            ? 'font-semibold text-foreground'
+            : 'font-medium text-muted-foreground',
         )}
       >
-        How it works
+        How it Works
       </Link>
       <Link
-        href="/for-hosts"
+        href="/#for-seekers"
         className={cn(
           buttonVariants({ variant: 'ghost' }),
           headerFocus,
-          'h-auto min-h-12 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-3.5',
+          'h-auto min-h-12 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4 sm:py-2.5',
+        )}
+      >
+        For Seekers
+      </Link>
+      <Link
+        href="/#for-hosts"
+        className={cn(
+          buttonVariants({ variant: 'ghost' }),
+          headerFocus,
+          'h-auto min-h-12 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4 sm:py-2.5',
         )}
       >
         For Hosts
       </Link>
     </nav>
   )
-}
-
-const portalNavLinkClass = cn(
-  buttonVariants({ variant: 'ghost' }),
-  headerFocus,
-  'relative isolate h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-muted-foreground transition-colors duration-200 hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
-)
-
-const portalNavActiveTextClass =
-  'text-primary-foreground hover:bg-transparent hover:text-primary-foreground'
-
-const PILL_SPRING = {
-  type: 'spring' as const,
-  stiffness: 420,
-  damping: 34,
-  mass: 0.85,
 }
 
 export function SiteHeaderNavView({
@@ -166,81 +169,90 @@ export function SiteHeaderNavView({
 
       return (
         <MotionConfig reducedMotion="user">
-          <nav
-            aria-label="Main"
-            className={cn(
-              'flex max-w-full min-w-0 flex-wrap items-center sm:mr-auto',
-              isSeeker ? 'gap-1' : 'gap-1.5',
-            )}
-          >
-            {isSeeker ? (
-              <>
-                <Link
-                  href="/seeker"
-                  onClick={() => markToPortalTransition('spaces-to-seeker')}
-                  className={portalNavLinkClass}
-                >
-                  <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
-                  Dashboard
-                </Link>
-                <Link
-                  href="/seeker/reservations"
-                  onClick={() => markToPortalTransition('spaces-to-seeker')}
-                  className={portalNavLinkClass}
-                >
-                  <History aria-hidden="true" className="size-4 shrink-0" />
-                  My reservations
-                </Link>
-                <Link
-                  href="/spaces"
-                  aria-current={isSpaces ? 'page' : undefined}
-                  className={cn(portalNavLinkClass, isSpaces && portalNavActiveTextClass)}
-                >
-                  {isSpaces && (
-                    <motion.span
-                      layoutId="seeker-nav-highlight"
-                      aria-hidden="true"
-                      initial={pillInitial}
-                      animate={{ x: 0, opacity: 1 }}
-                      transition={PILL_SPRING}
-                      className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
-                    />
-                  )}
-                  <Search aria-hidden="true" className="size-4 shrink-0" />
-                  Find a Space
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/host"
-                  onClick={() => markToPortalTransition('spaces-to-host')}
-                  className={portalNavLinkClass}
-                >
-                  <Building2 aria-hidden="true" className="size-4 shrink-0" />
-                  Spaces
-                </Link>
-                <Link
-                  href="/spaces"
-                  aria-current={isSpaces ? 'page' : undefined}
-                  className={cn(portalNavLinkClass, isSpaces && portalNavActiveTextClass)}
-                >
-                  {isSpaces && (
-                    <motion.span
-                      layoutId="host-nav-highlight"
-                      aria-hidden="true"
-                      initial={pillInitial}
-                      animate={{ x: 0, opacity: 1 }}
-                      transition={PILL_SPRING}
-                      className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
-                    />
-                  )}
-                  <Compass aria-hidden="true" className="size-4 shrink-0" />
-                  Discovery map
-                </Link>
-              </>
-            )}
-          </nav>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:mr-auto sm:gap-3">
+            <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
+            <nav
+              aria-label="Main"
+              className={cn(
+                'flex max-w-full min-w-0 flex-wrap items-center',
+                isSeeker ? 'gap-1' : 'gap-1.5',
+              )}
+            >
+              {isSeeker ? (
+                <>
+                  <Link
+                    href="/seeker"
+                    onClick={() => markToPortalTransition('spaces-to-seeker')}
+                    className={portalNavLinkClass}
+                  >
+                    <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
+                    Dashboard
+                  </Link>
+                  <Link
+                    href="/seeker/reservations"
+                    onClick={() => markToPortalTransition('spaces-to-seeker')}
+                    className={portalNavLinkClass}
+                  >
+                    <History aria-hidden="true" className="size-4 shrink-0" />
+                    My reservations
+                  </Link>
+                  <Link
+                    href="/spaces"
+                    aria-current={isSpaces ? 'page' : undefined}
+                    className={cn(
+                      portalNavLinkClass,
+                      isSpaces && portalNavActiveTextClass,
+                    )}
+                  >
+                    {isSpaces && (
+                      <motion.span
+                        layoutId="seeker-nav-highlight"
+                        aria-hidden="true"
+                        initial={pillInitial}
+                        animate={{ x: 0, opacity: 1 }}
+                        transition={PILL_SPRING}
+                        className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+                      />
+                    )}
+                    <Search aria-hidden="true" className="size-4 shrink-0" />
+                    Find a Space
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/host"
+                    onClick={() => markToPortalTransition('spaces-to-host')}
+                    className={portalNavLinkClass}
+                  >
+                    <Building2 aria-hidden="true" className="size-4 shrink-0" />
+                    Spaces
+                  </Link>
+                  <Link
+                    href="/spaces"
+                    aria-current={isSpaces ? 'page' : undefined}
+                    className={cn(
+                      portalNavLinkClass,
+                      isSpaces && portalNavActiveTextClass,
+                    )}
+                  >
+                    {isSpaces && (
+                      <motion.span
+                        layoutId="host-nav-highlight"
+                        aria-hidden="true"
+                        initial={pillInitial}
+                        animate={{ x: 0, opacity: 1 }}
+                        transition={PILL_SPRING}
+                        className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+                      />
+                    )}
+                    <Compass aria-hidden="true" className="size-4 shrink-0" />
+                    Discovery map
+                  </Link>
+                </>
+              )}
+            </nav>
+          </div>
 
           <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3 sm:ml-auto">
             <div className="flex min-w-0 flex-wrap items-center gap-2.5">
@@ -262,19 +274,14 @@ export function SiteHeaderNavView({
                 </p>
               </div>
             </div>
-            <form action={signOut}>
-              <Button
-                variant="outline"
-                size="default"
-                type="submit"
-                className={cn(
-                  headerFocus,
-                  'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
-                )}
-              >
-                Log out
-              </Button>
-            </form>
+            <LogoutButton
+              variant="outline"
+              size="default"
+              className={cn(
+                headerFocus,
+                'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
+              )}
+            />
           </div>
         </MotionConfig>
       )
@@ -284,7 +291,7 @@ export function SiteHeaderNavView({
       <>
         <nav
           aria-label="Main"
-          className="flex flex-wrap items-center gap-1 rounded-xl bg-surface-subtle/90 p-1 sm:mr-auto"
+          className="flex flex-wrap items-center gap-1 rounded-xl bg-surface-subtle/90 p-1"
         >
           <Link href={dashboardHref} className={navPillClass}>
             Dashboard
@@ -298,7 +305,7 @@ export function SiteHeaderNavView({
           </Link>
         </nav>
 
-        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5 sm:ml-auto sm:gap-3">
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5 sm:gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div
               aria-hidden="true"
@@ -311,19 +318,14 @@ export function SiteHeaderNavView({
             </span>
             <Badge variant="secondary">{roleLabels[viewer.role]}</Badge>
           </div>
-          <form action={signOut}>
-            <Button
-              variant="outline"
-              size="default"
-              type="submit"
-              className={cn(
-                headerFocus,
-                'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
-              )}
-            >
-              Log out
-            </Button>
-          </form>
+          <LogoutButton
+            variant="outline"
+            size="default"
+            className={cn(
+              headerFocus,
+              'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
+            )}
+          />
         </div>
       </>
     )
@@ -334,7 +336,7 @@ export function SiteHeaderNavView({
       <>
         <nav
           aria-label="Main"
-          className="flex flex-wrap items-center gap-1 rounded-xl bg-surface-subtle/90 p-1 sm:mr-auto"
+          className="flex flex-wrap items-center gap-1 rounded-xl bg-surface-subtle/90 p-1"
         >
           <Link
             href="/spaces"
@@ -345,7 +347,7 @@ export function SiteHeaderNavView({
           </Link>
         </nav>
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto sm:gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <Link
             href="/choose-role"
             className={cn(
@@ -356,19 +358,14 @@ export function SiteHeaderNavView({
           >
             Finish sign-up
           </Link>
-          <form action={signOut}>
-            <Button
-              variant="outline"
-              size="default"
-              type="submit"
-              className={cn(
-                headerFocus,
-                'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
-              )}
-            >
-              Log out
-            </Button>
-          </form>
+          <LogoutButton
+            variant="outline"
+            size="default"
+            className={cn(
+              headerFocus,
+              'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
+            )}
+          />
         </div>
       </>
     )
@@ -377,8 +374,8 @@ export function SiteHeaderNavView({
   if (viewer.status === 'loading') {
     return (
       <>
-        <PublicMainNav isSpaces={isSpaces} />
-        <div aria-hidden="true" className="flex items-center gap-1.5 sm:ml-auto sm:gap-2">
+        <PublicMainNav pathname={pathname} />
+        <div aria-hidden="true" className="flex items-center gap-1.5 sm:gap-2">
           <div className="h-12 w-20 rounded-xl bg-surface-subtle/80 motion-safe:animate-pulse" />
           <div className="h-12 w-24 rounded-xl bg-surface-subtle/80 motion-safe:animate-pulse" />
         </div>
@@ -388,9 +385,9 @@ export function SiteHeaderNavView({
 
   return (
     <>
-      <PublicMainNav isSpaces={isSpaces} />
+      <PublicMainNav pathname={pathname} />
 
-      <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto sm:gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <Link
           href="/login"
           className={cn(

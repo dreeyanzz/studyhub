@@ -1,14 +1,17 @@
 import Link from 'next/link'
 import {
+  AlertTriangle,
   Camera,
   CheckCircle2,
   Circle,
   Clock,
   ExternalLink,
+  Hourglass,
   LayoutGrid,
   MapPin,
   Pencil,
   QrCode,
+  ShieldCheck,
   Tag,
   Trash2,
   Users,
@@ -24,8 +27,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import type { Database } from '@/lib/supabase/database.types'
+import type { HostSpaceMetrics } from '@/lib/data/host-analytics'
 import { formatDateTime, formatOpeningHours } from '@/lib/space/format'
+import type { Database } from '@/lib/supabase/database.types'
 import { cn } from '@/lib/utils'
 
 import { ResubmitSpaceButton } from './resubmit-space-button'
@@ -126,7 +130,7 @@ function SpaceSetupChecklist({
   ] as const
 
   return (
-    <div className="rounded-xl border border-border bg-surface-subtle p-3.5">
+    <div className="rounded-2xl border border-brass-border/50 bg-surface-subtle p-3.5">
       <p className="font-mono text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
         Setup checklist
       </p>
@@ -170,45 +174,92 @@ function SpaceSetupChecklist({
   )
 }
 
-function SpaceCard({ space, setup }: { space: SpaceListItem; setup?: SpaceSetupStatus }) {
+function SpaceCard({
+  space,
+  setup,
+  metrics,
+}: {
+  space: SpaceListItem
+  setup?: SpaceSetupStatus
+  metrics?: HostSpaceMetrics
+}) {
   const status = statusBadges[space.status]
   const reasonLabel = statusReasonLabel(space.status, space.status_reason)
+  const isVerified = space.status === 'verified'
+  const isPending = space.status === 'pending'
+  const isAttention = space.status === 'rejected' || space.status === 'taken_down'
   const showChecklist =
     setup !== undefined &&
-    (space.status === 'pending' || !setup.hasUnits || !setup.hasPhotos || !setup.hasTags)
+    (isPending || !setup.hasUnits || !setup.hasPhotos || !setup.hasTags)
 
   const actionLinkClass = cn(
     buttonVariants({ variant: 'outline' }),
-    'h-auto min-h-12 max-w-full gap-1.5 rounded-xl border-border bg-card px-3.5 py-2 text-xs font-semibold whitespace-normal shadow-2xs hover:border-primary/40 hover:bg-surface-subtle',
+    'h-auto min-h-12 max-w-full gap-1.5 rounded-xl border-border bg-card px-3.5 py-2 text-xs font-semibold whitespace-normal shadow-2xs hover:border-primary/45 hover:bg-surface-subtle',
   )
 
   return (
-    <Card className="flex h-full flex-col rounded-3xl border-border/80 bg-card shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-card-hover">
-      <CardHeader className="space-y-2 pb-4">
+    <Card
+      className={cn(
+        'flex h-full flex-col rounded-3xl bg-card shadow-card transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover',
+        isVerified && 'border-l-[5px] border-primary/35 border-l-primary',
+        isPending &&
+          'border-l-[5px] border-brass-border/75 border-l-brass-border bg-card',
+        isAttention && 'border-l-[5px] border-destructive/40 border-l-destructive',
+      )}
+    >
+      <CardHeader
+        className={cn(
+          'space-y-2 rounded-t-3xl border-b px-4 pb-4 sm:px-6',
+          isVerified && 'border-primary/15 bg-secondary/45',
+          isPending && 'border-brass-border/30 bg-brass-soft/65',
+          isAttention && 'border-destructive/20 bg-destructive/[0.04]',
+        )}
+      >
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <CardTitle className="min-w-0">
-            <h3 className="font-heading text-2xl font-bold tracking-[-0.02em] wrap-anywhere text-foreground">
-              {space.name}
-            </h3>
-          </CardTitle>
-          <Badge variant={status.variant} className="shrink-0 rounded-full px-3 py-1">
+          <div className="min-w-0 space-y-1">
+            <p
+              className={cn(
+                'font-mono text-[10px] font-bold tracking-[0.14em] uppercase',
+                isVerified && 'text-primary',
+                isPending && 'text-brass-foreground',
+                isAttention && 'text-destructive',
+              )}
+            >
+              {isVerified
+                ? 'Live on Discovery Map'
+                : isPending
+                  ? 'Awaiting Administrator Review'
+                  : 'Hidden Until Fixed & Resubmitted'}
+            </p>
+            <CardTitle className="min-w-0">
+              <h3 className="font-heading text-2xl font-bold tracking-[-0.02em] wrap-anywhere text-foreground">
+                {space.name}
+              </h3>
+            </CardTitle>
+          </div>
+          <Badge
+            variant={status.variant}
+            className={cn(
+              'max-w-full shrink rounded-full px-3 py-1 font-semibold whitespace-normal',
+              isPending && 'border border-brass-border bg-brass text-brass-foreground',
+            )}
+          >
             {status.label}
           </Badge>
         </div>
         <CardDescription className="flex items-start gap-1.5 text-sm wrap-anywhere text-muted-foreground">
-          <MapPin className="mt-0.5 size-4 shrink-0 text-primary/70" aria-hidden="true" />
+          <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
           <span>{space.address}</span>
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex-1 space-y-4">
-        {/* React escapes stored text, so a description can never run as HTML (§4.2). */}
+
+      <CardContent className="flex-1 space-y-4 px-4 pt-5 sm:px-6">
         {space.description ? (
           <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-foreground/90">
             {space.description}
           </p>
         ) : null}
-        {/* The Administrator's reason, as plain text: React escapes it as it does the
-            description (STORY-20 design §3, D-084). */}
+
         {reasonLabel ? (
           <div className="rounded-xl border-l-4 border-destructive bg-destructive/5 px-3.5 py-2.5">
             <p className="text-sm font-semibold text-destructive">{reasonLabel}</p>
@@ -217,10 +268,35 @@ function SpaceCard({ space, setup }: { space: SpaceListItem; setup?: SpaceSetupS
             </p>
           </div>
         ) : null}
-        <dl className="grid gap-2.5 rounded-2xl border border-border/60 bg-surface-subtle/85 p-3.5 text-sm sm:grid-cols-2">
+
+        {/* Verified hubs surface real-time floor load right inside the card */}
+        {isVerified && metrics ? (
+          <div className="rounded-2xl border border-primary/20 bg-secondary/45 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
+                Live Hub Occupancy
+              </span>
+              <span className="font-mono text-xs font-bold text-foreground tabular-nums">
+                {metrics.availableUnits} of {metrics.totalUnits} open (
+                {metrics.utilizationPercent}% used)
+              </span>
+            </div>
+            <div
+              aria-hidden="true"
+              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/85"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300"
+                style={{ width: `${metrics.utilizationPercent}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        <dl className="grid gap-2.5 rounded-2xl border border-border/70 bg-surface-subtle/85 p-3.5 text-sm sm:grid-cols-2">
           <div className="min-w-0">
             <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Clock className="size-3.5 shrink-0 text-primary/70" aria-hidden="true" />
+              <Clock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
               Daily hours
             </dt>
             <dd className="mt-0.5 font-medium text-foreground">
@@ -234,32 +310,82 @@ function SpaceCard({ space, setup }: { space: SpaceListItem; setup?: SpaceSetupS
             </dd>
           </div>
         </dl>
+
         {showChecklist ? (
           <SpaceSetupChecklist spaceId={space.id} spaceName={space.name} setup={setup} />
         ) : null}
       </CardContent>
-      <CardFooter className="flex flex-col items-stretch gap-3 border-t border-border/60 bg-muted/20 pt-4">
-        {/* First, so the one thing a Rejected or Taken down Space waits on comes
-            before the everyday links (V8). */}
+
+      <CardFooter className="flex flex-col items-stretch gap-3 border-t border-border/70 bg-surface-subtle/60 pt-4">
         {canResubmit(space.status) ? (
           <ResubmitSpaceButton spaceId={space.id} spaceName={space.name} />
         ) : null}
-        {/* The hidden name completes each link's accessible name, so every card's
-            "Edit" and "Delete" say which Space they act on (design §3.2). */}
+
+        {isVerified ? (
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/host/spaces/${space.id}/seat-map`} className={actionLinkClass}>
+              <LayoutGrid className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              Seat map<span className="sr-only"> for {space.name}</span>
+            </Link>
+            <Link
+              href={`/host/spaces/${space.id}/occupancy`}
+              className={cn(
+                buttonVariants({ variant: 'default' }),
+                'h-auto min-h-12 max-w-full shrink-0 gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold whitespace-normal shadow-xs sm:flex-1',
+              )}
+            >
+              <Users className="size-3.5 shrink-0" aria-hidden="true" />
+              Occupancy<span className="sr-only"> for {space.name}</span>
+            </Link>
+            <Link
+              href={`/host/spaces/${space.id}/check-in`}
+              className={cn(
+                buttonVariants({ variant: 'brass' }),
+                'h-auto min-h-12 max-w-full shrink-0 gap-1.5 rounded-xl px-4 py-2 text-xs font-bold whitespace-normal shadow-xs sm:flex-1',
+              )}
+            >
+              <QrCode className="size-3.5 shrink-0" aria-hidden="true" />
+              Check-in desk<span className="sr-only"> for {space.name}</span>
+            </Link>
+            <Link href={`/spaces/${space.id}`} className={actionLinkClass}>
+              <ExternalLink
+                className="size-3.5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              View public Space<span className="sr-only"> for {space.name}</span>
+            </Link>
+          </div>
+        ) : null}
+
         <div className="flex flex-wrap gap-2">
-          <Link href={`/host/spaces/${space.id}/seat-map`} className={actionLinkClass}>
-            <LayoutGrid className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-            Seat map<span className="sr-only"> for {space.name}</span>
-          </Link>
-          {/* STORY-12's view had no way in from here, only from the check-in desk. */}
-          <Link href={`/host/spaces/${space.id}/occupancy`} className={actionLinkClass}>
-            <Users className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-            Occupancy<span className="sr-only"> for {space.name}</span>
-          </Link>
-          <Link href={`/host/spaces/${space.id}/check-in`} className={actionLinkClass}>
-            <QrCode className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-            Check-in desk<span className="sr-only"> for {space.name}</span>
-          </Link>
+          {!isVerified && (
+            <>
+              <Link
+                href={`/host/spaces/${space.id}/seat-map`}
+                className={actionLinkClass}
+              >
+                <LayoutGrid
+                  className="size-3.5 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                Seat map<span className="sr-only"> for {space.name}</span>
+              </Link>
+              <Link
+                href={`/host/spaces/${space.id}/occupancy`}
+                className={actionLinkClass}
+              >
+                <Users className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                Occupancy<span className="sr-only"> for {space.name}</span>
+              </Link>
+              <Link
+                href={`/host/spaces/${space.id}/check-in`}
+                className={actionLinkClass}
+              >
+                <QrCode className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                Check-in desk<span className="sr-only"> for {space.name}</span>
+              </Link>
+            </>
+          )}
           <Link href={`/host/spaces/${space.id}/photos`} className={actionLinkClass}>
             <Camera className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
             Photos<span className="sr-only"> for {space.name}</span>
@@ -272,21 +398,11 @@ function SpaceCard({ space, setup }: { space: SpaceListItem; setup?: SpaceSetupS
             <Pencil className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
             Edit<span className="sr-only"> {space.name}</span>
           </Link>
-          {space.status === 'verified' ? (
-            <Link href={`/spaces/${space.id}`} className={actionLinkClass}>
-              <ExternalLink
-                className="size-3.5 shrink-0 text-primary"
-                aria-hidden="true"
-              />
-              View public Space<span className="sr-only"> for {space.name}</span>
-            </Link>
-          ) : null}
-          {/* Only opens the confirmation page; nothing is deleted until it is submitted. */}
           <Link
             href={`/host/spaces/${space.id}/delete`}
             className={cn(
               buttonVariants({ variant: 'destructive' }),
-              'h-auto min-h-12 gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold whitespace-normal',
+              'h-auto min-h-12 gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-normal',
             )}
           >
             <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
@@ -299,24 +415,24 @@ function SpaceCard({ space, setup }: { space: SpaceListItem; setup?: SpaceSetupS
 }
 
 /**
- * The signed-in Host's own Spaces as cards, or an empty state that points to the
- * create section (STORY-05 design §3.2). The list is what the server read; nothing
- * here claims a change before Postgres has accepted it.
+ * Strongly segregated Host Space portfolio: renders Verified Study Hubs, Pending
+ * Verification Queue, and Needs Action sections inside clearly separated visual
+ * containers so Hosts never confuse live spaces with unverified drafts.
  */
 export function SpaceList({
   spaces,
   canCreate,
   setupBySpaceId,
+  analyticsBySpaceId,
 }: {
   spaces: SpaceListItem[]
   canCreate: boolean
   setupBySpaceId?: Record<string, SpaceSetupStatus>
+  analyticsBySpaceId?: Record<string, HostSpaceMetrics>
 }) {
-  // An Administrator may open /host (D-032), owns no Spaces, and has no create form
-  // to be pointed to (#145).
   if (spaces.length === 0 && !canCreate) {
     return (
-      <Card className="rounded-2xl border-border/80 bg-card shadow-sm">
+      <Card className="rounded-3xl border-border/80 bg-card shadow-card">
         <CardHeader>
           <CardTitle className="font-heading text-lg">You have no Spaces</CardTitle>
           <CardDescription>Spaces belong to the Hosts who create them.</CardDescription>
@@ -327,25 +443,160 @@ export function SpaceList({
 
   if (spaces.length === 0) {
     return (
-      <Card className="rounded-2xl border-border/80 bg-card shadow-sm">
+      <Card className="rounded-3xl border-border/80 bg-card shadow-card">
         <CardHeader>
           <CardTitle className="font-heading text-lg">You have no Spaces yet</CardTitle>
           <CardDescription>
-            Use Create a Space above to add your first one. It stays Pending verification,
-            and hidden from Seekers, until an Administrator verifies it.
+            Use Create a Space above to add your first one. Walk through details, seat
+            map, photos, and tags before sending it for Administrator verification.
           </CardDescription>
         </CardHeader>
       </Card>
     )
   }
 
+  const verifiedSpaces = spaces.filter((s) => s.status === 'verified')
+  const pendingSpaces = spaces.filter((s) => s.status === 'pending')
+  const attentionSpaces = spaces.filter(
+    (s) => s.status === 'rejected' || s.status === 'taken_down',
+  )
+
   return (
-    <ul className="grid gap-5 lg:grid-cols-2">
-      {spaces.map((space) => (
-        <li key={space.id}>
-          <SpaceCard space={space} setup={setupBySpaceId?.[space.id]} />
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-8">
+      {/* Section 1: Verified Study Hubs */}
+      {verifiedSpaces.length > 0 && (
+        <section
+          aria-labelledby="verified-spaces-section-heading"
+          className="space-y-5 rounded-3xl border border-primary/30 bg-card/85 p-5 shadow-card sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-primary/15 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-2xs">
+                <ShieldCheck className="size-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3
+                  id="verified-spaces-section-heading"
+                  className="font-heading text-xl font-bold tracking-[-0.02em] text-foreground"
+                >
+                  Verified Spaces (Live on Map)
+                </h3>
+                <p className="text-xs text-muted-foreground sm:text-sm">
+                  Published and discoverable by Seekers with live floor controls and QR
+                  check-ins.
+                </p>
+              </div>
+            </div>
+            <Badge className="rounded-full bg-primary px-3.5 py-1 font-mono text-xs font-bold text-primary-foreground">
+              {verifiedSpaces.length} Live
+            </Badge>
+          </div>
+
+          <ul className="grid gap-5 lg:grid-cols-2">
+            {verifiedSpaces.map((space) => (
+              <li key={space.id}>
+                <SpaceCard
+                  space={space}
+                  setup={setupBySpaceId?.[space.id]}
+                  metrics={analyticsBySpaceId?.[space.id]}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Section 2: Pending Verification Spaces — Distinct Dashed Lamp-Brass Queue */}
+      {pendingSpaces.length > 0 && (
+        <section
+          aria-labelledby="pending-spaces-section-heading"
+          className="space-y-5 rounded-3xl border-2 border-dashed border-brass-border bg-brass-soft/65 p-5 shadow-xs sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brass-border/35 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-brass-border bg-brass text-brass-foreground shadow-2xs">
+                <Hourglass className="size-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3
+                  id="pending-spaces-section-heading"
+                  className="font-heading text-xl font-bold tracking-[-0.02em] text-foreground"
+                >
+                  Pending Verification Queue
+                </h3>
+                <p className="text-xs text-muted-foreground sm:text-sm">
+                  Hidden from Seekers while Administrators verify your Space details, seat
+                  map, photos, and tags.
+                </p>
+              </div>
+            </div>
+            <Badge
+              variant="secondary"
+              className="rounded-full border border-brass-border bg-brass px-3.5 py-1 font-mono text-xs font-bold text-brass-foreground"
+            >
+              {pendingSpaces.length} Pending Review
+            </Badge>
+          </div>
+
+          <ul className="grid gap-5 lg:grid-cols-2">
+            {pendingSpaces.map((space) => (
+              <li key={space.id}>
+                <SpaceCard
+                  space={space}
+                  setup={setupBySpaceId?.[space.id]}
+                  metrics={analyticsBySpaceId?.[space.id]}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Section 3: Rejected / Taken Down Spaces Requiring Host Action */}
+      {attentionSpaces.length > 0 && (
+        <section
+          aria-labelledby="attention-spaces-section-heading"
+          className="space-y-5 rounded-3xl border border-destructive/35 bg-destructive/[0.05] p-5 shadow-xs sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-destructive/20 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-destructive text-white shadow-2xs">
+                <AlertTriangle className="size-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3
+                  id="attention-spaces-section-heading"
+                  className="font-heading text-xl font-bold tracking-[-0.02em] text-foreground"
+                >
+                  Needs Action (Rejected or Taken Down)
+                </h3>
+                <p className="text-xs text-muted-foreground sm:text-sm">
+                  Address the Administrator&apos;s notes and resubmit to return to the
+                  verification queue.
+                </p>
+              </div>
+            </div>
+            <Badge
+              variant="destructive"
+              className="rounded-full px-3.5 py-1 font-mono text-xs font-bold"
+            >
+              {attentionSpaces.length} Needs Action
+            </Badge>
+          </div>
+
+          <ul className="grid gap-5 lg:grid-cols-2">
+            {attentionSpaces.map((space) => (
+              <li key={space.id}>
+                <SpaceCard
+                  space={space}
+                  setup={setupBySpaceId?.[space.id]}
+                  metrics={analyticsBySpaceId?.[space.id]}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   )
 }

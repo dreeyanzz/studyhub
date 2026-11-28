@@ -2,19 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
-  ArrowUpRight,
-  CreditCard,
-  LogOut,
-  MapPin,
-  MessageSquare,
-  ShieldCheck,
-} from 'lucide-react'
+import { CreditCard, LogOut, MapPin, MessageSquare, ShieldCheck } from 'lucide-react'
 
-import { signOut } from '@/app/(auth)/actions'
+import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 interface AdminMobileHeaderProps {
@@ -38,7 +30,7 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin"
-          className="flex min-h-[48px] min-w-[48px] items-center gap-2.5 rounded-xl px-1 py-1 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
+          className="flex min-h-[48px] max-w-full min-w-[48px] items-center gap-2.5 rounded-xl px-1 py-1 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
         >
           <div
             aria-hidden="true"
@@ -53,7 +45,7 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
               </p>
               <Badge
                 variant="secondary"
-                className="rounded-full bg-brass px-2 py-0.5 text-[10px] font-bold text-brass-foreground uppercase"
+                className="max-w-full rounded-full bg-brass px-2 py-0.5 text-[10px] font-bold whitespace-normal text-brass-foreground uppercase"
               >
                 Administrator
               </Badge>
@@ -65,39 +57,33 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/spaces"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="View Discovery Map (opens in new tab)"
+            aria-label="View Discovery Map"
             title="View Discovery Map"
             className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/8 px-3.5 text-xs font-semibold text-white transition hover:border-brass/60 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
           >
             <MapPin className="size-3.5 text-brass" aria-hidden="true" />
             <span className="hidden sm:inline">Map</span>
-            <ArrowUpRight className="size-3 text-white/75" aria-hidden="true" />
           </Link>
 
-          <form action={signOut}>
-            <Button
-              variant="outline"
-              type="submit"
-              className="min-h-[48px] min-w-[48px] gap-1.5 rounded-full border-white/20 bg-white/8 px-4 text-xs font-semibold text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]"
-            >
-              <LogOut className="size-3.5" aria-hidden="true" />
-              <span>Log out</span>
-            </Button>
-          </form>
+          <LogoutButton
+            variant="outline"
+            className="min-h-[48px] min-w-[48px] gap-1.5 rounded-full border-white/20 bg-white/8 px-4 text-xs font-semibold text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]"
+          >
+            <LogOut className="size-3.5" aria-hidden="true" />
+            <span>Log out</span>
+          </LogoutButton>
         </div>
       </div>
 
       {/* Mobile Tab Bar */}
       <nav
         aria-label="Mobile administrator navigation"
-        className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-0.5"
+        className="mt-3 flex flex-wrap items-center gap-1.5 pb-0.5"
       >
         <Link
           href="/admin"
           className={cn(
-            'flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
             isVerification
               ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
               : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',
@@ -111,7 +97,7 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
         <Link
           href="/admin/moderation"
           className={cn(
-            'flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
             isModeration
               ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
               : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',
@@ -125,7 +111,7 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
         <Link
           href="/admin/payments"
           className={cn(
-            'flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
             isPayments
               ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
               : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',

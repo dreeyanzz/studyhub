@@ -23,7 +23,6 @@ import { createClient } from '@/lib/supabase/server'
 import { reviewListSchema } from '@/lib/validation/review'
 import { spaceIdSchema } from '@/lib/validation/space'
 import { AvailabilitySummary } from './_components/availability-summary'
-import { HoldUnitPanel } from './_components/hold-unit-panel'
 import { SeatMapRefresh } from './_components/seat-map-refresh'
 import { SpacePhotoGallery, type SpacePhoto } from './_components/space-photo-gallery'
 import { SpaceProfileHeader } from './_components/space-profile-header'
@@ -144,12 +143,22 @@ export default async function SpaceProfilePage({
   const { sort: reviewSort, reviews: reviewShown } =
     reviewListSchema.parse(resolvedSearchParams)
 
-  const space = await getVerifiedSpace(spaceId)
+  const supabase = await createClient()
+  const [space, authResult] = await Promise.all([
+    getVerifiedSpace(spaceId),
+    supabase.auth ? supabase.auth.getUser() : Promise.resolve(null),
+  ])
   if (!space) {
     notFound()
   }
 
-  const supabase = await createClient()
+  // When auth.getUser() ran above, reuse the resolved user across viewer/review helpers
+  // so we never make 3 duplicate auth round-trips, and skip user-only queries for
+  // signed-out visitors. (When `authResult` is null in isolated mocks, fall through to
+  // the helpers' default calls.)
+  const hasResolvedAuth = authResult !== null
+  const authUser = authResult?.data.user ?? null
+
   const [
     zones,
     { data: storageFiles },
@@ -178,13 +187,25 @@ export default async function SpaceProfilePage({
       .order('created_at'),
     // STORY-09's hold panel (design §3): what a hold costs here, and who is looking.
     getHoldTerms(supabase, space.id),
-    getHoldViewer(supabase),
+    hasResolvedAuth ? getHoldViewer(supabase, authUser) : getHoldViewer(supabase),
     // STORY-13's community reviews (design §1 & §3, TSK-13.4).
     getReviewSummaries(supabase, [space.id]),
     getSpaceReviews(supabase, space.id, { sort: reviewSort, shown: reviewShown }),
-    getMyReviews(supabase, space.id),
-    getMyReviewableVisit(supabase, space.id),
-    getMyShortName(supabase),
+    hasResolvedAuth
+      ? authUser
+        ? getMyReviews(supabase, space.id, authUser.id)
+        : Promise.resolve([])
+      : getMyReviews(supabase, space.id),
+    hasResolvedAuth
+      ? authUser
+        ? getMyReviewableVisit(supabase, space.id)
+        : Promise.resolve(null)
+      : getMyReviewableVisit(supabase, space.id),
+    hasResolvedAuth
+      ? authUser
+        ? getMyShortName(supabase, authUser)
+        : Promise.resolve('Worq Seeker')
+      : getMyShortName(supabase),
   ])
   const reviewSummary: SpaceReviewSummary | null =
     reviewSummaries === null
@@ -226,9 +247,6 @@ export default async function SpaceProfilePage({
     .map((row) => row.name)
     .filter(Boolean)
 
-  // The hold panel for the ?unit=<id> unit, rendered here on the server and passed to
-  // the seat map view's slot (STORY-09 design §8). The view shows it only while that
-  // unit is Available and the Space is open.
   const selectedUnit = zones.flatMap((zone) => zone.units).find((u) => u.id === unitParam)
   // holdUnit's refusal, from `?refused=` (design §3): one message, above the seat map.
   const refusal = parseHoldRefusalReason(resolvedSearchParams.refused)
@@ -238,24 +256,18 @@ export default async function SpaceProfilePage({
         currentHold: viewer.currentHold,
       })
     : null
-  const holdPanel = selectedUnit ? (
-    <HoldUnitPanel
-      spaceId={space.id}
-      unit={{ id: selectedUnit.id, label: selectedUnit.label }}
-      terms={holdTerms}
-      viewerRole={viewer.role}
-      view={initialView}
-      currentHold={
-        viewer.currentHold
-          ? {
-              id: viewer.currentHold.id,
-              unitLabel: viewer.currentHold.unitLabel,
-              spaceName: viewer.currentHold.spaceName,
-            }
-          : null
-      }
-    />
-  ) : null
+  const holdPanelConfig = {
+    spaceId: space.id,
+    terms: holdTerms,
+    viewerRole: viewer.role,
+    currentHold: viewer.currentHold
+      ? {
+          id: viewer.currentHold.id,
+          unitLabel: viewer.currentHold.unitLabel,
+          spaceName: viewer.currentHold.spaceName,
+        }
+      : null,
+  }
 
   // STORY-16's Hold again (design §3 Screen 3, D-077): the history links here with
   // `from=history`, and the profile says why the unit can't be held using today's state.
@@ -377,7 +389,7 @@ export default async function SpaceProfilePage({
           isOpen={operatingStatus.isOpen}
           initialView={initialView}
           initialSelectedUnitId={unitParam}
-          selectedUnitActionSlot={holdPanel}
+          holdPanelConfig={holdPanelConfig}
         />
 
         {/* Visual section divider separating Seat Selection from Photos & Reviews */}

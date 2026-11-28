@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('../actions', () => ({ holdUnit: vi.fn() }))
 
 import { formatDateTime } from '@/lib/space/format'
 import type { SeatMapZone } from '@/lib/seat-map/grid'
-import { SpaceSeatMapView } from './space-seat-map-view'
+import { buildSeatMapSyncUrl, SpaceSeatMapView } from './space-seat-map-view'
 
 const mockZones: SeatMapZone[] = [
   {
@@ -251,5 +253,54 @@ describe('SpaceSeatMapView (STORY-11, TSK-11.5)', () => {
     expect(roomHtml).toContain('Reserved')
     expect(roomHtml).not.toContain('Hold')
     expect(roomHtml).not.toContain('data-testid="server-hold-panel"')
+  })
+
+  it('renders HoldUnitPanel directly from holdPanelConfig when open and available', () => {
+    const html = renderToStaticMarkup(
+      <SpaceSeatMapView
+        zones={mockZones}
+        isOpen={true}
+        initialSelectedUnitId="u1"
+        holdPanelConfig={{
+          spaceId: 'e0000000-0000-4000-8000-000000000001',
+          terms: {
+            feeAmount: 5000,
+            paymentWindowMinutes: 10,
+            maxWaitWindowMinutes: 60,
+            isOpen: true,
+            nextClosingAt: null,
+            waitWindowMinutes: [15, 30],
+          },
+          viewerRole: 'seeker',
+          currentHold: null,
+        }}
+      />,
+    )
+
+    expect(html).toContain('Hold S1')
+    expect(html).toContain('Hold this unit')
+    expect(html).toContain('Reservation fee: ₱50.00.')
+  })
+})
+
+describe('buildSeatMapSyncUrl', () => {
+  it('updates view and unit while preserving review params and clearing one-shot notices', () => {
+    const next = buildSeatMapSyncUrl(
+      'https://worq.example/spaces/abc?sort=highest&reviews=20&refused=unit_not_available&from=history&unit_removed=1#seat-selection-heading',
+      'list',
+      'u2',
+    )
+    expect(next).toBe(
+      '/spaces/abc?sort=highest&reviews=20&view=list&unit=u2#seat-selection-heading',
+    )
+  })
+
+  it('removes unit param when no unit is selected', () => {
+    const next = buildSeatMapSyncUrl(
+      'https://worq.example/spaces/abc?view=list&unit=u1',
+      'grid',
+      null,
+    )
+    expect(next).toBe('/spaces/abc?view=grid')
   })
 })
