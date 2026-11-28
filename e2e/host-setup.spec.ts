@@ -379,7 +379,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     }
     await page.getByLabel('New zone name').fill('Quiet desks')
     await page.getByRole('button', { name: 'Add zone' }).click()
-    await expect(page.getByText('Quiet desks')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Quiet desks' })).toBeVisible()
 
     await page.goto(`/host/spaces/${id}/seat-map?view=list`)
     const zone = page.getByRole('region', { name: 'Quiet desks' })
