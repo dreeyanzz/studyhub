@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { MotionConfig, motion } from 'framer-motion'
+import { Building2, Compass, History, LayoutDashboard, Search } from 'lucide-react'
 
 import { LogoutButton } from '@/components/auth/logout-button'
 import { Badge } from '@/components/ui/badge'
@@ -16,10 +18,26 @@ import { cn } from '@/lib/utils'
 const headerFocus =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid'
 
+const NAV_TRANSITION_KEY = 'worq:nav-transition'
+
 const roleLabels: Record<UserRole, string> = {
   seeker: 'Seeker',
   host: 'Host',
   admin: 'Administrator',
+}
+
+const portalSubtitles: Record<UserRole, string> = {
+  seeker: 'Seeker Portal',
+  host: 'Host Portal',
+  admin: 'Admin Portal',
+}
+
+function markToPortalTransition(value: 'spaces-to-seeker' | 'spaces-to-host') {
+  try {
+    sessionStorage.setItem(NAV_TRANSITION_KEY, value)
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
 }
 
 export type HeaderViewer =
@@ -35,6 +53,22 @@ const navPillClass = cn(
 )
 
 const activePillClass = 'bg-card font-semibold text-foreground shadow-2xs'
+
+const portalNavLinkClass = cn(
+  buttonVariants({ variant: 'ghost' }),
+  headerFocus,
+  'relative isolate h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-muted-foreground transition-colors duration-200 hover:bg-surface-subtle hover:text-foreground active:scale-[0.98]',
+)
+
+const portalNavActiveTextClass =
+  'text-primary-foreground hover:bg-transparent hover:text-primary-foreground'
+
+const PILL_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 34,
+  mass: 0.85,
+}
 
 export async function fetchHeaderViewer(
   supabase: ReturnType<typeof createClient>,
@@ -116,14 +150,142 @@ function PublicMainNav({ pathname }: { pathname: string | null }) {
 export function SiteHeaderNavView({
   viewer,
   pathname,
+  animateFromPortal = false,
 }: {
   viewer: HeaderViewer
   pathname: string | null
+  animateFromPortal?: boolean
 }) {
   const isSpaces = pathname === '/spaces' || Boolean(pathname?.startsWith('/spaces/'))
 
   if (viewer.status === 'confirmed') {
     const dashboardHref = dashboardFor(viewer.role)
+
+    if (viewer.role === 'seeker' || viewer.role === 'host') {
+      const isSeeker = viewer.role === 'seeker'
+      const pillInitial = animateFromPortal
+        ? { x: isSeeker ? -180 : -110, opacity: 0.75 }
+        : false
+
+      return (
+        <MotionConfig reducedMotion="user">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:mr-auto sm:gap-3">
+            <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
+            <nav
+              aria-label="Main"
+              className={cn(
+                'flex max-w-full min-w-0 flex-wrap items-center',
+                isSeeker ? 'gap-1' : 'gap-1.5',
+              )}
+            >
+              {isSeeker ? (
+                <>
+                  <Link
+                    href="/seeker"
+                    onClick={() => markToPortalTransition('spaces-to-seeker')}
+                    className={portalNavLinkClass}
+                  >
+                    <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
+                    Dashboard
+                  </Link>
+                  <Link
+                    href="/seeker/reservations"
+                    onClick={() => markToPortalTransition('spaces-to-seeker')}
+                    className={portalNavLinkClass}
+                  >
+                    <History aria-hidden="true" className="size-4 shrink-0" />
+                    My reservations
+                  </Link>
+                  <Link
+                    href="/spaces"
+                    aria-current={isSpaces ? 'page' : undefined}
+                    className={cn(
+                      portalNavLinkClass,
+                      isSpaces && portalNavActiveTextClass,
+                    )}
+                  >
+                    {isSpaces && (
+                      <motion.span
+                        layoutId="seeker-nav-highlight"
+                        aria-hidden="true"
+                        initial={pillInitial}
+                        animate={{ x: 0, opacity: 1 }}
+                        transition={PILL_SPRING}
+                        className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+                      />
+                    )}
+                    <Search aria-hidden="true" className="size-4 shrink-0" />
+                    Find a Space
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/host"
+                    onClick={() => markToPortalTransition('spaces-to-host')}
+                    className={portalNavLinkClass}
+                  >
+                    <Building2 aria-hidden="true" className="size-4 shrink-0" />
+                    Spaces
+                  </Link>
+                  <Link
+                    href="/spaces"
+                    aria-current={isSpaces ? 'page' : undefined}
+                    className={cn(
+                      portalNavLinkClass,
+                      isSpaces && portalNavActiveTextClass,
+                    )}
+                  >
+                    {isSpaces && (
+                      <motion.span
+                        layoutId="host-nav-highlight"
+                        aria-hidden="true"
+                        initial={pillInitial}
+                        animate={{ x: 0, opacity: 1 }}
+                        transition={PILL_SPRING}
+                        className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+                      />
+                    )}
+                    <Compass aria-hidden="true" className="size-4 shrink-0" />
+                    Discovery map
+                  </Link>
+                </>
+              )}
+            </nav>
+          </div>
+
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3 sm:ml-auto">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <div
+                aria-hidden="true"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-forest-mid text-xs font-bold text-white shadow-2xs"
+              >
+                {viewer.displayName.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-semibold wrap-anywhere text-foreground sm:text-base">
+                    {viewer.displayName}
+                  </p>
+                  <Badge variant="secondary">{roleLabels[viewer.role]}</Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {portalSubtitles[viewer.role]}
+                </p>
+              </div>
+            </div>
+            <LogoutButton
+              variant="outline"
+              size="default"
+              className={cn(
+                headerFocus,
+                'h-auto min-h-12 max-w-full shrink rounded-xl border-border bg-card px-4 py-2 whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
+              )}
+            />
+          </div>
+        </MotionConfig>
+      )
+    }
 
     return (
       <>
@@ -134,11 +296,6 @@ export function SiteHeaderNavView({
           <Link href={dashboardHref} className={navPillClass}>
             Dashboard
           </Link>
-          {viewer.role === 'seeker' && (
-            <Link href="/seeker/reservations" className={navPillClass}>
-              My reservations
-            </Link>
-          )}
           <Link
             href="/spaces"
             aria-current={isSpaces ? 'page' : undefined}
@@ -267,6 +424,23 @@ export function SiteHeaderNavView({
 export function SiteHeaderNav() {
   const pathname = usePathname()
   const [viewer, setViewer] = useState<HeaderViewer>({ status: 'loading' })
+  const [animateFromPortal, setAnimateFromPortal] = useState(false)
+
+  useEffect(() => {
+    let frame = 0
+    try {
+      const origin = sessionStorage.getItem(NAV_TRANSITION_KEY)
+      if (origin === 'seeker-to-spaces' || origin === 'host-to-spaces') {
+        sessionStorage.removeItem(NAV_TRANSITION_KEY)
+        frame = requestAnimationFrame(() => setAnimateFromPortal(true))
+      }
+    } catch {
+      // Ignore storage failures.
+    }
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -313,5 +487,11 @@ export function SiteHeaderNav() {
     }
   }, [])
 
-  return <SiteHeaderNavView viewer={viewer} pathname={pathname} />
+  return (
+    <SiteHeaderNavView
+      viewer={viewer}
+      pathname={pathname}
+      animateFromPortal={animateFromPortal}
+    />
+  )
 }
