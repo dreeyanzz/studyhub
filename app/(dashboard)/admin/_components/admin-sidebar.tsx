@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  ArrowUpRight,
   CreditCard,
   LogOut,
   MapPin,
@@ -333,8 +332,6 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
           )}
           <Link
             href="/spaces"
-            target="_blank"
-            rel="noopener noreferrer"
             className={cn(
               'flex items-center rounded-xl text-xs font-semibold text-white/85 transition hover:bg-sidebar-accent hover:text-white',
               isCollapsed
@@ -342,7 +339,7 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
                 : 'min-h-[48px] justify-between px-3 py-2',
             )}
             title="View Discovery Map"
-            aria-label="View Discovery Map (opens in new tab)"
+            aria-label="View Discovery Map"
           >
             <span className="flex items-center gap-2">
               <MapPin
@@ -351,9 +348,6 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
               />
               {!isCollapsed && <span>View Discovery Map</span>}
             </span>
-            {!isCollapsed && (
-              <ArrowUpRight className="size-3.5 text-white/60" aria-hidden="true" />
-            )}
           </Link>
         </div>
       </div>

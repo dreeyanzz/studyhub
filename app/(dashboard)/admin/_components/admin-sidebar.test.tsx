@@ -37,7 +37,9 @@ describe('AdminSidebar (STORY-17)', () => {
     )
 
     expect(html).toContain('href="/spaces"')
-    expect(html).toContain('rel="noopener noreferrer"')
+    expect(html).not.toContain('target="_blank"')
+    expect(html).not.toContain('rel="noopener noreferrer"')
+    expect(html).not.toContain('opens in new tab')
     expect(html).toContain('View Discovery Map')
     expect(html).toContain('aria-label="Collapse sidebar (Ctrl+B)"')
     expect(html).toContain('Log out')
