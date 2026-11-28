@@ -3,9 +3,12 @@ import { redirect } from 'next/navigation'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { dashboardFor } from '@/lib/auth/role-guard'
+import { getAdminPlatformAnalytics } from '@/lib/data/admin-analytics'
 import { getVerificationSpaces } from '@/lib/data/verification'
 import { createClient } from '@/lib/supabase/server'
 import { verificationQueueTabSchema } from '@/lib/validation/verification'
+
+import { AdminAnalyticsOverview } from './_components/admin-analytics-overview'
 import { VerificationQueue } from './_components/verification-queue'
 
 export const metadata: Metadata = {
@@ -14,8 +17,9 @@ export const metadata: Metadata = {
 
 /**
  * The Administration portal dashboard page (STORY-15, STORY-17, STORY-20 design §3).
- * Checks the Administrator role, reads `?tab` (Pending, Verified, Rejected or Taken
- * down, Pending when missing or unknown) and loads that list with its lists of changes.
+ * Checks the Administrator role, loads real platform analytics across Users, Spaces,
+ * Sandbox Payments, and Moderation, reads `?tab` (Pending, Verified, Rejected or Taken
+ * down), and renders the live verification queue right below.
  */
 export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
   const supabase = await createClient()
@@ -36,13 +40,17 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
   }
 
   const tab = verificationQueueTabSchema.parse((await searchParams).tab)
-  const result = await getVerificationSpaces(supabase, tab)
+  const [result, analytics] = await Promise.all([
+    getVerificationSpaces(supabase, tab),
+    getAdminPlatformAnalytics(supabase),
+  ])
 
   if (!result.ok) {
     return (
       <div className="space-y-6">
+        <AdminAnalyticsOverview analytics={analytics} />
         <div>
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="font-heading text-2xl font-bold tracking-tight wrap-anywhere text-foreground sm:text-3xl">
             Space Verification
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -64,5 +72,10 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
   }
 
   // Keyed by tab, so switching lists starts with that list's own state.
-  return <VerificationQueue key={tab} tab={tab} initialSpaces={result.spaces} />
+  return (
+    <div className="space-y-8 wrap-anywhere">
+      <AdminAnalyticsOverview analytics={analytics} />
+      <VerificationQueue key={tab} tab={tab} initialSpaces={result.spaces} />
+    </div>
+  )
 }

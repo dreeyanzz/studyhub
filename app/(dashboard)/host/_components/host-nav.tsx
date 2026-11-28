@@ -9,10 +9,10 @@ import { cn } from '@/lib/utils'
 
 const linkClass = cn(
   buttonVariants({ variant: 'ghost' }),
-  'h-auto min-h-12 max-w-full shrink rounded-xl px-4 py-2 text-muted-foreground whitespace-normal hover:bg-surface-subtle hover:text-foreground',
+  'h-auto min-h-12 max-w-full shrink rounded-xl px-4 py-2 text-white/85 whitespace-normal hover:bg-sidebar-accent hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
 )
 const currentClass =
-  'bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover hover:text-primary-foreground'
+  'bg-brass text-brass-foreground shadow-sm hover:bg-brass-hover hover:text-brass-foreground'
 
 /**
  * Host portal primary navigation (STORY-05, STORY-17).

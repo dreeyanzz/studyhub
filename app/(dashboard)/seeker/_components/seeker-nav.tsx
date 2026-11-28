@@ -46,10 +46,10 @@ export function reservationsCurrent(pathname: string): 'page' | 'true' | undefin
 // min-h-12 min-w-12: a 48 x 48 px target (SRS §3.2.2).
 const linkClass = cn(
   buttonVariants({ variant: 'ghost' }),
-  'h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-muted-foreground hover:bg-surface-subtle hover:text-foreground',
+  'h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-white/85 hover:bg-sidebar-accent hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
 )
 const currentClass =
-  'bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover hover:text-primary-foreground'
+  'bg-brass text-brass-foreground shadow-sm hover:bg-brass-hover hover:text-brass-foreground'
 
 export function SeekerNav() {
   const pathname = usePathname()

@@ -88,21 +88,23 @@ describe('SiteHeaderNavView', () => {
       <SiteHeaderNavView viewer={{ status: 'loading' }} pathname="/spaces" />,
     )
 
-    expect(html).toContain('href="/spaces"')
-    expect(html).toContain('href="/for-hosts"')
+    expect(html).toContain('href="/#how-it-works"')
+    expect(html).toContain('href="/#for-seekers"')
+    expect(html).toContain('href="/#for-hosts"')
     expect(html).toContain('aria-hidden="true"')
     expect(html).not.toContain('href="/login"')
     expect(html).not.toContain('href="/register"')
     expect(html).not.toContain('Log out')
   })
 
-  it('shows Log in, Sign up, and For Hosts for guest visitors', () => {
+  it('shows Log in, Sign up, and section links for guest visitors', () => {
     const html = renderToStaticMarkup(
       <SiteHeaderNavView viewer={{ status: 'guest' }} pathname="/" />,
     )
 
-    expect(html).toContain('href="/spaces"')
-    expect(html).toContain('href="/for-hosts"')
+    expect(html).toContain('href="/#how-it-works"')
+    expect(html).toContain('href="/#for-seekers"')
+    expect(html).toContain('href="/#for-hosts"')
     expect(html).toContain('href="/login"')
     expect(html).toContain('Log in')
     expect(html).toContain('href="/register"')

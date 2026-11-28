@@ -13,7 +13,9 @@ import {
 
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { HeroSketchPattern } from './_components/hero-sketch-pattern'
 import { StartupLamp } from './_components/startup-lamp'
+import { TypingFocusHeadline } from './_components/typing-focus-headline'
 import './discovery.css'
 
 // D-033: illustrative study environment gallery, never inventory or interactive cards.
@@ -75,7 +77,8 @@ export default function Home() {
 
       {/* 1. Centered Luminous Daylight Aurora Hero + Elevated Glass Bento Product Stage */}
       <section className="aurora-hero" aria-labelledby="hero-title">
-        <div className="discovery-container aurora-hero-inner">
+        <HeroSketchPattern />
+        <div className="discovery-container aurora-hero-inner relative">
           <div className="aurora-hero-copy">
             <p className="aurora-pill">
               <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
@@ -85,13 +88,12 @@ export default function Home() {
             <h1 id="hero-title" className="aurora-display">
               Find your seat.
               <br />
-              <span className="aurora-gradient-text">Lock in your focus.</span>
+              <TypingFocusHeadline />
             </h1>
 
             <p className="aurora-lead">
-              Explore Administrator-verified study rooms, quiet cafés, and co-working
-              desks. Inspect Host-updated seat maps and hold an open unit before you
-              commute.
+              Explore verified study spaces, quiet cafés, and co-working desks. Check out
+              updated seat maps and grab an open unit before you go.
             </p>
 
             {/* Centered Floating Frosted-Glass Search Capsule (Plain GET form, SRS §3.7.1) */}
@@ -132,17 +134,7 @@ export default function Home() {
               </button>
             </form>
 
-            <div className="aurora-quick-row">
-              <Link
-                href="/spaces"
-                className={cn(
-                  buttonVariants({ variant: 'outline' }),
-                  'h-auto min-h-12 max-w-full rounded-full border-border bg-white/90 px-5 py-2 font-semibold whitespace-normal text-foreground shadow-2xs hover:border-primary/40 hover:bg-white',
-                )}
-              >
-                <Compass aria-hidden="true" size={16} className="text-primary" /> Find a
-                Space
-              </Link>
+            <div className="aurora-quick-row justify-center">
               <Link
                 href="/register"
                 className={cn(
@@ -150,91 +142,113 @@ export default function Home() {
                   'h-auto min-h-12 max-w-full rounded-full px-4 py-2 font-semibold whitespace-normal text-foreground hover:bg-white/75',
                 )}
               >
-                Get started <ArrowUpRight aria-hidden="true" size={16} />
+                Get Started <ArrowUpRight aria-hidden="true" size={16} />
               </Link>
-            </div>
-
-            {/* Honest about payments, as the footer is (D-005). */}
-            <p className="aurora-sandbox-note">
-              Reservation fees run in sandbox mode, so no real money moves.
-            </p>
-          </div>
-
-          {/* Centerpiece Elevated Frosted-Glass Bento Product Stage (Illustrative, aria-hidden) */}
-          <div className="aurora-stage" aria-hidden="true">
-            <div className="aurora-stage-main">
-              <Image
-                src="/images/public-landing/library.webp"
-                alt=""
-                width={1600}
-                height={1067}
-                sizes="(min-width: 64rem) 56vw, 100vw"
-                loading="eager"
-              />
-              <div className="aurora-stage-float">
-                <span className="aurora-stage-dot" />
-                <span>Verified Space · Snap-Grid Floor Plan</span>
-              </div>
-            </div>
-
-            <div className="aurora-stage-side">
-              {/* Airy White-Glass Miniature Seat-Map Card */}
-              <div className="aurora-stage-widget">
-                <div className="aurora-widget-top">
-                  <div>
-                    <p className="aurora-widget-eyebrow">Zone A · Quiet Desks</p>
-                    <p className="aurora-widget-title">Seat Availability</p>
-                  </div>
-                  <span className="aurora-widget-pill">4 / 6 Open</span>
-                </div>
-
-                <div className="aurora-widget-grid">
-                  {stageUnits.map((u) => (
-                    <div key={u.id} className={`aurora-unit-tile is-${u.state}`}>
-                      <span>{u.id}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="aurora-widget-foot">
-                  <span>Selected: S4 · Power Outlet</span>
-                  <span className="aurora-widget-mint">Ready to hold</span>
-                </div>
-              </div>
-
-              {/* Dual Ambient Photo Tiles */}
-              <div className="aurora-stage-pair">
-                <div className="aurora-pair-tile">
-                  <Image
-                    src="/images/public-landing/cafe.webp"
-                    alt=""
-                    width={1600}
-                    height={2387}
-                    sizes="(min-width: 64rem) 18vw, 50vw"
-                    loading="eager"
-                  />
-                  <span>Café Study</span>
-                </div>
-                <div className="aurora-pair-tile">
-                  <Image
-                    src="/images/public-landing/workspace.webp"
-                    alt=""
-                    width={1600}
-                    height={1067}
-                    sizes="(min-width: 64rem) 18vw, 50vw"
-                    loading="eager"
-                  />
-                  <span>Shared Desk</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Floating 3-Card Sculptural Feature Bento */}
+      {/* Distinct Sculptural Pine-Emerald Architectural Stage Band with Looping Waves */}
+      <section className="aurora-stage-band" aria-hidden="true">
+        {/* Top layered animated green waves: transparent above so the aurora gradient flows into them */}
+        <div className="pointer-events-none relative h-16 w-full sm:h-24">
+          <div className="aurora-wave-track-slow absolute inset-0 opacity-55" />
+          <div className="aurora-wave-track absolute inset-0" />
+        </div>
+
+        <div className="aurora-stage-surface">
+          <div className="aurora-stage-inner relative space-y-6">
+            <div className="mx-auto max-w-2xl space-y-2 text-center">
+              <h2 className="font-heading text-2xl font-bold tracking-[-0.025em] text-white sm:text-4xl">
+                Pick your exact desk before you step out.
+              </h2>
+              <p className="text-sm text-white/80 sm:text-base">
+                Inspect real-time seat states across quiet study zones, standing desks,
+                and group rooms at a glance.
+              </p>
+            </div>
+
+            {/* Centerpiece Elevated Frosted-Glass Bento Product Stage (Illustrative, aria-hidden) */}
+            <div className="aurora-stage">
+              <div className="aurora-stage-main">
+                <Image
+                  src="/images/public-landing/library.webp"
+                  alt=""
+                  width={1600}
+                  height={1067}
+                  sizes="(min-width: 64rem) 56vw, 100vw"
+                  loading="eager"
+                />
+                <div className="aurora-stage-float">
+                  <span className="aurora-stage-dot" />
+                  <span>Verified Space · Snap-Grid Floor Plan</span>
+                </div>
+              </div>
+
+              <div className="aurora-stage-side">
+                {/* Airy White-Glass Miniature Seat-Map Card */}
+                <div className="aurora-stage-widget">
+                  <div className="aurora-widget-top">
+                    <div>
+                      <p className="aurora-widget-eyebrow">Zone A · Quiet Desks</p>
+                      <p className="aurora-widget-title">Seat Availability</p>
+                    </div>
+                    <span className="aurora-widget-pill">4 / 6 Open</span>
+                  </div>
+
+                  <div className="aurora-widget-grid">
+                    {stageUnits.map((u) => (
+                      <div key={u.id} className={`aurora-unit-tile is-${u.state}`}>
+                        <span>{u.id}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="aurora-widget-foot">
+                    <span>Selected: S4 · Power Outlet</span>
+                    <span className="aurora-widget-mint">Ready to hold</span>
+                  </div>
+                </div>
+
+                {/* Dual Ambient Photo Tiles */}
+                <div className="aurora-stage-pair">
+                  <div className="aurora-pair-tile">
+                    <Image
+                      src="/images/public-landing/cafe.webp"
+                      alt=""
+                      width={1600}
+                      height={2387}
+                      sizes="(min-width: 64rem) 18vw, 50vw"
+                      loading="eager"
+                    />
+                    <span>Café Study</span>
+                  </div>
+                  <div className="aurora-pair-tile">
+                    <Image
+                      src="/images/public-landing/workspace.webp"
+                      alt=""
+                      width={1600}
+                      height={1067}
+                      sizes="(min-width: 64rem) 18vw, 50vw"
+                      loading="eager"
+                    />
+                    <span>Shared Desk</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom animated green wave: transparent below so lower sage sections flow smoothly */}
+        <div className="aurora-wave-track-bottom pointer-events-none relative -mt-px h-16 w-full sm:h-24" />
+      </section>
+
+      {/* 2. Floating 3-Card Sculptural Feature Bento (#for-seekers) */}
       <section
-        className="discovery-container aurora-pillars-wrap"
+        id="for-seekers"
+        className="discovery-container aurora-pillars-wrap scroll-mt-24"
         aria-label="Key benefits"
       >
         <ol className="aurora-pillars">
@@ -342,7 +356,7 @@ export default function Home() {
       {/* 5. Radiant Indigo-to-Midnight Host CTA Showcase (#for-hosts) */}
       <section
         id="for-hosts"
-        className="discovery-container aurora-host-wrap"
+        className="discovery-container aurora-host-wrap scroll-mt-24"
         aria-labelledby="host-title"
       >
         <div className="aurora-host-banner">

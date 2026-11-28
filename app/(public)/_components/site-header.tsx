@@ -16,14 +16,14 @@ const headerFocus =
 
 export function SiteHeader() {
   return (
-    <header className="z-40 px-3 pt-3 pb-1 sm:sticky sm:top-0 sm:px-6 lg:px-8">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/90 bg-white/82 px-3 py-2 shadow-float backdrop-blur-xl sm:px-4">
+    <header className="z-40 px-2.5 pt-2 pb-1 sm:sticky sm:top-0 sm:px-6 sm:pt-3 lg:px-8">
+      <div className="flex w-full flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-white/90 bg-white/82 px-2.5 py-1.5 shadow-float backdrop-blur-xl sm:gap-2 sm:px-4 sm:py-2">
         <Link
           href="/"
           className={cn(
             buttonVariants({ variant: 'ghost' }),
             headerFocus,
-            'h-auto min-h-12 gap-2.5 rounded-xl px-2 py-2 font-heading text-xl font-bold tracking-[-0.03em] whitespace-normal text-foreground hover:bg-surface-subtle sm:text-2xl',
+            'h-auto min-h-12 gap-2 rounded-xl px-2 py-1.5 font-heading text-xl font-bold tracking-[-0.03em] whitespace-normal text-foreground hover:bg-surface-subtle sm:gap-2.5 sm:py-2 sm:text-2xl',
           )}
         >
           <WorqMark className="size-8 shrink-0" />

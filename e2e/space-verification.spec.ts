@@ -12,6 +12,75 @@ const databaseUrl =
 
 // host@example.test (supabase/seed.sql), who creates this test's Spaces.
 const HOST_1_ID = 'b0000000-0000-4000-8000-000000000001'
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+async function createWizardSpace(
+  page: Page,
+  name: string,
+  address: string,
+  opensAt: string,
+  closesAt: string,
+) {
+  const storageHandler = async (route: import('@playwright/test').Route) => {
+    const path = decodeURIComponent(
+      new URL(route.request().url()).pathname.split(
+        '/object/upload/sign/space-photos/',
+      )[1] ?? '',
+    )
+    const sql = postgres(databaseUrl, { max: 1 })
+    try {
+      await sql`
+        insert into storage.objects (bucket_id, name, owner_id, metadata)
+        values ('space-photos', ${path}, ${HOST_1_ID}, ${sql.json({ size: PNG.length, mimetype: 'image/png' })})
+      `
+    } finally {
+      await sql.end()
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ Key: `space-photos/${path}` }),
+    })
+  }
+
+  await page.route('**/storage/v1/object/upload/sign/space-photos/**', storageHandler)
+  try {
+    await page.getByRole('button', { name: 'Create a Space' }).click()
+    const wizard = page.getByRole('dialog', {
+      name: 'Create and verify a new Study Space',
+    })
+    await wizard.getByLabel('Space name').fill(name)
+    await wizard.getByLabel('Address').fill(address)
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByLabel('Opening time').fill(opensAt)
+    await wizard.getByLabel('Closing time').fill(closesAt)
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard
+      .locator('#wizard-photo-input')
+      .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByLabel('Add custom tag').fill('Verification check')
+    await wizard.getByRole('button', { name: 'Add tag' }).click()
+    await wizard.getByRole('button', { name: 'Submit Space for Verification' }).click()
+
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: /Space created with seat map, photos, and tags/i }),
+    ).toBeVisible({ timeout: 20_000 })
+  } finally {
+    await page.unroute('**/storage/v1/object/upload/sign/space-photos/**', storageHandler)
+  }
+}
 
 /**
  * Deletes the Spaces this test creates. Left behind, they piled up on the local stack
@@ -20,6 +89,17 @@ const HOST_1_ID = 'b0000000-0000-4000-8000-000000000001'
 async function deleteTestSpaces() {
   const sql = postgres(databaseUrl, { max: 1 })
   try {
+    const spaces = await sql<{ id: string }[]>`
+      select id from public.spaces
+      where host_id = ${HOST_1_ID}
+        and name ~ '^(Approval|Rejection|Live notice) Space [0-9]+( renamed)?$'
+    `
+    for (const { id } of spaces) {
+      await sql.begin(async (tx) => {
+        await tx.unsafe('set local storage.allow_delete_query = true')
+        await tx`delete from storage.objects where bucket_id = 'space-photos' and name like ${id + '/%'}`
+      })
+    }
     await sql`
       delete from public.spaces
       where host_id = ${HOST_1_ID}
@@ -230,25 +310,23 @@ test.describe('Space verification portal (STORY-15)', () => {
     await expect(page).toHaveURL(/\/host$/)
 
     const uniqueApprovedName = `Approval Space ${Date.now()}`
-    await page.getByLabel('Space name').fill(uniqueApprovedName)
-    await page.getByLabel('Address').fill('100 Test St, Cebu City')
-    await page.getByLabel('Opening time').fill('08:00')
-    await page.getByLabel('Closing time').fill('20:00')
-    await page.getByRole('button', { name: 'Create Space' }).click()
-    await expect(
-      page.getByText('Space created. It is pending verification.'),
-    ).toBeVisible()
+    await createWizardSpace(
+      page,
+      uniqueApprovedName,
+      '100 Test St, Cebu City',
+      '08:00',
+      '20:00',
+    )
 
     // Host creates a second Space for rejection testing
     const uniqueRejectedName = `Rejection Space ${Date.now()}`
-    await page.getByLabel('Space name').fill(uniqueRejectedName)
-    await page.getByLabel('Address').fill('101 Test St, Cebu City')
-    await page.getByLabel('Opening time').fill('09:00')
-    await page.getByLabel('Closing time').fill('18:00')
-    await page.getByRole('button', { name: 'Create Space' }).click()
-    await expect(
-      page.getByText('Space created. It is pending verification.'),
-    ).toBeVisible()
+    await createWizardSpace(
+      page,
+      uniqueRejectedName,
+      '101 Test St, Cebu City',
+      '09:00',
+      '18:00',
+    )
 
     // Host opens the logout confirmation dialog, cancels once, then confirms logout
     await page.getByRole('button', { name: 'Log out' }).click()
@@ -371,14 +449,7 @@ test.describe('The live notice (STORY-20, D-086)', () => {
     await logIn(host, 'host@example.test', '/host')
     const name = `Live notice Space ${Date.now()}`
     const renamed = `${name} renamed`
-    await host.getByLabel('Space name').fill(name)
-    await host.getByLabel('Address').fill('102 Test St, Cebu City')
-    await host.getByLabel('Opening time').fill('08:00')
-    await host.getByLabel('Closing time').fill('20:00')
-    await host.getByRole('button', { name: 'Create Space' }).click()
-    await expect(
-      host.getByText('Space created. It is pending verification.'),
-    ).toBeVisible()
+    await createWizardSpace(host, name, '102 Test St, Cebu City', '08:00', '20:00')
     const { id } = await findSpace(name)
 
     // The Administrator opens it, and waits until Realtime is listening.

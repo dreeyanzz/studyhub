@@ -249,7 +249,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
           <p className="inline-block rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-foreground">
             Administration · Queue
           </p>
-          <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] text-foreground sm:text-4xl">
+          <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] wrap-anywhere text-foreground sm:text-4xl">
             Space Verification
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">

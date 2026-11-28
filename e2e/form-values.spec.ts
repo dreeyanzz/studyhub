@@ -1,8 +1,19 @@
 import { expect, test, type Page } from '@playwright/test'
+import postgres from 'postgres'
 
 // The shared seed password for all local test accounts (supabase/seed.sql).
 // Local and CI only (D-013). Never used against the cloud dev project (D-028).
 const SEED_PASSWORD = 'Worq-demo-2026'
+
+const databaseUrl =
+  process.env.DB_URL ||
+  process.env.DATABASE_URL ||
+  'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+)
 
 // What Base UI logs in development when an input's default value changes after it
 // mounted, as these forms' inputs did after a failed save (#146).
@@ -76,14 +87,63 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     await expect(page).toHaveURL(/\/host$/)
 
     const name = `Form values test ${Date.now()}`
-    await page.getByLabel('Space name').fill(name)
-    await page.getByLabel('Address').fill('12 Example Street')
-    await page.getByLabel('Opening time').fill('08:00')
-    await page.getByLabel('Closing time').fill('20:00')
-    await page.getByRole('button', { name: 'Create Space' }).click()
-    await expect(page.getByRole('heading', { name })).toBeVisible()
-    // A successful create starts the form over.
-    await expect(page.getByLabel('Space name')).toHaveValue('')
+    await page.route(
+      '**/storage/v1/object/upload/sign/space-photos/**',
+      async (route) => {
+        const path = decodeURIComponent(
+          new URL(route.request().url()).pathname.split(
+            '/object/upload/sign/space-photos/',
+          )[1] ?? '',
+        )
+        const sql = postgres(databaseUrl, { max: 1 })
+        try {
+          const [host2] = await sql<{ id: string }[]>`
+            select id from auth.users where email = 'host2@example.test'
+          `
+          if (!host2) throw new Error('Missing host2@example.test seed account')
+          await sql`
+            insert into storage.objects (bucket_id, name, owner_id, metadata)
+            values ('space-photos', ${path}, ${host2.id}, ${sql.json({ size: PNG.length, mimetype: 'image/png' })})
+          `
+        } finally {
+          await sql.end()
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ Key: `space-photos/${path}` }),
+        })
+      },
+    )
+
+    await page.getByRole('button', { name: 'Create a Space' }).click()
+    const wizard = page.getByRole('dialog', {
+      name: 'Create and verify a new Study Space',
+    })
+    await wizard.getByLabel('Space name').fill(name)
+    await wizard.getByLabel('Address').fill('12 Example Street')
+    await wizard.getByText('Enter coordinates manually').click()
+    await wizard.getByLabel('Latitude').fill('10.3540')
+    await wizard.getByLabel('Longitude').fill('123.9114')
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByLabel('Opening time').fill('08:00')
+    await wizard.getByLabel('Closing time').fill('20:00')
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard
+      .locator('#wizard-photo-input')
+      .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByLabel('Add custom tag').fill('Quiet setup spot')
+    await wizard.getByRole('button', { name: 'Add tag' }).click()
+    await wizard.getByRole('button', { name: 'Submit Space for Verification' }).click()
+
+    await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 20_000 })
 
     // Open the edit form, then delete the Space in a second tab.
     await page.getByRole('link', { name: `Edit ${name}` }).click()

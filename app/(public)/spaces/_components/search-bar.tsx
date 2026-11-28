@@ -128,7 +128,7 @@ export function SearchBar({
           // running off the screen (SRS §3.2.2: no horizontal scrolling from 360 px).
           className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-2xl border border-primary/25 bg-card p-1.5 shadow-card transition-all focus-within:border-primary focus-within:shadow-card-hover"
         >
-          <div className="relative min-w-0 flex-1 basis-52">
+          <div className="relative min-w-0 flex-1 basis-full sm:basis-52">
             <label htmlFor="discovery-search-input" className="sr-only">
               Search by campus, city, or space name
             </label>
@@ -176,7 +176,7 @@ export function SearchBar({
           aria-pressed={hasUserLocation}
           data-testid="use-my-location-button"
           className={cn(
-            'inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-2xl border px-5 py-2.5 text-sm font-semibold shadow-2xs transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] disabled:opacity-60',
+            'inline-flex h-auto min-h-12 max-w-full min-w-12 shrink items-center justify-center gap-2 rounded-2xl border px-5 py-2.5 text-sm font-semibold whitespace-normal shadow-2xs transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] disabled:opacity-60',
             hasUserLocation
               ? 'border-primary bg-primary text-primary-foreground hover:bg-primary-hover'
               : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-surface-subtle',
