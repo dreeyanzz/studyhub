@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
-import { Compass } from 'lucide-react'
 
 import { DiscoveryShell } from './_components/discovery-shell'
 import { getDiscoverySpaces } from '@/lib/data/spaces'
@@ -39,18 +38,10 @@ export default async function SpacesPage() {
   return (
     <div className="discovery-page min-h-[calc(100vh-8rem)] w-full py-6 sm:py-8">
       <div className="w-full px-4 sm:px-6 lg:px-8">
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
-          <div className="min-w-0 space-y-1.5">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
-              <Compass className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Metro Cebu · Verified Spaces</span>
-            </p>
+        <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
             <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] wrap-anywhere text-foreground sm:text-4xl">
-              Explore{' '}
-              <span className="bg-gradient-to-r from-primary to-forest-mid bg-clip-text text-transparent">
-                Study &amp; Co-Working
-              </span>{' '}
-              Spaces
+              Explore <span className="text-primary">Study &amp; Co-Working</span> Spaces
             </h1>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">

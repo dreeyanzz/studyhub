@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { QUICK_CAMPUS_CHIPS, SearchBar } from './search-bar'
+import { SearchBar } from './search-bar'
 
 describe('SearchBar component (STORY-08, FR-1.1, D-031)', () => {
-  it('renders search input, quick campus chips, and Use my location button with 48px touch targets', () => {
+  it('renders search input and Use my location button with 48px touch targets and without easy-access campus buttons', () => {
     const html = renderToStaticMarkup(
       <SearchBar query="" onSearchChange={() => {}} onLocationSelect={() => {}} />,
     )
@@ -13,14 +13,11 @@ describe('SearchBar component (STORY-08, FR-1.1, D-031)', () => {
     expect(html).toContain('use-my-location-button')
     expect(html).toContain('Use my location')
     expect(html).toContain('min-h-12 min-w-12')
-
-    for (const chip of QUICK_CAMPUS_CHIPS) {
-      expect(html).toContain(`campus-chip-${chip.id}`)
-      expect(html).toContain(chip.label)
-    }
+    expect(html).not.toContain('campus-chip-')
+    expect(html).not.toContain('Quick campus search')
   })
 
-  it('highlights matching campus chip and displays campus match banner when query resolves a Cebu campus', () => {
+  it('displays campus match banner when query resolves a Cebu campus', () => {
     const html = renderToStaticMarkup(
       <SearchBar query="USC TC" onSearchChange={() => {}} onLocationSelect={() => {}} />,
     )

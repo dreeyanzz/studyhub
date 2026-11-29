@@ -136,9 +136,7 @@ describe('Discovery accessibility markup (TSK-08.6, D-003, D-031)', () => {
       expect48pxClasses(html, 'search-submit-button')
       expect48pxClasses(html, 'clear-search-button')
       expect48pxClasses(html, 'use-my-location-button')
-      const chips = testIdsStartingWith(html, 'campus-chip-')
-      expect(chips.length).toBeGreaterThan(0)
-      for (const chip of chips) expect48pxClasses(html, chip)
+      expect(testIdsStartingWith(html, 'campus-chip-')).toEqual([])
     })
 
     it('gives each filter panel control the 48 px classes', () => {

@@ -237,18 +237,18 @@ function FilterDropdown({
         aria-controls={menuId}
         onClick={onToggleOpen}
         className={cn(
-          'inline-flex min-h-12 min-w-12 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold whitespace-normal transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none',
+          'inline-flex min-h-12 min-w-12 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-2 text-left text-xs font-semibold whitespace-normal transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none active:scale-[0.98]',
           selectedCount > 0
             ? 'border-primary bg-accent text-accent-foreground shadow-2xs'
             : isOpen
-              ? 'border-primary/50 bg-surface-subtle text-foreground'
-              : 'border-border/80 bg-card text-foreground hover:border-primary/40 hover:bg-surface-subtle',
+              ? 'border-primary/60 bg-card text-foreground shadow-2xs'
+              : 'border-border bg-card text-foreground shadow-2xs hover:border-primary/50 hover:bg-card',
         )}
       >
         <Icon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
         <span>{title}</span>
         {selectedCount > 0 && (
-          <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+          <span className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground tabular-nums">
             {selectedCount}
           </span>
         )}
@@ -264,7 +264,7 @@ function FilterDropdown({
       <div
         id={menuId}
         className={cn(
-          'absolute top-full z-30 mt-2 max-w-[calc(100vw-2rem)] min-w-60 rounded-2xl border border-white/90 bg-white/96 p-1.5 shadow-float backdrop-blur-xl',
+          'absolute top-full z-30 mt-2 w-max max-w-[calc(100vw-2rem)] min-w-60 rounded-2xl border border-border/90 bg-card/98 p-1.5 shadow-float backdrop-blur-xl',
           alignRight ? 'right-0' : 'left-0',
           !isOpen && 'hidden',
         )}
@@ -278,7 +278,7 @@ function FilterDropdown({
               data-testid={opt.testId}
               onClick={opt.onToggle}
               className={cn(
-                'flex min-h-12 w-full min-w-12 items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+                'flex min-h-12 w-full min-w-12 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
                 opt.selected
                   ? 'bg-accent font-semibold text-accent-foreground'
                   : 'text-foreground hover:bg-surface-subtle',
@@ -374,7 +374,7 @@ export function FilterPanel({
       aria-label="Curated space filters"
       data-testid="filter-panel"
       className={cn(
-        'relative z-30 flex flex-wrap items-center justify-between gap-2 border-y border-border/80 bg-background py-3',
+        'relative z-30 flex flex-wrap items-center gap-1.5 rounded-2xl border border-border/85 bg-surface-subtle/90 px-3 py-2 shadow-2xs backdrop-blur-md sm:px-3.5',
         className,
       )}
     >
@@ -383,97 +383,98 @@ export function FilterPanel({
         {activeCount} active {activeCount === 1 ? 'filter' : 'filters'} applied
       </div>
 
-      {/* 7 Cohesive Filter Dropdowns in a single compact architectural toolbar */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-          <SlidersHorizontal className="size-3.5 text-primary" aria-hidden="true" />
-          <span className="sr-only">Filter Spaces</span>
-        </span>
-        {CURATED_TAG_GROUPS.map((group) => (
-          <FilterDropdown
-            key={group.category}
-            id={group.category}
-            title={group.title}
-            icon={CATEGORY_ICONS[group.category]}
-            isOpen={openKey === group.category}
-            alignRight={alignRightKey === group.category}
-            triggerRef={(el) => {
-              triggerRefs.current[group.category] = el
-            }}
-            onToggleOpen={() => toggleMenu(group.category)}
-            options={group.options.map((opt) => ({
-              id: opt.id,
-              label: opt.shortLabel,
-              testId: `filter-tag-${opt.id}`,
-              selected: filters.tags.includes(opt.id),
-              onToggle: () => onToggleTag(opt.id),
-            }))}
-          />
-        ))}
+      <span className="mr-0.5 inline-flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <SlidersHorizontal
+          className="size-3.5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
+        <span>Filters</span>
+      </span>
 
+      {CURATED_TAG_GROUPS.map((group) => (
         <FilterDropdown
-          id="hours"
-          title="Operating Hours"
-          icon={Clock}
-          isOpen={openKey === 'hours'}
-          alignRight={alignRightKey === 'hours'}
+          key={group.category}
+          id={group.category}
+          title={group.title}
+          icon={CATEGORY_ICONS[group.category]}
+          isOpen={openKey === group.category}
+          alignRight={alignRightKey === group.category}
           triggerRef={(el) => {
-            triggerRefs.current.hours = el
+            triggerRefs.current[group.category] = el
           }}
-          onToggleOpen={() => toggleMenu('hours')}
-          options={HOURS_FILTER_OPTIONS.map((opt) => ({
+          onToggleOpen={() => toggleMenu(group.category)}
+          options={group.options.map((opt) => ({
             id: opt.id,
-            label: opt.label,
-            testId: `filter-hours-${opt.id}`,
-            selected: filters.hours.includes(opt.id),
-            onToggle: () => onToggleHours(opt.id),
+            label: opt.shortLabel,
+            testId: `filter-tag-${opt.id}`,
+            selected: filters.tags.includes(opt.id),
+            onToggle: () => onToggleTag(opt.id),
           }))}
         />
+      ))}
 
-        <FilterDropdown
-          id="price"
-          title="Price Tier"
-          icon={Tag}
-          isOpen={openKey === 'price'}
-          alignRight={alignRightKey === 'price'}
-          triggerRef={(el) => {
-            triggerRefs.current.price = el
-          }}
-          onToggleOpen={() => toggleMenu('price')}
-          options={PRICE_TIER_FILTER_OPTIONS.map((opt) => ({
-            id: opt.id,
-            label: opt.label,
-            testId: `filter-price-${opt.id}`,
-            selected: filters.price.includes(opt.id),
-            onToggle: () => onTogglePrice(opt.id),
-          }))}
-        />
+      <FilterDropdown
+        id="hours"
+        title="Operating Hours"
+        icon={Clock}
+        isOpen={openKey === 'hours'}
+        alignRight={alignRightKey === 'hours'}
+        triggerRef={(el) => {
+          triggerRefs.current.hours = el
+        }}
+        onToggleOpen={() => toggleMenu('hours')}
+        options={HOURS_FILTER_OPTIONS.map((opt) => ({
+          id: opt.id,
+          label: opt.label,
+          testId: `filter-hours-${opt.id}`,
+          selected: filters.hours.includes(opt.id),
+          onToggle: () => onToggleHours(opt.id),
+        }))}
+      />
 
-        <FilterDropdown
-          id="unitType"
-          title="Unit / Room Type"
-          icon={Armchair}
-          isOpen={openKey === 'unitType'}
-          alignRight={alignRightKey === 'unitType'}
-          triggerRef={(el) => {
-            triggerRefs.current.unitType = el
-          }}
-          onToggleOpen={() => toggleMenu('unitType')}
-          options={UNIT_TYPE_FILTER_OPTIONS.map((opt) => ({
-            id: opt.id,
-            label: opt.label,
-            testId: `filter-unit-${opt.id}`,
-            selected: filters.unitType.includes(opt.id),
-            onToggle: () => onToggleUnitType(opt.id),
-          }))}
-        />
-      </div>
+      <FilterDropdown
+        id="price"
+        title="Price Tier"
+        icon={Tag}
+        isOpen={openKey === 'price'}
+        alignRight={alignRightKey === 'price'}
+        triggerRef={(el) => {
+          triggerRefs.current.price = el
+        }}
+        onToggleOpen={() => toggleMenu('price')}
+        options={PRICE_TIER_FILTER_OPTIONS.map((opt) => ({
+          id: opt.id,
+          label: opt.label,
+          testId: `filter-price-${opt.id}`,
+          selected: filters.price.includes(opt.id),
+          onToggle: () => onTogglePrice(opt.id),
+        }))}
+      />
+
+      <FilterDropdown
+        id="unitType"
+        title="Unit / Room Type"
+        icon={Armchair}
+        isOpen={openKey === 'unitType'}
+        alignRight={alignRightKey === 'unitType'}
+        triggerRef={(el) => {
+          triggerRefs.current.unitType = el
+        }}
+        onToggleOpen={() => toggleMenu('unitType')}
+        options={UNIT_TYPE_FILTER_OPTIONS.map((opt) => ({
+          id: opt.id,
+          label: opt.label,
+          testId: `filter-unit-${opt.id}`,
+          selected: filters.unitType.includes(opt.id),
+          onToggle: () => onToggleUnitType(opt.id),
+        }))}
+      />
 
       {activeCount > 0 && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 border-l border-border/80 pl-2">
           <span
             data-testid="active-filter-count"
-            className="inline-flex items-center justify-center rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground"
+            className="inline-flex items-center justify-center rounded-full border border-primary/25 bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground tabular-nums"
           >
             {activeCount} active
           </span>
@@ -481,7 +482,7 @@ export function FilterPanel({
             type="button"
             onClick={onClearAll}
             data-testid="clear-all-filters"
-            className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            className="inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none active:scale-[0.98]"
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />
             <span>Clear all</span>
