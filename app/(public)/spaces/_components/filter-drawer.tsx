@@ -105,18 +105,18 @@ export function FilterDrawer({
           aria-controls="mobile-filter-drawer"
           data-testid="filter-drawer-trigger"
           className={cn(
-            'inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold shadow-2xs transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]',
+            'inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold shadow-2xs transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]',
             activeCount > 0
-              ? 'border-foreground bg-foreground text-background'
-              : 'border-border bg-card text-foreground hover:border-foreground/45 hover:bg-surface-subtle',
+              ? 'border-primary bg-accent text-accent-foreground'
+              : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-surface-subtle',
           )}
         >
-          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          <SlidersHorizontal className="size-4 text-primary" aria-hidden="true" />
           <span>Filters</span>
           {activeCount > 0 && (
             <span
               data-testid="mobile-active-filter-count"
-              className="inline-flex size-5 items-center justify-center rounded-full bg-brass font-mono text-xs font-bold text-brass-foreground"
+              className="inline-flex size-5 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground tabular-nums"
             >
               {activeCount}
             </span>

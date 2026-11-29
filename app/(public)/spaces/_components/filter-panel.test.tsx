@@ -24,6 +24,9 @@ describe('FilterPanel component and helpers (STORY-08, FR-1.2, D-006, D-031)', (
     )
 
     expect(html).toContain('filter-panel')
+    expect(html).toContain('rounded-2xl')
+    expect(html).toContain('px-3')
+    expect(html).not.toContain('border-y ')
     expect(html).toContain('aria-live="polite"')
     expect(html).toContain('0 active filters applied')
     expect(html).toContain('min-h-12 min-w-12')

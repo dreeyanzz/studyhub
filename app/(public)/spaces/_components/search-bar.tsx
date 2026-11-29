@@ -2,26 +2,8 @@
 
 import { LocateFixed, Loader2, MapPin, Search, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import { CEBU_CAMPUSES, resolveCampusCoordinates } from '@/lib/geo/campuses'
+import { resolveCampusCoordinates } from '@/lib/geo/campuses'
 import { cn } from '@/lib/utils'
-
-export interface QuickCampusChip {
-  id: string
-  label: string
-  query: string
-}
-
-/**
- * Curated quick-select campus chips for the discovery search header (STORY-08 §3, FR-1.1).
- */
-export const QUICK_CAMPUS_CHIPS: readonly QuickCampusChip[] = [
-  { id: 'usc-tc', label: 'USC TC', query: 'USC TC' },
-  { id: 'usc-main', label: 'USC Main', query: 'USC Main' },
-  { id: 'cit-u', label: 'CIT-U', query: 'CIT-U' },
-  { id: 'up-cebu', label: 'UP Cebu', query: 'UP Cebu' },
-  { id: 'uc-main', label: 'UC Main', query: 'UC Main' },
-  { id: 'usjr-main', label: 'USJ-R', query: 'USJ-R' },
-] as const
 
 export interface SearchBarProps {
   query: string
@@ -34,8 +16,8 @@ export interface SearchBarProps {
 }
 
 /**
- * SearchBar provides campus/text search, quick Metro Cebu campus chips,
- * and W3C Geolocation trigger for map discovery (STORY-08, FR-1.1, D-031).
+ * SearchBar provides campus/text search and W3C Geolocation trigger
+ * for map discovery (STORY-08, FR-1.1, D-031).
  */
 export function SearchBar({
   query,
@@ -67,14 +49,6 @@ export function SearchBar({
     setInputValue('')
     setGeoError(null)
     onSearchChange('')
-  }
-
-  const handleCampusChipClick = (chip: QuickCampusChip) => {
-    setGeoError(null)
-    const isCurrentlyActive = matchedCampus?.id === chip.id && !hasUserLocation
-    const nextQuery = isCurrentlyActive ? '' : chip.query
-    setInputValue(nextQuery)
-    onSearchChange(nextQuery)
   }
 
   const handleUseMyLocation = () => {
@@ -117,8 +91,11 @@ export function SearchBar({
   }
 
   return (
-    <div data-testid="discovery-search-bar" className={cn('w-full space-y-3', className)}>
-      {/* Floating luminous glass search capsule + location trigger */}
+    <div
+      data-testid="discovery-search-bar"
+      className={cn('w-full space-y-2.5', className)}
+    >
+      {/* Floating search capsule + location trigger */}
       <div className="flex flex-col items-stretch gap-2.5 md:flex-row md:items-center">
         <form
           role="search"
@@ -144,7 +121,7 @@ export function SearchBar({
               onChange={(e) => setInputValue(e.target.value)}
               placeholder="Campus, city, or space name..."
               maxLength={100}
-              className="min-h-12 w-full rounded-xl bg-transparent pr-10 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:pr-12 sm:pl-11"
+              className="min-h-12 w-full rounded-xl bg-transparent pr-12 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:pl-11 [&::-webkit-search-cancel-button]:appearance-none"
             />
             {inputValue.length > 0 && (
               <button
@@ -162,7 +139,7 @@ export function SearchBar({
           <button
             type="submit"
             data-testid="search-submit-button"
-            className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-primary to-forest-mid px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:from-primary-hover hover:to-forest-deep focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] sm:px-6"
+            className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors duration-150 hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] sm:px-6"
           >
             Search
           </button>
@@ -176,7 +153,7 @@ export function SearchBar({
           aria-pressed={hasUserLocation}
           data-testid="use-my-location-button"
           className={cn(
-            'inline-flex h-auto min-h-12 max-w-full min-w-12 shrink items-center justify-center gap-2 rounded-2xl border px-5 py-2.5 text-sm font-semibold whitespace-normal shadow-2xs transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] disabled:opacity-60',
+            'inline-flex h-auto min-h-12 max-w-full min-w-12 shrink items-center justify-center gap-2 rounded-2xl border px-5 py-2.5 text-sm font-semibold whitespace-normal shadow-2xs transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] disabled:opacity-60',
             hasUserLocation
               ? 'border-primary bg-primary text-primary-foreground hover:bg-primary-hover'
               : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-surface-subtle',
@@ -200,49 +177,13 @@ export function SearchBar({
         </button>
       </div>
 
-      {/* Inline Quick Campus Ribbon (Metro Cebu Campus Dictionary, FR-1.1) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-          <MapPin className="size-3.5 text-primary" aria-hidden="true" />
-          <span>Campuses</span>
-        </span>
-        <div
-          role="group"
-          aria-label="Quick campus search"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {QUICK_CAMPUS_CHIPS.map((chip) => {
-            const isActive = matchedCampus?.id === chip.id && !hasUserLocation
-            const campusInfo = CEBU_CAMPUSES.find((c) => c.id === chip.id)
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                aria-pressed={isActive}
-                title={campusInfo?.name ?? chip.label}
-                data-testid={`campus-chip-${chip.id}`}
-                onClick={() => handleCampusChipClick(chip)}
-                className={cn(
-                  'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border px-4 py-1.5 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none',
-                  isActive
-                    ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                    : 'border-border/80 bg-card text-foreground hover:border-primary/40 hover:bg-accent/60',
-                )}
-              >
-                {chip.label}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
       {/* Active Campus Resolution / Geolocation Status Feedback */}
       {(matchedCampus || hasUserLocation || geoError) && (
         <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-xs">
           {hasUserLocation && (
             <span
               data-testid="active-location-banner"
-              className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 font-medium text-primary"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 font-medium whitespace-normal text-primary"
             >
               <LocateFixed className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
@@ -254,7 +195,7 @@ export function SearchBar({
           {!hasUserLocation && matchedCampus && (
             <span
               data-testid="active-campus-banner"
-              className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-secondary/80 px-3 py-1 font-medium text-secondary-foreground"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/80 bg-secondary/80 px-3 py-1 font-medium whitespace-normal text-secondary-foreground"
             >
               <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>

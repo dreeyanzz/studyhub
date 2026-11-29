@@ -2,7 +2,7 @@
 
 import { SearchX } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { SpaceCard } from '@/components/discovery/space-card'
 import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 import { cn } from '@/lib/utils'
@@ -14,6 +14,7 @@ interface SpaceCardListProps {
   onSelectSpace: (id: string) => void
   onHoverSpace: (id: string | null) => void
   onClearFilters?: () => void
+  headerAction?: ReactNode
   className?: string
 }
 
@@ -28,6 +29,7 @@ export function SpaceCardList({
   onSelectSpace,
   onHoverSpace,
   onClearFilters,
+  headerAction,
   className,
 }: SpaceCardListProps) {
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map())
@@ -99,8 +101,8 @@ export function SpaceCardList({
         </div>
       ) : (
         <>
-          {/* Result Count Header */}
-          <div className="mb-4 flex items-center justify-between">
+          {/* Result Count & Sort Header */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="inline-flex items-center gap-1.5 font-mono text-xs font-medium tracking-[0.04em] text-muted-foreground uppercase">
               Showing{' '}
               <span className="font-semibold text-foreground tabular-nums">
@@ -108,6 +110,7 @@ export function SpaceCardList({
               </span>{' '}
               {spaces.length === 1 ? 'space' : 'spaces'}
             </p>
+            {headerAction}
           </div>
 
           {/* Card Feed */}
