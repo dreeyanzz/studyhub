@@ -20,6 +20,13 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     // Signed-in users visiting the landing page redirect straight to their dashboard.
     await page.goto('/')
     await expect(page).toHaveURL(/\/seeker$/)
+
+    // The footer drops its "How it works" link to /#how-it-works, which would now
+    // send a signed-in Seeker to the dashboard instead of the section.
+    await page.goto('/spaces')
+    const footer = page.getByRole('contentinfo')
+    await expect(footer.getByRole('link', { name: 'Find a Space' })).toBeVisible()
+    await expect(footer.getByRole('link', { name: 'How it works' })).toHaveCount(0)
   })
 
   test('Host signs in and lands on Manage Spaces', async ({ page }) => {
