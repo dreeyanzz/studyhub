@@ -99,8 +99,19 @@ describe('evaluateRouteAccess: path matching', () => {
 
   it('lets every signed-in role open public pages', () => {
     for (const role of ['seeker', 'host', 'admin'] as const) {
-      expect(evaluateRouteAccess('/', role)).toEqual(allow)
+      for (const path of ['/spaces', '/spaces/123', '/for-hosts', '/privacy']) {
+        expect(evaluateRouteAccess(path, role)).toEqual(allow)
+      }
     }
+  })
+
+  it.each([
+    ['seeker', '/seeker'],
+    ['host', '/host'],
+    ['admin', '/admin'],
+  ] as const)('sends a confirmed %s from / to %s', (role, dashboard) => {
+    expect(evaluateRouteAccess('/', role)).toEqual(redirectTo(dashboard))
+    expect(evaluateRouteAccess('/', role, '', 'HEAD')).toEqual(redirectTo(dashboard))
   })
 })
 
@@ -175,8 +186,9 @@ describe('landingPathFor', () => {
     expect(landingPathFor('host', '/register?returnUrl=%2Fhost')).toBe('/host')
   })
 
-  it('returns to a public page', () => {
-    expect(landingPathFor('seeker', '/')).toBe('/')
+  it('returns to a public page, but sends / to the dashboard', () => {
+    expect(landingPathFor('seeker', '/spaces/123')).toBe('/spaces/123')
+    expect(landingPathFor('seeker', '/')).toBe('/seeker')
   })
 
   it('never returns a confirmed user to /choose-role', () => {
@@ -212,16 +224,20 @@ describe('evaluateRouteAccess: unconfirmed Google OAuth user and /choose-role (G
     )
   })
 
-  it('allows an unconfirmed user on /choose-role and public routes', () => {
+  it('allows an unconfirmed user on /choose-role and public routes, and redirects / to /choose-role', () => {
     for (const path of [
       '/choose-role',
-      '/',
       '/spaces',
       '/spaces/1',
+      '/for-hosts',
+      '/privacy',
       '/choose-role-help',
     ]) {
       expect(evaluateRouteAccess(path, 'seeker', '', 'GET', false)).toEqual(allow)
     }
+    expect(evaluateRouteAccess('/', 'seeker', '', 'GET', false)).toEqual(
+      redirectTo('/choose-role'),
+    )
   })
 
   it.each(['/seeker', '/seeker/reservations/1', '/host', '/host/spaces', '/admin'])(
@@ -269,7 +285,7 @@ describe('evaluateRouteAccess: unconfirmed Google OAuth user and /choose-role (G
 })
 
 describe('routeNeedsRole', () => {
-  it.each(['/', '/spaces', '/spaces/123', '/privacy', '/seekers', '/hostel'])(
+  it.each(['/spaces', '/spaces/123', '/for-hosts', '/privacy', '/seekers', '/hostel'])(
     'returns false for public route %s',
     (path) => {
       expect(routeNeedsRole(path, 'GET')).toBe(false)
@@ -277,12 +293,17 @@ describe('routeNeedsRole', () => {
     },
   )
 
-  it.each(['/login', '/register', '/choose-role', '/seeker', '/host/spaces', '/admin'])(
-    'returns true for guarded page loads on %s and false for POST actions',
-    (path) => {
-      expect(routeNeedsRole(path, 'GET')).toBe(true)
-      expect(routeNeedsRole(path, 'HEAD')).toBe(true)
-      expect(routeNeedsRole(path, 'POST')).toBe(false)
-    },
-  )
+  it.each([
+    '/',
+    '/login',
+    '/register',
+    '/choose-role',
+    '/seeker',
+    '/host/spaces',
+    '/admin',
+  ])('returns true for guarded page loads on %s and false for POST actions', (path) => {
+    expect(routeNeedsRole(path, 'GET')).toBe(true)
+    expect(routeNeedsRole(path, 'HEAD')).toBe(true)
+    expect(routeNeedsRole(path, 'POST')).toBe(false)
+  })
 })

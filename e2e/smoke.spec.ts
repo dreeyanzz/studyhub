@@ -16,6 +16,10 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Seeker Dashboard' }),
     ).toBeVisible()
+
+    // Signed-in users visiting the landing page redirect straight to their dashboard.
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/seeker$/)
   })
 
   test('Host signs in and lands on Manage Spaces', async ({ page }) => {
@@ -31,6 +35,9 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     ).toBeVisible()
     // Only Hosts are offered the create form (#145).
     await expect(page.getByRole('button', { name: 'Create a Space' })).toBeVisible()
+
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/host$/)
   })
 
   test('Administrator signs in and audits Host and Seeker portals (D-032)', async ({
@@ -59,5 +66,8 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     await expect(
       page.getByRole('banner').getByText('Administrator', { exact: true }),
     ).toBeVisible()
+
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/admin$/)
   })
 })

@@ -23,8 +23,9 @@ type SessionCookie = { name: string; value: string; options: CookieOptions }
 export interface UpdateSessionOptions {
   /**
    * Whether to query `profiles` for `role` and `role_confirmed` when signed in.
-   * Defaults to `true`. Set to `false` on public pages and non-GET/HEAD requests
-   * where `evaluateRouteAccess` always allows the request without inspecting role.
+   * Defaults to `true`. Set to `false` on public pages (`/spaces`, `/for-hosts`,
+   * `/privacy`) and non-GET/HEAD requests where `evaluateRouteAccess` always allows
+   * the request without inspecting role.
    */
   readRole?: boolean
 }
