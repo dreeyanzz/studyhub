@@ -138,7 +138,9 @@ test.describe('Google OAuth onboarding and callback journey (STORY-21, D-095)', 
     await expect(page.getByText(email)).toBeVisible()
     await expect(page.getByLabel('Full name')).toHaveValue('Marco E2E')
 
-    // Portals redirect back to /choose-role with returnUrl (G11).
+    // Landing page and portals redirect back to /choose-role (G11).
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/choose-role$/)
     await page.goto('/seeker')
     await expect(page).toHaveURL(/\/choose-role\?returnUrl=%2Fseeker$/)
     await page.goto('/host')
@@ -163,7 +165,9 @@ test.describe('Google OAuth onboarding and callback journey (STORY-21, D-095)', 
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create a Space' })).toBeVisible()
 
-    // Revisiting /choose-role once confirmed redirects straight back to /host (G13).
+    // Revisiting / or /choose-role once confirmed redirects straight back to /host (G13).
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/host$/)
     await page.goto('/choose-role')
     await expect(page).toHaveURL(/\/host$/)
   })

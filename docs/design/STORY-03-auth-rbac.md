@@ -151,6 +151,7 @@ Shared between browser client and Server Actions using Zod:
 
 | Route Category    | Paths                       | Anonymous                     | `seeker`           | `host`           | `admin`           |
 | ----------------- | --------------------------- | ----------------------------- | ------------------ | ---------------- | ----------------- |
+| **Landing**       | `/`                         | Allow                         | Redirect `/seeker` | Redirect `/host` | Redirect `/admin` |
 | **Public**        | every path not listed below | Allow                         | Allow              | Allow            | Allow             |
 | **Auth**          | `/login`, `/register`       | Allow                         | Redirect `/seeker` | Redirect `/host` | Redirect `/admin` |
 | **Seeker Portal** | `/seeker`, `/seeker/*`      | Redirect `/login?returnUrl=…` | Allow              | Redirect `/host` | Allow             |

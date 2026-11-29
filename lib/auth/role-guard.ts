@@ -33,11 +33,12 @@ export function chooseRolePath(returnUrl?: string, role?: RegistrationRole): str
   return query ? `/choose-role?${query}` : '/choose-role'
 }
 
-type Area = 'public' | 'auth' | 'choose-role' | UserRole
+type Area = 'public' | 'landing' | 'auth' | 'choose-role' | UserRole
 
 // Only the first path segment decides the area, so /seekers or /hostel stay public.
 function areaOf(pathname: string): Area {
   const firstSegment = pathname.split('/')[1] ?? ''
+  if (firstSegment === '') return 'landing'
   if (firstSegment === 'login' || firstSegment === 'register') return 'auth'
   if (firstSegment === 'choose-role') return 'choose-role'
   if (firstSegment === 'seeker' || firstSegment === 'host' || firstSegment === 'admin') {
@@ -48,10 +49,11 @@ function areaOf(pathname: string): Area {
 
 /**
  * Whether `evaluateRouteAccess` needs the caller's role and `role_confirmed` flag
- * from `profiles`. Public pages (`/`, `/spaces`, `/spaces/[spaceId]`, `/privacy`) and
- * non-page requests (such as Server Action `POST`s) are always allowed through the
+ * from `profiles`. Public pages (`/spaces`, `/spaces/[spaceId]`, `/for-hosts`, `/privacy`)
+ * and non-page requests (such as Server Action `POST`s) are always allowed through the
  * proxy, so `lib/supabase/proxy.ts` can skip the extra `profiles` round-trip while
- * still refreshing the session cookie (STORY-03).
+ * still refreshing the session cookie (STORY-03). The landing page (`/`) needs the
+ * role so signed-in visitors redirect straight to their dashboard (or `/choose-role`).
  */
 export function routeNeedsRole(pathname: string, method = 'GET'): boolean {
   if (method !== 'GET' && method !== 'HEAD') return false
@@ -80,6 +82,14 @@ export function evaluateRouteAccess(
 
   const area = areaOf(pathname)
   if (area === 'public') return { type: 'allow' }
+
+  if (area === 'landing') {
+    if (!role) return { type: 'allow' }
+    return {
+      type: 'redirect',
+      to: roleConfirmed ? dashboardFor(role) : '/choose-role',
+    }
+  }
 
   if (area === 'choose-role') {
     if (!role) return { type: 'redirect', to: '/login' }

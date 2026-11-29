@@ -401,13 +401,14 @@ grant execute on function public.complete_oauth_role(public.user_role, text) to 
 only `GET` and `HEAD` requests are routed; `POST` requests (Server Actions) pass through
 to their own session check (`#137`).
 
-| Route Category | Paths                              | Signed out (`role = null`)    | Signed in, unconfirmed (`roleConfirmed = false`)                            | Signed in, confirmed (`roleConfirmed = true`) |
-| -------------- | ---------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | --------------------------------------------- |
-| **Public**     | `/`, `/spaces`, `/spaces/*`        | Allow                         | Allow                                                                       | Allow                                         |
-| **Auth**       | `/login`, `/register`              | Allow                         | Redirect `/choose-role` (preserving sanitized `returnUrl` and valid `role`) | Redirect `dashboardFor(role)`                 |
-| **Onboarding** | `/choose-role`                     | Redirect `/login`             | Allow                                                                       | Redirect `dashboardFor(role)`                 |
-| **Portals**    | `/seeker/*`, `/host/*`, `/admin/*` | Redirect `/login?returnUrl=…` | Redirect `/choose-role?returnUrl=…`                                         | Existing STORY-03 / D-032 rules               |
-| **System**     | `/api/auth/callback`               | Allow                         | Allow                                                                       | Allow                                         |
+| Route Category | Paths                                            | Signed out (`role = null`)    | Signed in, unconfirmed (`roleConfirmed = false`)                            | Signed in, confirmed (`roleConfirmed = true`) |
+| -------------- | ------------------------------------------------ | ----------------------------- | --------------------------------------------------------------------------- | --------------------------------------------- |
+| **Landing**    | `/`                                              | Allow                         | Redirect `/choose-role`                                                     | Redirect `dashboardFor(role)`                 |
+| **Public**     | `/spaces`, `/spaces/*`, `/for-hosts`, `/privacy` | Allow                         | Allow                                                                       | Allow                                         |
+| **Auth**       | `/login`, `/register`                            | Allow                         | Redirect `/choose-role` (preserving sanitized `returnUrl` and valid `role`) | Redirect `dashboardFor(role)`                 |
+| **Onboarding** | `/choose-role`                                   | Redirect `/login`             | Allow                                                                       | Redirect `dashboardFor(role)`                 |
+| **Portals**    | `/seeker/*`, `/host/*`, `/admin/*`               | Redirect `/login?returnUrl=…` | Redirect `/choose-role?returnUrl=…`                                         | Existing STORY-03 / D-032 rules               |
+| **System**     | `/api/auth/callback`                             | Allow                         | Allow                                                                       | Allow                                         |
 
 - **`lib/data/reservations.ts` (`getHoldViewer`):** Selects `role, role_confirmed`. When `role_confirmed` is `false`, returns `{ role: null, currentHold: null }` so the Space profile's Hold panel never renders an active "Hold & Pay" form for an unconfirmed user; clicking the prompt to sign up or log in hits `/register?role=seeker&returnUrl=...`, which `proxy.ts` immediately forwards to `/choose-role?returnUrl=...&role=seeker` (G12).
 - **`app/(auth)/actions.ts` (`login`):** Selects `role, role_confirmed`; if `role_confirmed` is `false`, redirects to `/choose-role` (preserving `returnUrl`) instead of a dashboard.

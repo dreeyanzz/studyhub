@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { WorqMark } from '@/components/brand/worq-mark'
+import { FooterHowItWorksLink } from './footer-how-it-works-link'
 
 /**
  * Airy luminous pearl-white studio footer (STORY-02, STORY-17).
@@ -50,14 +51,7 @@ export function SiteFooter() {
                     Find a Space
                   </Link>
                 </li>
-                <li>
-                  <Link
-                    href="/#how-it-works"
-                    className="inline-flex min-h-12 min-w-12 items-center rounded-sm font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                  >
-                    How it works
-                  </Link>
-                </li>
+                <FooterHowItWorksLink className="inline-flex min-h-12 min-w-12 items-center rounded-sm font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
                 <li>
                   <Link
                     href="/for-hosts"
