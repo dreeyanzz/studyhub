@@ -42,6 +42,10 @@ function markToPortalTransition(value: 'spaces-to-seeker' | 'spaces-to-host') {
 
 export type HeaderViewer =
   | { status: 'loading' }
+  // A session cookie exists, but getUser() and profiles haven't answered yet. The
+  // landing page's section links are hidden here, because proxy.ts sends signed-in
+  // visitors from / to their dashboard (STORY-03 design §Route Access Matrix).
+  | { status: 'verifying' }
   | { status: 'guest' }
   | { status: 'unconfirmed' }
   | { status: 'confirmed'; role: UserRole; displayName: string }
@@ -371,6 +375,15 @@ export function SiteHeaderNavView({
     )
   }
 
+  if (viewer.status === 'verifying') {
+    return (
+      <div aria-hidden="true" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="h-12 w-56 max-w-full rounded-xl bg-surface-subtle/80 motion-safe:animate-pulse" />
+        <div className="h-12 w-24 rounded-xl bg-surface-subtle/80 motion-safe:animate-pulse" />
+      </div>
+    )
+  }
+
   if (viewer.status === 'loading') {
     return (
       <>
@@ -448,6 +461,16 @@ export function SiteHeaderNav() {
 
     async function syncViewer(supabase: ReturnType<typeof createClient>) {
       try {
+        // A local cookie read, no network round-trip: drop the guest links at once
+        // for a signed-in visitor while the slower checks below run.
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
+        if (session && active) {
+          setViewer((current) =>
+            current.status === 'loading' ? { status: 'verifying' } : current,
+          )
+        }
         const nextViewer = await fetchHeaderViewer(supabase)
         if (active) setViewer(nextViewer)
       } catch {

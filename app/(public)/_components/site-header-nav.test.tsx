@@ -97,6 +97,17 @@ describe('SiteHeaderNavView', () => {
     expect(html).not.toContain('Log out')
   })
 
+  it('hides the landing section links once a session cookie is found (STORY-03 landing redirect)', () => {
+    const html = renderToStaticMarkup(
+      <SiteHeaderNavView viewer={{ status: 'verifying' }} pathname="/spaces" />,
+    )
+
+    expect(html).not.toContain('href="/#')
+    expect(html).not.toContain('href="/login"')
+    expect(html).not.toContain('href="/register"')
+    expect(html).toContain('aria-hidden="true"')
+  })
+
   it('shows Log in, Sign up, and section links for guest visitors', () => {
     const html = renderToStaticMarkup(
       <SiteHeaderNavView viewer={{ status: 'guest' }} pathname="/" />,
