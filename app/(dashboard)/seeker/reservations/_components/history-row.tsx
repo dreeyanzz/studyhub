@@ -182,7 +182,10 @@ export function HistoryRow({ item, reviewValues }: HistoryRowProps) {
             className={`${buttonLinkClass('outline')} min-w-12`}
           >
             View details
-            <span className="sr-only"> for {item.unitLabel} reservation</span>
+            <span className="sr-only">
+              {' '}
+              for {item.unitLabel} on {formatDateTime(item.createdAt)}
+            </span>
           </Link>
           {!item.spaceListed ? (
             <p className="text-sm text-muted-foreground">

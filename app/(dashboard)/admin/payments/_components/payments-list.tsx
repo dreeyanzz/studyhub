@@ -103,6 +103,36 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
     [items, searchQuery],
   )
 
+  // Search filters only the records loaded so far, so Show more is offered under
+  // the search empty state too, not only under the list (#472).
+  const loadMore = (
+    <>
+      {hasMore && shown < MAX_ITEMS_SHOWN && (
+        <div className="flex justify-center pt-2">
+          <Link
+            href={`/admin/payments?status=${filter}&show=${nextShown}`}
+            data-testid="payments-show-more"
+            className={cn(
+              buttonVariants({ variant: 'outline' }),
+              'h-auto min-h-12 min-w-12 py-2 whitespace-normal',
+            )}
+          >
+            Show more
+          </Link>
+        </div>
+      )}
+
+      {hasMore && shown >= MAX_ITEMS_SHOWN && (
+        <p
+          data-testid="payments-cap-note"
+          className="text-center text-sm text-muted-foreground"
+        >
+          Showing the first 100 payments for this filter.
+        </p>
+      )}
+    </>
+  )
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
@@ -154,6 +184,7 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
         placeholder="Search by Space name, Seeker name, unit label, or Stripe ID..."
         resultCount={filteredItems.length}
         totalCount={items.length}
+        partial={hasMore}
         itemLabel={{ singular: 'payment', plural: 'payments' }}
         testId="payments-search"
       />
@@ -206,8 +237,11 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
           title="No matching payments"
           query={searchQuery}
           onReset={() => setSearchQuery('')}
+          loaded={hasMore ? { count: items.length, noun: 'payments' } : undefined}
           testId="payments-search-empty"
-        />
+        >
+          {loadMore}
+        </AdminSearchEmptyState>
       ) : (
         <div className="space-y-5">
           {filteredItems.map((item) => {
@@ -336,29 +370,7 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
             )
           })}
 
-          {hasMore && shown < MAX_ITEMS_SHOWN && (
-            <div className="flex justify-center pt-2">
-              <Link
-                href={`/admin/payments?status=${filter}&show=${nextShown}`}
-                data-testid="payments-show-more"
-                className={cn(
-                  buttonVariants({ variant: 'outline' }),
-                  'h-auto min-h-12 min-w-12 py-2 whitespace-normal',
-                )}
-              >
-                Show more
-              </Link>
-            </div>
-          )}
-
-          {hasMore && shown >= MAX_ITEMS_SHOWN && (
-            <p
-              data-testid="payments-cap-note"
-              className="text-center text-sm text-muted-foreground"
-            >
-              Showing the first 100 payments for this filter.
-            </p>
-          )}
+          {loadMore}
         </div>
       )}
 

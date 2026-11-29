@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { HistoryReviewValues, ReservationHistoryItem } from '@/lib/data/history'
+import { formatDateTime } from '@/lib/space/format'
 
 import { getReviewDialogProps, HistoryRow } from './history-row'
 
@@ -86,7 +87,10 @@ describe('HistoryRow (STORY-16 design §3)', () => {
     expect(linkMatch).toContain('min-w-12')
     expect(linkMatch).toContain('whitespace-normal')
     expect(linkMatch).toContain('View details')
-    expect(linkMatch).toContain('<span class="sr-only"> for Desk 1 reservation</span>')
+    // The unit and date tell repeated cards apart for screen readers (#468, D-031).
+    expect(linkMatch.replace(/<[^>]+>/g, '')).toBe(
+      `View details for Desk 1 on ${formatDateTime(baseItem.createdAt)}`,
+    )
 
     const unlistedHtml = renderToStaticMarkup(
       <HistoryRow item={{ ...baseItem, spaceListed: false }} />,

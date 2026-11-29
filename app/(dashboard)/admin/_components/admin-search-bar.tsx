@@ -1,6 +1,6 @@
 'use client'
 
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Search, SearchX, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -28,6 +28,11 @@ export interface AdminSearchBarProps {
   placeholder: string
   resultCount: number
   totalCount: number
+  /**
+   * True when the page loaded only part of the list (Show more is offered), so the
+   * summary says the count covers the loaded records, not every record (#471, #472).
+   */
+  partial?: boolean
   /** Singular/plural noun for the summary line, e.g. "space" / "spaces". */
   itemLabel?: { singular: string; plural: string }
   testId?: string
@@ -46,6 +51,7 @@ export function AdminSearchBar({
   placeholder,
   resultCount,
   totalCount,
+  partial = false,
   itemLabel = { singular: 'result', plural: 'results' },
   testId = 'admin-search',
   className,
@@ -66,16 +72,16 @@ export function AdminSearchBar({
         />
         <Input
           id={inputId}
-          type="text"
-          role="searchbox"
+          type="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          aria-label={label}
           data-testid={`${testId}-input`}
           className={cn(
             'min-h-12 w-full min-w-0 rounded-2xl border-border/80 bg-card pr-14 pl-11 text-sm shadow-2xs transition-all',
             'placeholder:text-muted-foreground/80',
+            // The Clear button below replaces the browser's own clear control.
+            '[&::-webkit-search-cancel-button]:appearance-none',
             'hover:border-primary/40 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/25',
           )}
         />
@@ -99,7 +105,9 @@ export function AdminSearchBar({
           data-testid={`${testId}-summary`}
           className="px-1 text-xs font-medium wrap-anywhere text-muted-foreground tabular-nums"
         >
-          Showing {resultCount} of {totalCount} {noun} for &ldquo;{value.trim()}&rdquo;
+          Showing {resultCount} of {partial ? 'the first ' : ''}
+          {totalCount} {noun}
+          {partial ? ' loaded' : ''} for &ldquo;{value.trim()}&rdquo;
         </p>
       )}
     </div>
@@ -110,6 +118,13 @@ export interface AdminSearchEmptyStateProps {
   title: string
   query: string
   onReset: () => void
+  /**
+   * Set when only part of the list is loaded: the message then says a match may be
+   * further down, instead of implying no record matches (#471, #472).
+   */
+  loaded?: { count: number; noun: string }
+  /** Shown under the reset button, e.g. the list's Show more link. */
+  children?: ReactNode
   testId?: string
 }
 
@@ -121,6 +136,8 @@ export function AdminSearchEmptyState({
   title,
   query,
   onReset,
+  loaded,
+  children,
   testId = 'admin-search-empty',
 }: AdminSearchEmptyStateProps) {
   return (
@@ -135,8 +152,18 @@ export function AdminSearchEmptyState({
         {title}
       </h2>
       <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-muted-foreground sm:max-w-md">
-        No results matched &ldquo;{query.trim()}&rdquo;. Try a different keyword or clear
-        the search.
+        {loaded ? (
+          <>
+            None of the first {loaded.count} {loaded.noun} loaded matched &ldquo;
+            {query.trim()}&rdquo;. Load more to search further down the list, or clear the
+            search.
+          </>
+        ) : (
+          <>
+            No results matched &ldquo;{query.trim()}&rdquo;. Try a different keyword or
+            clear the search.
+          </>
+        )}
       </p>
       <Button
         type="button"
@@ -147,6 +174,7 @@ export function AdminSearchEmptyState({
       >
         Clear search
       </Button>
+      {children ? <div className="mt-3 max-w-full">{children}</div> : null}
     </Card>
   )
 }

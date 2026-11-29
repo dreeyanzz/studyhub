@@ -37,8 +37,8 @@ describe('AdminSearchBar and AdminSearchEmptyState (#470, #471, #472)', () => {
       />,
     )
 
-    expect(html).toContain('role="searchbox"')
-    expect(html).toContain('aria-label="Search spaces"')
+    expect(html).toContain('type="search"')
+    expect(html).toMatch(/<label for="[^"]+" class="sr-only">Search spaces<\/label>/)
     expect(html).toContain('min-h-12')
     expect(html).not.toContain('data-testid="test-search-clear"')
     expect(html).not.toContain('data-testid="test-search-summary"')
@@ -67,6 +67,24 @@ describe('AdminSearchBar and AdminSearchEmptyState (#470, #471, #472)', () => {
     expect(html).toContain('kapihan')
   })
 
+  it('says the count covers only the loaded records when the list is partial (#471, #472)', () => {
+    const html = renderToStaticMarkup(
+      <AdminSearchBar
+        value="leo"
+        onChange={vi.fn()}
+        label="Search payments"
+        placeholder="Search payments..."
+        resultCount={1}
+        totalCount={25}
+        partial
+        itemLabel={{ singular: 'payment', plural: 'payments' }}
+        testId="test-search"
+      />,
+    )
+    const text = html.replace(/<[^>]+>/g, '').replace(/<!-- -->/g, '')
+    expect(text).toContain('Showing 1 of the first 25 payments loaded for “leo”')
+  })
+
   it('renders AdminSearchEmptyState with title, query, and 48 px reset button', () => {
     const html = renderToStaticMarkup(
       <AdminSearchEmptyState
@@ -86,5 +104,25 @@ describe('AdminSearchBar and AdminSearchEmptyState (#470, #471, #472)', () => {
     expect(resetBtn).toContain('Clear search')
     expect(resetBtn).toContain('min-h-12')
     expect(resetBtn).toContain('min-w-12')
+  })
+
+  it('says a match may be further down, and shows its children, when only part of the list is loaded (#471, #472)', () => {
+    const html = renderToStaticMarkup(
+      <AdminSearchEmptyState
+        title="No matching payments"
+        query="leo"
+        onReset={vi.fn()}
+        loaded={{ count: 25, noun: 'payments' }}
+        testId="test-empty"
+      >
+        <a data-testid="test-show-more" href="/admin/payments?show=50">
+          Show more
+        </a>
+      </AdminSearchEmptyState>,
+    )
+    const text = html.replace(/<[^>]+>/g, '')
+    expect(text).toContain('None of the first 25 payments loaded matched “leo”.')
+    expect(text).not.toContain('No results matched')
+    expect(html).toContain('data-testid="test-show-more"')
   })
 })
