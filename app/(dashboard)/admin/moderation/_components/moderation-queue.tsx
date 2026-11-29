@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useTransition } from 'react'
+import { useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, Flag, History, Inbox, ShieldCheck } from 'lucide-react'
@@ -34,6 +34,11 @@ import {
   REVIEW_RATING_CATEGORIES,
   REVIEW_REPORT_REASON_LABELS,
 } from '@/lib/validation/review'
+import {
+  AdminSearchBar,
+  AdminSearchEmptyState,
+  matchesSearchQuery,
+} from '@/app/(dashboard)/admin/_components/admin-search-bar'
 import { moderateReviewAction } from '../actions'
 
 const LIST_TABS: ReadonlyArray<{ value: ReviewQueueList; label: string }> = [
@@ -133,6 +138,19 @@ interface PendingDialog {
 }
 
 /**
+ * Filters review moderation items case-insensitively by Space name, reviewer name,
+ * or review comment text (#471).
+ */
+export function filterModerationItems(
+  items: AdminReviewQueueItem[],
+  query: string,
+): AdminReviewQueueItem[] {
+  return items.filter((item) =>
+    matchesSearchQuery(query, [item.spaceName, item.authorFullName, item.comment]),
+  )
+}
+
+/**
  * Interactive review moderation console (STORY-14 design §3 Screen 2, TSK-14.3,
  * FR-5.2, RV4–RV8, RP2, D-080, SRS §3.2.2, §3.5.2).
  *
@@ -153,6 +171,7 @@ export function ModerationQueue({
   // disappear (which would leave focus on the page body).
   const succeededRef = useRef(false)
   const [pendingDialog, setPendingDialog] = useState<PendingDialog | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
   const [announcement, setAnnouncement] = useState<string | null>(null)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
   const [activeReviewId, setActiveReviewId] = useState<string | null>(null)
@@ -197,6 +216,40 @@ export function ModerationQueue({
 
   const nextShown = Math.min(shown + PAGE_STEP, MAX_ITEMS_SHOWN)
   const dialogCopy = pendingDialog ? CONFIRMATION_COPY[pendingDialog.action] : null
+  const filteredItems = useMemo(
+    () => filterModerationItems(items, searchQuery),
+    [items, searchQuery],
+  )
+
+  // Search filters only the records loaded so far, so Show more is offered under
+  // the search empty state too, not only under the list (#471).
+  const loadMore = (
+    <>
+      {hasMore && shown < MAX_ITEMS_SHOWN && (
+        <div className="flex justify-center pt-2">
+          <Link
+            href={`/admin/moderation?list=${list}&show=${nextShown}`}
+            data-testid="moderation-show-more"
+            className={cn(
+              buttonVariants({ variant: 'outline' }),
+              'h-auto min-h-12 min-w-12 py-2 whitespace-normal',
+            )}
+          >
+            Show more
+          </Link>
+        </div>
+      )}
+
+      {hasMore && shown >= MAX_ITEMS_SHOWN && (
+        <p
+          data-testid="moderation-cap-note"
+          className="text-center text-sm text-muted-foreground"
+        >
+          Showing the first 100 reviews in this list.
+        </p>
+      )}
+    </>
+  )
 
   return (
     <div className="space-y-6">
@@ -244,6 +297,18 @@ export function ModerationQueue({
           )
         })}
       </nav>
+
+      <AdminSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        label="Search reviews by Space name, reviewer, or comment"
+        placeholder="Search by Space name, reviewer name, or review comment..."
+        resultCount={filteredItems.length}
+        totalCount={items.length}
+        partial={hasMore}
+        itemLabel={{ singular: 'review', plural: 'reviews' }}
+        testId="moderation-search"
+      />
 
       {/* Moderation Guidance Banner */}
       <div className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-2xs">
@@ -300,9 +365,19 @@ export function ModerationQueue({
             {EMPTY_BODIES[list]}
           </p>
         </Card>
+      ) : filteredItems.length === 0 ? (
+        <AdminSearchEmptyState
+          title="No matching reviews"
+          query={searchQuery}
+          onReset={() => setSearchQuery('')}
+          loaded={hasMore ? { count: items.length, noun: 'reviews' } : undefined}
+          testId="moderation-search-empty"
+        >
+          {loadMore}
+        </AdminSearchEmptyState>
       ) : (
         <div className="space-y-5">
-          {items.map((item) => {
+          {filteredItems.map((item) => {
             const history = historyByReviewId[item.reviewId] ?? []
             const isCardBusy = isPending && activeReviewId === item.reviewId
             const openReportsLabel =
@@ -615,29 +690,7 @@ export function ModerationQueue({
             )
           })}
 
-          {hasMore && shown < MAX_ITEMS_SHOWN && (
-            <div className="flex justify-center pt-2">
-              <Link
-                href={`/admin/moderation?list=${list}&show=${nextShown}`}
-                data-testid="moderation-show-more"
-                className={cn(
-                  buttonVariants({ variant: 'outline' }),
-                  'h-auto min-h-12 min-w-12 py-2 whitespace-normal',
-                )}
-              >
-                Show more
-              </Link>
-            </div>
-          )}
-
-          {hasMore && shown >= MAX_ITEMS_SHOWN && (
-            <p
-              data-testid="moderation-cap-note"
-              className="text-center text-sm text-muted-foreground"
-            >
-              Showing the first 100 reviews in this list.
-            </p>
-          )}
+          {loadMore}
         </div>
       )}
 

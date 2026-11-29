@@ -20,6 +20,11 @@ import type {
   VerificationQueueTab,
 } from '@/lib/validation/verification'
 import { RealtimeSpaceNotice } from './realtime-space-notice'
+import {
+  AdminSearchBar,
+  AdminSearchEmptyState,
+  matchesSearchQuery,
+} from './admin-search-bar'
 import { SpaceInspectionDialog } from './space-inspection-dialog'
 import {
   VerificationCard,
@@ -111,6 +116,18 @@ interface VerificationQueueProps {
 }
 
 /**
+ * Filters Spaces case-insensitively by Space name, address, or Host name (#470).
+ */
+export function filterVerificationSpaces(
+  spaces: PendingSpace[],
+  query: string,
+): PendingSpace[] {
+  return spaces.filter((space) =>
+    matchesSearchQuery(query, [space.name, space.address, space.host_name]),
+  )
+}
+
+/**
  * The Space Verification console (STORY-15, STORY-17, STORY-20 design §3, screen 1): the
  * four status lists, their decisions and dialogs, the result announcement, and the live
  * notice that pauses decisions on a Space its Host has just changed (D-086).
@@ -119,6 +136,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
   const router = useRouter()
   const [spaces, setSpaces] = useState<PendingSpace[]>(initialSpaces)
   const [loaded, setLoaded] = useState(initialSpaces)
+  const [searchQuery, setSearchQuery] = useState('')
   const [stale, setStale] = useState<ReadonlySet<string>>(new Set())
   const [deciding, setDeciding] = useState<ReadonlySet<string>>(new Set())
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -234,6 +252,10 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
   }
 
   const current = TAB_LINKS.find((link) => link.tab === tab) ?? TAB_LINKS[0]!
+  const filteredSpaces = useMemo(
+    () => filterVerificationSpaces(spaces, searchQuery),
+    [spaces, searchQuery],
+  )
 
   return (
     <div className="space-y-6">
@@ -284,6 +306,17 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
           })}
         </ul>
       </nav>
+
+      <AdminSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        label="Search spaces by name, address, or host"
+        placeholder="Search by Space name, address, or Host name..."
+        resultCount={filteredSpaces.length}
+        totalCount={spaces.length}
+        itemLabel={{ singular: 'space', plural: 'spaces' }}
+        testId="verification-search"
+      />
 
       {/* Always mounted, so a screen reader hears each new result (D-031). */}
       <div role="status" aria-live="polite">
@@ -347,9 +380,16 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
             {EMPTY[tab].body}
           </p>
         </Card>
+      ) : filteredSpaces.length === 0 ? (
+        <AdminSearchEmptyState
+          title="No matching spaces"
+          query={searchQuery}
+          onReset={() => setSearchQuery('')}
+          testId="verification-search-empty"
+        />
       ) : (
         <div className="space-y-5">
-          {spaces.map((space) => (
+          {filteredSpaces.map((space) => (
             <div
               key={space.id}
               className={cn(

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { HistoryReviewValues, ReservationHistoryItem } from '@/lib/data/history'
+import { formatDateTime } from '@/lib/space/format'
 
 import { getReviewDialogProps, HistoryRow } from './history-row'
 
@@ -70,6 +71,33 @@ describe('HistoryRow (STORY-16 design §3)', () => {
   it('lets the Hold again label wrap on narrow screens', () => {
     const html = renderToStaticMarkup(<HistoryRow item={baseItem} />)
     expect(html).toMatch(/class="[^"]*whitespace-normal[^"]*"[^>]*>Hold again/)
+  })
+
+  it('renders a 48 px View details link to /seeker/reservations/[id] with accessible label (#468)', () => {
+    const html = renderToStaticMarkup(<HistoryRow item={baseItem} />)
+    const linkMatch =
+      html.match(
+        new RegExp(
+          `<a\\b[^>]*data-testid="history-view-details-${baseItem.reservationId}"[^>]*>.*?</a>`,
+        ),
+      )?.[0] ?? ''
+
+    expect(linkMatch).toContain(`href="/seeker/reservations/${baseItem.reservationId}"`)
+    expect(linkMatch).toContain('min-h-12')
+    expect(linkMatch).toContain('min-w-12')
+    expect(linkMatch).toContain('whitespace-normal')
+    expect(linkMatch).toContain('View details')
+    // The unit and date tell repeated cards apart for screen readers (#468, D-031).
+    expect(linkMatch.replace(/<[^>]+>/g, '')).toBe(
+      `View details for Desk 1 on ${formatDateTime(baseItem.createdAt)}`,
+    )
+
+    const unlistedHtml = renderToStaticMarkup(
+      <HistoryRow item={{ ...baseItem, spaceListed: false }} />,
+    )
+    expect(unlistedHtml).toContain(
+      `href="/seeker/reservations/${baseItem.reservationId}"`,
+    )
   })
 
   it('renders Space name as text when spaceListed is false', () => {

@@ -175,7 +175,18 @@ export function HistoryRow({ item, reviewValues }: HistoryRowProps) {
       </CardContent>
 
       <CardFooter className="flex flex-wrap items-center justify-between gap-3 pt-3">
-        <div className="max-w-full min-w-0">
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">
+          <Link
+            href={`/seeker/reservations/${item.reservationId}`}
+            data-testid={`history-view-details-${item.reservationId}`}
+            className={`${buttonLinkClass('outline')} min-w-12`}
+          >
+            View details
+            <span className="sr-only">
+              {' '}
+              for {item.unitLabel} on {formatDateTime(item.createdAt)}
+            </span>
+          </Link>
           {!item.spaceListed ? (
             <p className="text-sm text-muted-foreground">
               This Space isn&apos;t listed right now

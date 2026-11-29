@@ -10,7 +10,7 @@ vi.mock('../actions', () => ({
 }))
 
 import type { AdminPaymentRecordItem } from '@/lib/data/admin'
-import { PaymentsList, paymentsCountLabel } from './payments-list'
+import { filterPaymentRecords, PaymentsList, paymentsCountLabel } from './payments-list'
 import { RefundForm } from './refund-dialog'
 
 const PAYMENT_1 = '11111111-1111-4111-8111-111111111111'
@@ -80,6 +80,67 @@ describe('PaymentsList and RefundForm (STORY-14, TSK-14.4)', () => {
     expect(html).not.toContain(`data-testid="payment-refund-trigger-${PAYMENT_2}"`)
     expect(html).toContain('role="status"')
     expect(html).toContain('aria-live="polite"')
+  })
+
+  it('renders the search bar across all five tabs and filters by Space, Seeker, unit, or Stripe ID (#472)', () => {
+    for (const filter of [
+      'all',
+      'paid',
+      'forfeited',
+      'refunded',
+      'refundable',
+    ] as const) {
+      const html = renderToStaticMarkup(
+        <PaymentsList
+          items={[samplePayment()]}
+          filter={filter}
+          shown={25}
+          hasMore={false}
+        />,
+      )
+      expect(html).toContain('data-testid="payments-search-input"')
+      expect(html).toContain('Search payments by Space, Seeker, unit, or Stripe ID')
+    }
+
+    const records: AdminPaymentRecordItem[] = [
+      samplePayment({
+        paymentId: 'p-1',
+        spaceName: 'Kapihan Study Hall',
+        seekerFullName: 'Sam Dela Cruz',
+        unitLabel: 'Desk S4',
+        paymentIntentId: 'pi_test_alpha_01',
+        refundId: null,
+      }),
+      samplePayment({
+        paymentId: 'p-2',
+        spaceName: 'Lumina Co-Working',
+        seekerFullName: 'Ana Reyes',
+        unitLabel: 'Booth B2',
+        paymentIntentId: 'pi_test_beta_02',
+        refundId: 're_test_refund_99',
+      }),
+    ]
+
+    expect(filterPaymentRecords(records, '').map((r) => r.paymentId)).toEqual([
+      'p-1',
+      'p-2',
+    ])
+    expect(filterPaymentRecords(records, 'kapihan').map((r) => r.paymentId)).toEqual([
+      'p-1',
+    ])
+    expect(filterPaymentRecords(records, 'ANA REYES').map((r) => r.paymentId)).toEqual([
+      'p-2',
+    ])
+    expect(filterPaymentRecords(records, 'booth b2').map((r) => r.paymentId)).toEqual([
+      'p-2',
+    ])
+    expect(
+      filterPaymentRecords(records, 'pi_test_alpha').map((r) => r.paymentId),
+    ).toEqual(['p-1'])
+    expect(
+      filterPaymentRecords(records, 're_test_refund_99').map((r) => r.paymentId),
+    ).toEqual(['p-2'])
+    expect(filterPaymentRecords(records, 'no-match')).toEqual([])
   })
 
   it('names the Refund button after its payment, so repeated cards stay distinguishable (#431, D-031)', () => {

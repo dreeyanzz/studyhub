@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CreditCard, Inbox } from 'lucide-react'
@@ -18,6 +18,11 @@ import {
   type AdminShowCount,
   type PaymentRecordFilter,
 } from '@/lib/validation/admin'
+import {
+  AdminSearchBar,
+  AdminSearchEmptyState,
+  matchesSearchQuery,
+} from '@/app/(dashboard)/admin/_components/admin-search-bar'
 import { RefundDialog } from './refund-dialog'
 
 const FILTER_TABS: ReadonlyArray<{ value: PaymentRecordFilter; label: string }> = [
@@ -62,6 +67,25 @@ export interface PaymentsListProps {
 }
 
 /**
+ * Filters payment records case-insensitively by Space name, Seeker name, unit label,
+ * or Stripe payment intent / refund ID (#472).
+ */
+export function filterPaymentRecords(
+  items: AdminPaymentRecordItem[],
+  query: string,
+): AdminPaymentRecordItem[] {
+  return items.filter((item) =>
+    matchesSearchQuery(query, [
+      item.spaceName,
+      item.seekerFullName,
+      item.unitLabel,
+      item.paymentIntentId,
+      item.refundId,
+    ]),
+  )
+}
+
+/**
  * Interactive sandbox payment records list and refund trigger
  * (STORY-14 design §3 Screen 3, TSK-14.4, FR-5.3, D-088, SRS §3.2.2).
  */
@@ -70,9 +94,44 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
   const [selectedPayment, setSelectedPayment] = useState<AdminPaymentRecordItem | null>(
     null,
   )
+  const [searchQuery, setSearchQuery] = useState('')
   const [announcement, setAnnouncement] = useState<string | null>(null)
 
   const nextShown = Math.min(shown + PAGE_STEP, MAX_ITEMS_SHOWN)
+  const filteredItems = useMemo(
+    () => filterPaymentRecords(items, searchQuery),
+    [items, searchQuery],
+  )
+
+  // Search filters only the records loaded so far, so Show more is offered under
+  // the search empty state too, not only under the list (#472).
+  const loadMore = (
+    <>
+      {hasMore && shown < MAX_ITEMS_SHOWN && (
+        <div className="flex justify-center pt-2">
+          <Link
+            href={`/admin/payments?status=${filter}&show=${nextShown}`}
+            data-testid="payments-show-more"
+            className={cn(
+              buttonVariants({ variant: 'outline' }),
+              'h-auto min-h-12 min-w-12 py-2 whitespace-normal',
+            )}
+          >
+            Show more
+          </Link>
+        </div>
+      )}
+
+      {hasMore && shown >= MAX_ITEMS_SHOWN && (
+        <p
+          data-testid="payments-cap-note"
+          className="text-center text-sm text-muted-foreground"
+        >
+          Showing the first 100 payments for this filter.
+        </p>
+      )}
+    </>
+  )
 
   return (
     <div className="space-y-6">
@@ -118,6 +177,18 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
         })}
       </nav>
 
+      <AdminSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        label="Search payments by Space, Seeker, unit, or Stripe ID"
+        placeholder="Search by Space name, Seeker name, unit label, or Stripe ID..."
+        resultCount={filteredItems.length}
+        totalCount={items.length}
+        partial={hasMore}
+        itemLabel={{ singular: 'payment', plural: 'payments' }}
+        testId="payments-search"
+      />
+
       {/* Refund Eligibility Guide */}
       <div className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-2xs">
         <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs">
@@ -161,9 +232,19 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
             complete checkout.
           </p>
         </Card>
+      ) : filteredItems.length === 0 ? (
+        <AdminSearchEmptyState
+          title="No matching payments"
+          query={searchQuery}
+          onReset={() => setSearchQuery('')}
+          loaded={hasMore ? { count: items.length, noun: 'payments' } : undefined}
+          testId="payments-search-empty"
+        >
+          {loadMore}
+        </AdminSearchEmptyState>
       ) : (
         <div className="space-y-5">
-          {items.map((item) => {
+          {filteredItems.map((item) => {
             const paymentLabel = PAYMENT_STATUS_LABELS[item.paymentStatus]
             const reservationLabel = RESERVATION_STATUS_LABELS[item.reservationStatus]
 
@@ -289,29 +370,7 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
             )
           })}
 
-          {hasMore && shown < MAX_ITEMS_SHOWN && (
-            <div className="flex justify-center pt-2">
-              <Link
-                href={`/admin/payments?status=${filter}&show=${nextShown}`}
-                data-testid="payments-show-more"
-                className={cn(
-                  buttonVariants({ variant: 'outline' }),
-                  'h-auto min-h-12 min-w-12 py-2 whitespace-normal',
-                )}
-              >
-                Show more
-              </Link>
-            </div>
-          )}
-
-          {hasMore && shown >= MAX_ITEMS_SHOWN && (
-            <p
-              data-testid="payments-cap-note"
-              className="text-center text-sm text-muted-foreground"
-            >
-              Showing the first 100 payments for this filter.
-            </p>
-          )}
+          {loadMore}
         </div>
       )}
 
