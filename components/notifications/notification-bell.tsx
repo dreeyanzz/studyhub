@@ -118,9 +118,6 @@ export function NotificationBell({
         type="button"
         variant="outline"
         size="icon"
-        aria-label={
-          unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'
-        }
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((prev) => !prev)}
@@ -130,6 +127,9 @@ export function NotificationBell({
         )}
       >
         <Bell aria-hidden="true" className="size-4.5 shrink-0 text-brass" />
+        <span className="sr-only">
+          {unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+        </span>
         {unreadCount > 0 && (
           <span
             aria-hidden="true"

@@ -329,6 +329,7 @@ test.describe('Space verification portal (STORY-15)', () => {
     )
 
     // Host opens the logout confirmation dialog, cancels once, then confirms logout
+    await page.getByRole('button', { name: /Open profile menu/i }).click()
     await page.getByRole('button', { name: 'Log out' }).click()
     const hostLogoutDialog = page.getByRole('alertdialog')
     await expect(hostLogoutDialog).toBeVisible()

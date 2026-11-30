@@ -195,7 +195,7 @@ test.describe('Google OAuth onboarding and callback journey (STORY-21, D-095)', 
     await page.goto('/seeker')
     await expect(page).toHaveURL(/\/seeker$/)
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Seeker Dashboard' }),
+      page.getByRole('heading', { level: 1, name: /^Welcome back/ }),
     ).toBeVisible()
   })
 
