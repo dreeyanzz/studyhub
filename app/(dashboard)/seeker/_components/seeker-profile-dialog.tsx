@@ -51,6 +51,9 @@ export function SeekerProfileDialog({
     if (!open) return
 
     function handlePointerDown(event: PointerEvent) {
+      if (document.querySelector('[role="alertdialog"], [role="dialog"]')) {
+        return
+      }
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false)
         setEditing(false)
@@ -58,6 +61,9 @@ export function SeekerProfileDialog({
     }
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (document.querySelector('[role="alertdialog"], [role="dialog"]')) {
+        return
+      }
       if (event.key === 'Escape') {
         setOpen(false)
         setEditing(false)

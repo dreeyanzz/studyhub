@@ -33,12 +33,18 @@ export function HostProfileMenu({
     if (!open) return
 
     function handlePointerDown(event: PointerEvent) {
+      if (document.querySelector('[role="alertdialog"], [role="dialog"]')) {
+        return
+      }
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false)
       }
     }
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (document.querySelector('[role="alertdialog"], [role="dialog"]')) {
+        return
+      }
       if (event.key === 'Escape') {
         setOpen(false)
       }
