@@ -621,12 +621,13 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     // It waits in the Pending list, marked Edited, with the rename in its list of changes.
     await admin.goto('/admin')
-    const card = adminCard(admin, renamed)
-    await expect(card.getByText('Edited', { exact: true })).toBeVisible()
-    await expect(card.getByRole('region', { name: 'List of changes' })).toContainText(
+    await openAdminInspection(admin, renamed)
+    const drawer = admin.getByRole('dialog')
+    await expect(drawer.getByText('Edited', { exact: true })).toBeVisible()
+    await expect(drawer.getByRole('region', { name: 'List of changes' })).toContainText(
       `Name: ${name}`,
     )
-    await expect(card.getByRole('button', { name: `Approve ${renamed}` })).toBeVisible()
+    await expect(drawer.getByRole('button', { name: `Approve ${renamed}` })).toBeVisible()
 
     await expectHiddenFromSeekers(seeker, id, renamed)
   })
@@ -660,11 +661,12 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     // The Administrator sees it back in the Pending list, marked Resubmitted.
     await admin.goto('/admin')
-    const queued = adminCard(admin, name)
-    await expect(queued.getByText('Resubmitted', { exact: true })).toBeVisible()
-    await expect(queued.getByText('Previous reason:')).toBeVisible()
-    await expect(queued.getByText(reason).first()).toBeVisible()
-    await expect(queued.getByRole('button', { name: `Approve ${name}` })).toBeVisible()
+    await openAdminInspection(admin, name)
+    const drawer = admin.getByRole('dialog')
+    await expect(drawer.getByText('Resubmitted', { exact: true })).toBeVisible()
+    await expect(drawer.getByText('Previous reason:')).toBeVisible()
+    await expect(drawer.getByText(reason).first()).toBeVisible()
+    await expect(drawer.getByRole('button', { name: `Approve ${name}` })).toBeVisible()
 
     await expectHiddenFromSeekers(await newPage(browser), id, name)
   })
@@ -689,7 +691,8 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await admin.goto('/admin?tab=taken_down')
     const listed = adminCard(admin, name)
     await expect(listed.getByText('Taken down', { exact: true })).toBeVisible()
-    await expect(listed.getByText(reason).first()).toBeVisible()
+    await openAdminInspection(admin, name)
+    await expect(admin.getByRole('dialog').getByText(reason).first()).toBeVisible()
 
     await expectHiddenFromSeekers(seeker, id, name)
 
