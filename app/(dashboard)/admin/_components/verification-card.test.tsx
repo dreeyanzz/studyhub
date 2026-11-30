@@ -8,7 +8,7 @@ import { VerificationCard, type VerificationCardItem } from './verification-card
 const space: VerificationCardItem = {
   id: 'e0000000-0000-4000-8000-000000000001',
   name: 'Kapihan Study Hub',
-  description: null,
+  description: 'Quiet space',
   address: '123 Cebu Tech Park, Cebu City',
   opens_at: '08:00:00',
   closes_at: '22:00:00',
@@ -22,17 +22,9 @@ const space: VerificationCardItem = {
   events: [],
 }
 
-const render = (
-  item: VerificationCardItem,
-  options: { onInspect?: () => void; stale?: boolean } = {},
-) =>
+const render = (item: VerificationCardItem, options: { stale?: boolean } = {}) =>
   renderToStaticMarkup(
-    <VerificationCard
-      space={item}
-      onAction={async () => {}}
-      onInspect={options.onInspect}
-      stale={options.stale}
-    />,
+    <VerificationCard space={item} onInspect={() => {}} stale={options.stale} />,
   )
 
 /** The visible labels of the card's buttons, without the sr-only Space name. */
@@ -44,82 +36,53 @@ const buttons = (html: string) =>
       .trim(),
   )
 
-describe('VerificationCard (STORY-15 design A3, STORY-17)', () => {
-  it('labels the Host once: the <dt> says "Host:" and the value is the name alone', () => {
+describe('VerificationCard (minimal card + Inspect drawer trigger)', () => {
+  it('renders only essential identity (Space name, address, Host, status) and omits daily hours, waiting since, and Approve/Reject', () => {
     const html = render(space)
 
-    expect(html).toMatch(/>Host: <\/dt><dd[^>]*>Hugo Santos<\/dd>/)
-    expect(html).not.toContain('Host: Host:')
+    expect(html).toContain('Kapihan Study Hub')
+    expect(html).toContain('123 Cebu Tech Park, Cebu City')
+    expect(html).toContain('Host: Hugo Santos')
+    expect(html).toContain('Pending verification')
+    expect(html).toContain('Inspect')
+    expect(html).toContain('<span class="sr-only"> Kapihan Study Hub</span>')
+
+    expect(html).not.toContain('Daily hours')
+    expect(html).not.toContain('Waiting since')
+    expect(html).not.toContain('Quiet space')
+    expect(html).not.toContain('Approve')
+    expect(html).not.toContain('Reject')
   })
 
   it('falls back to "Unnamed" when the Host has no name', () => {
     for (const host_name of [null, '', '   ']) {
       const html = render({ ...space, host_name })
 
-      expect(html).toMatch(/>Host: <\/dt><dd[^>]*>Unnamed<\/dd>/)
+      expect(html).toContain('Host: Unnamed')
     }
   })
 
-  it('renders an accessible Inspect button when onInspect is provided', () => {
-    const html = render(space, { onInspect: () => {} })
-
-    expect(html).toContain('Inspect')
-    expect(html).toContain('<span class="sr-only"> Kapihan Study Hub</span>')
-  })
-})
-
-describe('VerificationCard in each list (STORY-20, TSK-20.3)', () => {
   it.each([
-    ['pending', ['Reject', 'Approve'], 'Pending verification', 'Waiting since:'],
-    ['verified', ['Take down'], 'Verified', 'Verified:'],
-    ['rejected', ['Undo'], 'Rejected', 'Rejected:'],
-    ['taken_down', ['Put back'], 'Taken down', 'Taken down:'],
+    ['pending', 'Pending verification'],
+    ['verified', 'Verified'],
+    ['rejected', 'Rejected'],
+    ['taken_down', 'Taken down'],
   ] as const)(
-    'a %s Space shows its status, timestamp and buttons',
-    (status, labels, badge, stamp) => {
+    'a %s Space shows its status badge and single Inspect button',
+    (status, badge) => {
       const html = render({ ...space, status })
 
-      expect(buttons(html)).toEqual(labels)
+      expect(buttons(html)).toEqual(['Inspect'])
       expect(html).toContain(`>${badge}</span>`)
-      expect(html).toContain(stamp)
-      expect(html).toContain('<time dateTime="2026-11-20T08:00:00Z">')
     },
   )
 
-  it('names the Space in every decision button for screen readers', () => {
-    for (const status of ['pending', 'verified', 'rejected', 'taken_down'] as const) {
-      const html = render({ ...space, status })
-      const count = html.match(
-        /<span class="sr-only"> Kapihan Study Hub<\/span>/g,
-      )?.length
-      expect(count).toBe(buttons(html).length)
-    }
-  })
-
-  it('marks an Edited or Resubmitted Pending Space, with the previous reason', () => {
+  it('marks an Edited or Resubmitted Pending Space', () => {
     expect(render({ ...space, origin: 'edited' })).toContain('>Edited</span>')
-
-    const html = render({
-      ...space,
-      origin: 'resubmitted',
-      status_reason: 'Photos were blurry.',
-    })
-    expect(html).toContain('>Resubmitted</span>')
-    expect(html).toContain('Previous reason:')
-    expect(html).toContain('Photos were blurry.')
+    expect(render({ ...space, origin: 'resubmitted' })).toContain('>Resubmitted</span>')
   })
 
-  it('shows the reason on a Rejected or Taken down Space, as plain text', () => {
-    const html = render({
-      ...space,
-      status: 'taken_down',
-      status_reason: '<b>Closed</b>',
-    })
-    expect(html).toContain('Reason:')
-    expect(html).toContain('&lt;b&gt;Closed&lt;/b&gt;')
-  })
-
-  it('pauses every decision on a stale Space and offers a reload (D-086)', () => {
+  it('shows Updated by Host notice and enabled Reload button when stale (D-086)', () => {
     const html = render(space, { stale: true })
 
     expect(html).toContain('Updated by Host')
@@ -129,8 +92,6 @@ describe('VerificationCard in each list (STORY-20, TSK-20.3)', () => {
       if (!/Reload latest version/.test(button)) continue
       expect(button).not.toContain('disabled')
     }
-    const approve = html.match(/<button[^>]*>(?:(?!<\/button>).)*Approve/)?.[0]
-    expect(approve).toContain('disabled=""')
   })
 })
 

@@ -378,6 +378,7 @@ function DiscoveryUrlSync({
 export interface DiscoveryShellProps {
   spaces: VerifiedSpaceSearchResult[]
   initialQuery?: Partial<DiscoverySearchQuery>
+  initialFocusSpaceId?: string
   onQueryChange?: (nextQuery: DiscoverySearchQuery, queryString: string) => void
   className?: string
 }
@@ -390,6 +391,7 @@ export interface DiscoveryShellProps {
 export function DiscoveryShell({
   spaces,
   initialQuery,
+  initialFocusSpaceId,
   onQueryChange,
   className,
 }: DiscoveryShellProps) {
@@ -403,10 +405,16 @@ export function DiscoveryShell({
   const handleSyncFromUrl = useCallback((nextQuery: DiscoverySearchQuery) => {
     setQuery(nextQuery)
   }, [])
-  const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null)
+  const [activeSpaceId, setActiveSpaceId] = useState<string | null>(
+    initialFocusSpaceId ?? null,
+  )
   const [hoveredSpaceId, setHoveredSpaceId] = useState<string | null>(null)
-  const [mapFocus, setMapFocus] = useState<MapFocusRequest | null>(null)
-  const [mobileView, setMobileView] = useState<'list' | 'map'>('list')
+  const [mapFocus, setMapFocus] = useState<MapFocusRequest | null>(() =>
+    initialFocusSpaceId ? { spaceId: initialFocusSpaceId, seq: 1 } : null,
+  )
+  const [mobileView, setMobileView] = useState<'list' | 'map'>(
+    initialFocusSpaceId ? 'map' : 'list',
+  )
   const [sortBy, setSortBy] = useState<DiscoverySortOption>('default')
 
   const applyNextQuery = (nextQuery: DiscoverySearchQuery) => {
@@ -488,10 +496,18 @@ export function DiscoveryShell({
     [spaces, query, sortBy],
   )
 
-  const { center: mapCenter, zoom: mapZoom } = useMemo(
-    () => resolveDiscoveryMapCenter(query),
-    [query],
-  )
+  const { center: mapCenter, zoom: mapZoom } = useMemo(() => {
+    if (initialFocusSpaceId) {
+      const target = spaces.find((s) => s.id === initialFocusSpaceId)
+      if (target && target.latitude !== null && target.longitude !== null) {
+        return {
+          center: [target.latitude, target.longitude] as [number, number],
+          zoom: 16,
+        }
+      }
+    }
+    return resolveDiscoveryMapCenter(query)
+  }, [initialFocusSpaceId, spaces, query])
 
   const activeFilters = useMemo(
     () => ({

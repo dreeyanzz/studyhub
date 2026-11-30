@@ -99,7 +99,9 @@ describe('PaymentsList and RefundForm (STORY-14, TSK-14.4)', () => {
         />,
       )
       expect(html).toContain('data-testid="payments-search-input"')
-      expect(html).toContain('Search payments by Space, Seeker, unit, or Stripe ID')
+      expect(html).toContain(
+        'Search payments by Space, Seeker, unit, Stripe ID, or month',
+      )
     }
 
     const records: AdminPaymentRecordItem[] = [

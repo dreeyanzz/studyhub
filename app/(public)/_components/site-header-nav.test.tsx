@@ -178,7 +178,7 @@ describe('SiteHeaderNavView', () => {
       />,
     )
 
-    expect(html).toContain('href="/admin"')
+    expect(html).toContain('href="/admin/dashboard"')
     expect(html).toContain('Administrator')
     expect(html).toContain('Log out')
     expect(html).not.toContain('href="/seeker/reservations"')

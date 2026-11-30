@@ -23,8 +23,12 @@ import { RealtimeSpaceNotice } from './realtime-space-notice'
 import {
   AdminSearchBar,
   AdminSearchEmptyState,
+  formatSearchableDates,
   matchesSearchQuery,
+  type AdminSearchSuggestion,
 } from './admin-search-bar'
+import { formatDateTime, formatOpeningHours } from '@/lib/space/format'
+import { SPACE_STATUS_LABELS } from './space-events-list'
 import { SpaceInspectionDialog } from './space-inspection-dialog'
 import {
   VerificationCard,
@@ -116,14 +120,20 @@ interface VerificationQueueProps {
 }
 
 /**
- * Filters Spaces case-insensitively by Space name, address, or Host name (#470).
+ * Filters Spaces case-insensitively and punctuation-agnostically by Space name,
+ * address, Host name, or date/month (#470).
  */
 export function filterVerificationSpaces(
   spaces: PendingSpace[],
   query: string,
 ): PendingSpace[] {
   return spaces.filter((space) =>
-    matchesSearchQuery(query, [space.name, space.address, space.host_name]),
+    matchesSearchQuery(query, [
+      space.name,
+      space.address,
+      space.host_name,
+      formatSearchableDates(space.status_changed_at, space.created_at),
+    ]),
   )
 }
 
@@ -256,6 +266,30 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
     () => filterVerificationSpaces(spaces, searchQuery),
     [spaces, searchQuery],
   )
+  const searchSuggestions = useMemo<AdminSearchSuggestion[]>(
+    () =>
+      filteredSpaces.map((space) => ({
+        id: space.id,
+        title: space.name,
+        subtitle: space.address,
+        badge: SPACE_STATUS_LABELS[space.status],
+        meta: formatDateTime(space.status_changed_at),
+        details: [
+          { label: 'Host', value: space.host_name?.trim() || 'Unnamed' },
+          {
+            label: 'Daily hours',
+            value: formatOpeningHours(space.opens_at, space.closes_at),
+          },
+          { label: 'Status', value: SPACE_STATUS_LABELS[space.status] },
+          { label: 'Changes', value: `${space.events.length} recorded` },
+        ],
+        related: space.description
+          ? [{ id: 'desc', label: 'Description', value: space.description }]
+          : undefined,
+        onSelect: () => setInspectingSpace(space),
+      })),
+    [filteredSpaces],
+  )
 
   return (
     <div className="space-y-6">
@@ -283,40 +317,26 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
         </Badge>
       </div>
 
-      <nav aria-label="Verification status lists">
-        <ul className="flex flex-wrap gap-2">
-          {TAB_LINKS.map((link) => {
-            const active = link.tab === tab
-            return (
-              <li key={link.tab}>
-                <Link
-                  href={`/admin?tab=${link.tab}`}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border px-5 py-2 text-sm font-semibold transition-all focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-                    active
-                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                      : 'border-border bg-card text-foreground shadow-2xs hover:border-primary/40 hover:bg-surface-subtle',
-                  )}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
-
-      <AdminSearchBar
-        value={searchQuery}
-        onChange={setSearchQuery}
-        label="Search spaces by name, address, or host"
-        placeholder="Search by Space name, address, or Host name..."
-        resultCount={filteredSpaces.length}
-        totalCount={spaces.length}
-        itemLabel={{ singular: 'space', plural: 'spaces' }}
-        testId="verification-search"
-      />
+      <div data-tour="admin-verification-search">
+        <AdminSearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          label="Search spaces by name, address, host, or month"
+          placeholder="Search by Space name (e.g. Espacio-Presso), address, Host, or month..."
+          resultCount={filteredSpaces.length}
+          totalCount={spaces.length}
+          itemLabel={{ singular: 'space', plural: 'spaces' }}
+          tabsLabel="Verification status lists"
+          tabs={TAB_LINKS.map((link) => ({
+            value: link.tab,
+            label: link.label,
+            href: `/admin?tab=${link.tab}`,
+            active: link.tab === tab,
+          }))}
+          suggestions={searchSuggestions}
+          testId="verification-search"
+        />
+      </div>
 
       {/* Always mounted, so a screen reader hears each new result (D-031). */}
       <div role="status" aria-live="polite">
@@ -388,7 +408,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
           testId="verification-search-empty"
         />
       ) : (
-        <div className="space-y-5">
+        <div data-tour="admin-verification-list" className="space-y-5">
           {filteredSpaces.map((space) => (
             <div
               key={space.id}
@@ -400,10 +420,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
             >
               <VerificationCard
                 space={space}
-                onAction={handleAction}
-                onInspect={
-                  space.status === 'pending' ? (s) => setInspectingSpace(s) : undefined
-                }
+                onInspect={(s) => setInspectingSpace(s)}
                 stale={stale.has(space.id)}
                 onReload={reload}
               />
@@ -412,7 +429,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
         </div>
       )}
 
-      {/* Space Inspection Dossier Modal (Pending Spaces only) */}
+      {/* Right Slide-Over Inspection Drawer */}
       <SpaceInspectionDialog
         space={inspectingSpace}
         isOpen={!!inspectingSpace}
@@ -424,6 +441,9 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
         onReject={async (s) => {
           await handleAction(s, 'reject')
         }}
+        onAction={handleAction}
+        stale={inspectingSpace ? stale.has(inspectingSpace.id) : false}
+        onReload={reload}
       />
 
       <VerificationReasonDialog

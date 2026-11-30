@@ -8,20 +8,21 @@ vi.mock('next/navigation', () => ({
 }))
 
 describe('AdminSidebar (STORY-17)', () => {
-  it('renders administrator name, pending count, and navigation links', () => {
-    const html = renderToStaticMarkup(
-      <AdminSidebar displayName="Admin Jane" pendingCount={4} />,
-    )
+  it('renders Worq Administrator console branding, pending count, and all 4 management portal links without redundant user profile', () => {
+    const html = renderToStaticMarkup(<AdminSidebar pendingCount={4} />)
 
-    // Identity and pending count
-    expect(html).toContain('Admin Jane')
+    // Branding and pending count
+    expect(html).toContain('Worq')
     expect(html).toContain('Administrator')
+    expect(html).toContain('Administrator Console')
     expect(html).toContain('4')
 
-    // Navigation links
+    // Navigation links (Dashboard + 3 portals)
+    expect(html).toContain('href="/admin/dashboard"')
     expect(html).toContain('href="/admin"')
     expect(html).toContain('href="/admin/moderation"')
     expect(html).toContain('href="/admin/payments"')
+    expect(html).toContain('Dashboard')
     expect(html).toContain('Space Verification')
     expect(html).toContain('Review Moderation')
     expect(html).toContain('Payments &amp; Refunds')
@@ -32,9 +33,7 @@ describe('AdminSidebar (STORY-17)', () => {
   })
 
   it('renders shortcuts, collapse toggle, and accessible log out button without internal SRS codes', () => {
-    const html = renderToStaticMarkup(
-      <AdminSidebar displayName="Admin John" pendingCount={0} />,
-    )
+    const html = renderToStaticMarkup(<AdminSidebar pendingCount={0} />)
 
     expect(html).toContain('href="/admin/map"')
     expect(html).not.toContain('target="_blank"')

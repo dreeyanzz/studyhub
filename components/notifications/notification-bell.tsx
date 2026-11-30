@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { Bell, CheckCheck, ChevronRight, Sparkles } from 'lucide-react'
 
@@ -46,7 +47,13 @@ export function NotificationBell({
 }: NotificationBellProps) {
   const [open, setOpen] = useState(false)
   const [readIds, setReadIds] = useState<string[]>([])
+  const [coords, setCoords] = useState<{
+    top: number
+    left: number
+    width: number
+  } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let frame = 0
@@ -70,8 +77,26 @@ export function NotificationBell({
   useEffect(() => {
     if (!open) return
 
+    const updateCoords = () => {
+      if (!containerRef.current) return
+      const rect = containerRef.current.getBoundingClientRect()
+      const preferredWidth = window.innerWidth >= 640 ? 384 : 320
+      const width = Math.min(preferredWidth, window.innerWidth - 24)
+      const top = Math.max(8, Math.min(window.innerHeight - 260, rect.bottom + 8))
+      const rawLeft = align === 'right' ? rect.right - width : rect.left
+      const left = Math.max(12, Math.min(window.innerWidth - width - 12, rawLeft))
+      setCoords({ top, left, width })
+    }
+
+    const frame = window.requestAnimationFrame(updateCoords)
+
     function handlePointerDown(event: PointerEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!panelRef.current || !panelRef.current.contains(target))
+      ) {
         setOpen(false)
       }
     }
@@ -82,13 +107,18 @@ export function NotificationBell({
       }
     }
 
+    window.addEventListener('resize', updateCoords)
+    window.addEventListener('scroll', updateCoords, true)
     document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
     return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('resize', updateCoords)
+      window.removeEventListener('scroll', updateCoords, true)
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [open])
+  }, [open, align])
 
   const persistReadIds = (next: string[]) => {
     setReadIds(next)
@@ -140,129 +170,136 @@ export function NotificationBell({
         )}
       </Button>
 
-      {open && (
-        <div
-          role="region"
-          aria-label="Portal notifications"
-          className={cn(
-            'absolute top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-hero sm:w-96',
-            align === 'right' ? 'right-0' : 'left-0',
-          )}
-        >
-          <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar px-4 py-3 text-sidebar-foreground">
-            <div className="flex items-center gap-2">
-              <Bell aria-hidden="true" className="size-4 text-brass" />
-              <span className="font-heading text-sm font-bold text-white">
-                Notifications
-              </span>
-              {unreadCount > 0 && (
-                <span className="rounded-full bg-brass px-2 py-0.5 font-mono text-[10px] font-bold text-brass-foreground">
-                  {unreadCount} new
+      {open &&
+        coords &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={panelRef}
+            role="region"
+            aria-label="Portal notifications"
+            style={{
+              top: coords.top,
+              left: coords.left,
+              width: coords.width,
+            }}
+            className="fixed z-[60] overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-hero"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar px-4 py-3 text-sidebar-foreground">
+              <div className="flex items-center gap-2">
+                <Bell aria-hidden="true" className="size-4 text-brass" />
+                <span className="font-heading text-sm font-bold text-white">
+                  Notifications
                 </span>
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-brass px-2 py-0.5 font-mono text-[10px] font-bold text-brass-foreground">
+                    {unreadCount} new
+                  </span>
+                )}
+              </div>
+              {items.length > 0 && unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
+                >
+                  <CheckCheck aria-hidden="true" className="size-3.5 text-brass" />
+                  <span>Mark all read</span>
+                </button>
               )}
             </div>
-            {items.length > 0 && unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
-              >
-                <CheckCheck aria-hidden="true" className="size-3.5 text-brass" />
-                <span>Mark all read</span>
-              </button>
-            )}
-          </div>
 
-          <div className="max-h-80 overflow-y-auto p-2">
-            {items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl bg-surface-subtle/75 px-4 py-7 text-center">
-                <div className="mb-2.5 flex size-10 items-center justify-center rounded-full bg-secondary text-primary">
-                  <Sparkles aria-hidden="true" className="size-4.5" />
+            <div className="max-h-80 overflow-y-auto p-2">
+              {items.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-xl bg-surface-subtle/75 px-4 py-7 text-center">
+                  <div className="mb-2.5 flex size-10 items-center justify-center rounded-full bg-secondary text-primary">
+                    <Sparkles aria-hidden="true" className="size-4.5" />
+                  </div>
+                  <p className="font-heading text-sm font-semibold text-foreground">
+                    You&apos;re all caught up
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Updates about your holds, spaces, or moderation activity will appear
+                    here.
+                  </p>
                 </div>
-                <p className="font-heading text-sm font-semibold text-foreground">
-                  You&apos;re all caught up
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Updates about your holds, spaces, or moderation activity will appear
-                  here.
-                </p>
-              </div>
-            ) : (
-              <ul className="space-y-1">
-                {items.map((item) => {
-                  const isUnread = !readSet.has(item.id)
-                  const dotClass = TONE_DOT[item.tone ?? 'info']
+              ) : (
+                <ul className="space-y-1">
+                  {items.map((item) => {
+                    const isUnread = !readSet.has(item.id)
+                    const dotClass = TONE_DOT[item.tone ?? 'info']
 
-                  const content = (
-                    <div
-                      className={cn(
-                        'flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors',
-                        isUnread
-                          ? 'bg-secondary/55 hover:bg-secondary/80'
-                          : 'hover:bg-surface-subtle',
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
+                    const content = (
+                      <div
                         className={cn(
-                          'mt-1.5 size-2 shrink-0 rounded-full',
-                          isUnread ? dotClass : 'bg-border',
+                          'flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors',
+                          isUnread
+                            ? 'bg-secondary/55 hover:bg-secondary/80'
+                            : 'hover:bg-surface-subtle',
                         )}
-                      />
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-xs font-semibold wrap-anywhere text-foreground">
-                            {item.title}
-                          </p>
-                          {item.timeLabel && (
-                            <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                              {item.timeLabel}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs leading-relaxed wrap-anywhere text-muted-foreground">
-                          {item.description}
-                        </p>
-                      </div>
-                      {item.href && (
-                        <ChevronRight
+                      >
+                        <span
                           aria-hidden="true"
-                          className="mt-1 size-4 shrink-0 text-muted-foreground"
+                          className={cn(
+                            'mt-1.5 size-2 shrink-0 rounded-full',
+                            isUnread ? dotClass : 'bg-border',
+                          )}
                         />
-                      )}
-                    </div>
-                  )
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-semibold wrap-anywhere text-foreground">
+                              {item.title}
+                            </p>
+                            {item.timeLabel && (
+                              <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                                {item.timeLabel}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs leading-relaxed wrap-anywhere text-muted-foreground">
+                            {item.description}
+                          </p>
+                        </div>
+                        {item.href && (
+                          <ChevronRight
+                            aria-hidden="true"
+                            className="mt-1 size-4 shrink-0 text-muted-foreground"
+                          />
+                        )}
+                      </div>
+                    )
 
-                  return (
-                    <li key={item.id}>
-                      {item.href ? (
-                        <Link
-                          href={item.href}
-                          onClick={() => {
-                            markRead(item.id)
-                            setOpen(false)
-                          }}
-                          className="block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        >
-                          {content}
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => markRead(item.id)}
-                          className="w-full rounded-xl text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        >
-                          {content}
-                        </button>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </div>
-        </div>
-      )}
+                    return (
+                      <li key={item.id}>
+                        {item.href ? (
+                          <Link
+                            href={item.href}
+                            onClick={() => {
+                              markRead(item.id)
+                              setOpen(false)
+                            }}
+                            className="block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          >
+                            {content}
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => markRead(item.id)}
+                            className="w-full rounded-xl text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          >
+                            {content}
+                          </button>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

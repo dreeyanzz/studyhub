@@ -120,7 +120,7 @@ describe('ModerationQueue (STORY-14, TSK-14.3)', () => {
         />,
       )
       expect(html).toContain('data-testid="moderation-search-input"')
-      expect(html).toContain('Search reviews by Space name, reviewer, or comment')
+      expect(html).toContain('Search reviews by Space name, reviewer, comment, or month')
     }
 
     const items: AdminReviewQueueItem[] = [

@@ -100,7 +100,7 @@ describe('the auth callback (STORY-03, D-058)', () => {
     profileRole('host', true)
     expect(await landing('code=abc')).toBe('/host')
     profileRole('admin', true)
-    expect(await landing('code=abc')).toBe('/admin')
+    expect(await landing('code=abc')).toBe('/admin/dashboard')
   })
 
   it('sends an unconfirmed Google OAuth user to /choose-role keeping safe returnUrl and role hint (G6, G9)', async () => {
