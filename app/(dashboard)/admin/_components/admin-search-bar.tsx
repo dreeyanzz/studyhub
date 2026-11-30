@@ -639,7 +639,7 @@ export function AdminSearchBar({
                           activeSuggestion.onSelect?.()
                           setDropdownOpen(false)
                         }}
-                        className="min-h-11 w-full rounded-full font-semibold"
+                        className="min-h-12 w-full rounded-full font-semibold"
                       >
                         Open full details
                       </Button>
@@ -664,7 +664,7 @@ export function AdminSearchBar({
                 aria-current={tab.active ? 'page' : undefined}
                 data-testid={tab.testId}
                 className={cn(
-                  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none',
+                  'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none',
                   tab.active
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'bg-surface-subtle/80 text-muted-foreground hover:bg-muted hover:text-foreground',

@@ -191,12 +191,17 @@ async function openHostSection(host: Page, heading: string) {
   }
 }
 
+async function openAdminInspection(admin: Page, name: string) {
+  await adminCard(admin, name)
+    .getByRole('button', { name: `Inspect ${name}` })
+    .click()
+}
+
 /** V2, from the Pending list. */
 async function approveSpace(admin: Page, name: string) {
   await admin.goto('/admin')
-  await adminCard(admin, name)
-    .getByRole('button', { name: `Approve ${name}` })
-    .click()
+  await openAdminInspection(admin, name)
+  await admin.getByRole('button', { name: `Approve ${name}` }).click()
   await admin.getByRole('button', { name: 'Confirm approval' }).click()
   await expect(admin.getByRole('status')).toContainText(`${name} has been approved.`)
 }
@@ -204,9 +209,8 @@ async function approveSpace(admin: Page, name: string) {
 /** V3, from the Pending list, with the reason N10 requires. */
 async function rejectSpace(admin: Page, name: string, reason: string) {
   await admin.goto('/admin')
-  await adminCard(admin, name)
-    .getByRole('button', { name: `Reject ${name}` })
-    .click()
+  await openAdminInspection(admin, name)
+  await admin.getByRole('button', { name: `Reject ${name}` }).click()
   const dialog = admin.getByRole('dialog', { name: `Reject Space — ${name}` })
   await dialog.getByLabel('Reason').fill(reason)
   await dialog.getByRole('button', { name: 'Confirm rejection' }).click()
@@ -216,9 +220,8 @@ async function rejectSpace(admin: Page, name: string, reason: string) {
 /** V7, from the Verified list, with the reason N10 requires. */
 async function takeDownSpace(admin: Page, name: string, reason: string) {
   await admin.goto('/admin?tab=verified')
-  await adminCard(admin, name)
-    .getByRole('button', { name: `Take down ${name}` })
-    .click()
+  await openAdminInspection(admin, name)
+  await admin.getByRole('button', { name: `Take down ${name}` }).click()
   const dialog = admin.getByRole('dialog', { name: `Take down Space — ${name}` })
   await dialog.getByLabel('Reason').fill(reason)
   await dialog.getByRole('button', { name: 'Take down Space' }).click()
@@ -341,7 +344,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     const admin = await newPage(browser, 'admin@example.test', '/admin')
     await expect(admin.getByRole('heading', { level: 2, name })).toBeVisible()
     await expect(
-      adminCard(admin, name).getByRole('button', { name: `Approve ${name}` }),
+      adminCard(admin, name).getByRole('button', { name: `Inspect ${name}` }),
     ).toBeVisible()
 
     await expectHiddenFromSeekers(await newPage(browser), id, name)
@@ -511,9 +514,8 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     // V2: the Administrator approves it.
     const admin = await newPage(browser, 'admin@example.test', '/admin')
-    await adminCard(admin, name)
-      .getByRole('button', { name: `Approve ${name}` })
-      .click()
+    await openAdminInspection(admin, name)
+    await admin.getByRole('button', { name: `Approve ${name}` }).click()
     await admin.getByRole('button', { name: 'Confirm approval' }).click()
     await expect(admin.getByRole('status')).toContainText(`${name} has been approved.`)
 
@@ -562,9 +564,8 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     const id = await createSpace(page, name)
 
     const admin = await newPage(browser, 'admin@example.test', '/admin')
-    await adminCard(admin, name)
-      .getByRole('button', { name: `Reject ${name}` })
-      .click()
+    await openAdminInspection(admin, name)
+    await admin.getByRole('button', { name: `Reject ${name}` }).click()
     // A rejection needs a reason (STORY-20, N10).
     const reasonDialog = admin.getByRole('dialog', { name: `Reject Space — ${name}` })
     await reasonDialog.getByLabel('Reason').fill('The photos show a different building.')
@@ -717,9 +718,8 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     // V10: put it back, after a confirmation.
     await admin.goto('/admin?tab=taken_down')
-    await adminCard(admin, name)
-      .getByRole('button', { name: `Put back ${name}` })
-      .click()
+    await openAdminInspection(admin, name)
+    await admin.getByRole('button', { name: `Put back ${name}` }).click()
     const confirm = admin.getByRole('alertdialog', { name: 'Put Space back?' })
     await confirm.getByRole('button', { name: 'Put back', exact: true }).click()
     await expect(admin.getByRole('status')).toContainText(
