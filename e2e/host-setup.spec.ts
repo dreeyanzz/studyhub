@@ -664,7 +664,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await openAdminInspection(admin, name)
     const drawer = admin.getByRole('dialog')
     await expect(drawer.getByText('Resubmitted', { exact: true })).toBeVisible()
-    await expect(drawer.getByText('Previous reason:')).toBeVisible()
+    await expect(drawer.getByText('Previous reason')).toBeVisible()
     await expect(drawer.getByText(reason).first()).toBeVisible()
     await expect(drawer.getByRole('button', { name: `Approve ${name}` })).toBeVisible()
 
