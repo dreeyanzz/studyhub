@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 
 import { dashboardFor } from '@/lib/auth/role-guard'
+import { getAdminNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/server'
 import { AdminMobileHeader } from './_components/admin-mobile-header'
 import { AdminSidebar } from './_components/admin-sidebar'
@@ -36,11 +37,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   const displayName = profile.full_name || 'Administrator'
 
-  // Count pending spaces for the live queue badge
-  const { count } = await supabase
-    .from('spaces')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'pending')
+  // Count pending spaces for the live queue badge & fetch admin notifications
+  const [{ count }, notifications] = await Promise.all([
+    supabase
+      .from('spaces')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'pending'),
+    getAdminNotifications(supabase),
+  ])
 
   const pendingCount = count ?? 0
 
@@ -52,9 +56,17 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       >
         Skip to main content
       </a>
-      <AdminSidebar displayName={displayName} pendingCount={pendingCount} />
+      <AdminSidebar
+        displayName={displayName}
+        pendingCount={pendingCount}
+        notifications={notifications}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
-        <AdminMobileHeader displayName={displayName} pendingCount={pendingCount} />
+        <AdminMobileHeader
+          displayName={displayName}
+          pendingCount={pendingCount}
+          notifications={notifications}
+        />
         <main
           id="main-content"
           tabIndex={-1}

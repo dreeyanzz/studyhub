@@ -14,7 +14,7 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
 
     await expect(page).toHaveURL(/\/seeker$/)
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Seeker Dashboard' }),
+      page.getByRole('heading', { level: 1, name: /^Welcome back/ }),
     ).toBeVisible()
 
     // Signed-in users visiting the landing page redirect straight to their dashboard.
@@ -59,8 +59,11 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     await page.getByRole('button', { name: 'Log in' }).click()
 
     await expect(page).toHaveURL(/\/host$/)
+    await page.getByRole('button', { name: /Open profile menu/i }).click()
     await expect(
-      page.getByRole('banner').getByText('Administrator', { exact: true }),
+      page
+        .getByRole('region', { name: 'Host account menu' })
+        .getByText('Administrator', { exact: true }),
     ).toBeVisible()
     // Only Hosts may insert a Space, so an Administrator gets a note instead of the
     // create form (#145).
@@ -71,7 +74,7 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     await page.goto('/seeker')
     await expect(page).toHaveURL(/\/seeker$/)
     await expect(
-      page.getByRole('banner').getByText('Administrator', { exact: true }),
+      page.getByRole('heading', { level: 1, name: /^Welcome back/ }),
     ).toBeVisible()
 
     await page.goto('/')

@@ -270,8 +270,9 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
     try {
       await signIn(page, 'seeker@example.test', '/seeker')
 
-      await page.getByRole('button', { name: 'Profile', exact: true }).click()
-      const profileDialog = page.getByRole('dialog', { name: 'Seeker profile details' })
+      await page.getByRole('button', { name: /Open profile menu/i }).click()
+      await page.getByRole('button', { name: 'Edit Profile' }).click()
+      const profileDialog = page.getByRole('region', { name: 'Account profile menu' })
       const profileForm = profileDialog.locator('form', {
         has: page.getByRole('button', { name: 'Save Profile' }),
       })
@@ -299,9 +300,10 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
       )
 
       await page.reload()
-      await page.getByRole('button', { name: 'Profile', exact: true }).click()
+      await page.getByRole('button', { name: /Open profile menu/i }).click()
+      await page.getByRole('button', { name: 'Edit Profile' }).click()
       const reloadedProfileForm = page
-        .getByRole('dialog', { name: 'Seeker profile details' })
+        .getByRole('region', { name: 'Account profile menu' })
         .locator('form', {
           has: page.getByRole('button', { name: 'Save Profile' }),
         })
@@ -323,9 +325,10 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
       )
 
       await page.reload()
-      await page.getByRole('button', { name: 'Profile', exact: true }).click()
+      await page.getByRole('button', { name: /Open profile menu/i }).click()
+      await page.getByRole('button', { name: 'Edit Profile' }).click()
       const finalProfileForm = page
-        .getByRole('dialog', { name: 'Seeker profile details' })
+        .getByRole('region', { name: 'Account profile menu' })
         .locator('form', {
           has: page.getByRole('button', { name: 'Save Profile' }),
         })

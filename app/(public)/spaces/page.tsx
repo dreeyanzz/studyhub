@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { connection } from 'next/server'
 
 import { DiscoveryShell } from './_components/discovery-shell'
-import { getDiscoverySpaces } from '@/lib/data/spaces'
+import { attachDiscoverySpacePhotos, getDiscoverySpaces } from '@/lib/data/spaces'
 import { createPublicClient } from '@/lib/supabase/public'
 
 export const metadata: Metadata = {
@@ -33,7 +33,10 @@ export default async function SpacesPage() {
     await connection()
   }
   const supabase = createPublicClient()
-  const spaces = await getDiscoverySpaces(supabase)
+  const spaces = await attachDiscoverySpacePhotos(
+    supabase,
+    await getDiscoverySpaces(supabase),
+  )
 
   return (
     <div className="discovery-page min-h-[calc(100vh-8rem)] w-full py-6 sm:py-8">

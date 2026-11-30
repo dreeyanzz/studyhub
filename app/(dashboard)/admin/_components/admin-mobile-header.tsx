@@ -6,19 +6,28 @@ import { CreditCard, LogOut, MapPin, MessageSquare, ShieldCheck } from 'lucide-r
 
 import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
+import {
+  NotificationBell,
+  type PortalNotificationItem,
+} from '@/components/notifications/notification-bell'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 interface AdminMobileHeaderProps {
   displayName: string
   pendingCount: number
+  notifications?: PortalNotificationItem[]
 }
 
 /**
  * Mobile-responsive top navigation header for Administrators on viewports < 1024px.
  * Preserves 48x48 px touch targets and accessible navigation across Administrator routes.
  */
-export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHeaderProps) {
+export function AdminMobileHeader({
+  displayName,
+  pendingCount,
+  notifications = [],
+}: AdminMobileHeaderProps) {
   const pathname = usePathname()
 
   const isVerification = pathname === '/admin'
@@ -55,6 +64,7 @@ export function AdminMobileHeader({ displayName, pendingCount }: AdminMobileHead
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
+          <NotificationBell items={notifications} portalKey="admin" align="right" />
           <Link
             href="/admin/map"
             aria-label="View Discovery Map"

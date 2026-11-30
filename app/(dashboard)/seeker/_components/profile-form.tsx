@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Mail, Phone, User } from 'lucide-react'
+import { Camera, CheckCircle2, Mail, Phone, Trash2, User } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ interface ProfileFormProps {
   profile: {
     full_name: string | null
     phone_number: string | null
+    avatar_url?: string | null
   }
   email?: string | null
 }
@@ -40,6 +41,9 @@ export function ProfileForm({ profile, email = null }: ProfileFormProps) {
 
   const [fullName, setFullName] = useState(profile.full_name || '')
   const [phoneNumber, setPhoneNumber] = useState(profile.phone_number || '')
+  const [avatarUrl, setAvatarUrl] = useState<string>(profile.avatar_url || '')
+  const [avatarError, setAvatarError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [clientFieldErrors, setClientFieldErrors] = useState<{
     full_name?: string
     phone_number?: string
@@ -106,17 +110,64 @@ export function ProfileForm({ profile, email = null }: ProfileFormProps) {
   const initial = displayName.charAt(0).toUpperCase()
   const hasPhone = Boolean(phoneNumber.trim())
 
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setAvatarError('Please choose a JPEG, PNG, or WebP image.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarError('Please choose an image smaller than 5 MB.')
+      return
+    }
+
+    setAvatarError(null)
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new window.Image()
+      img.onload = () => {
+        const size = 256
+        const canvas = document.createElement('canvas')
+        canvas.width = size
+        canvas.height = size
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        const minSide = Math.min(img.width, img.height)
+        const sx = (img.width - minSide) / 2
+        const sy = (img.height - minSide) / 2
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size)
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+        setAvatarUrl(dataUrl)
+      }
+      if (typeof reader.result === 'string') {
+        img.src = reader.result
+      }
+    }
+    reader.readAsDataURL(file)
+  }
+
   return (
     <Card className="w-full gap-0 overflow-hidden rounded-3xl border-border/80 bg-card py-0 shadow-card">
       {/* Botanical identity header strip */}
       <div className="border-b border-border/70 bg-gradient-to-br from-secondary/75 via-surface-subtle to-brass-soft/50 px-6 py-5">
         <div className="flex items-center gap-3.5">
-          <div
-            aria-hidden="true"
-            className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-forest-mid font-heading text-lg font-bold text-white shadow-sm"
-          >
-            {initial}
-          </div>
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={avatarUrl}
+              alt={`${displayName} avatar`}
+              className="size-14 shrink-0 rounded-2xl border border-primary/25 object-cover shadow-sm"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-forest-mid font-heading text-lg font-bold text-white shadow-sm"
+            >
+              {initial}
+            </div>
+          )}
           <div className="min-w-0 flex-1">
             <p className="font-heading text-base font-bold wrap-anywhere text-foreground">
               {displayName}
@@ -128,6 +179,44 @@ export function ProfileForm({ profile, email = null }: ProfileFormProps) {
               </p>
             ) : (
               <p className="mt-0.5 text-xs text-muted-foreground">Worq Seeker Profile</p>
+            )}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarChange}
+                className="sr-only"
+                aria-label="Upload profile picture"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                onClick={() => fileInputRef.current?.click()}
+                className="h-8 gap-1.5 rounded-lg border-primary/25 bg-white/90 px-2.5 text-xs font-semibold text-foreground hover:border-primary/50 hover:bg-white"
+              >
+                <Camera aria-hidden="true" className="size-3.5 text-primary" />
+                <span>{avatarUrl ? 'Change photo' : 'Upload photo'}</span>
+              </Button>
+              {avatarUrl && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="default"
+                  onClick={() => {
+                    setAvatarUrl('')
+                    if (fileInputRef.current) fileInputRef.current.value = ''
+                  }}
+                  className="h-8 gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  <span>Remove</span>
+                </Button>
+              )}
+            </div>
+            {avatarError && (
+              <p className="mt-1 text-xs font-medium text-destructive">{avatarError}</p>
             )}
           </div>
         </div>
@@ -156,6 +245,7 @@ export function ProfileForm({ profile, email = null }: ProfileFormProps) {
       </CardHeader>
 
       <form ref={formRef} action={formAction} onSubmit={handleSubmit}>
+        <input type="hidden" name="avatar_url" value={avatarUrl} />
         <CardContent className="space-y-4 px-6 py-4">
           {activeFormStatus && (
             <Alert

@@ -1,7 +1,8 @@
 'use client'
 
-import { List, Map as MapIcon } from 'lucide-react'
+import { ArrowRight, List, Map as MapIcon, MapPin } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FilterDrawer } from './filter-drawer'
@@ -615,7 +616,7 @@ export function DiscoveryShell({
           />
         </section>
 
-        {/* Right Pane: Sticky Leaflet Map */}
+        {/* Right Pane: Sticky Leaflet Map + Quick-Glance Panel */}
         <section
           aria-label="Discovery map"
           className={cn(
@@ -623,7 +624,7 @@ export function DiscoveryShell({
             mobileView === 'list' ? 'hidden lg:block' : 'block',
           )}
         >
-          <div className="relative isolate z-0 h-[calc(100vh-11rem)] min-h-[460px] w-full overflow-hidden rounded-3xl border border-border/80 bg-card shadow-float">
+          <div className="relative isolate z-0 h-[calc(100vh-15.5rem)] min-h-[380px] w-full overflow-hidden rounded-3xl border border-border/80 bg-card shadow-float">
             <DiscoveryMap
               spaces={displayedSpaces}
               activeSpaceId={activeSpaceId}
@@ -635,6 +636,83 @@ export function DiscoveryShell({
               zoom={mapZoom}
             />
           </div>
+
+          {(() => {
+            const focusedId = hoveredSpaceId ?? activeSpaceId
+            const focusedSpace = focusedId
+              ? displayedSpaces.find((s) => s.id === focusedId)
+              : null
+            const openCount = displayedSpaces.filter((s) =>
+              isSpaceOpenNow(
+                s.opens_at,
+                s.closes_at,
+                getManilaMinutesFromDate(new Date()),
+              ),
+            ).length
+
+            return (
+              <div className="mt-3 rounded-2xl border border-border/80 bg-card/95 p-4 shadow-card">
+                {focusedSpace ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="font-mono text-[10px] font-semibold tracking-wider text-primary uppercase">
+                        {hoveredSpaceId === focusedSpace.id
+                          ? 'Previewing on map'
+                          : 'Selected space'}
+                      </p>
+                      <p className="truncate font-heading text-base font-bold text-foreground">
+                        {focusedSpace.name}
+                      </p>
+                      <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                        <MapPin
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-primary"
+                        />
+                        <span className="truncate">{focusedSpace.address}</span>
+                      </p>
+                    </div>
+                    <Link
+                      href={`/spaces/${focusedSpace.id}`}
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <span>Open space</span>
+                      <ArrowRight aria-hidden="true" className="size-3.5" />
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <p className="font-heading text-sm font-bold text-foreground">
+                        {displayedSpaces.length} verified{' '}
+                        {displayedSpaces.length === 1 ? 'space' : 'spaces'} ·{' '}
+                        <span className="text-primary">{openCount} open now</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Hover a card to preview its photos, or click to focus its pin on
+                        the map.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="size-2.5 rounded-full bg-primary"
+                        />
+                        Verified pin
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="size-2.5 rounded-full bg-brass"
+                        />
+                        Focused
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })()}
         </section>
       </div>
 

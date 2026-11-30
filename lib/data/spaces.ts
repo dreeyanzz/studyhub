@@ -33,6 +33,7 @@ export interface VerifiedSpaceSearchResult {
   review_count: number
   avg_overall: number | null
   cover_photo_url?: string | null
+  photo_urls?: string[]
 }
 
 export interface SearchSpacesOptions {
@@ -486,4 +487,45 @@ export async function getDiscoverySpaces(
       cover_photo_url: coverPhotoUrl,
     }
   })
+}
+
+/**
+ * Enriches discovery spaces with all attached photo URLs from the `space-photos`
+ * storage bucket so SpaceCard can auto-cycle photos on hover.
+ */
+export async function attachDiscoverySpacePhotos(
+  supabase: SupabaseClient<Database>,
+  spaces: VerifiedSpaceSearchResult[],
+): Promise<VerifiedSpaceSearchResult[]> {
+  return Promise.all(
+    spaces.map(async (space) => {
+      const fallback = space.cover_photo_url ? [space.cover_photo_url] : []
+      try {
+        const { data: files } = await supabase.storage
+          .from('space-photos')
+          .list(space.id, {
+            limit: 6,
+            sortBy: { column: 'created_at', order: 'asc' },
+          })
+        const listed = (files ?? [])
+          .filter((f) => f.name && !f.name.startsWith('.'))
+          .map(
+            (f) =>
+              supabase.storage.from('space-photos').getPublicUrl(`${space.id}/${f.name}`)
+                .data.publicUrl,
+          )
+        const photoUrls = listed.length > 0 ? listed : fallback
+        return {
+          ...space,
+          cover_photo_url: photoUrls[0] ?? space.cover_photo_url ?? null,
+          photo_urls: photoUrls,
+        }
+      } catch {
+        return {
+          ...space,
+          photo_urls: fallback,
+        }
+      }
+    }),
+  )
 }
