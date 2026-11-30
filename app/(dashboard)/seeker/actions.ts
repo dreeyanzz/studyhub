@@ -38,6 +38,10 @@ export async function updateProfile(
 
   const rawFullName = String(formData.get('full_name') ?? '')
   const rawPhoneNumber = String(formData.get('phone_number') ?? '')
+  const hasAvatarField = formData.has('avatar_url')
+  const rawAvatarUrl = hasAvatarField
+    ? String(formData.get('avatar_url') ?? '').trim()
+    : null
   const values = { full_name: rawFullName, phone_number: rawPhoneNumber }
 
   const parsed = profileUpdateSchema.safeParse({
@@ -79,6 +83,22 @@ export async function updateProfile(
     return {
       formError: 'We could not save your profile. Please try again.',
       values,
+    }
+  }
+
+  if (hasAvatarField && rawAvatarUrl !== null) {
+    const isValidAvatar =
+      rawAvatarUrl === '' ||
+      (rawAvatarUrl.length <= 150_000 &&
+        (rawAvatarUrl.startsWith('data:image/jpeg;base64,') ||
+          rawAvatarUrl.startsWith('data:image/png;base64,') ||
+          rawAvatarUrl.startsWith('data:image/webp;base64,') ||
+          rawAvatarUrl.startsWith('https://')))
+
+    if (isValidAvatar) {
+      await supabase.auth.updateUser({
+        data: { avatar_url: rawAvatarUrl === '' ? null : rawAvatarUrl },
+      })
     }
   }
 

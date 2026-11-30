@@ -1,3 +1,6 @@
+'use client'
+
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { Clock, MapPin, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
@@ -68,6 +71,30 @@ export function SpaceCard({
     isOpen ??
     isSpaceOpenNow(space.opens_at, space.closes_at, getManilaMinutesFromDate(new Date()))
 
+  const photos =
+    space.photo_urls && space.photo_urls.length > 0
+      ? space.photo_urls
+      : space.cover_photo_url
+        ? [space.cover_photo_url]
+        : []
+
+  const [localHovered, setLocalHovered] = useState(false)
+  const [photoIndex, setPhotoIndex] = useState(0)
+  const isShowingHover = localHovered || isHovered
+
+  useEffect(() => {
+    if (!isShowingHover || photos.length <= 1) {
+      return
+    }
+    const timer = window.setInterval(() => {
+      setPhotoIndex((prev) => (prev + 1) % photos.length)
+    }, 1400)
+    return () => window.clearInterval(timer)
+  }, [isShowingHover, photos.length])
+
+  const effectivePhotoIndex = isShowingHover ? photoIndex % Math.max(1, photos.length) : 0
+  const activePhotoUrl = photos[effectivePhotoIndex] ?? photos[0] ?? null
+
   return (
     // A click on the card body selects the Space so the discovery map centres on its
     // pin (FR-1.1); links keep their own behaviour and open the profile page. This is a
@@ -80,8 +107,15 @@ export function SpaceCard({
       data-testid={`space-card-${space.id}`}
       data-space-id={space.id}
       aria-label={`${space.name}, ${space.address}`}
-      onMouseEnter={() => onHover?.(space.id)}
-      onMouseLeave={() => onHover?.(null)}
+      onMouseEnter={() => {
+        setLocalHovered(true)
+        onHover?.(space.id)
+      }}
+      onMouseLeave={() => {
+        setLocalHovered(false)
+        setPhotoIndex(0)
+        onHover?.(null)
+      }}
       onClick={(event) => {
         if (onSelect && isCardBodyClick(event.target)) onSelect(space.id)
       }}
@@ -96,20 +130,36 @@ export function SpaceCard({
     >
       <div className="relative flex flex-col gap-3.5">
         {/* Top Luminous Media Frame or Soft Tinted Verified Bar */}
-        {space.cover_photo_url ? (
+        {activePhotoUrl ? (
           <div className="relative aspect-[16/9] rounded-2xl bg-surface-subtle">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
             >
               <Image
-                src={space.cover_photo_url}
+                key={activePhotoUrl}
+                src={activePhotoUrl}
                 alt=""
                 fill
                 sizes="(max-width: 1024px) 100vw, 45vw"
-                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                className="object-cover transition-all duration-500 ease-out group-hover:scale-[1.04]"
               />
               <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-forest-deep/45 via-forest-deep/15 to-transparent" />
+              {photos.length > 1 && (
+                <div className="absolute inset-x-0 bottom-2.5 flex items-center justify-center gap-1.5">
+                  {photos.map((url, idx) => (
+                    <span
+                      key={url}
+                      className={cn(
+                        'h-1.5 rounded-full transition-all duration-300',
+                        idx === effectivePhotoIndex
+                          ? 'w-4 bg-white shadow-xs'
+                          : 'w-1.5 bg-white/60',
+                      )}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
             <div className="relative flex flex-wrap items-start justify-between gap-2 p-3">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/92 px-3 py-1 text-xs font-semibold text-foreground shadow-xs backdrop-blur-md">

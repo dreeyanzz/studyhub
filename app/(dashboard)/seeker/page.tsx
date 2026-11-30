@@ -72,7 +72,7 @@ export default async function SeekerPage({
       if (aOpen !== bOpen) return bOpen - aOpen
       return (b.avg_overall ?? 0) - (a.avg_overall ?? 0)
     })
-    .slice(0, 6)
+    .slice(0, 12)
 
   const featuredSpaces = await Promise.all(
     rankedSpaces.map(async (space) => {
@@ -105,14 +105,14 @@ export default async function SeekerPage({
           <div className="flex flex-wrap items-center gap-2">
             <p className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-primary/20 bg-card px-3.5 py-1 text-xs font-semibold wrap-anywhere text-foreground shadow-2xs">
               <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
-              <span>Seeker Portal{firstName ? ` · Welcome back, ${firstName}` : ''}</span>
+              <span>Seeker Portal</span>
             </p>
             <span className="inline-flex items-center rounded-full border border-border bg-surface-subtle px-3 py-1 font-mono text-xs font-semibold text-foreground">
               {openNowCount} open right now
             </span>
           </div>
           <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] wrap-anywhere text-foreground sm:text-4xl">
-            Seeker Dashboard
+            {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
             Hold an open study seat right away or explore verified spaces across Metro

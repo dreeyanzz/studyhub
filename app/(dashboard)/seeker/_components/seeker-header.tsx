@@ -1,19 +1,15 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { LogOut } from 'lucide-react'
 
-import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
-import { Badge } from '@/components/ui/badge'
+import { NotificationBell } from '@/components/notifications/notification-bell'
 import { buttonVariants } from '@/components/ui/button'
+import { getSeekerNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 
 import { SeekerNav } from './seeker-nav'
 import { SeekerProfileDialog } from './seeker-profile-dialog'
-
-// An Administrator may open this portal too (D-032), so the badge shows the real role.
-const roleLabels = { seeker: 'Seeker', host: 'Host', admin: 'Administrator' } as const
 
 /**
  * SeekerHeader component (STORY-04, STORY-17): Deep Night Pine + Lamp Brass portal
@@ -36,8 +32,12 @@ export async function SeekerHeader() {
     .eq('id', user.id)
     .maybeSingle()
   if (!profile) redirect('/login')
-  // Sign-up always sets full_name; an account made another way may have none.
-  const displayName = profile.full_name || user.email || 'Your account'
+  const avatarUrl =
+    typeof user.user_metadata?.avatar_url === 'string' &&
+    user.user_metadata.avatar_url.length > 0
+      ? user.user_metadata.avatar_url
+      : null
+  const notifications = await getSeekerNotifications(supabase, user.id)
 
   return (
     <header className="z-40 px-3 pt-3 pb-1 sm:px-6 lg:sticky lg:top-0 lg:px-8">
@@ -64,52 +64,17 @@ export async function SeekerHeader() {
         </div>
 
         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">
-          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5 rounded-xl border border-white/12 bg-white/6 px-3 py-1.5">
-            <div className="relative shrink-0">
-              <div
-                aria-hidden="true"
-                className="flex size-9 items-center justify-center rounded-lg border border-brass/35 bg-brass/20 font-mono text-xs font-bold text-brass"
-              >
-                {displayName.charAt(0).toUpperCase()}
-              </div>
-              <span
-                className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-sidebar bg-emerald-400"
-                aria-hidden="true"
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-semibold wrap-anywhere text-white sm:text-base">
-                  {displayName}
-                </p>
-                <Badge
-                  variant="secondary"
-                  className="max-w-full rounded-full bg-brass px-2.5 py-0.5 text-[10px] font-bold whitespace-normal text-brass-foreground uppercase"
-                >
-                  {roleLabels[profile.role]}
-                </Badge>
-              </div>
-              <p className="text-xs text-white/75">Seeker Portal</p>
-            </div>
-          </div>
+          <NotificationBell items={notifications} portalKey="seeker" align="right" />
           <SeekerProfileDialog
             profile={{
               full_name: profile.full_name,
               phone_number: profile.phone_number,
+              avatar_url: avatarUrl,
             }}
             email={user.email ?? null}
             triggerLabel="Profile"
             variant="header"
           />
-
-          <LogoutButton
-            variant="outline"
-            size="default"
-            className="h-auto min-h-12 max-w-full shrink gap-2 rounded-xl border-white/20 bg-white/8 px-4 py-2 whitespace-normal text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar"
-          >
-            <LogOut aria-hidden="true" className="size-4 shrink-0" />
-            <span>Log out</span>
-          </LogoutButton>
         </div>
       </div>
     </header>

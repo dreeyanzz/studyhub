@@ -16,6 +16,10 @@ import {
 
 import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
+import {
+  NotificationBell,
+  type PortalNotificationItem,
+} from '@/components/notifications/notification-bell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -23,6 +27,7 @@ import { cn } from '@/lib/utils'
 interface AdminSidebarProps {
   displayName: string
   pendingCount: number
+  notifications?: PortalNotificationItem[]
 }
 
 /**
@@ -30,7 +35,11 @@ interface AdminSidebarProps {
  * Open by default when an administrator logs in. Can be collapsed into
  * a sleek icon-only rail at any time to maximize screen space.
  */
-export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
+export function AdminSidebar({
+  displayName,
+  pendingCount,
+  notifications = [],
+}: AdminSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const pathname = usePathname()
 
@@ -127,23 +136,28 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
 
         {/* Administrator Profile */}
         {isCollapsed ? (
-          <div
-            className="flex justify-center py-1"
-            title={`${displayName} (Administrator)`}
-          >
-            <div className="relative">
-              <div
-                aria-hidden="true"
-                className="flex size-10 items-center justify-center rounded-xl border border-brass/30 bg-brass/20 font-mono text-xs font-bold text-brass"
-              >
-                {displayName.charAt(0).toUpperCase()}
+          <div className="flex flex-col items-center gap-2 py-1">
+            <div title={`${displayName} (Administrator)`}>
+              <div className="relative">
+                <div
+                  aria-hidden="true"
+                  className="flex size-10 items-center justify-center rounded-xl border border-brass/30 bg-brass/20 font-mono text-xs font-bold text-brass"
+                >
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+                <span
+                  className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-sidebar bg-emerald-400"
+                  aria-hidden="true"
+                />
               </div>
-              <span
-                className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-sidebar bg-emerald-400"
-                aria-hidden="true"
-              />
+              <span className="sr-only">{displayName} (Administrator)</span>
             </div>
-            <span className="sr-only">{displayName} (Administrator)</span>
+            <NotificationBell
+              items={notifications}
+              portalKey="admin"
+              align="left"
+              compact
+            />
           </div>
         ) : (
           <div className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/6 p-2.5">
@@ -160,6 +174,7 @@ export function AdminSidebar({ displayName, pendingCount }: AdminSidebarProps) {
               <p className="truncate text-xs font-semibold text-white">{displayName}</p>
               <p className="text-xs text-white/70">Administrator</p>
             </div>
+            <NotificationBell items={notifications} portalKey="admin" align="left" />
           </div>
         )}
 
