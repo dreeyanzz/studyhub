@@ -367,6 +367,9 @@ After "Hold this unit", a refusal shows one message, and the profile rereads ava
   - If the checkout can't be made (W14): "We could not open the payment page. Try again,
     or cancel your hold." (`seeker-payment-failure-retry`)
   - If the hold ended meanwhile (W17), the page shows how it ended.
+  - Once a checkout exists, "Paid in another tab or on another device? Check payment
+    status" links to the return page below, so a Seeker whose Stripe tab never came back
+    can still reach the waiting state (#486).
 - **`reserved`:** "Reserved: S4", the booking token as `ABCD-EFGH-JKMN` (STORY-10 adds its
   QR code), and "Check in by 4:42 PM". "Cancel reservation" opens `?cancel=1`: "Cancel your
   reservation? Your ₱50.00 fee will be forfeited, and S4 will be released at once." (R8)

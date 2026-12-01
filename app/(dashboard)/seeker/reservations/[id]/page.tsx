@@ -11,6 +11,7 @@ import { createClient } from '@/lib/supabase/server'
 import { PaymentCountdown } from './_components/payment-countdown'
 import {
   CancelConfirmation,
+  CheckPaymentStatusLink,
   EndedView,
   HoldPlace,
   HoldStatusBadge,
@@ -120,7 +121,10 @@ export default async function HoldPage({
               {confirmingCancel ? (
                 <CancelConfirmation reservation={reservation} className="bg-card" />
               ) : (
-                <PaymentActions reservation={reservation} />
+                <div className="space-y-3">
+                  <PaymentActions reservation={reservation} />
+                  <CheckPaymentStatusLink reservation={reservation} />
+                </div>
               )}
             </section>
           </div>
