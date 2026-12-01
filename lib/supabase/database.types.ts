@@ -865,6 +865,17 @@ export type Database = {
         }
         Returns: Json
       }
+      my_recent_reservations: {
+        Args: { p_limit?: number }
+        Returns: {
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          reservation_id: string
+          reservation_status: Database["public"]["Enums"]["reservation_status"]
+          space_name: string
+          unit_label: string
+          updated_at: string
+        }[]
+      }
       my_reservation: {
         Args: { p_reservation_id?: string }
         Returns: {

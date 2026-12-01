@@ -17,65 +17,100 @@ function formatShortTime(iso: string | null | undefined): string | undefined {
   return `${days}d ago`
 }
 
+type RecentReservation =
+  Database['public']['Functions']['my_recent_reservations']['Returns'][number]
+
+/**
+ * One bell item per reservation (STORY-17, #485). Each status says where it leads:
+ * a hold that is still open, or one that ended before check-in (expired, cancelled),
+ * opens its own hold page, which explains what happened to the fee. A visit that
+ * reached its wait window (completed, no_show) is paid, so it is in My reservations.
+ */
+export function seekerNotificationFor(
+  row: Pick<RecentReservation, 'reservation_id' | 'reservation_status' | 'space_name'> & {
+    updated_at: string | null
+  },
+): PortalNotificationItem {
+  const spaceName = row.space_name || 'your study space'
+  const base = {
+    id: `seeker-res-${row.reservation_id}-${row.reservation_status}`,
+    timeLabel: formatShortTime(row.updated_at),
+  }
+  const holdHref = `/seeker/reservations/${row.reservation_id}`
+
+  switch (row.reservation_status) {
+    case 'pending_payment':
+      return {
+        ...base,
+        title: `Payment pending at ${spaceName}`,
+        description: 'Complete your sandbox payment before the hold window expires.',
+        href: holdHref,
+        tone: 'warning',
+      }
+    case 'reserved':
+      return {
+        ...base,
+        title: `Seat held at ${spaceName}`,
+        description: 'Your QR check-in pass is ready. Arrive within your wait window.',
+        href: holdHref,
+        tone: 'success',
+      }
+    case 'occupied':
+      return {
+        ...base,
+        title: `Checked in at ${spaceName}`,
+        description: 'Your study session is active. You can check out early anytime.',
+        href: holdHref,
+        tone: 'info',
+      }
+    case 'expired':
+      return {
+        ...base,
+        title: `Hold expired at ${spaceName}`,
+        description: 'Open your hold to see how it ended and what happened to the fee.',
+        href: holdHref,
+        tone: 'info',
+      }
+    case 'cancelled':
+      return {
+        ...base,
+        title: `Hold cancelled at ${spaceName}`,
+        description: 'Open your hold to see how it ended and what happened to the fee.',
+        href: holdHref,
+        tone: 'info',
+      }
+    case 'no_show':
+      return {
+        ...base,
+        title: `Missed check-in at ${spaceName}`,
+        description:
+          'Your wait window passed before check-in. Open My reservations to see the visit.',
+        href: '/seeker/reservations',
+        tone: 'info',
+      }
+    case 'completed':
+      return {
+        ...base,
+        title: `Visit completed at ${spaceName}`,
+        description: 'Open My reservations to review your visit or leave a review.',
+        href: '/seeker/reservations',
+        tone: 'info',
+      }
+  }
+}
+
+/**
+ * The Seeker's bell: their 5 latest reservations, through my_recent_reservations.
+ * Seekers have no grant on public.reservations (STORY-09 design §2), so a direct
+ * table read always failed and the bell stayed empty (#485).
+ */
 export async function getSeekerNotifications(
   supabase: SupabaseClient<Database>,
-  userId: string,
 ): Promise<PortalNotificationItem[]> {
   try {
-    const { data, error } = await supabase
-      .from('reservations')
-      .select('id, status, updated_at, spaces(name)')
-      .eq('seeker_id', userId)
-      .order('updated_at', { ascending: false })
-      .limit(5)
-
+    const { data, error } = await supabase.rpc('my_recent_reservations', { p_limit: 5 })
     if (error || !data) return []
-
-    return data.map((row) => {
-      const spaceObj = Array.isArray(row.spaces) ? row.spaces[0] : row.spaces
-      const spaceName = spaceObj?.name ?? 'your study space'
-      const timeLabel = formatShortTime(row.updated_at)
-
-      switch (row.status) {
-        case 'pending_payment':
-          return {
-            id: `seeker-res-${row.id}-${row.status}`,
-            title: `Payment pending at ${spaceName}`,
-            description: 'Complete your sandbox payment before the hold window expires.',
-            href: `/seeker/reservations/${row.id}`,
-            tone: 'warning',
-            timeLabel,
-          }
-        case 'reserved':
-          return {
-            id: `seeker-res-${row.id}-${row.status}`,
-            title: `Seat held at ${spaceName}`,
-            description:
-              'Your QR check-in pass is ready. Arrive within your wait window.',
-            href: `/seeker/reservations/${row.id}`,
-            tone: 'success',
-            timeLabel,
-          }
-        case 'occupied':
-          return {
-            id: `seeker-res-${row.id}-${row.status}`,
-            title: `Checked in at ${spaceName}`,
-            description: 'Your study session is active. You can check out early anytime.',
-            href: `/seeker/reservations/${row.id}`,
-            tone: 'info',
-            timeLabel,
-          }
-        default:
-          return {
-            id: `seeker-res-${row.id}-${row.status}`,
-            title: `Reservation ${row.status.replace('_', ' ')} — ${spaceName}`,
-            description: 'Open My reservations to review your visit or leave a review.',
-            href: '/seeker/reservations',
-            tone: 'info',
-            timeLabel,
-          }
-      }
-    })
+    return data.map(seekerNotificationFor)
   } catch {
     return []
   }
