@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Compass } from 'lucide-react'
+import { Compass, ExternalLink } from 'lucide-react'
 
 import { DiscoveryShell } from '@/app/(public)/spaces/_components/discovery-shell'
+import { buttonVariants } from '@/components/ui/button'
 import { dashboardFor } from '@/lib/auth/role-guard'
 import { getDiscoverySpaces } from '@/lib/data/spaces'
 import { createClient } from '@/lib/supabase/server'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: 'Discovery Map · Administrator Console',
@@ -14,7 +17,8 @@ export const metadata: Metadata = {
 /**
  * In-portal Discovery Map view for Administrators (STORY-17):
  * Keeps the Administrator sidebar pinned on the left while rendering the live
- * Metro Cebu Discovery Map & Space list on the right.
+ * Metro Cebu Discovery Map & Space list on the right. "Open the public map" leads to
+ * /spaces, as Seekers see it, even while no Space is Verified (#482).
  */
 export default async function AdminDiscoveryMapPage() {
   const supabase = await createClient()
@@ -48,10 +52,22 @@ export default async function AdminDiscoveryMapPage() {
             Discovery Map
           </h1>
         </div>
-        <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-          Inspect live verified Spaces on the Metro Cebu map without leaving the
-          Administrator Console.
-        </p>
+        <div className="flex max-w-sm min-w-0 flex-col items-start gap-3">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Inspect live verified Spaces on the Metro Cebu map without leaving the
+            Administrator Console.
+          </p>
+          <Link
+            href="/spaces"
+            className={cn(
+              buttonVariants({ variant: 'outline' }),
+              'h-auto min-h-12 max-w-full shrink gap-2 rounded-xl px-4 py-2 whitespace-normal',
+            )}
+          >
+            <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
+            Open the public map
+          </Link>
+        </div>
       </header>
 
       <DiscoveryShell spaces={spaces} />
