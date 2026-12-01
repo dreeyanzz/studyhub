@@ -70,8 +70,37 @@ You can also open the link that `git push` prints.
   - First line: `Closes #<task>`. Add `Refs #<story>`.
   - Delete lines that do not apply rather than leaving them empty. An empty `Closes #` or `Co-Authored-By:` line fails the check, and so does an HTML comment.
 - **AI help:** if AI helped, say so under "AI assistance" and keep the last line as `Co-Authored-By: <tool> <email>`. Otherwise, delete that line.
+- **Screenshots (UI changes):** fill in "Before and after" as the next section says (D-098).
 - **Reviewer:** ask any teammate (GitHub automatically asks Adrian on `supabase/` and `.github/` changes; ask the named owner by hand for designs, flows and restyled UI, D-096).
 - **Board:** move your task card to Code Review.
+
+## Screenshots for UI changes
+
+Every pull request that changes what a user sees shows it (D-098). A reviewer should be
+able to judge the change from the PR alone, without checking out your branch.
+
+1. **Shoot both sides on the local stack** with the seeded `@example.test` accounts,
+   never cloud data (D-013). "Before" is `main` (`git switch --detach origin/main`; the
+   dev server reloads), "after" is your branch. Use the same page, account, data and
+   window size for both.
+2. **Cover what the change touches:** desktop (1280 px) and phone (360 to 390 px), and
+   every role that sees it (Seeker, Host, Administrator).
+3. **Mark where to look.** Draw a ring or arrow on the changed spot, with a short label
+   ("New: Check payment status"). In "before", mark the same spot ("No way to the payment
+   status page"). Any image editor works; agents draw the rings with Playwright.
+4. **Put them side by side** under a "Before and after" heading, one heading per screen or
+   issue, with a caption that says what the pair shows and why it matters. If a UI change
+   has nothing visible (deleted dead code, an invisible accessibility fix), say so in one
+   line instead.
+5. **Keep the images viewable after the merge.** The PR body becomes the commit on
+   `main`, so its links must keep working.
+   - **People:** drag the images into the PR description on GitHub.
+   - **Agents:** push an image-only commit to `feature/STORY-xx-short-desc-screenshots`
+     and link each file as `https://github.com/dreeyanzz/studyhub/blob/<branch>/<file>.png?raw=true`.
+     Never open a PR from that branch, and never delete it.
+
+PR #487 is the worked example: eight comparisons, each with a solid ring on what is new
+and a dashed ring on where it was missing.
 
 ## Keeping your branch up to date
 

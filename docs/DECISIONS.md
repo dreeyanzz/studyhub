@@ -1483,3 +1483,22 @@ Supersedes D-006's "Both exist at space level and unit level". The rest of D-006
 **Rejected:** Expanding `supabase/seed.sql` to 50 spaces (breaks pgTAP/E2E fixed-count assertions and cannot upload binary cover photos to Supabase Storage); keeping invented-only Space names in the demo catalog (less recognizable during a Cebu class demo).
 
 **Revisit if:** Any featured hub requests removal of its name from the class demo catalog, or if production switches to live Host-onboarded listings only.
+
+## D-098 · Every pull request that changes the UI shows annotated before/after screenshots
+
+**Extends D-014, D-042 and D-074.**
+
+**Decision:**
+
+- Any pull request that changes what a user sees (a page, component, layout, wording or style under `app/`, `components/` or CSS) puts **before and after screenshots** in its body, under a **Before and after** heading. "Before" is `main`; "after" is the branch.
+- Each screenshot **marks where to look**: a ring or arrow on the changed spot, with a short label. In "after", mark what is new or different. In "before", mark the same spot, where it was missing or looked different. A reviewer should never have to hunt for the change.
+- Cover every role and width the change affects: at least desktop (1280 px) and phone (360 to 390 px), on the local stack with seeded `@example.test` accounts (D-013), never cloud data.
+- Each pair gets a **caption** saying what it shows and why it matters. A UI change with nothing visible to show (deleted dead code, an invisible accessibility fix) says so in one line instead.
+- Images must stay viewable after the squash merge, because the PR body becomes the commit on `main`. People can drag them into the PR description on GitHub. Agents push an image-only commit to a `feature/STORY-xx-…-screenshots` branch and link the files. Never delete those branches: deleting one breaks the images in `main`'s history.
+- Reviewers, people and agents alike, request changes on a UI pull request that has no screenshots.
+
+**Why:** Adrian decided it on 2 December after PR #487, which fixed six navigation bugs with annotated before/after comparisons: "I want that for every PR concerning UI, screenshots should be provided." Maria and James approve restyled UI (D-074) and shouldn't have to run every branch to see a change, and the Final phase needs evidence of what each PR changed. Plain side-by-side pairs made reviewers hunt for small differences, so each shot marks the spot.
+
+**Rejected:** Screenshots only on request (easy to forget, and reviewers end up approving UI they haven't seen); only "after" shots (they don't show what changed); committing screenshots into the code tree (bloats `main` for something only the review needs).
+
+**Revisit if:** Reviews start using Vercel preview deployments for every UI pull request, which would make static screenshots redundant.
