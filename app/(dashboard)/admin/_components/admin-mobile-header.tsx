@@ -2,7 +2,15 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CreditCard, LogOut, MapPin, MessageSquare, ShieldCheck } from 'lucide-react'
+import {
+  Building2,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  MessageSquare,
+  ShieldCheck,
+} from 'lucide-react'
 
 import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
@@ -130,6 +138,22 @@ export function AdminMobileHeader({
         >
           <CreditCard className="size-3.5 shrink-0" aria-hidden="true" />
           <span>Payments</span>
+        </Link>
+
+        {/* An Administrator may open the other portals too (D-032, #481). */}
+        <Link
+          href="/seeker"
+          className="flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full border border-white/15 bg-white/6 px-4 py-2 text-xs font-semibold whitespace-normal text-white/85 transition hover:bg-sidebar-accent hover:text-white"
+        >
+          <LayoutDashboard className="size-3.5 shrink-0 text-brass" aria-hidden="true" />
+          <span>Seeker portal</span>
+        </Link>
+        <Link
+          href="/host"
+          className="flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full border border-white/15 bg-white/6 px-4 py-2 text-xs font-semibold whitespace-normal text-white/85 transition hover:bg-sidebar-accent hover:text-white"
+        >
+          <Building2 className="size-3.5 shrink-0 text-brass" aria-hidden="true" />
+          <span>Host portal</span>
         </Link>
       </nav>
     </header>

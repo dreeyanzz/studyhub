@@ -9,6 +9,7 @@ import postgres from 'postgres'
  * - #486: the payment status page, from the hold page once checkout has started.
  * - #483: /privacy and /for-hosts, from the footer of every portal.
  * - #482: the public pages, for an Administrator, even with no Verified Space.
+ * - #481: the Seeker and Host portals, for an Administrator, and the way back.
  *
  * The holds belong to a Seeker made here, so they never meet another spec's
  * one-active-hold rule, and they are deleted afterwards (D-013).
@@ -207,6 +208,57 @@ test.describe('Portal navigation reachability (STORY-17)', () => {
       await expect(page).toHaveURL('/spaces')
     } finally {
       await context.close()
+    }
+  })
+
+  for (const [viewport, width] of [
+    ['desktop', 1280],
+    ['phone', 390],
+  ] as const) {
+    test(`#481: an Administrator opens the Seeker and Host portals and comes back (${viewport})`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({ viewport: { width, height: 900 } })
+      const page = await context.newPage()
+      try {
+        await signIn(page, 'admin@example.test', '/admin')
+        const consoleNav =
+          viewport === 'desktop'
+            ? page.getByRole('complementary')
+            : page.getByRole('navigation', { name: 'Mobile administrator navigation' })
+
+        for (const [label, path] of [
+          ['Seeker portal', '/seeker'],
+          ['Host portal', '/host'],
+        ] as const) {
+          await consoleNav.getByRole('link', { name: label }).click()
+          await expect(page).toHaveURL(path)
+          await page
+            .getByRole('banner')
+            .getByRole('link', { name: 'Admin Console' })
+            .click()
+          await expect(page).toHaveURL('/admin')
+        }
+      } finally {
+        await context.close()
+      }
+    })
+  }
+
+  test('#481: Seekers and Hosts never see the Admin Console link', async ({
+    browser,
+  }) => {
+    for (const [email, landing] of [
+      [SEEKER_EMAIL, '/seeker'],
+      ['host@example.test', '/host'],
+    ] as const) {
+      const { context, page } = await signedInPage(browser, email, landing)
+      try {
+        await expect(page.getByRole('banner')).toBeVisible()
+        await expect(page.getByRole('link', { name: 'Admin Console' })).toHaveCount(0)
+      } finally {
+        await context.close()
+      }
     }
   })
 })

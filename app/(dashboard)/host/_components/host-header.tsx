@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 
 import { WorqMark } from '@/components/brand/worq-mark'
 import { NotificationBell } from '@/components/notifications/notification-bell'
+import { AdminConsoleLink } from '@/components/portal/admin-console-link'
 import { buttonVariants } from '@/components/ui/button'
 import { getHostNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/server'
@@ -69,6 +70,8 @@ export async function HostHeader() {
         </div>
 
         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">
+          {/* An Administrator may open this portal (D-032); give them a way back (#481). */}
+          {profile.role === 'admin' && <AdminConsoleLink />}
           <NotificationBell items={notifications} portalKey="host" align="right" />
           <HostProfileMenu
             displayName={displayName}
