@@ -1,14 +1,14 @@
 # Required status checks on main: `checks`, `db`, `e2e` (plus `pr-title` in pr-title.yml).
 # Renaming any of those job names blocks every PR until the ruleset is updated.
 # There are no workflow-level `paths:` filters on purpose: a skipped required check leaves
-# docs-only PRs waiting. Instead, `changes` detects docs-only PRs so `db` and `e2e` fast-pass
-# with conclusion `success` without booting Docker or Playwright shards.
+# PRs waiting. Instead, `changes` classifies the PR diff so `db` fast-passes when no
+# database-relevant files changed, and docs-only PRs fast-pass `db` and `e2e` and run only
+# `format:check` in `checks`.
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,32 +23,43 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       docs_only: ${{ steps.filter.outputs.docs_only }}
+      db_relevant: ${{ steps.filter.outputs.db_relevant }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Detect docs-only pull requests
+      - name: Classify pull request changes
         id: filter
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "db_relevant=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git fetch --no-tags origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
           changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
           if [ -z "$changed" ]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "db_relevant=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           non_docs="$(printf '%s\n' "$changed" | grep -Ev '^(docs/|notes/|.*\.md$)' || true)"
           if [ -z "$non_docs" ]; then
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "db_relevant=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          db_files="$(printf '%s\n' "$changed" | grep -E '^(supabase/|lib/supabase/database\.types\.ts$|scripts/check-migration-order\.mjs$|package(-lock)?\.json$|\.nvmrc$|\.github/workflows/ci\.yml$)' || true)"
+          if [ -n "$db_files" ]; then
+            echo "db_relevant=true" >> "$GITHUB_OUTPUT"
           else
-            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "db_relevant=false" >> "$GITHUB_OUTPUT"
           fi
 
   checks:
     name: checks
+    needs: [changes]
     runs-on: ubuntu-latest
     env:
       # Placeholders so `next build` can run; no job talks to a real project.
@@ -61,54 +72,66 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
       - run: npm run format:check
-      - run: npm test
-      - run: npm run build
+      - name: Cache Next.js build
+        if: needs.changes.outputs.docs_only != 'true'
+        uses: actions/cache@v5
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - if: needs.changes.outputs.docs_only != 'true'
+        run: npm run typecheck
+      - if: needs.changes.outputs.docs_only != 'true'
+        run: npm run lint
+      - if: needs.changes.outputs.docs_only != 'true'
+        run: npm test
+      - if: needs.changes.outputs.docs_only != 'true'
+        run: npm run build
 
   db:
     name: db
     needs: [changes]
     runs-on: ubuntu-latest
     steps:
-      - name: Skip database suite on docs-only PR
-        if: needs.changes.outputs.docs_only == 'true'
+      - name: Skip database suite when no database files changed
+        if: needs.changes.outputs.db_relevant != 'true'
         run: |
-          echo "Docs-only PR: skipping local database suite."
+          echo "No database-relevant changes detected: skipping local database suite."
       - uses: actions/checkout@v7
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.db_relevant == 'true'
         with:
           # Full history so three-dot diffs against origin/<base> resolve merge-base.
           fetch-depth: 0
       - uses: actions/setup-node@v7
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.db_relevant == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       # Fails fast before starting Docker if a PR edits an applied migration
       # (AGENTS.md rule 9) or adds a timestamp older than main's latest (D-066, D-096).
       - name: Migrations are append-only and newer than main
-        if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request'
+        if: needs.changes.outputs.db_relevant == 'true' && github.event_name == 'pull_request'
         run: |
           git fetch --no-tags origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
           node scripts/check-migration-order.mjs "origin/${{ github.base_ref }}"
-      - if: needs.changes.outputs.docs_only != 'true'
+      - if: needs.changes.outputs.db_relevant == 'true'
         run: npm ci
       # Only Postgres and Auth are needed: the seed writes auth.users, and the
       # tests talk to Postgres directly. Excluding the rest keeps the job fast.
-      - if: needs.changes.outputs.docs_only != 'true'
+      - if: needs.changes.outputs.db_relevant == 'true'
         run: >-
           npx supabase start
           -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-      - if: needs.changes.outputs.docs_only != 'true'
+      - if: needs.changes.outputs.db_relevant == 'true'
         run: npm run db:test
-      - if: needs.changes.outputs.docs_only != 'true'
+      - if: needs.changes.outputs.db_relevant == 'true'
         run: npm run db:race
       # Every story imports these types, so a stale file would type their code
       # against a schema that no longer exists.
       - name: Generated types match the migrations
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.db_relevant == 'true'
         run: |
           npm run db:types
           git diff --exit-code lib/supabase/database.types.ts || {
@@ -135,6 +158,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Restore Next.js build cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       # Starts the local Supabase stack keeping Kong, PostgREST, Auth and Storage, which the
       # app needs (STORY-06 design §5, STORY-07 design §2), and Realtime, for /admin's live
       # notice test (STORY-20 design §4, D-086). Seed accounts come from supabase/seed.sql.
@@ -156,7 +192,9 @@ jobs:
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$pub_key" \
             PLAYWRIGHT_DISABLE_ISR=1 \
             npm run build
-      - run: npx playwright install chromium
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
       - name: Run Playwright shard ${{ matrix.shard }}/3
         env:
           PLAYWRIGHT_USE_BUILD: '1'

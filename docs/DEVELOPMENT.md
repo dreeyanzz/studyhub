@@ -39,13 +39,13 @@ project after about a week without activity, so wake it the day before any demo.
 
 ## Environments
 
-| Environment            | Database                                                                          | App                            | Data                                                  |
-| ---------------------- | --------------------------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------- |
-| Local (migration work) | `npm run db:start` (Docker)                                                       | `npm run dev`                  | `supabase/seed.sql`, invented                         |
-| Local (other work)     | Shared cloud dev project                                                          | `npm run dev`                  | The shared test accounts (D-028), and what you create |
-| Preview                | Shared cloud dev project                                                          | Vercel preview per PR          | The shared test accounts (D-028), and what you create |
-| Production             | Production project                                                                | Vercel, from `main`            | Real accounts (D-091), and demo data built in the app |
-| CI                     | A fresh local stack per job (`db` + 3 `e2e` shards; fast-passed on docs-only PRs) | `next start` (in `e2e` shards) | `supabase/seed.sql`, invented                         |
+| Environment            | Database                                                                                                           | App                            | Data                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ----------------------------------------------------- |
+| Local (migration work) | `npm run db:start` (Docker)                                                                                        | `npm run dev`                  | `supabase/seed.sql`, invented                         |
+| Local (other work)     | Shared cloud dev project                                                                                           | `npm run dev`                  | The shared test accounts (D-028), and what you create |
+| Preview                | Shared cloud dev project                                                                                           | Vercel preview per PR          | The shared test accounts (D-028), and what you create |
+| Production             | Production project                                                                                                 | Vercel, from `main`            | Real accounts (D-091), and demo data built in the app |
+| CI                     | A fresh local stack per PR job (3 `e2e` shards on code PRs, plus `db` when DB files change; fast-passed otherwise) | `next start` (in `e2e` shards) | `supabase/seed.sql`, invented                         |
 
 ## Secrets
 
