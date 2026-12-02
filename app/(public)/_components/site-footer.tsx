@@ -29,10 +29,6 @@ export function SiteFooter() {
               Discover verified study and co-working Spaces across Metro Cebu, inspect
               Host-updated seat maps, and hold an open seat before you commute.
             </p>
-            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-subtle px-3 py-1 text-xs font-medium text-muted-foreground">
-              <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
-              <span>Metro Cebu · Verified Spaces</span>
-            </p>
           </div>
 
           {/* The link columns stay one Footer landmark (STORY-02, STORY-21 privacy link). */}
@@ -119,10 +115,7 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground">
-          <p className="rounded-full bg-surface-subtle px-3.5 py-1.5 font-medium text-foreground">
-            Reservation fees run in sandbox mode, so no real money moves.
-          </p>
+        <div className="flex flex-wrap items-center justify-end gap-4 border-t border-border pt-6 text-xs text-muted-foreground">
           <p>&copy; 2026 Worq · Study &amp; Co-Working Discovery</p>
         </div>
       </div>

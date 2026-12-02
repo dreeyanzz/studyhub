@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, Clock, Compass, MapPin, Search, Sparkles } from 'lucide-react'
+import { ArrowRight, Clock, Compass, MapPin, Search } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -34,10 +34,6 @@ export function FindSpaceCard() {
     >
       <div className="relative space-y-5">
         <div className="space-y-2.5">
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-brass/35 bg-white/10 px-3.5 py-1 text-xs font-semibold text-brass backdrop-blur-xs">
-            <Sparkles aria-hidden="true" className="size-3.5" />
-            <span>Metro Cebu · Verified Spaces</span>
-          </p>
           <h2
             id="find-space-heading"
             className="font-heading text-3xl leading-[1.08] font-bold tracking-[-0.03em] text-white sm:text-4xl"

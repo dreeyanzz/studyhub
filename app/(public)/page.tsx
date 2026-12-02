@@ -3,12 +3,10 @@ import Link from 'next/link'
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
   Compass,
   LayoutGrid,
   QrCode,
   Search,
-  Sparkles,
 } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -47,7 +45,7 @@ const workflowCards = [
   {
     step: '01',
     title: 'Snap-Grid Seat Map',
-    text: 'Hosts publish their floor plan on a 6-column snap grid, so you see open desks, standing tables, and rooms before you travel.',
+    text: "Browse each Space's 6-column floor plan to see open desks, standing tables, and rooms before you travel.",
   },
   {
     step: '02',
@@ -80,11 +78,6 @@ export default function Home() {
         <HeroSketchPattern />
         <div className="discovery-container aurora-hero-inner relative">
           <div className="aurora-hero-copy">
-            <p className="aurora-pill">
-              <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-              <span>Metro Cebu · Verified Study &amp; Co-Working Spaces</span>
-            </p>
-
             <h1 id="hero-title" className="aurora-display">
               Find your seat.
               <br />
@@ -268,8 +261,8 @@ export default function Home() {
             </div>
             <h2>Pick your exact seat</h2>
             <p>
-              Inspect Host-updated snap-grid layouts, operating hours, and curated amenity
-              tags before heading out.
+              Inspect live snap-grid layouts, operating hours, and curated amenity tags
+              before heading out.
             </p>
           </li>
           <li className="aurora-pillar-card">
@@ -334,8 +327,8 @@ export default function Home() {
             <p className="aurora-cosmos-eyebrow">How Worq Works</p>
             <h2 id="how-title">From map search to your reserved desk.</h2>
             <p className="aurora-cosmos-sub">
-              Three transparent steps built around Host-updated occupancy and instant
-              front-desk QR verification.
+              Three transparent steps from real-time seat availability to instant
+              front-desk QR check-in.
             </p>
           </div>
 
@@ -350,75 +343,27 @@ export default function Home() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
 
-      {/* 5. Radiant Indigo-to-Midnight Host CTA Showcase (#for-hosts) */}
-      <section
-        id="for-hosts"
-        className="discovery-container aurora-host-wrap scroll-mt-24"
-        aria-labelledby="host-title"
-      >
-        <div className="aurora-host-banner">
-          <div className="aurora-host-copy">
-            <p className="aurora-host-eyebrow">For Space Hosts</p>
-            <h2 id="host-title">Your Space. Their next breakthrough.</h2>
-            <p className="aurora-host-desc">
-              List your study hall, quiet café, or co-working floor. Build your snap-grid
-              seat map once, update occupancy in one tap, and verify Seeker check-ins via
-              QR.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href="/register?role=host"
-                className={cn(
-                  buttonVariants({ variant: 'brass' }),
-                  'h-auto min-h-12 max-w-full rounded-xl px-7 py-2 font-bold whitespace-normal shadow-md',
-                )}
-              >
-                Become a Host <ArrowRight aria-hidden="true" size={16} />
-              </Link>
-              <Link
-                href="/for-hosts"
-                className={cn(
-                  buttonVariants({ variant: 'outline' }),
-                  'h-auto min-h-12 max-w-full rounded-xl border-white/25 bg-white/10 px-6 py-2 font-semibold whitespace-normal text-white backdrop-blur hover:border-brass/60 hover:bg-white/18 hover:text-white',
-                )}
-              >
-                For Hosts overview <ArrowUpRight aria-hidden="true" size={16} />
-              </Link>
-            </div>
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/spaces"
+              className={cn(
+                buttonVariants({ variant: 'brass' }),
+                'h-auto min-h-12 max-w-full rounded-xl px-7 py-2 font-bold whitespace-normal shadow-md',
+              )}
+            >
+              Explore Spaces <ArrowRight aria-hidden="true" size={16} />
+            </Link>
+            <Link
+              href="/register"
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'h-auto min-h-12 max-w-full rounded-xl border-white/25 bg-white/10 px-6 py-2 font-semibold whitespace-normal text-white backdrop-blur hover:border-brass/60 hover:bg-white/18 hover:text-white',
+              )}
+            >
+              Create a free account <ArrowUpRight aria-hidden="true" size={16} />
+            </Link>
           </div>
-
-          <ul className="aurora-host-pills">
-            <li>
-              <span className="aurora-host-check" aria-hidden="true">
-                <Check size={15} />
-              </span>
-              <div>
-                <strong>Visual 6-column seat map</strong>
-                <span>Arrange desks, standing tables, and rooms by zone.</span>
-              </div>
-            </li>
-            <li>
-              <span className="aurora-host-check" aria-hidden="true">
-                <Check size={15} />
-              </span>
-              <div>
-                <strong>One-tap occupancy updates</strong>
-                <span>Keep walk-in and reserved seats accurate all day.</span>
-              </div>
-            </li>
-            <li>
-              <span className="aurora-host-check" aria-hidden="true">
-                <Check size={15} />
-              </span>
-              <div>
-                <strong>Instant QR &amp; token check-in</strong>
-                <span>Scan Seeker passes directly from the Host check-in desk.</span>
-              </div>
-            </li>
-          </ul>
         </div>
       </section>
     </div>

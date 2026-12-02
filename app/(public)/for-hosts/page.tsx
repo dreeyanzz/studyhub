@@ -135,10 +135,9 @@ export default function ForHostsPage() {
                     aria-hidden="true"
                   />
                 </Link>
-                {/* Honest about verification (D-037) and sandbox payments (D-005). */}
+                {/* Honest about verification (D-037). */}
                 <p className="text-sm text-muted-foreground">
-                  Reviewed by an Administrator before going public. Reservation fees run
-                  in sandbox mode, so no real money moves.
+                  Reviewed by an Administrator before going public.
                 </p>
               </div>
             </EditorialReveal>
