@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
 import { Fira_Code, Inter, Outfit } from 'next/font/google'
+import Script from 'next/script'
+
+import { LANDING_HEAD_SCRIPT } from './(landing)/_components/head-script'
 import './globals.css'
 
 const inter = Inter({
@@ -26,9 +29,15 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
+      // On / the head script below sets the taste-skill kit's data-* attributes and classes on <html>
+      // before hydration (STORY-17), so React must not warn that they differ.
+      suppressHydrationWarning
       className={`${inter.variable} ${outfit.variable} ${firaCode.variable} h-full scroll-smooth antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground selection:bg-accent selection:text-primary">
+        <Script id="landing-head" strategy="beforeInteractive">
+          {LANDING_HEAD_SCRIPT}
+        </Script>
         {children}
       </body>
     </html>

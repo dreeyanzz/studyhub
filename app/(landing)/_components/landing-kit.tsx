@@ -1,0 +1,96 @@
+'use client'
+
+import { useEffect } from 'react'
+
+// The landing page is built on the taste-skill kit in public/assets (STORY-17): its CSS and
+// scripts read these attributes on <html>. The root layout's <html> is shared with every
+// other route, so the landing page sets them while it is mounted and removes them when the
+// visitor moves on, and the kit's stylesheets unmount with it (see layout.tsx).
+const HTML_ATTRIBUTES: Record<string, string> = {
+  'data-type': 'software',
+  'data-radius': 'soft',
+  'data-ground': 'sage',
+  'data-buttons': 'tonal',
+  'data-motion': '',
+}
+
+const KIT_MARKS = ['data-tone', 'data-ready', 'data-moments-ready']
+
+type KitModule = { default?: { init?: () => void } }
+
+// The kit's modules run their init() once when first imported. A later visit in the same
+// tab (client navigation back to /) brings new markup, so it calls init() again.
+let kitImported: Promise<KitModule[]> | null = null
+
+// Plain files in public/assets, loaded by the browser at run time: the bundler and TypeScript
+// leave these URLs alone.
+const KIT_SCRIPTS = [
+  '/assets/system.js',
+  '/assets/motion/motion.js',
+  '/assets/layout/layout.js',
+]
+const MOMENTS_SCRIPT = '/assets/moments/moments.js'
+
+function importKit(): Promise<KitModule[]> {
+  return Promise.all(
+    KIT_SCRIPTS.map(
+      (url) =>
+        import(
+          /* webpackIgnore: true */ /* turbopackIgnore: true */ url
+        ) as Promise<KitModule>,
+    ),
+  )
+}
+
+type MomentsModule = { default?: { mountAll?: () => unknown; unmountAll?: () => void } }
+
+// moments.js (loaded by system.js) mounts the page's moment once and keeps that promise, so a later
+// visit's init() would only wait on the old one: forget the old markup and mount the new.
+function remountMoments() {
+  void (
+    import(
+      /* webpackIgnore: true */ /* turbopackIgnore: true */ MOMENTS_SCRIPT
+    ) as Promise<MomentsModule>
+  ).then((m) => {
+    m.default?.unmountAll?.()
+    m.default?.mountAll?.()
+  })
+}
+
+export function LandingKit() {
+  useEffect(() => {
+    const html = document.documentElement
+    for (const [name, value] of Object.entries(HTML_ATTRIBUTES))
+      html.setAttribute(name, value)
+
+    const main = document.querySelector<HTMLElement>('main#top')
+    // React's dev Strict Mode mounts twice on the same markup: start the kit once per page.
+    if (main && !main.dataset.kit) {
+      main.dataset.kit = '1'
+      if (kitImported) {
+        void kitImported.then((modules) => {
+          modules.forEach((m) => m.default?.init?.())
+          remountMoments()
+        })
+      } else {
+        kitImported = importKit()
+        kitImported.catch(() => {
+          // Without the kit's scripts the page stays readable: words and pictures are in
+          // the HTML, and the 700 ms mark in the head shows the hero's words.
+          html.classList.add('m-enter-done')
+        })
+      }
+    }
+
+    // The entrance classes (m-enter, mo-js) stay: dev Strict Mode runs this cleanup between its
+    // two mounts, and without the kit's stylesheets the classes style nothing.
+    // The kit's own marks on <html> (its ground's tone, drawn, moments mounted) go too; a visit back
+    // sets them again.
+    return () => {
+      for (const name of [...Object.keys(HTML_ATTRIBUTES), ...KIT_MARKS])
+        html.removeAttribute(name)
+    }
+  }, [])
+
+  return null
+}

@@ -12,3 +12,10 @@ supabase/.branches/
 # Course deliverables are submitted as written; formatting them would churn diffs.
 docs/course/
 StudyHub_*.md
+
+# The design kit is copied unchanged from the taste-skill; the gate compares it byte for byte.
+public/assets/
+
+# Local design-tool working folders (shots, browser profiles, caches); git ignores them.
+.taste-skill/
+.impeccable/

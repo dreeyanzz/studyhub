@@ -3,6 +3,10 @@
 @import 'shadcn/tailwind.css';
 @import 'leaflet/dist/leaflet.css';
 
+/* The landing page is styled by the taste-skill kit (public/assets), whose class names (start-7,
+   start-10) are also Tailwind utilities; scanning it would add Tailwind's meaning to them. */
+@source not './(landing)';
+
 /* D-031: light theme only, so every token stays readable (at least 4.5:1 for text,
    3:1 for controls) without a second palette to keep in sync. */
 

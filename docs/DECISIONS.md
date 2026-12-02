@@ -1522,3 +1522,21 @@ Supersedes D-006's "Both exist at space level and unit level". The rest of D-006
 **Rejected:** Keeping D-032 with links in the console sidebar (#481, built in #487 and taken back out); moving those links to the footer (still leads to empty portals); real role impersonation (needs server-side session switching and audit logging, too large for Sprint 3).
 
 **Revisit if:** Worq adds role impersonation or an auditor view that shows a real Seeker's or Host's data.
+
+## D-100 · The landing page gets its own route group on the taste-skill kit
+
+**Changes the `/` parts of the STORY-17 design (`docs/design/STORY-17-ui-ux-refresh.md`): the startup lamp and the hero search box.**
+
+**Decision:**
+
+- `/` moves from `app/(public)/page.tsx` to its own route group, `app/(landing)/`. It has its own layout, nav (`landing-nav.tsx`) and footer (`landing-footer.tsx`). `/for-hosts`, `/spaces`, `/privacy` and the auth and dashboard routes keep the shared `SiteHeader` and `SiteFooter`, unchanged.
+- The page is built on the taste-skill design kit, copied unchanged into `public/assets/` and loaded as plain files only while `/` is mounted. `landing-kit.tsx` sets the kit's `data-*` attributes on `<html>` and removes them when the visitor leaves. The root layout runs `head-script.ts` as a `beforeInteractive` script that returns at once on every path but `/`. ESLint and Prettier ignore `public/assets/`.
+- The hero has one main action, **Find a seat** → `/spaces`, where the search field lives. The hero search box (SRS §3.7.1 in the STORY-17 design) goes. The Seeker dashboard and `/spaces` keep theirs, and `e2e/role-journeys.spec.ts` now goes through Find a seat.
+- The startup desk lamp overlay (`startup-lamp.tsx`), the typing headline and the sketch pattern are removed. The hero's one-time entrance animation replaces them, and it never blocks a click.
+- Every product fact on the page comes from the code: the ₱50 fee and 10-minute payment window (D-049), the 15 to 120-minute wait window (D-067), one active hold per Seeker, and one review per checked-in visit (D-087). The page shows the product as live HTML (seat map, filters, hold steps, Host builder, receipt), not screenshots.
+
+**Why:** Adrian asked on 3 December 2026 for a ground-up landing redesign to the taste-skill standard (figma.com and x.ai as the bar), with "Find a seat" as the main action. The kit needs attributes on `<html>` and its own stylesheets, and a route group keeps both away from every other page. The lamp covered the first screen on each load, and SRS §3.4 page speed is measured there.
+
+**Rejected:** Restyling `app/(public)/page.tsx` in place (the kit's global classes would reach `/for-hosts` and `/spaces`); keeping the hero search box (it competed with Find a seat, the one main action the brief asked for); keeping the startup lamp alongside the kit's entrance (two intros on one load).
+
+**Revisit if:** Maria or James want the hero search box back on `/` (D-042), or the kit's script weight (taste-skill perf flags about 1.3 MB of parsed JavaScript, mostly the Next.js runtime) shows up in STORY-19's page-speed checks.

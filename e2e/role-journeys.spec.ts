@@ -225,18 +225,19 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
     await restoreProfile(SEEKER_1_ID, originalSeekerProfile)
   })
 
-  test('Signed-out visitor searches from the landing hero, opens a Verified Space profile, and reads the Privacy Policy', async ({
+  test('Signed-out visitor goes from the landing hero to search, opens a Verified Space profile, and reads the Privacy Policy', async ({
     page,
   }) => {
     await page.goto('/')
 
-    const heroSearch = page.getByRole('search', { name: 'Search study Spaces' })
-    await expect(heroSearch).toBeVisible()
-    await heroSearch.getByLabel('Search by campus, city, or Space name').fill('Kapihan')
-    await heroSearch.getByRole('button', { name: 'Search' }).click()
-
-    await expect(page).toHaveURL(/\/spaces\?q=Kapihan$/)
+    // The landing hero's one main action is "Find a seat", which opens /spaces (STORY-17, D-100);
+    // the search field lives there.
+    await page.getByRole('main').getByRole('link', { name: 'Find a seat' }).click()
+    await expect(page).toHaveURL('/spaces')
     await expect(page.getByTestId('discovery-shell')).toBeVisible()
+
+    await page.getByTestId('discovery-search-input').fill('Kapihan')
+    await page.getByTestId('search-submit-button').click()
 
     const list = page.getByTestId('space-card-list')
     const kapihanCard = list.getByTestId(`space-card-${SEEDED_VERIFIED_SPACE_ID}`)

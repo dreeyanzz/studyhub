@@ -60,5 +60,10 @@ export default defineConfig([
     // Claude Code's session worktrees: full checkouts of other branches, each with its
     // own .next output. Git ignores them, but ESLint doesn't read .gitignore.
     '.claude/worktrees/**',
+    // The landing page's taste-skill kit (STORY-17): third-party files copied unchanged, so the
+    // kit's own checker can tell they were not edited.
+    'public/assets/**',
+    // The taste-skill's local working folder (shots, profiles, waivers); git ignores it.
+    '.taste-skill/**',
   ]),
 ])

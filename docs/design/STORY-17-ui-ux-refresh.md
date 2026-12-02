@@ -46,6 +46,7 @@ Not applicable: STORY-17 adds or modifies no Postgres tables, columns, enums, Zo
 - **User experience & visual direction** (Maria and James decide, D-042):
   - **Tokens & palette (D-031):** Keep the Worq light-mode-only semantic tokens in `app/globals.css` (forest green `#173c2d` / `#215c3f`, warm cream `#f8f9f3`, sage `#e5eddc` / `#ddebcc`, Georgia headings + Geist body). Do not re-introduce `.dark` overrides.
   - **Public landing & shell pilot (`/`):**
+    - _Superseded for `/` by D-100 (3 December 2026): the landing page moved to `app/(landing)/` on the taste-skill kit, and the startup lamp and hero search box below were removed. `/for-hosts` and the shared public shell are unchanged._
     - Startup desk lamp overlay (`app/(public)/_components/startup-lamp.tsx`) that introduces the Worq study-space atmosphere when `/` loads. Its look is Maria and James's call; it keeps these limits, because `/` is where SRS §3.2.1 starts counting clicks and STORY-19 measures page speed (SRS §3.4):
       - **It never costs a click or a keypress.** It is decorative: `aria-hidden="true"`, no focusable content, and `pointer-events: none`, so clicks and Tab reach the page underneath from the first moment. It waits for page load (plus a brief minimum beat) and fades out on its own.
       - **It covers the viewport from first paint.** It renders in the initial SSR HTML so `/` is covered while subresources load underneath; the lamp is drawn in CSS and inline SVG so it adds no image download.
