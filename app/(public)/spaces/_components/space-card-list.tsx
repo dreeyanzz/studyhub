@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { SearchX } from 'lucide-react'
+import { ChevronLeft, ChevronRight, SearchX } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { SpaceCard } from '@/components/discovery/space-card'
@@ -159,10 +159,52 @@ export function SpaceCardList({
                 {currentPage * PAGE_SIZE + 1}–
                 {Math.min((currentPage + 1) * PAGE_SIZE, spaces.length)}
               </strong>{' '}
-              of <strong>{spaces.length}</strong> verified{' '}
-              {spaces.length === 1 ? 'Space' : 'Spaces'}
+              of <strong>{spaces.length}</strong>
             </p>
-            {headerAction}
+            <div className="wq-list__head-right">
+              {headerAction}
+              {totalPages > 1 && (
+                <nav aria-label="Space results pagination" className="wq-list__pager">
+                  <motion.button
+                    type="button"
+                    disabled={currentPage <= 0}
+                    onClick={() => setPage(Math.max(0, currentPage - 1))}
+                    aria-label="Previous page"
+                    className="wq-list__pager-btn"
+                    whileHover={
+                      shouldReduceMotion || currentPage <= 0 ? undefined : { scale: 1.05 }
+                    }
+                    whileTap={
+                      shouldReduceMotion || currentPage <= 0 ? undefined : { scale: 0.92 }
+                    }
+                  >
+                    <ChevronLeft className="size-4" aria-hidden="true" />
+                  </motion.button>
+                  <span className="wq-list__pager-meta">
+                    {currentPage + 1} / {totalPages}
+                  </span>
+                  <motion.button
+                    type="button"
+                    disabled={currentPage >= totalPages - 1}
+                    onClick={() => setPage(Math.min(totalPages - 1, currentPage + 1))}
+                    aria-label="Next page"
+                    className="wq-list__pager-btn"
+                    whileHover={
+                      shouldReduceMotion || currentPage >= totalPages - 1
+                        ? undefined
+                        : { scale: 1.05 }
+                    }
+                    whileTap={
+                      shouldReduceMotion || currentPage >= totalPages - 1
+                        ? undefined
+                        : { scale: 0.92 }
+                    }
+                  >
+                    <ChevronRight className="size-4" aria-hidden="true" />
+                  </motion.button>
+                </nav>
+              )}
+            </div>
           </div>
 
           <AnimatePresence mode="wait" initial={false}>
@@ -200,38 +242,6 @@ export function SpaceCardList({
               ))}
             </motion.ul>
           </AnimatePresence>
-
-          {totalPages > 1 && (
-            <nav aria-label="Space results pagination" className="wq-list__pager">
-              <motion.button
-                type="button"
-                disabled={currentPage <= 0}
-                onClick={() => setPage(Math.max(0, currentPage - 1))}
-                className="btn btn--secondary wq-list__pager-btn"
-                whileTap={
-                  shouldReduceMotion || currentPage <= 0 ? undefined : { scale: 0.95 }
-                }
-              >
-                Previous
-              </motion.button>
-              <span className="wq-list__pager-meta">
-                Page {currentPage + 1} of {totalPages}
-              </span>
-              <motion.button
-                type="button"
-                disabled={currentPage >= totalPages - 1}
-                onClick={() => setPage(Math.min(totalPages - 1, currentPage + 1))}
-                className="btn btn--secondary wq-list__pager-btn"
-                whileTap={
-                  shouldReduceMotion || currentPage >= totalPages - 1
-                    ? undefined
-                    : { scale: 0.95 }
-                }
-              >
-                Next
-              </motion.button>
-            </nav>
-          )}
         </>
       )}
     </div>

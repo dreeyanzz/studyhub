@@ -466,7 +466,6 @@ export function DiscoveryShell({
   const [mobileView, setMobileView] = useState<'list' | 'map'>(
     resolvedInitialFocusId ? 'map' : 'list',
   )
-  const [sortBy, setSortBy] = useState<DiscoverySortOption>('default')
 
   const applyNextQuery = (nextQuery: DiscoverySearchQuery) => {
     setInitialTargetActive(false)
@@ -542,10 +541,24 @@ export function DiscoveryShell({
     })
   }
 
-  const displayedSpaces = useMemo(
-    () => sortSpacesClientSide(filterSpacesClientSide(spaces, query), sortBy),
-    [spaces, query, sortBy],
-  )
+  const displayedSpaces = useMemo(() => {
+    const filtered = filterSpacesClientSide(spaces, query)
+    const [refLat, refLng] = resolveDiscoveryMapCenter(query).center
+
+    return [...filtered].sort((a, b) => {
+      const aDist =
+        a.distance_km ??
+        (a.latitude !== null && a.longitude !== null
+          ? haversineDistance(refLat, refLng, a.latitude, a.longitude)
+          : Number.POSITIVE_INFINITY)
+      const bDist =
+        b.distance_km ??
+        (b.latitude !== null && b.longitude !== null
+          ? haversineDistance(refLat, refLng, b.latitude, b.longitude)
+          : Number.POSITIVE_INFINITY)
+      return aDist - bDist
+    })
+  }, [spaces, query])
 
   const { center: mapCenter, zoom: mapZoom } = useMemo(() => {
     if (initialTargetActive) {
@@ -706,8 +719,8 @@ export function DiscoveryShell({
             <div className="wq-auth-gate-bar__text">
               <Lock className="size-4 shrink-0" aria-hidden="true" />
               <span>
-                You can search Spaces as a guest. Log in to filter by amenities, sort
-                results, and inspect seats.
+                You can search Spaces as a guest. Log in to filter by amenities and
+                inspect seats.
               </span>
             </div>
             <div className="wq-auth-gate-bar__actions">
@@ -743,27 +756,6 @@ export function DiscoveryShell({
             onClearFilters={handleClearAllFilters}
             canInspectSeats={isAuthenticated}
             onRequireAuth={promptForSpaceInspect}
-            headerAction={
-              isAuthenticated ? (
-                <div className="wq-sort">
-                  <label htmlFor="discovery-sort" className="wq-sort__label">
-                    Sort
-                  </label>
-                  <select
-                    id="discovery-sort"
-                    data-testid="discovery-sort"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as DiscoverySortOption)}
-                    className="wq-sort__select"
-                  >
-                    <option value="default">Recommended</option>
-                    <option value="open_now">Open now first</option>
-                    <option value="rating">Highest rated</option>
-                    <option value="nearest">Nearest</option>
-                  </select>
-                </div>
-              ) : undefined
-            }
           />
         </div>
 
@@ -874,7 +866,7 @@ export function DiscoveryShell({
                 >
                   <div className="wq-glance__info">
                     <p className="wq-glance__name">
-                      {displayedSpaces.length} verified{' '}
+                      {displayedSpaces.length}{' '}
                       {displayedSpaces.length === 1 ? 'Space' : 'Spaces'} ·{' '}
                       <span className="wq-glance__open">{openCount} open now</span>
                     </p>

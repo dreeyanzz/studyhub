@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { Clock, MapPin } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { ReviewRating } from '@/components/review/review-rating'
 import { FreshnessBadge } from '@/components/space/freshness-badge'
@@ -16,7 +16,6 @@ import {
   isSpaceOpen24h,
   isSpaceOpenNow,
 } from '@/lib/data/spaces'
-import { formatDescriptionSnippet } from '@/lib/space/format'
 import { cn } from '@/lib/utils'
 
 interface SpaceCardProps {
@@ -44,19 +43,16 @@ export function isCardBodyClick(target: EventTarget | null): boolean {
 
 function formatHours(opensAt: string, closesAt: string): string {
   if (isSpaceOpen24h(opensAt, closesAt)) {
-    return 'Open 24 Hours'
+    return '24h'
   }
   const open = opensAt.slice(0, 5)
   const close = closesAt.slice(0, 5)
-  return `${open} – ${close}`
+  return `${open}–${close}`
 }
 
 /**
- * SpaceCard displays a verified study Space in the discovery split layout
+ * SpaceCard displays a streamlined study Space card in the discovery split layout
  * (STORY-08, FR-1.1, D-003, D-051, STORY-17).
- *
- * Uses the kit's `.card` class so the motion layer lifts the card 2px and zooms
- * its clean unobstructed photograph 1.03 on hover with zero overlays or captions.
  */
 export function SpaceCard({
   space,
@@ -77,9 +73,7 @@ export function SpaceCard({
     }
     onSelect?.(space.id)
   }
-  const snippet = space.description
-    ? formatDescriptionSnippet(space.description, 108)
-    : ''
+
   const hoursLabel = formatHours(space.opens_at, space.closes_at)
   const openNow =
     isOpen ??
@@ -139,7 +133,7 @@ export function SpaceCard({
           aria-label={`${space.name} unit availability overview: ${
             hasUnitCounts
               ? `${availableCount} of ${totalCount} units available`
-              : 'Verified study Space'
+              : 'Study Space'
           }`}
         >
           <div className="wq-unit-preview" aria-hidden="true">
@@ -193,21 +187,6 @@ export function SpaceCard({
           </div>
         </div>
 
-        <div className="wq-card__status-row">
-          <span className="wq-card__avail" data-tone={availabilityTone}>
-            <span className="wq-card__avail-dot" aria-hidden="true" />
-            {hasUnitCounts
-              ? availableCount === 0
-                ? `Full · 0 of ${totalCount} units`
-                : `${availableCount} of ${totalCount} units available`
-              : 'Verified Space'}
-          </span>
-
-          {space.host_updated_at && (
-            <FreshnessBadge date={space.host_updated_at} className="wq-card__freshness" />
-          )}
-        </div>
-
         <div className="wq-card__location">
           <span className="wq-card__address">
             <MapPin className="wq-card__pin-icon" aria-hidden="true" />
@@ -215,30 +194,28 @@ export function SpaceCard({
           </span>
           {space.distance_km !== null && (
             <span data-testid={`distance-${space.id}`} className="wq-card__distance">
-              {space.distance_km} km away
+              {space.distance_km} km
             </span>
           )}
         </div>
 
-        {snippet && <p className="wq-card__snippet">{snippet}</p>}
-
-        {space.curated_tags.length > 0 && (
-          <div className="wq-card__tags" aria-label="Space amenities">
-            {space.curated_tags.slice(0, 4).map((tag) => (
-              <span key={tag.id} className="wq-spec-chip">
-                {tag.label}
-              </span>
-            ))}
-          </div>
-        )}
-
         <div className="wq-card__foot">
-          <div className="wq-card__hours">
-            <Clock className="wq-card__clock-icon" aria-hidden="true" />
-            <span className="wq-card__hours-text">{hoursLabel}</span>
+          <div className="wq-card__status-row">
+            {hasUnitCounts && (
+              <span className="wq-card__avail" data-tone={availabilityTone}>
+                <span className="wq-card__avail-dot" aria-hidden="true" />
+                {availableCount === 0 ? 'Full' : `${availableCount}/${totalCount} open`}
+              </span>
+            )}
             <span className="wq-card__open-state" data-open={openNow ? 'true' : 'false'}>
-              {openNow ? 'Open now' : 'Closed'}
+              {openNow ? `Open · ${hoursLabel}` : `Closed · ${hoursLabel}`}
             </span>
+            {space.host_updated_at && (
+              <FreshnessBadge
+                date={space.host_updated_at}
+                className="wq-card__freshness"
+              />
+            )}
           </div>
 
           <Link
