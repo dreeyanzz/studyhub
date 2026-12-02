@@ -519,8 +519,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                   </div>
 
                   <p className="text-xs text-muted-foreground">
-                    Move your cursor across the chart to inspect any hub&apos;s live
-                    occupancy rate and seat count.
+                    Hover the chart for each Space&apos;s occupancy.
                   </p>
                 </div>
               ) : (
@@ -644,7 +643,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
               </div>
 
               <p className="border-t border-border/70 pt-3 text-xs text-muted-foreground">
-                Live seat states update from walk-in check-ins and Seeker holds.
+                Updates with walk-ins and holds.
               </p>
             </article>
           </div>
@@ -662,7 +661,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                       Raw Hub Breakdown
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Select any hub row to inspect full seat counts and ratings.
+                      Select a Space for details.
                     </p>
                   </div>
                 </div>

@@ -35,9 +35,7 @@ describe('SpacePhotoGallery (STORY-11, TSK-11.4)', () => {
 
     expect(html).toContain('data-testid="space-photos-empty"')
     expect(html).toContain('No Space photos uploaded yet.')
-    expect(html).toContain(
-      'Photos of this Space will appear here once the Host uploads them.',
-    )
+    expect(html).toContain('No photos yet.')
     // No heading of its own: one would sit straight under the page's h1
     expect(html).not.toMatch(/<h[1-6]/)
     expect(html).not.toContain('role="region"')

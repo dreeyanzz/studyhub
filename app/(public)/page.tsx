@@ -37,25 +37,25 @@ const popularSearches = [
 const needs = [
   {
     title: 'Silent study',
-    text: 'Strictly quiet rooms for reviewers, readings and exam weeks.',
+    text: 'Quiet rooms for deep focus.',
     href: '/spaces?tags=noise_silent',
     icon: BookOpen,
   },
   {
     title: 'Fast Wi-Fi',
-    text: '50+ Mbps for video calls, uploads and research-heavy nights.',
+    text: 'Fast enough for video calls.',
     href: '/spaces?tags=wifi_fast',
     icon: Wifi,
   },
   {
     title: 'Outlet at every seat',
-    text: 'No hunting for a plug. Every desk has its own power outlet.',
+    text: 'Plug in at every desk.',
     href: '/spaces?tags=outlets_all',
     icon: Plug,
   },
   {
     title: 'Budget-friendly',
-    text: 'Spaces in the budget price tier for long study sessions.',
+    text: 'Easy on your budget.',
     href: '/spaces?price=budget',
     icon: PiggyBank,
   },
@@ -65,20 +65,20 @@ const needs = [
 const workflowCards = [
   {
     step: '01',
-    title: 'Verified Spaces & Tags',
-    text: 'Search the map near your campus. Every Space is verified by an Administrator and filterable by Wi-Fi, outlets, quietness and price tier.',
+    title: 'Find a Space',
+    text: 'Search near your campus and filter by what you need.',
     icon: MapPin,
   },
   {
     step: '02',
-    title: 'Snap-Grid Seat Map',
-    text: "Open a Space's floor plan to see which seats, standing desks and rooms are open before you travel.",
+    title: 'Pick your seat',
+    text: 'See which seats are open before you travel.',
     icon: LayoutGrid,
   },
   {
     step: '03',
-    title: 'Reserve-Now Holds',
-    text: 'Hold your exact unit with a small reservation fee, arrive within your wait window, and check in with your booking QR.',
+    title: 'Hold and check in',
+    text: 'Hold your seat, walk in, and scan your QR.',
     icon: QrCode,
   },
 ] as const
@@ -90,21 +90,21 @@ const environments = [
     kind: 'Quiet Library',
     image: 'library',
     height: 1067,
-    text: 'Long oak tables, natural daylight, and uninterrupted silence for deep reading.',
+    text: 'Daylight and silence.',
   },
   {
     title: 'Coffee & chapters',
     kind: 'Ambient Café',
     image: 'cafe',
     height: 2387,
-    text: 'Warm ambient light and espresso within reach for your next draft.',
+    text: 'Coffee within reach.',
   },
   {
     title: 'The shared desk',
     kind: 'Co-Working Studio',
     image: 'workspace',
     height: 1067,
-    text: 'Ergonomic desks, fast Wi-Fi, and power outlets at every seat.',
+    text: 'Fast Wi-Fi, outlets everywhere.',
   },
 ] as const
 
@@ -145,9 +145,7 @@ export default function Home() {
             </h1>
 
             <p className="worq-lead">
-              Search verified libraries, quiet cafés and co-working desks near your
-              campus. See the seat map, pick an open unit, and hold it before you head
-              out.
+              Find a quiet seat near campus and hold it before you go.
             </p>
 
             <form
@@ -231,12 +229,7 @@ export default function Home() {
               <span className="worq-icon size-9 rounded-xl">
                 <BadgeCheck size={18} />
               </span>
-              <span>
-                Verified Space
-                <span className="block text-xs font-medium text-muted-foreground">
-                  Snap-grid floor plan
-                </span>
-              </span>
+              <span>Verified Space</span>
             </div>
 
             <div className="worq-float worq-float-map">
@@ -268,38 +261,23 @@ export default function Home() {
       {/* 2. Trust strip */}
       <section className="discovery-container worq-container" aria-label="Why Worq">
         <ul className="worq-trust">
-          <li className="flex items-start gap-3">
+          <li className="flex items-center gap-3">
             <span className="worq-icon" aria-hidden="true">
               <ShieldCheck size={20} />
             </span>
-            <div>
-              <p className="font-semibold text-foreground">Verified by Administrators</p>
-              <p className="text-sm text-muted-foreground">
-                Every Space is checked before it appears on the map.
-              </p>
-            </div>
+            <p className="font-semibold text-foreground">Verified Spaces</p>
           </li>
-          <li className="flex items-start gap-3">
+          <li className="flex items-center gap-3">
             <span className="worq-icon" aria-hidden="true">
               <LayoutGrid size={20} />
             </span>
-            <div>
-              <p className="font-semibold text-foreground">The exact seat, not a guess</p>
-              <p className="text-sm text-muted-foreground">
-                Hosts keep their seat maps current so you know before you go.
-              </p>
-            </div>
+            <p className="font-semibold text-foreground">Live seat maps</p>
           </li>
-          <li className="flex items-start gap-3">
+          <li className="flex items-center gap-3">
             <span className="worq-icon" aria-hidden="true">
               <QrCode size={20} />
             </span>
-            <div>
-              <p className="font-semibold text-foreground">Check in with a QR</p>
-              <p className="text-sm text-muted-foreground">
-                Show your booking QR at the front desk and take your seat.
-              </p>
-            </div>
+            <p className="font-semibold text-foreground">QR check-in</p>
           </li>
         </ul>
       </section>
@@ -313,7 +291,6 @@ export default function Home() {
         <div className="worq-section-head">
           <p className="worq-eyebrow">Browse by need</p>
           <h2 id="needs-title">Start from how you like to study.</h2>
-          <p>Jump straight to the map with a filter already on.</p>
         </div>
 
         <ul className="worq-needs">
@@ -344,7 +321,6 @@ export default function Home() {
           <div className="worq-section-head">
             <p className="worq-eyebrow">How Worq works</p>
             <h2 id="how-title">From map search to your reserved desk.</h2>
-            <p>Three steps, and you walk in knowing your seat is waiting.</p>
           </div>
 
           <ol className="worq-steps">
@@ -366,18 +342,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 5. Illustrative environments bento (D-033) */}
+      {/* 5. Environments bento (D-033: no links, no availability) */}
       <section
         className="discovery-container worq-container worq-section"
         aria-labelledby="examples-title"
-        aria-describedby="examples-note"
       >
         <div className="worq-section-head">
           <p className="worq-eyebrow">Environments</p>
           <h2 id="examples-title">Spaces shaped around how you study.</h2>
-          <p id="examples-note">
-            Browse verified Spaces on the map to see current seat availability.
-          </p>
         </div>
 
         <ul className="worq-bento">
@@ -404,7 +376,7 @@ export default function Home() {
       <section className="discovery-container worq-container" aria-labelledby="cta-title">
         <div className="worq-cta">
           <h2 id="cta-title">Your next study session starts on the map.</h2>
-          <p>Find a verified Space near campus and hold an open seat in minutes.</p>
+          <p>Hold a seat near campus in minutes.</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/spaces"

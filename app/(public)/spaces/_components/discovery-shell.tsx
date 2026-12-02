@@ -759,8 +759,7 @@ export function DiscoveryShell({
                         <span className="text-primary">{openCount} open now</span>
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Hover a card to preview its photos, or click to focus its pin on
-                        the map.
+                        Click a card to find it on the map.
                       </p>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">

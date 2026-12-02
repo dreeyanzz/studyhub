@@ -209,9 +209,7 @@ export function RefundDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Refund reservation fee</DialogTitle>
-          <DialogDescription>
-            Issue a full refund through Stripe and record the reason for Administrators.
-          </DialogDescription>
+          <DialogDescription>Refund the full fee and note why.</DialogDescription>
         </DialogHeader>
 
         {open && payment && (

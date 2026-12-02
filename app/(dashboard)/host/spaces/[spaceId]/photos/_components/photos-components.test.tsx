@@ -45,7 +45,7 @@ describe('Host photo components (STORY-11, TSK-11.2)', () => {
 
     it('renders in-place confirmation panel with photo preview and form controls', () => {
       expect(html).toContain('id="confirm"')
-      expect(html).toContain('permanently removed from your Space')
+      expect(html).toContain('removed for good')
       expect(html).toContain(`src="${photoUrl}"`)
       expect(html).toContain(
         'name="spaceId" value="e0000000-0000-4000-8000-000000000001"',
@@ -79,7 +79,7 @@ describe('Host photo components (STORY-11, TSK-11.2)', () => {
         <PhotoGrid spaceId={spaceId} spaceName="Kapihan Study Hall" photos={[]} />,
       )
       expect(html).toContain('No Space photos uploaded yet')
-      expect(html).toContain('Add photos to showcase your study spots')
+      expect(html).toContain('Add photos so Seekers know what to expect')
       // The page has an h1, so the empty state's title is an h2 (no skipped level).
       expect(html).toMatch(/<h2[^>]*>No Space photos uploaded yet<\/h2>/)
     })
@@ -138,8 +138,8 @@ describe('Host photo components (STORY-11, TSK-11.2)', () => {
     const html = renderToStaticMarkup(<PhotoUploadForm spaceId={spaceId} />)
 
     it('renders upload instructions, file constraints, and browse trigger', () => {
-      expect(html).toContain('Up to 5 MB per photo (JPEG, PNG, WebP)')
-      expect(html).toContain('Maximum 10 photos per upload')
+      expect(html).toContain('JPEG, PNG or WebP, up to 5 MB each')
+      expect(html).toContain('10 at a time')
       expect(html).toContain('Browse photos')
       expect(html).toContain('accept="image/jpeg,image/png,image/webp"')
       expect(html).toContain('JavaScript required')

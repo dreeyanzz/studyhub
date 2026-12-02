@@ -79,7 +79,7 @@ export default async function AdminModerationPage({
             Review Moderation
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Review reported content, restore hidden reviews, or remove them permanently.
+            Review reports and manage hidden reviews.
           </p>
         </div>
 

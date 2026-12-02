@@ -167,9 +167,7 @@ export function SpaceSeatMapView({
           >
             Seat Selection
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Pick an open seat, desk, or room on the map to review details and book it now.
-          </p>
+          <p className="text-sm text-muted-foreground">Pick an open unit to hold it.</p>
         </div>
 
         <div
@@ -416,8 +414,7 @@ export function SpaceSeatMapView({
                   Choose a unit on the map
                 </p>
                 <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-                  Select any seat, desk, or room to view its details and reservation
-                  options.
+                  Select a unit to see details.
                 </p>
               </div>
             )}

@@ -108,9 +108,7 @@ export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
         <h1 className="font-heading text-3xl font-semibold tracking-tight wrap-anywhere text-foreground sm:text-4xl">
           {space.name} Occupancy
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Manage seat states and walk-ins. Tap any state to update unit occupancy.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">Tap a unit to update it.</p>
       </div>
     </header>
   )

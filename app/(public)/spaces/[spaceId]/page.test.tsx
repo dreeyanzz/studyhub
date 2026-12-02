@@ -529,7 +529,7 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     const html = renderToStaticMarkup(page)
 
     expect(html).toContain('Reservation fee: ₱50.00.')
-    expect(html).toContain('Holding a unit needs a Seeker account.')
+    expect(html).toContain('Sign in as a Seeker to hold this unit.')
     expect(html).toContain(`href="/login?returnUrl=%2Fspaces%2F${VALID_SPACE_ID}"`)
   })
 

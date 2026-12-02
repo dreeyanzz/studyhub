@@ -115,7 +115,7 @@ export default async function SeekerPage({
             {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Hold an open study seat right away or explore verified spaces near you.
+            Hold a seat now or explore Spaces near you.
           </p>
         </div>
       </header>

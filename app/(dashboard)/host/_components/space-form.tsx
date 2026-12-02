@@ -335,8 +335,8 @@ export function SpaceForm(props: SpaceFormProps) {
       <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="mb-2 text-sm leading-none font-medium">Map pin</legend>
         <p className="text-sm text-muted-foreground">
-          Optional. Click the map to drop a pin for your Space, or drag it to fine-tune
-          its position. Without a pin, Seekers won&apos;t find your Space on the map.
+          Optional. Click the map to drop a pin. Without one, Seekers can&apos;t find your
+          Space.
         </p>
         <MapPinPicker
           latitude={values.latitude ?? ''}

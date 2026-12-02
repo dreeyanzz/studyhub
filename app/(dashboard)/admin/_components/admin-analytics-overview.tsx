@@ -382,8 +382,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                       </div>
                     ) : (
                       <p className="font-medium text-foreground/80">
-                        Point your cursor at any colored segment of the circle chart or a
-                        role below to see what it represents.
+                        Hover a segment or role for details.
                       </p>
                     )}
                   </div>
@@ -498,8 +497,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                     ) : (
                       <>
                         <span className="font-medium text-foreground/80">
-                          Point your cursor at any spot on the line graph to view exact
-                          daily registrations.
+                          Hover the line for daily sign-ups.
                         </span>
                         <span className="flex items-center gap-3 font-semibold text-muted-foreground">
                           <span className="inline-flex items-center gap-1.5">
@@ -701,8 +699,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                   )}
 
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    Tracks daily account registrations across Seekers (solid forest) and
-                    Hosts (warm brass) over the latest active signup window.
+                    Daily sign-ups for Seekers and Hosts.
                   </p>
                 </div>
               )}

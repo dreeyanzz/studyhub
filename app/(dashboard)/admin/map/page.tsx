@@ -101,8 +101,7 @@ export default async function AdminDiscoveryMapPage({
         </div>
         <div className="flex max-w-sm min-w-0 flex-col items-start gap-3">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Inspect live verified Spaces on the Discovery Map without leaving the
-            Administrator Console.
+            Browse verified Spaces on the map.
           </p>
           <Link
             href="/spaces"

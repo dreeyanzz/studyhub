@@ -150,8 +150,7 @@ export function SeatMapListView({
         </p>
         <div className="rounded-lg border border-dashed border-border p-6 text-center">
           <p className="text-sm text-muted-foreground">
-            This Space has no zones yet. Start with a zone, such as &ldquo;Quiet
-            desks&rdquo;. Zones group your units on the map.
+            No zones yet. Start with one, like &ldquo;Quiet desks&rdquo;.
           </p>
           <div className="mx-auto mt-4 max-w-md text-left">
             <ZoneForm
@@ -483,8 +482,7 @@ export function SeatMapListView({
           Add a zone
         </h2>
         <p className="text-sm text-muted-foreground">
-          Zones group your units on the map, such as &ldquo;Quiet desks&rdquo; or
-          &ldquo;Standing area&rdquo;.
+          Zones group your units, like &ldquo;Quiet desks&rdquo;.
         </p>
         <div className="max-w-md">
           <ZoneForm

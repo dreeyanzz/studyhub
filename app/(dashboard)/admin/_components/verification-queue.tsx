@@ -305,8 +305,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
             Space Verification
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Review Pending Spaces, inspect changes, take Verified Spaces down, or undo
-            past decisions.
+            Review Pending Spaces and manage Verified ones.
           </p>
         </div>
         <Badge

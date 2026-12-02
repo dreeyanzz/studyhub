@@ -44,13 +44,13 @@ describe('public landing page (STORY-02, STORY-17)', () => {
     expect(html).toContain('Get Started')
   })
 
-  it('keeps illustrative atmosphere and omits footer status pills and placeholder roadmap claims (D-002, D-033)', () => {
+  it('keeps the environments gallery and omits footer status pills and placeholder roadmap claims (D-002, D-033)', () => {
     const homeHtml = renderToStaticMarkup(<Home />)
     const footerHtml = renderToStaticMarkup(<SiteFooter />)
 
     expect(homeHtml).toContain('The reading room')
-    expect(homeHtml).toContain('Snap-Grid Seat Map')
-    expect(homeHtml).toContain('Reserve-Now Holds')
+    expect(homeHtml).toContain('Pick your seat')
+    expect(homeHtml).toContain('Hold and check in')
     expect(footerHtml).not.toContain('Metro Cebu · Verified Spaces')
     expect(footerHtml).not.toContain(
       'Reservation fees run in sandbox mode, so no real money moves.',

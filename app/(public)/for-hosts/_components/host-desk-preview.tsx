@@ -132,10 +132,7 @@ export function HostDeskPreview() {
 
         <div className="mt-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-            <p>
-              Tap any Unit below when a walk-in arrives or leaves. Your Space&apos;s
-              freshness timestamp updates immediately.
-            </p>
+            <p>Tap a seat when a walk-in arrives or leaves.</p>
             <p className="shrink-0 font-mono text-xs font-semibold text-foreground">
               {openCount} of {units.length} Available
             </p>
@@ -353,8 +350,7 @@ export function HostDeskPreview() {
           </motion.button>
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            If a Seeker does not arrive before their wait window ends, Worq releases the
-            hold back to Available automatically and marks it as a no-show.
+            No-shows are released automatically when the wait window ends.
           </p>
 
           <p aria-live="polite" className="sr-only">

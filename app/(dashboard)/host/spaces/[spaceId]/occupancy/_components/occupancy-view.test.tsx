@@ -59,9 +59,7 @@ describe('OccupancyView (STORY-12 TSK-12.5 & TSK-12.6)', () => {
   it('renders empty state when space has no zones or units', () => {
     const html = renderToStaticMarkup(<OccupancyView space={space} initialZones={[]} />)
 
-    expect(html).toContain(
-      'No units found. Set up your seat map first to manage occupancy.',
-    )
+    expect(html).toContain('No units yet. Set up your seat map first.')
     expect(html).toContain(`/host/spaces/${space.id}/seat-map`)
   })
 

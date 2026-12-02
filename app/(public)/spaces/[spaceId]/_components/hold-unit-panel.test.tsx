@@ -123,9 +123,7 @@ describe('HoldUnitPanel (design §3)', () => {
     expect(text(html)).toContain(
       "Reservation fee: ₱50.00. You'll have 10 minutes to pay.",
     )
-    expect(text(html)).toContain(
-      "Holding a unit needs a Seeker account. You'll come back here to pick it again.",
-    )
+    expect(text(html)).toContain('Sign in as a Seeker to hold this unit.')
     expect(html).toContain(`href="/login?returnUrl=${back}"`)
     expect(html).toContain(`href="/register?returnUrl=${back}&amp;role=seeker"`)
   })

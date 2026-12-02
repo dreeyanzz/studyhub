@@ -80,9 +80,7 @@ export function SpacePhotoGallery({
         <p className="font-heading text-base font-semibold text-foreground">
           No Space photos uploaded yet.
         </p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          Photos of this Space will appear here once the Host uploads them.
-        </p>
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground">No photos yet.</p>
       </div>
     )
   }

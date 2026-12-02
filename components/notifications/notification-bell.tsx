@@ -236,10 +236,6 @@ export function NotificationBell({
                   <p className="font-heading text-sm font-semibold text-foreground">
                     You&apos;re all caught up
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Updates about your holds, spaces, or moderation activity will appear
-                    here.
-                  </p>
                 </div>
               ) : (
                 <ul className="space-y-1">

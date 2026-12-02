@@ -227,8 +227,7 @@ export function AuthorReviewCard({
             <AlertDialogHeader>
               <AlertDialogTitle>Delete this review?</AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently removes your review. You can post a new review for that
-                visit later.
+                This removes your review. You can post a new one later.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

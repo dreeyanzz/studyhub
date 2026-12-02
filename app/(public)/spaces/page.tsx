@@ -48,7 +48,7 @@ export default async function SpacesPage() {
             </h1>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-            Search verified spaces near university campuses and study hubs near you.
+            Verified Spaces near your campus.
           </p>
         </header>
 

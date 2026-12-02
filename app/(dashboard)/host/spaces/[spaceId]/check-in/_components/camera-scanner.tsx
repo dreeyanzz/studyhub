@@ -239,8 +239,7 @@ export function CameraScanner({
       <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-muted/40 p-6 text-center">
         <Camera className="size-8 text-muted-foreground" aria-hidden="true" />
         <p className="text-sm text-muted-foreground">
-          Point your device camera at the Seeker&apos;s booking QR code to check them in
-          immediately.
+          Point your camera at the Seeker&apos;s QR code.
         </p>
         <Button
           type="button"

@@ -96,10 +96,7 @@ export function HoldUnitPanel({
     return (
       <div className="space-y-3">
         <FeeLine terms={terms} />
-        <p className="text-sm">
-          Holding a unit needs a Seeker account. You&apos;ll come back here to pick it
-          again.
-        </p>
+        <p className="text-sm">Sign in as a Seeker to hold this unit.</p>
         <div className="flex flex-wrap gap-3">
           <Link href={`/login?returnUrl=${returnUrl}`} className={linkClass()}>
             Sign in

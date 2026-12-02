@@ -399,7 +399,7 @@ describe('ModerationQueue (STORY-14, TSK-14.3)', () => {
       />,
     )
     expect(html).toContain('Restore')
-    expect(html).toContain('it can&#x27;t be restored')
+    expect(html).toContain('Remove it for good')
     expect(html).not.toMatch(/delete/i)
   })
 })

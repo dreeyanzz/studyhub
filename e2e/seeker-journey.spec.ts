@@ -327,7 +327,7 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
     const space = await makeSpace(uniqueName('Sign in'))
 
     await page.goto(`/spaces/${space.id}?unit=${space.units.P1}`)
-    await expect(page.getByText('Holding a unit needs a Seeker account.')).toBeVisible()
+    await expect(page.getByText('Sign in as a Seeker to hold this unit.')).toBeVisible()
     await expect(holdButton(page)).toHaveCount(0)
     await page.getByRole('link', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(/\/login\?returnUrl=/)

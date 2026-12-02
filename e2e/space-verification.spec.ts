@@ -351,9 +351,7 @@ test.describe('Space verification portal (STORY-15)', () => {
       page.getByRole('heading', { level: 1, name: 'Space Verification' }),
     ).toBeVisible()
     await expect(
-      page.getByText(
-        'Review Pending Spaces, inspect changes, take Verified Spaces down, or undo past decisions.',
-      ),
+      page.getByText('Review Pending Spaces and manage Verified ones.'),
     ).toBeVisible()
 
     // Verify presence of created spaces in the queue

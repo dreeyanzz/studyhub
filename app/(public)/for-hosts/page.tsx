@@ -14,53 +14,50 @@ import { HostDeskPreview } from './_components/host-desk-preview'
 
 export const metadata: Metadata = {
   title: 'For Hosts',
-  description:
-    'List your study or co-working Space on Worq. Publish a snap-grid Seat map, keep walk-in availability current in one tap, and verify check-ins with QR.',
+  description: 'List your study or co-working Space on Worq and fill empty seats.',
 }
 
 const ONBOARDING_STEPS = [
   {
     number: '01',
     title: 'Create your Space',
-    text: 'Sign up as a Host and enter your Space name, map pin, address, operating hours, price tier, and maximum wait window.',
+    text: 'Add your name, map pin, hours and price.',
   },
   {
     number: '02',
     title: 'Build your Seat map',
-    text: 'Arrange seats, standing desks, and group study rooms on a 6-column snap grid by Zone, upload photos, and select curated amenity tags.',
+    text: 'Lay out your seats, then add photos and tags.',
   },
   {
     number: '03',
     title: 'Get Verified',
-    text: 'An Administrator reviews your Space details before it appears publicly so Seekers can trust every pin on the discovery map.',
+    text: 'We review your Space before it goes live.',
   },
   {
     number: '04',
     title: 'Welcome Seekers',
-    text: 'Toggle walk-in occupancy in one tap and scan or enter each Seeker’s booking token at arrival to mark them Checked in.',
+    text: 'Update walk-ins and scan Seekers in.',
   },
 ] as const
 
 const HOST_FAQ = [
   {
     question: 'Do I need occupancy sensors or special hardware?',
-    answer:
-      'No. Worq runs in any phone or desktop browser at your front desk. You update walk-in Units in one tap, and every public Space displays an honest Host-updated timestamp.',
+    answer: 'No. Worq runs in any browser at your front desk.',
   },
   {
     question: 'What happens when a Seeker does not show up?',
     answer:
-      'Seekers pick a wait window within the maximum limit you set. If they do not check in before that wait window lapses, the Unit returns to Available automatically and the reservation fee is forfeited.',
+      'When their wait window runs out, the seat opens up again and the fee is forfeited.',
   },
   {
     question: 'How do reservation fees work?',
-    answer:
-      'Seekers pay a small reservation fee through Stripe to hold a Unit. If they do not check in within their wait window, the fee is forfeited. If your Space is taken down before their visit starts, the fee is refunded automatically.',
+    answer: 'Seekers pay a small fee through Stripe to hold a seat. No-shows forfeit it.',
   },
   {
     question: 'Why do new Spaces start as Pending verification?',
     answer:
-      'Every new Space—and edits to a Verified Space’s name, address, or map pin—goes through an Administrator review so Seekers only discover legitimate Spaces.',
+      'We review new Spaces, and changes to a name, address or pin, so Seekers only see real places.',
   },
 ] as const
 
@@ -92,9 +89,8 @@ export default function ForHostsPage() {
 
             <EditorialReveal immediate delay={0.13} y={12}>
               <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Turn empty desks into reliable Visits. Publish a 6-column Seat map, update
-                walk-in occupancy in one tap, and verify Seeker holds at your front desk
-                with QR check-in.
+                Fill empty desks. Keep your seat map current and check Seekers in with a
+                QR scan.
               </p>
             </EditorialReveal>
 
@@ -159,11 +155,10 @@ export default function ForHostsPage() {
               <figcaption className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-border/80 px-1 pt-3">
                 <div className="space-y-0.5">
                   <p className="font-mono text-xs font-semibold tracking-wider text-primary uppercase">
-                    Host Portal · Zero extra hardware
+                    Host Portal
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Build your Seat map and run check-ins from any phone or desktop
-                    browser.
+                    Works on any phone or laptop.
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-accent px-3 py-1 font-mono text-xs font-semibold text-accent-foreground">
@@ -192,8 +187,7 @@ export default function ForHostsPage() {
               </h2>
             </div>
             <p className="min-w-0 text-base leading-relaxed text-muted-foreground">
-              Worq pairs automatic Seeker holds with fast manual overrides for walk-ins.
-              Try toggling a walk-in seat or verifying a booking token below.
+              Try it: toggle a seat or verify a booking.
             </p>
           </EditorialReveal>
 
@@ -308,8 +302,7 @@ export default function ForHostsPage() {
               Put your study Space on the map.
             </h2>
             <p className="text-sm leading-relaxed text-white/85 sm:text-base">
-              Set up your Space, map your Zones, and submit for Administrator verification
-              in minutes.
+              Set up in minutes.
             </p>
           </div>
 

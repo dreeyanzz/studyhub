@@ -63,8 +63,7 @@ export function ConfirmPhotoRemoval({
             </h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            This photo will be permanently removed from your Space. This action cannot be
-            undone.
+            This photo will be removed for good.
           </p>
         </CardHeader>
         <CardContent className="space-y-4">

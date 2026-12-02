@@ -117,8 +117,7 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
             Manage Spaces
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Monitor live occupancy telemetry across your hubs and manage Verified Spaces
-            separately from Pending drafts.
+            Track occupancy and manage your Spaces.
           </p>
         </div>
 

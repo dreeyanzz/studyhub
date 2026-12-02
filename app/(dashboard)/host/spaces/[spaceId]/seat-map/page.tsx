@@ -191,10 +191,7 @@ export default async function SeatMapPage({
             </Link>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Every change saves as you make it, and doesn&apos;t change the Space&apos;s
-          Verification status.
-        </p>
+        <p className="text-sm text-muted-foreground">Changes save automatically.</p>
       </div>
 
       {isListView ? (
