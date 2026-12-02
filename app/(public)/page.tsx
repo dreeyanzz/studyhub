@@ -3,10 +3,17 @@ import Link from 'next/link'
 import {
   ArrowRight,
   ArrowUpRight,
-  Compass,
+  BadgeCheck,
+  BookOpen,
+  Clock,
   LayoutGrid,
+  MapPin,
+  PiggyBank,
+  Plug,
   QrCode,
   Search,
+  ShieldCheck,
+  Wifi,
 } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -16,56 +23,105 @@ import { StartupLamp } from './_components/startup-lamp'
 import { TypingFocusHeadline } from './_components/typing-focus-headline'
 import './discovery.css'
 
+// Campus shortcuts: each query is an alias in lib/geo/campuses.ts, so /spaces
+// centers the map on that campus (STORY-08, FR-1.1).
+const popularSearches = [
+  { label: 'USC Talamban', q: 'usc talamban' },
+  { label: 'CIT-U', q: 'cit-u' },
+  { label: 'UP Cebu', q: 'up cebu' },
+  { label: 'USJ-R', q: 'usjr' },
+] as const
+
+// Browse by need: real filter links into /spaces using STORY-08's query params
+// (curated tag ids from the geo_and_tags migration, and the price tier enum).
+const needs = [
+  {
+    title: 'Silent study',
+    text: 'Strictly quiet rooms for reviewers, readings and exam weeks.',
+    href: '/spaces?tags=noise_silent',
+    icon: BookOpen,
+  },
+  {
+    title: 'Fast Wi-Fi',
+    text: '50+ Mbps for video calls, uploads and research-heavy nights.',
+    href: '/spaces?tags=wifi_fast',
+    icon: Wifi,
+  },
+  {
+    title: 'Outlet at every seat',
+    text: 'No hunting for a plug. Every desk has its own power outlet.',
+    href: '/spaces?tags=outlets_all',
+    icon: Plug,
+  },
+  {
+    title: 'Budget-friendly',
+    text: 'Spaces in the budget price tier for long study sessions.',
+    href: '/spaces?price=budget',
+    icon: PiggyBank,
+  },
+] as const
+
+// Order follows the Seeker journey: search, pick a unit, hold and check in.
+const workflowCards = [
+  {
+    step: '01',
+    title: 'Verified Spaces & Tags',
+    text: 'Search the map near your campus. Every Space is verified by an Administrator and filterable by Wi-Fi, outlets, quietness and price tier.',
+    icon: MapPin,
+  },
+  {
+    step: '02',
+    title: 'Snap-Grid Seat Map',
+    text: "Open a Space's floor plan to see which seats, standing desks and rooms are open before you travel.",
+    icon: LayoutGrid,
+  },
+  {
+    step: '03',
+    title: 'Reserve-Now Holds',
+    text: 'Hold your exact unit with a sandbox reservation fee, arrive within your wait window, and check in with your booking QR.',
+    icon: QrCode,
+  },
+] as const
+
 // D-033: illustrative study environment gallery, never inventory or interactive cards.
 const environments = [
   {
     title: 'The reading room',
     kind: 'Quiet Library',
     image: 'library',
-    crop: 'object-center',
+    height: 1067,
     text: 'Long oak tables, natural daylight, and uninterrupted silence for deep reading.',
   },
   {
     title: 'Coffee & chapters',
     kind: 'Ambient Café',
     image: 'cafe',
-    crop: 'object-center',
+    height: 2387,
     text: 'Warm ambient light and espresso within reach for your next draft.',
   },
   {
     title: 'The shared desk',
     kind: 'Co-Working Studio',
     image: 'workspace',
-    crop: 'object-left',
+    height: 1067,
     text: 'Ergonomic desks, fast Wi-Fi, and power outlets at every seat.',
   },
 ] as const
 
-const workflowCards = [
-  {
-    step: '01',
-    title: 'Snap-Grid Seat Map',
-    text: "Browse each Space's 6-column floor plan to see open desks, standing tables, and rooms before you travel.",
-  },
-  {
-    step: '02',
-    title: 'Verified Spaces & Tags',
-    text: 'Every Space is verified by an Administrator and filterable by curated Wi-Fi, power outlet, quietness, and price-tier tags.',
-  },
-  {
-    step: '03',
-    title: 'Reserve-Now Holds',
-    text: 'Hold your exact seat with a sandbox reservation fee, walk in within your wait window, and check in with your booking QR.',
-  },
-] as const
-
-const stageUnits = [
-  { id: 'S1', state: 'open' },
-  { id: 'S2', state: 'open' },
-  { id: 'S3', state: 'taken' },
-  { id: 'S4', state: 'selected' },
-  { id: 'S5', state: 'open' },
-  { id: 'S6', state: 'reserved' },
+// Decorative seat map in the hero visual (aria-hidden, D-002): no live counts.
+const miniUnits = [
+  'open',
+  'taken',
+  'open',
+  'open',
+  'taken',
+  'open',
+  'taken',
+  'open',
+  'selected',
+  'open',
+  'open',
+  'taken',
 ] as const
 
 export default function Home() {
@@ -73,36 +129,40 @@ export default function Home() {
     <div className="discovery-home">
       <StartupLamp />
 
-      {/* 1. Centered Luminous Daylight Aurora Hero + Elevated Glass Bento Product Stage */}
-      <section className="aurora-hero" aria-labelledby="hero-title">
+      {/* 1. Search-first hero (SRS §3.7.1: plain GET form, works before JavaScript) */}
+      <section className="worq-hero" aria-labelledby="hero-title">
         <HeroSketchPattern />
-        <div className="discovery-container aurora-hero-inner relative">
-          <div className="aurora-hero-copy">
-            <h1 id="hero-title" className="aurora-display">
+        <div className="discovery-container worq-container worq-hero-grid">
+          <div>
+            <p className="worq-eyebrow">
+              <MapPin aria-hidden="true" size={16} />
+              Study spaces across Metro Cebu
+            </p>
+            <h1 id="hero-title" className="worq-display">
               Find your seat.
               <br />
               <TypingFocusHeadline />
             </h1>
 
-            <p className="aurora-lead">
-              Explore verified study spaces, quiet cafés, and co-working desks. Check out
-              updated seat maps and grab an open unit before you go.
+            <p className="worq-lead">
+              Search verified libraries, quiet cafés and co-working desks near your
+              campus. See the seat map, pick an open unit, and hold it before you head
+              out.
             </p>
 
-            {/* Centered Floating Frosted-Glass Search Capsule (Plain GET form, SRS §3.7.1) */}
             <form
               action="/spaces"
               method="get"
               role="search"
               aria-label="Search study Spaces"
-              className="aurora-search-capsule"
+              className="worq-search"
             >
-              <div className="aurora-search-field">
+              <div className="worq-search-field">
                 <label htmlFor="hero-search-input" className="sr-only">
                   Search by campus, city, or Space name
                 </label>
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-primary"
+                  className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-primary"
                   aria-hidden="true"
                 />
                 <input
@@ -110,8 +170,8 @@ export default function Home() {
                   name="q"
                   type="search"
                   maxLength={100}
-                  placeholder="Search campus, city, or Space..."
-                  className="min-h-12 w-full min-w-0 rounded-xl bg-transparent pr-3 pl-11 text-base text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:text-sm"
+                  placeholder="Campus, city, or Space name"
+                  className="min-h-12 w-full min-w-0 rounded-xl bg-transparent pr-3 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
                 />
               </div>
               {/* cn(), so whitespace-normal replaces the base nowrap: the label wraps at 200% text (D-031). */}
@@ -119,7 +179,7 @@ export default function Home() {
                 type="submit"
                 className={cn(
                   buttonVariants(),
-                  'h-auto min-h-12 max-w-full rounded-xl bg-gradient-to-r from-primary to-forest-mid px-6 py-2 font-semibold whitespace-normal text-white shadow-sm hover:from-primary-hover hover:to-forest-deep',
+                  'h-auto min-h-12 max-w-full cursor-pointer rounded-xl px-6 py-2 font-semibold whitespace-normal hover:bg-primary-hover',
                 )}
               >
                 <span>Search Spaces</span>
@@ -127,187 +187,214 @@ export default function Home() {
               </button>
             </form>
 
-            <div className="aurora-quick-row justify-center">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-sm font-medium text-muted-foreground">
+                Popular:
+              </span>
+              {popularSearches.map((item) => (
+                <Link
+                  key={item.q}
+                  href={`/spaces?q=${encodeURIComponent(item.q)}`}
+                  className="worq-chip"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
               <Link
                 href="/register"
-                className={cn(
-                  buttonVariants({ variant: 'ghost' }),
-                  'h-auto min-h-12 max-w-full rounded-full px-4 py-2 font-semibold whitespace-normal text-foreground hover:bg-white/75',
-                )}
+                className="inline-flex items-center gap-1.5 rounded-lg font-semibold text-primary underline-offset-4 hover:underline"
               >
                 Get Started <ArrowUpRight aria-hidden="true" size={16} />
               </Link>
+              <span className="text-sm text-muted-foreground">
+                Free to sign up. Fees run in sandbox mode.
+              </span>
+            </div>
+          </div>
+
+          {/* Decorative product preview: illustrative only, never live inventory (D-002, D-033). */}
+          <div className="worq-visual" aria-hidden="true">
+            <div className="worq-visual-photo">
+              <Image
+                src="/images/public-landing/workspace.webp"
+                alt=""
+                width={1600}
+                height={1067}
+                sizes="(min-width: 64rem) 44vw, 100vw"
+                className="object-left"
+                priority
+              />
+            </div>
+
+            <div className="worq-float worq-float-hold">
+              <span className="worq-icon size-9 rounded-xl">
+                <BadgeCheck size={18} />
+              </span>
+              <span>
+                Verified Space
+                <span className="block text-xs font-medium text-muted-foreground">
+                  Snap-grid floor plan
+                </span>
+              </span>
+            </div>
+
+            <div className="worq-float worq-float-map">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    Quiet zone
+                  </p>
+                  <p className="font-heading text-base font-semibold text-foreground">
+                    Pick your seat
+                  </p>
+                </div>
+                <QrCode className="text-primary" size={22} />
+              </div>
+              <div className="worq-mini-grid">
+                {miniUnits.map((state, index) => (
+                  <span key={index} className={`worq-unit is-${state}`} />
+                ))}
+              </div>
+              <div className="mt-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <Clock size={14} className="text-primary" />
+                Hold it, then walk in
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Distinct Sculptural Pine-Emerald Architectural Stage Band with Looping Waves */}
-      <section className="aurora-stage-band" aria-hidden="true">
-        {/* Top layered animated green waves: transparent above so the aurora gradient flows into them */}
-        <div className="pointer-events-none relative h-16 w-full sm:h-24">
-          <div className="aurora-wave-track-slow absolute inset-0 opacity-55" />
-          <div className="aurora-wave-track absolute inset-0" />
-        </div>
-
-        <div className="aurora-stage-surface">
-          <div className="aurora-stage-inner relative space-y-6">
-            <div className="mx-auto max-w-2xl space-y-2 text-center">
-              <h2 className="font-heading text-2xl font-bold tracking-[-0.025em] text-white sm:text-4xl">
-                Pick your exact desk before you step out.
-              </h2>
-              <p className="text-sm text-white/80 sm:text-base">
-                Inspect real-time seat states across quiet study zones, standing desks,
-                and group rooms at a glance.
+      {/* 2. Trust strip */}
+      <section className="discovery-container worq-container" aria-label="Why Worq">
+        <ul className="worq-trust">
+          <li className="flex items-start gap-3">
+            <span className="worq-icon" aria-hidden="true">
+              <ShieldCheck size={20} />
+            </span>
+            <div>
+              <p className="font-semibold text-foreground">Verified by Administrators</p>
+              <p className="text-sm text-muted-foreground">
+                Every Space is checked before it appears on the map.
               </p>
             </div>
-
-            {/* Centerpiece Elevated Frosted-Glass Bento Product Stage (Illustrative, aria-hidden) */}
-            <div className="aurora-stage">
-              <div className="aurora-stage-main">
-                <Image
-                  src="/images/public-landing/library.webp"
-                  alt=""
-                  width={1600}
-                  height={1067}
-                  sizes="(min-width: 64rem) 56vw, 100vw"
-                  loading="eager"
-                />
-                <div className="aurora-stage-float">
-                  <span className="aurora-stage-dot" />
-                  <span>Verified Space · Snap-Grid Floor Plan</span>
-                </div>
-              </div>
-
-              <div className="aurora-stage-side">
-                {/* Airy White-Glass Miniature Seat-Map Card */}
-                <div className="aurora-stage-widget">
-                  <div className="aurora-widget-top">
-                    <div>
-                      <p className="aurora-widget-eyebrow">Zone A · Quiet Desks</p>
-                      <p className="aurora-widget-title">Seat Availability</p>
-                    </div>
-                    <span className="aurora-widget-pill">4 / 6 Open</span>
-                  </div>
-
-                  <div className="aurora-widget-grid">
-                    {stageUnits.map((u) => (
-                      <div key={u.id} className={`aurora-unit-tile is-${u.state}`}>
-                        <span>{u.id}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="aurora-widget-foot">
-                    <span>Selected: S4 · Power Outlet</span>
-                    <span className="aurora-widget-mint">Ready to hold</span>
-                  </div>
-                </div>
-
-                {/* Dual Ambient Photo Tiles */}
-                <div className="aurora-stage-pair">
-                  <div className="aurora-pair-tile">
-                    <Image
-                      src="/images/public-landing/cafe.webp"
-                      alt=""
-                      width={1600}
-                      height={2387}
-                      sizes="(min-width: 64rem) 18vw, 50vw"
-                      loading="eager"
-                    />
-                    <span>Café Study</span>
-                  </div>
-                  <div className="aurora-pair-tile">
-                    <Image
-                      src="/images/public-landing/workspace.webp"
-                      alt=""
-                      width={1600}
-                      height={1067}
-                      sizes="(min-width: 64rem) 18vw, 50vw"
-                      loading="eager"
-                    />
-                    <span>Shared Desk</span>
-                  </div>
-                </div>
-              </div>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="worq-icon" aria-hidden="true">
+              <LayoutGrid size={20} />
+            </span>
+            <div>
+              <p className="font-semibold text-foreground">The exact seat, not a guess</p>
+              <p className="text-sm text-muted-foreground">
+                Hosts keep their seat maps current so you know before you go.
+              </p>
             </div>
-          </div>
-        </div>
-
-        {/* Bottom animated green wave: transparent below so lower sage sections flow smoothly */}
-        <div className="aurora-wave-track-bottom pointer-events-none relative -mt-px h-16 w-full sm:h-24" />
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="worq-icon" aria-hidden="true">
+              <QrCode size={20} />
+            </span>
+            <div>
+              <p className="font-semibold text-foreground">Check in with a QR</p>
+              <p className="text-sm text-muted-foreground">
+                Show your booking QR at the front desk. No real money moves.
+              </p>
+            </div>
+          </li>
+        </ul>
       </section>
 
-      {/* 2. Floating 3-Card Sculptural Feature Bento (#for-seekers) */}
+      {/* 3. Browse by need (#for-seekers) */}
       <section
         id="for-seekers"
-        className="discovery-container aurora-pillars-wrap scroll-mt-24"
-        aria-label="Key benefits"
+        className="discovery-container worq-container worq-section scroll-mt-24"
+        aria-labelledby="needs-title"
       >
-        <ol className="aurora-pillars">
-          <li className="aurora-pillar-card">
-            <div className="aurora-icon-orb is-emerald" aria-hidden="true">
-              <Compass size={22} />
-            </div>
-            <h2>Find your focus</h2>
-            <p>
-              Search verified cafés, quiet libraries, and co-working desks around campuses
-              and study hubs across Metro Cebu.
-            </p>
-          </li>
-          <li className="aurora-pillar-card">
-            <div className="aurora-icon-orb is-brass" aria-hidden="true">
-              <LayoutGrid size={22} />
-            </div>
-            <h2>Pick your exact seat</h2>
-            <p>
-              Inspect live snap-grid layouts, operating hours, and curated amenity tags
-              before heading out.
-            </p>
-          </li>
-          <li className="aurora-pillar-card">
-            <div className="aurora-icon-orb is-sage" aria-hidden="true">
-              <QrCode size={22} />
-            </div>
-            <h2>Check in effortlessly</h2>
-            <p>
-              Hold your chosen desk with a sandbox fee and present your booking QR code or
-              token at the front desk.
-            </p>
-          </li>
-        </ol>
+        <div className="worq-section-head">
+          <p className="worq-eyebrow">Browse by need</p>
+          <h2 id="needs-title">Start from how you like to study.</h2>
+          <p>Jump straight to the map with a filter already on.</p>
+        </div>
+
+        <ul className="worq-needs">
+          {needs.map((need) => (
+            <li key={need.href}>
+              <Link href={need.href} className="worq-need">
+                <span className="worq-icon" aria-hidden="true">
+                  <need.icon size={20} />
+                </span>
+                <h3>{need.title}</h3>
+                <p>{need.text}</p>
+                <span className="worq-need-go">
+                  Show Spaces <ArrowRight aria-hidden="true" size={16} />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* 3. Light-Glass Curated Environments Gallery (D-033) */}
+      {/* 4. How it works */}
       <section
-        className="discovery-container aurora-gallery-section"
+        id="how-it-works"
+        className="worq-steps-band scroll-mt-24"
+        aria-labelledby="how-title"
+      >
+        <div className="discovery-container worq-container worq-section">
+          <div className="worq-section-head">
+            <p className="worq-eyebrow">How Worq works</p>
+            <h2 id="how-title">From map search to your reserved desk.</h2>
+            <p>Three steps, and you walk in knowing your seat is waiting.</p>
+          </div>
+
+          <ol className="worq-steps">
+            {workflowCards.map((card) => (
+              <li key={card.step} className="worq-step">
+                <div className="worq-step-top">
+                  <span className="worq-icon" aria-hidden="true">
+                    <card.icon size={20} />
+                  </span>
+                  <span className="worq-step-num" aria-hidden="true">
+                    {card.step}
+                  </span>
+                </div>
+                <h3>{card.title}</h3>
+                <p>{card.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 5. Illustrative environments bento (D-033) */}
+      <section
+        className="discovery-container worq-container worq-section"
         aria-labelledby="examples-title"
         aria-describedby="examples-note"
       >
-        <div className="aurora-section-head">
-          <p className="aurora-eyebrow">Environments</p>
+        <div className="worq-section-head">
+          <p className="worq-eyebrow">Environments</p>
           <h2 id="examples-title">Spaces shaped around how you study.</h2>
-          <p id="examples-note" className="aurora-section-desc">
-            Sample study settings to spark your day. Browse verified Spaces on the map to
-            check current seat availability and hold an open unit.
+          <p id="examples-note">
+            Illustrative study settings, not live listings. Browse verified Spaces on the
+            map to see current seat availability.
           </p>
         </div>
 
-        <ul className="aurora-gallery-grid">
+        <ul className="worq-bento">
           {environments.map((item) => (
-            <li key={item.title} className="aurora-gallery-card">
-              <div className="aurora-gallery-media">
-                <Image
-                  src={`/images/public-landing/${item.image}.webp`}
-                  alt=""
-                  width={1600}
-                  height={item.image === 'cafe' ? 2387 : 1067}
-                  sizes="(min-width: 64rem) 31vw, 100vw"
-                  className={item.crop}
-                />
-              </div>
-              <div className="aurora-gallery-glass">
-                <span className="aurora-gallery-kind">{item.kind}</span>
+            <li key={item.title} className="worq-env">
+              <Image
+                src={`/images/public-landing/${item.image}.webp`}
+                alt=""
+                width={1600}
+                height={item.height}
+                sizes="(min-width: 56rem) 50vw, 100vw"
+              />
+              <div className="worq-env-copy">
+                <span className="worq-env-kind">{item.kind}</span>
                 <h3>{item.title}</h3>
                 <p>{item.text}</p>
               </div>
@@ -316,35 +403,12 @@ export default function Home() {
         </ul>
       </section>
 
-      {/* 4. Deep Midnight Cosmos Luminous Glass Workflow (#how-it-works) */}
-      <section
-        id="how-it-works"
-        className="aurora-cosmos-band"
-        aria-labelledby="how-title"
-      >
-        <div className="discovery-container">
-          <div className="aurora-cosmos-head">
-            <p className="aurora-cosmos-eyebrow">How Worq Works</p>
-            <h2 id="how-title">From map search to your reserved desk.</h2>
-            <p className="aurora-cosmos-sub">
-              Three transparent steps from real-time seat availability to instant
-              front-desk QR check-in.
-            </p>
-          </div>
-
-          <ol className="aurora-cosmos-grid">
-            {workflowCards.map((card) => (
-              <li key={card.step} className="aurora-cosmos-card">
-                <span className="aurora-cosmos-step" aria-hidden="true">
-                  {card.step}
-                </span>
-                <h3>{card.title}</h3>
-                <p>{card.text}</p>
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+      {/* 6. Closing call to action */}
+      <section className="discovery-container worq-container" aria-labelledby="cta-title">
+        <div className="worq-cta">
+          <h2 id="cta-title">Your next study session starts on the map.</h2>
+          <p>Find a verified Space near campus and hold an open seat in minutes.</p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/spaces"
               className={cn(
@@ -358,7 +422,7 @@ export default function Home() {
               href="/register"
               className={cn(
                 buttonVariants({ variant: 'outline' }),
-                'h-auto min-h-12 max-w-full rounded-xl border-white/25 bg-white/10 px-6 py-2 font-semibold whitespace-normal text-white backdrop-blur hover:border-brass/60 hover:bg-white/18 hover:text-white',
+                'h-auto min-h-12 max-w-full rounded-xl border-white/30 bg-white/10 px-6 py-2 font-semibold whitespace-normal text-white hover:border-brass/70 hover:bg-white/15 hover:text-white',
               )}
             >
               Create a free account <ArrowUpRight aria-hidden="true" size={16} />
