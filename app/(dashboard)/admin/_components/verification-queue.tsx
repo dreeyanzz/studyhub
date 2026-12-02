@@ -82,9 +82,9 @@ export function successMessage(
     put_back: `${name} has been put back and is now Verified.`,
   }[action]
   if (!holds || holds.cancelledCount === 0) return base
-  let message = `${base} ${plural(holds.cancelledCount, 'unstarted hold', 'unstarted holds')} cancelled; ${plural(holds.refundedCount, 'sandbox fee', 'sandbox fees')} refunded.`
+  let message = `${base} ${plural(holds.cancelledCount, 'unstarted hold', 'unstarted holds')} cancelled; ${plural(holds.refundedCount, 'reservation fee', 'reservation fees')} refunded.`
   if (holds.failedRefundCount > 0) {
-    message += ` ${plural(holds.failedRefundCount, 'sandbox refund', 'sandbox refunds')} could not finish automatically — retry on Payments.`
+    message += ` ${plural(holds.failedRefundCount, 'refund', 'refunds')} could not finish automatically — retry on Payments.`
   }
   return message
 }

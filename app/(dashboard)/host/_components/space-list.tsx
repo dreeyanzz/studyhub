@@ -677,8 +677,8 @@ export function SpaceList({
                     Verified Study Hubs
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Live on the Metro Cebu Discovery Map — select a card to manage
-                    occupancy and check-ins.
+                    Live on the Discovery Map — select a card to manage occupancy and
+                    check-ins.
                   </p>
                 </div>
               </div>

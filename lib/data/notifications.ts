@@ -43,7 +43,7 @@ export function seekerNotificationFor(
       return {
         ...base,
         title: `Payment pending at ${spaceName}`,
-        description: 'Complete your sandbox payment before the hold window expires.',
+        description: 'Complete your payment before the hold window expires.',
         href: holdHref,
         tone: 'warning',
       }

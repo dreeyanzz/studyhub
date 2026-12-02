@@ -29,14 +29,14 @@ const COPY = {
     confirm: 'Confirm rejection',
     pending: 'Rejecting...',
     warning:
-      'Unstarted holds (Pending Payment and Reserved) will be cancelled and paid sandbox fees refunded. Visits under way keep running.',
+      'Unstarted holds (Pending Payment and Reserved) will be cancelled and paid reservation fees refunded. Visits under way keep running.',
   },
   taken_down: {
     title: 'Take down Space',
     confirm: 'Take down Space',
     pending: 'Taking down...',
     warning:
-      'Taking this Space down hides it from Seekers at once. Unstarted holds (Pending Payment and Reserved) are cancelled and paid sandbox fees are refunded automatically; visits under way keep running.',
+      'Taking this Space down hides it from Seekers at once. Unstarted holds (Pending Payment and Reserved) are cancelled and paid reservation fees are refunded automatically; visits under way keep running.',
   },
 } as const
 

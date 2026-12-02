@@ -882,7 +882,7 @@ export function CreateSpaceWizardDialog({
                   1. Space Details &amp; Map Location
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Start with how your Space appears on Metro Cebu&apos;s discovery map.
+                  Start with how your Space appears on the Discovery Map.
                 </p>
               </div>
 

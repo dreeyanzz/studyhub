@@ -70,7 +70,7 @@ export default async function AdminPaymentsPage({
             Payment Records
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Inspect paid, forfeited, and refunded sandbox fees, and refund a fee whose
+            Inspect paid, forfeited, and refunded reservation fees, and refund a fee whose
             hold ended without a check-in.
           </p>
         </div>

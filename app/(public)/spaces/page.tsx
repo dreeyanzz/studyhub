@@ -8,7 +8,7 @@ import { createPublicClient } from '@/lib/supabase/public'
 export const metadata: Metadata = {
   title: 'Explore Study Spaces',
   description:
-    'Find verified study and co-working spaces in Metro Cebu, on a map or in a list.',
+    'Find verified study and co-working spaces near you, on a map or in a list.',
 }
 
 // Public Verified Spaces catalog is identical for every visitor (D-055).
@@ -48,8 +48,7 @@ export default async function SpacesPage() {
             </h1>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-            Search verified spaces near university campuses and study hubs across Metro
-            Cebu.
+            Search verified spaces near university campuses and study hubs near you.
           </p>
         </header>
 

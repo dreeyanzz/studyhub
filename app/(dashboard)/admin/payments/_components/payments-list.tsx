@@ -184,7 +184,7 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
             Payment Records
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Inspect paid, forfeited, and refunded sandbox fees, and refund a fee whose
+            Inspect paid, forfeited, and refunded reservation fees, and refund a fee whose
             hold ended without a check-in.
           </p>
         </div>
@@ -225,9 +225,9 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
         </div>
         <div className="text-sm leading-relaxed text-foreground">
           <strong className="font-bold text-foreground">Refund Guide:</strong> Paid
-          sandbox fees whose hold ended without a check-in can be refunded here. Select{' '}
-          <strong className="font-semibold">Refundable</strong> to filter directly to
-          eligible records.
+          reservation fees whose hold ended without a check-in can be refunded here.
+          Select <strong className="font-semibold">Refundable</strong> to filter directly
+          to eligible records.
         </div>
       </div>
 
@@ -257,7 +257,7 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
             No payments match this filter.
           </h2>
           <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-muted-foreground sm:max-w-md">
-            Paid, forfeited, and refunded sandbox fees will appear here once Seekers
+            Paid, forfeited, and refunded reservation fees will appear here once Seekers
             complete checkout.
           </p>
         </Card>

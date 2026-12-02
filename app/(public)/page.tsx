@@ -78,7 +78,7 @@ const workflowCards = [
   {
     step: '03',
     title: 'Reserve-Now Holds',
-    text: 'Hold your exact unit with a sandbox reservation fee, arrive within your wait window, and check in with your booking QR.',
+    text: 'Hold your exact unit with a small reservation fee, arrive within your wait window, and check in with your booking QR.',
     icon: QrCode,
   },
 ] as const
@@ -136,7 +136,7 @@ export default function Home() {
           <div>
             <p className="worq-eyebrow">
               <MapPin aria-hidden="true" size={16} />
-              Study spaces across Metro Cebu
+              Study spaces near your campus
             </p>
             <h1 id="hero-title" className="worq-display">
               Find your seat.
@@ -209,9 +209,7 @@ export default function Home() {
               >
                 Get Started <ArrowUpRight aria-hidden="true" size={16} />
               </Link>
-              <span className="text-sm text-muted-foreground">
-                Free to sign up. Fees run in sandbox mode.
-              </span>
+              <span className="text-sm text-muted-foreground">Free to sign up.</span>
             </div>
           </div>
 
@@ -299,7 +297,7 @@ export default function Home() {
             <div>
               <p className="font-semibold text-foreground">Check in with a QR</p>
               <p className="text-sm text-muted-foreground">
-                Show your booking QR at the front desk. No real money moves.
+                Show your booking QR at the front desk and take your seat.
               </p>
             </div>
           </li>
@@ -378,8 +376,7 @@ export default function Home() {
           <p className="worq-eyebrow">Environments</p>
           <h2 id="examples-title">Spaces shaped around how you study.</h2>
           <p id="examples-note">
-            Illustrative study settings, not live listings. Browse verified Spaces on the
-            map to see current seat availability.
+            Browse verified Spaces on the map to see current seat availability.
           </p>
         </div>
 

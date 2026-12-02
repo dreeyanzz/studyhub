@@ -20,7 +20,7 @@ const firaCode = Fira_Code({
 export const metadata: Metadata = {
   title: { default: 'Worq', template: '%s — Worq' },
   description:
-    'Find a study or co-working Space and hold an open seat now. Host-updated seat maps, curated amenities, and instant sandbox holds.',
+    'Find a study or co-working Space and hold an open seat now. Host-updated seat maps, curated amenities, and instant seat holds.',
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

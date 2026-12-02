@@ -26,8 +26,8 @@ export function SiteFooter() {
               <span>Worq</span>
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Discover verified study and co-working Spaces across Metro Cebu, inspect
-              Host-updated seat maps, and hold an open seat before you commute.
+              Discover verified study and co-working Spaces near you, inspect Host-updated
+              seat maps, and hold an open seat before you commute.
             </p>
           </div>
 

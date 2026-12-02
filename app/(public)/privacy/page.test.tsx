@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import PrivacyPage from './page'
 
 describe('/privacy page (STORY-21)', () => {
-  it('explains Google sign-in scopes, sandbox payments, and contact email', () => {
+  it('explains Google sign-in scopes, Stripe payments, and contact email', () => {
     const html = renderToStaticMarkup(<PrivacyPage />)
     expect(html).toContain('Privacy Policy')
     expect(html).toContain('Continue with Google')

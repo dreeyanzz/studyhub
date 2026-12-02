@@ -160,7 +160,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
     },
     {
       id: 'volume',
-      label: 'Sandbox Fee Volume',
+      label: 'Reservation Fee Volume',
       value: formatPeso(payments.grossPesoTotal),
       detail: `${payments.totalRecords}${payments.hasMoreRecords ? '+' : ''} holds · ${moderation.openReports} open reports`,
       expandedDetail: `${payments.paidCount} paid, ${payments.forfeitedCount} forfeited, ${payments.refundedCount} refunded, ${payments.refundableCount} eligible for refund.`,

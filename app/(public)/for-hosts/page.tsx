@@ -22,7 +22,7 @@ const ONBOARDING_STEPS = [
   {
     number: '01',
     title: 'Create your Space',
-    text: 'Sign up as a Host and enter your Space name, Metro Cebu map pin, address, operating hours, price tier, and maximum wait window.',
+    text: 'Sign up as a Host and enter your Space name, map pin, address, operating hours, price tier, and maximum wait window.',
   },
   {
     number: '02',
@@ -53,9 +53,9 @@ const HOST_FAQ = [
       'Seekers pick a wait window within the maximum limit you set. If they do not check in before that wait window lapses, the Unit returns to Available automatically and the reservation fee is forfeited.',
   },
   {
-    question: 'How do reservation fees work right now?',
+    question: 'How do reservation fees work?',
     answer:
-      'Reservation fees currently run through Stripe sandbox test mode, so no real money is charged or transferred during course demos.',
+      'Seekers pay a small reservation fee through Stripe to hold a Unit. If they do not check in within their wait window, the fee is forfeited. If your Space is taken down before their visit starts, the fee is refunded automatically.',
   },
   {
     question: 'Why do new Spaces start as Pending verification?',
@@ -77,7 +77,7 @@ export default function ForHostsPage() {
             <EditorialReveal immediate y={10}>
               <p className="inline-flex items-center gap-2 rounded-full border border-border bg-white/85 px-3.5 py-1.5 font-mono text-xs font-semibold tracking-wider text-primary uppercase shadow-2xs backdrop-blur-sm">
                 <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
-                <span>For study &amp; co-working Hosts · Metro Cebu</span>
+                <span>For study &amp; co-working Hosts</span>
               </p>
             </EditorialReveal>
 
@@ -305,7 +305,7 @@ export default function ForHostsPage() {
               id="hosts-cta-title"
               className="font-heading text-3xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-white sm:text-4xl"
             >
-              Put your study Space on the Metro Cebu map.
+              Put your study Space on the map.
             </h2>
             <p className="text-sm leading-relaxed text-white/85 sm:text-base">
               Set up your Space, map your Zones, and submit for Administrator verification

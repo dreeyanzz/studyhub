@@ -53,7 +53,7 @@ export default async function AdminPage() {
           </h1>
           <p className="text-sm leading-relaxed text-white/80 sm:text-base">
             Real-time platform health across Seeker &amp; Host accounts, Space
-            verification pipeline, sandbox payments, and community moderation.
+            verification pipeline, payments, and community moderation.
           </p>
         </div>
       </header>

@@ -82,8 +82,8 @@ export default function PrivacyPage() {
             Your account profile, Space listings, seat holds, check-ins, and reviews are
             stored in Supabase Postgres protected by Row-Level Security so only you (and
             platform Administrators where moderation requires it) can access private
-            account records. Reservation fees run in Stripe sandbox test mode; Worq does
-            not process real payment cards or move real money.
+            account records. Reservation fees are processed by Stripe; Worq never sees or
+            stores your card details.
           </p>
         </section>
 

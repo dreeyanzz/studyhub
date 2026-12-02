@@ -79,7 +79,7 @@ export function FeaturedSpacesCard({
           <p className="text-sm text-muted-foreground">
             {totalCount === 0
               ? 'Administrator-verified study Spaces will appear here as soon as they publish.'
-              : `${openNowCount} of ${totalCount} verified ${totalCount === 1 ? 'Space is' : 'Spaces are'} open right now across Metro Cebu — inspect open seats and hold instantly.`}
+              : `${openNowCount} of ${totalCount} verified ${totalCount === 1 ? 'Space is' : 'Spaces are'} open right now — inspect open seats and hold instantly.`}
           </p>
         </div>
 

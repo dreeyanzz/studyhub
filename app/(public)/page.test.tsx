@@ -58,4 +58,16 @@ describe('public landing page (STORY-02, STORY-17)', () => {
     expect(homeHtml).not.toMatch(/Sprint \d/)
     expect(homeHtml).not.toContain('coming next')
   })
+
+  it('never tells visitors the product is a sandbox, a demo, illustrative, or limited to one region', () => {
+    const pages = [
+      renderToStaticMarkup(<Home />),
+      renderToStaticMarkup(<SiteHeader />),
+      renderToStaticMarkup(<SiteFooter />),
+    ]
+
+    for (const html of pages) {
+      expect(html).not.toMatch(/sandbox|illustrative|\bdemo\b|no real money|Metro Cebu/i)
+    }
+  })
 })

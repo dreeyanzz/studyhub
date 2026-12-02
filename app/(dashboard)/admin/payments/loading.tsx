@@ -11,8 +11,8 @@ export default function AdminPaymentsLoading() {
           Payment Records
         </h1>
         <p className="mt-1 text-sm font-medium text-muted-foreground">
-          Inspect paid, forfeited, and refunded sandbox fees, and refund a fee whose hold
-          ended without a check-in.
+          Inspect paid, forfeited, and refunded reservation fees, and refund a fee whose
+          hold ended without a check-in.
         </p>
       </div>
 

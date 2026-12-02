@@ -94,7 +94,7 @@ export function HostDeskPreview() {
       return
     }
     setCheckInStage('reserved')
-    setDeskAnnouncement('Sample hold WRQ-4821 reset to Reserved.')
+    setDeskAnnouncement('Hold WRQ-4821 reset to Reserved.')
   }
 
   return (
@@ -228,17 +228,13 @@ export function HostDeskPreview() {
             )
           })}
         </ul>
-
-        <p className="mt-4 font-mono text-xs text-muted-foreground">
-          Sample desk only · no live Space data is changed.
-        </p>
       </div>
 
       {/* Panel B: QR Check-In Desk (STORY-10) */}
       <div className="min-w-0 overflow-hidden rounded-3xl border border-border/80 bg-card shadow-card">
         <div className="bg-forest-deep px-5 py-5 text-white sm:px-6">
           <p className="font-mono text-xs font-semibold tracking-widest text-brass uppercase">
-            Illustrative Check-In Desk
+            Check-In Desk
           </p>
           <h3 className="mt-1 font-heading text-xl font-semibold text-white">
             Scan or verify a booking token
@@ -351,7 +347,7 @@ export function HostDeskPreview() {
             {checkInStage === 'available' && (
               <>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
-                Reset check-in demo
+                Reset check-in
               </>
             )}
           </motion.button>

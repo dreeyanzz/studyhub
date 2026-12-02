@@ -40,11 +40,11 @@ export function AuthShell({
         aria-hidden="true"
         className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-medium text-muted-foreground"
       >
-        <span>Verified Metro Cebu Spaces</span>
+        <span>Verified Spaces</span>
         <span>·</span>
         <span>Snap-Grid Seat Maps</span>
         <span>·</span>
-        <span>Sandbox Mode</span>
+        <span>QR Check-In</span>
       </p>
     </section>
   )
