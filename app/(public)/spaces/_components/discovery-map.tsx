@@ -9,6 +9,16 @@ import { formatReviewRating } from '@/components/review/review-rating'
 import { isSpaceOpen24h, type VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 import type { PriceTier } from '@/lib/validation/search'
 
+export interface UnverifiedFocusSpace {
+  id: string
+  name: string
+  address: string
+  status: 'pending' | 'rejected' | 'taken_down'
+  statusLabel: string
+  latitude: number | null
+  longitude: number | null
+}
+
 interface DiscoveryMapProps {
   spaces: VerifiedSpaceSearchResult[]
   activeSpaceId: string | null
@@ -21,6 +31,7 @@ interface DiscoveryMapProps {
    * map was moved away (FR-1.1).
    */
   focusRequest?: MapFocusRequest | null
+  unverifiedPin?: UnverifiedFocusSpace | null
   center?: [number, number]
   zoom?: number
   className?: string
@@ -220,6 +231,7 @@ export default function DiscoveryMap({
   onSelectSpace,
   onHoverSpace,
   focusRequest = null,
+  unverifiedPin = null,
   center = DEFAULT_CENTER,
   zoom = DEFAULT_ZOOM,
   className = 'h-full w-full',
@@ -300,6 +312,13 @@ export default function DiscoveryMap({
 
     // Remove obsolete markers
     const newSpaceIds = new Set(spaces.map((s) => s.id))
+    if (
+      unverifiedPin &&
+      unverifiedPin.latitude !== null &&
+      unverifiedPin.longitude !== null
+    ) {
+      newSpaceIds.add(unverifiedPin.id)
+    }
     for (const [id, marker] of currentMarkers.entries()) {
       if (!newSpaceIds.has(id)) {
         marker.remove()
@@ -314,6 +333,7 @@ export default function DiscoveryMap({
       const isActive = space.id === activeSpaceId
       const isHovered = space.id === hoveredSpaceId
       const icon = createSvgPin(L, space, isActive, isHovered)
+      const zIndexOffset = isActive ? 1000 : isHovered ? 500 : 0
 
       let marker = currentMarkers.get(space.id)
 
@@ -322,6 +342,7 @@ export default function DiscoveryMap({
           icon,
           title: space.name,
           riseOnHover: true,
+          zIndexOffset,
         }).addTo(map)
 
         marker.bindPopup(buildPopupHtml(space), {
@@ -343,13 +364,74 @@ export default function DiscoveryMap({
 
         currentMarkers.set(space.id, marker)
       } else {
-        // Update marker icon, coordinates, and popup content if changed
+        // Update marker icon, z-index, coordinates, and popup content if changed
         marker.setIcon(icon)
+        marker.setZIndexOffset(zIndexOffset)
         marker.setLatLng([space.latitude, space.longitude])
         marker.setPopupContent(buildPopupHtml(space))
       }
     }
-  }, [mapReady, spaces, activeSpaceId, hoveredSpaceId, onSelectSpace, onHoverSpace])
+
+    // Add or update dedicated high-priority pin for an Admin-inspected unverified Space
+    if (
+      unverifiedPin &&
+      unverifiedPin.latitude !== null &&
+      unverifiedPin.longitude !== null
+    ) {
+      const pinSvg = `
+        <div style="position: relative; width: 48px; height: 48px; transform: scale(1.16); transform-origin: 24px 46px; z-index: 2000; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+          <svg width="34" height="44" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 3px 6px rgba(0,0,0,0.42));">
+            <path d="M17 0C7.611 0 0 7.611 0 17C0 28.5 17 44 17 44C17 44 34 28.5 34 17C34 7.611 26.389 0 17 0Z" fill="#b45309" stroke="#ffffff" stroke-width="2.5"/>
+            <circle cx="17" cy="16" r="8" fill="#ffffff"/>
+            <circle cx="17" cy="16" r="5" fill="#b45309"/>
+          </svg>
+          <div style="position: absolute; left: 42px; top: 4px; display: inline-flex; flex-direction: column; gap: 1px; max-width: 180px; padding: 4px 9px; border-radius: 10px; background: #78350f; color: #ffffff; border: 1.5px solid #fbbf24; box-shadow: 0 4px 12px rgba(0,0,0,0.32); pointer-events: auto;">
+            <span style="font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(unverifiedPin.name)}</span>
+            <span style="font-size: 10px; font-weight: 600; line-height: 1.2; color: #fde68a; white-space: nowrap;">${escapeHtml(unverifiedPin.statusLabel)}</span>
+          </div>
+        </div>
+      `
+      const icon = L.divIcon({
+        className: 'custom-discovery-pin',
+        html: pinSvg,
+        iconSize: [48, 48],
+        iconAnchor: [24, 46],
+        popupAnchor: [0, -44],
+      })
+      const popupHtml = `
+        <div style="min-width: 220px; max-width: 260px; font-family: inherit;">
+          <span style="display: inline-block; padding: 2px 8px; border-radius: 9999px; background: #fef3c7; color: #78350f; font-size: 11px; font-weight: 700; margin-bottom: 6px;">${escapeHtml(unverifiedPin.statusLabel)}</span>
+          <h3 style="margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--foreground);">${escapeHtml(unverifiedPin.name)}</h3>
+          <p style="margin: 0; font-size: 12px; color: var(--muted-foreground);">${escapeHtml(unverifiedPin.address)}</p>
+        </div>
+      `
+      let marker = currentMarkers.get(unverifiedPin.id)
+      if (!marker) {
+        marker = L.marker([unverifiedPin.latitude, unverifiedPin.longitude], {
+          icon,
+          title: `${unverifiedPin.name} (${unverifiedPin.statusLabel})`,
+          riseOnHover: true,
+          zIndexOffset: 2000,
+        }).addTo(map)
+        marker.bindPopup(popupHtml, { closeButton: true, offset: [0, -10] })
+        marker.on('click', () => onSelectSpace(unverifiedPin.id))
+        currentMarkers.set(unverifiedPin.id, marker)
+      } else {
+        marker.setIcon(icon)
+        marker.setZIndexOffset(2000)
+        marker.setLatLng([unverifiedPin.latitude, unverifiedPin.longitude])
+        marker.setPopupContent(popupHtml)
+      }
+    }
+  }, [
+    mapReady,
+    spaces,
+    unverifiedPin,
+    activeSpaceId,
+    hoveredSpaceId,
+    onSelectSpace,
+    onHoverSpace,
+  ])
 
   // Open the popup and move the map when the selection changes (a pin click pans),
   // or when a card click asks for focus (flies to the pin and zooms in, FR-1.1).
@@ -373,7 +455,9 @@ export default function DiscoveryMap({
       if (marker && !marker.isPopupOpen()) marker.openPopup()
     }
 
-    const activeSpace = spaces.find((s) => s.id === activeSpaceId)
+    const activeSpace =
+      spaces.find((s) => s.id === activeSpaceId) ??
+      (unverifiedPin && unverifiedPin.id === activeSpaceId ? unverifiedPin : undefined)
     if (!activeSpace || activeSpace.latitude === null || activeSpace.longitude === null) {
       openPopup()
       return
@@ -403,7 +487,7 @@ export default function DiscoveryMap({
     return () => {
       map.off('moveend', openPopup)
     }
-  }, [mapReady, activeSpaceId, spaces, focusRequest])
+  }, [mapReady, activeSpaceId, spaces, unverifiedPin, focusRequest])
 
   // Intercept normal left-clicks on Leaflet popup "View Space" links so they use
   // Next.js client navigation (triggering /spaces/[spaceId]/loading.tsx instantly)

@@ -53,7 +53,9 @@ export function NotificationBell({
     width: number
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const focusedOnOpenRef = useRef(false)
 
   useEffect(() => {
     let frame = 0
@@ -75,7 +77,10 @@ export function NotificationBell({
   }, [portalKey])
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      focusedOnOpenRef.current = false
+      return
+    }
 
     const updateCoords = () => {
       if (!containerRef.current) return
@@ -103,7 +108,9 @@ export function NotificationBell({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        event.preventDefault()
         setOpen(false)
+        triggerRef.current?.focus()
       }
     }
 
@@ -119,6 +126,15 @@ export function NotificationBell({
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [open, align])
+
+  useEffect(() => {
+    if (!open || !coords || focusedOnOpenRef.current) return
+    focusedOnOpenRef.current = true
+    const frame = window.requestAnimationFrame(() => {
+      panelRef.current?.focus({ preventScroll: true })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [open, coords])
 
   const persistReadIds = (next: string[]) => {
     setReadIds(next)
@@ -145,6 +161,7 @@ export function NotificationBell({
   return (
     <div ref={containerRef} className={cn('relative shrink-0', className)}>
       <Button
+        ref={triggerRef}
         type="button"
         variant="outline"
         size="icon"
@@ -176,6 +193,7 @@ export function NotificationBell({
         createPortal(
           <div
             ref={panelRef}
+            tabIndex={-1}
             role="region"
             aria-label="Portal notifications"
             style={{
@@ -183,7 +201,7 @@ export function NotificationBell({
               left: coords.left,
               width: coords.width,
             }}
-            className="fixed z-[60] overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-hero"
+            className="fixed z-[60] overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-hero outline-none focus-visible:ring-2 focus-visible:ring-brass"
           >
             <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar px-4 py-3 text-sidebar-foreground">
               <div className="flex items-center gap-2">

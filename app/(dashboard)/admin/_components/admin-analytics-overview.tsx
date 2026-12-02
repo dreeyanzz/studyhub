@@ -233,7 +233,6 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
 
       {/* 4 Morphing KPI Cards: GPU-smooth CSS transition without layout-projection lag */}
       <div
-        data-tour="admin-kpi-cards"
         className={cn(
           'grid gap-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
           expanded
@@ -310,10 +309,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
         <div className="overflow-hidden">
           <div className="grid grid-cols-1 gap-5 pb-1 lg:grid-cols-12">
             {/* Card 1: Single Focused Chart Panel — Circle Graph by default, switchable to Line Graph */}
-            <article
-              data-tour="admin-analytics-charts"
-              className="flex flex-col justify-between space-y-5 rounded-3xl border border-border/90 bg-card p-5 shadow-card sm:p-6 lg:col-span-7"
-            >
+            <article className="flex flex-col justify-between space-y-5 rounded-3xl border border-border/90 bg-card p-5 shadow-card sm:p-6 lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
                 <div>
                   <h3 className="font-heading text-lg font-bold text-foreground">
@@ -713,10 +709,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
             </article>
 
             {/* Card 2: Clean Operations Pipeline (Spaces, Fees & Moderation) */}
-            <article
-              data-tour="admin-operations-pipeline"
-              className="flex flex-col justify-between space-y-5 rounded-3xl border border-border/90 bg-card p-5 shadow-card sm:p-6 lg:col-span-5"
-            >
+            <article className="flex flex-col justify-between space-y-5 rounded-3xl border border-border/90 bg-card p-5 shadow-card sm:p-6 lg:col-span-5">
               <div className="flex items-center gap-3 border-b border-border/70 pb-4">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-950 ring-1 ring-amber-300/70">
                   <Activity aria-hidden="true" className="size-5" />
@@ -759,11 +752,11 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                     <div
                       key={seg.label}
                       className={cn(
-                        'rounded-2xl border px-3 py-2.5 text-xs',
+                        'flex flex-col justify-between rounded-2xl border px-3 py-2.5 text-xs',
                         seg.pillClass,
                       )}
                     >
-                      <p className="truncate font-semibold">{seg.label}</p>
+                      <p className="leading-snug font-semibold">{seg.label}</p>
                       <p className="mt-0.5 font-heading text-lg font-bold tabular-nums">
                         {seg.count}{' '}
                         <span className="font-mono text-[11px] font-medium opacity-75">

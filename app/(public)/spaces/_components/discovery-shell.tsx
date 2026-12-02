@@ -9,7 +9,7 @@ import { FilterDrawer } from './filter-drawer'
 import { FilterPanel, toggleFilterValue } from './filter-panel'
 import { SearchBar } from './search-bar'
 import { SpaceCardList } from './space-card-list'
-import type { MapFocusRequest } from './discovery-map'
+import type { MapFocusRequest, UnverifiedFocusSpace } from './discovery-map'
 import {
   getManilaMinutesFromDate,
   isSpaceOpen24h,
@@ -379,6 +379,7 @@ export interface DiscoveryShellProps {
   spaces: VerifiedSpaceSearchResult[]
   initialQuery?: Partial<DiscoverySearchQuery>
   initialFocusSpaceId?: string
+  unverifiedFocusSpace?: UnverifiedFocusSpace | null
   onQueryChange?: (nextQuery: DiscoverySearchQuery, queryString: string) => void
   className?: string
 }
@@ -392,6 +393,7 @@ export function DiscoveryShell({
   spaces,
   initialQuery,
   initialFocusSpaceId,
+  unverifiedFocusSpace = null,
   onQueryChange,
   className,
 }: DiscoveryShellProps) {
@@ -405,19 +407,24 @@ export function DiscoveryShell({
   const handleSyncFromUrl = useCallback((nextQuery: DiscoverySearchQuery) => {
     setQuery(nextQuery)
   }, [])
+  const resolvedInitialFocusId = initialFocusSpaceId ?? unverifiedFocusSpace?.id ?? null
+  const [initialTargetActive, setInitialTargetActive] = useState(
+    Boolean(resolvedInitialFocusId),
+  )
   const [activeSpaceId, setActiveSpaceId] = useState<string | null>(
-    initialFocusSpaceId ?? null,
+    resolvedInitialFocusId,
   )
   const [hoveredSpaceId, setHoveredSpaceId] = useState<string | null>(null)
   const [mapFocus, setMapFocus] = useState<MapFocusRequest | null>(() =>
-    initialFocusSpaceId ? { spaceId: initialFocusSpaceId, seq: 1 } : null,
+    resolvedInitialFocusId ? { spaceId: resolvedInitialFocusId, seq: 1 } : null,
   )
   const [mobileView, setMobileView] = useState<'list' | 'map'>(
-    initialFocusSpaceId ? 'map' : 'list',
+    resolvedInitialFocusId ? 'map' : 'list',
   )
   const [sortBy, setSortBy] = useState<DiscoverySortOption>('default')
 
   const applyNextQuery = (nextQuery: DiscoverySearchQuery) => {
+    setInitialTargetActive(false)
     setQuery(nextQuery)
     const qs = buildDiscoveryQueryString(nextQuery)
     onQueryChange?.(nextQuery, qs)
@@ -497,17 +504,32 @@ export function DiscoveryShell({
   )
 
   const { center: mapCenter, zoom: mapZoom } = useMemo(() => {
-    if (initialFocusSpaceId) {
-      const target = spaces.find((s) => s.id === initialFocusSpaceId)
-      if (target && target.latitude !== null && target.longitude !== null) {
+    if (initialTargetActive) {
+      if (
+        unverifiedFocusSpace &&
+        unverifiedFocusSpace.latitude !== null &&
+        unverifiedFocusSpace.longitude !== null
+      ) {
         return {
-          center: [target.latitude, target.longitude] as [number, number],
+          center: [unverifiedFocusSpace.latitude, unverifiedFocusSpace.longitude] as [
+            number,
+            number,
+          ],
           zoom: 16,
+        }
+      }
+      if (initialFocusSpaceId) {
+        const target = spaces.find((s) => s.id === initialFocusSpaceId)
+        if (target && target.latitude !== null && target.longitude !== null) {
+          return {
+            center: [target.latitude, target.longitude] as [number, number],
+            zoom: 16,
+          }
         }
       }
     }
     return resolveDiscoveryMapCenter(query)
-  }, [initialFocusSpaceId, spaces, query])
+  }, [initialTargetActive, initialFocusSpaceId, unverifiedFocusSpace, spaces, query])
 
   const activeFilters = useMemo(
     () => ({
@@ -520,6 +542,7 @@ export function DiscoveryShell({
   )
 
   const handleSelectSpace = (id: string) => {
+    setInitialTargetActive(false)
     setActiveSpaceId(id)
   }
 
@@ -648,6 +671,7 @@ export function DiscoveryShell({
               onSelectSpace={handleSelectSpace}
               onHoverSpace={handleHoverSpace}
               focusRequest={mapFocus}
+              unverifiedPin={unverifiedFocusSpace}
               center={mapCenter}
               zoom={mapZoom}
             />
@@ -655,9 +679,15 @@ export function DiscoveryShell({
 
           {(() => {
             const focusedId = hoveredSpaceId ?? activeSpaceId
-            const focusedSpace = focusedId
+            const focusedVerified = focusedId
               ? displayedSpaces.find((s) => s.id === focusedId)
               : null
+            const focusedUnverified =
+              !focusedVerified &&
+              unverifiedFocusSpace &&
+              focusedId === unverifiedFocusSpace.id
+                ? unverifiedFocusSpace
+                : null
             const openCount = displayedSpaces.filter((s) =>
               isSpaceOpenNow(
                 s.opens_at,
@@ -668,27 +698,52 @@ export function DiscoveryShell({
 
             return (
               <div className="mt-3 rounded-2xl border border-border/80 bg-card/95 p-4 shadow-card">
-                {focusedSpace ? (
+                {focusedUnverified ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="font-mono text-[10px] font-semibold tracking-wider text-amber-800 uppercase">
+                        {focusedUnverified.statusLabel} · Not public
+                      </p>
+                      <p className="truncate font-heading text-base font-bold text-foreground">
+                        {focusedUnverified.name}
+                      </p>
+                      <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                        <MapPin
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-amber-700"
+                        />
+                        <span className="truncate">{focusedUnverified.address}</span>
+                      </p>
+                    </div>
+                    <Link
+                      href={`/admin?tab=${focusedUnverified.status}`}
+                      className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-950 shadow-2xs transition-colors hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <span>Back to queue</span>
+                      <ArrowRight aria-hidden="true" className="size-3.5" />
+                    </Link>
+                  </div>
+                ) : focusedVerified ? (
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <p className="font-mono text-[10px] font-semibold tracking-wider text-primary uppercase">
-                        {hoveredSpaceId === focusedSpace.id
+                        {hoveredSpaceId === focusedVerified.id
                           ? 'Previewing on map'
                           : 'Selected space'}
                       </p>
                       <p className="truncate font-heading text-base font-bold text-foreground">
-                        {focusedSpace.name}
+                        {focusedVerified.name}
                       </p>
                       <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
                         <MapPin
                           aria-hidden="true"
                           className="size-3.5 shrink-0 text-primary"
                         />
-                        <span className="truncate">{focusedSpace.address}</span>
+                        <span className="truncate">{focusedVerified.address}</span>
                       </p>
                     </div>
                     <Link
-                      href={`/spaces/${focusedSpace.id}`}
+                      href={`/spaces/${focusedVerified.id}`}
                       className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                       <span>Open space</span>

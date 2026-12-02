@@ -17,7 +17,6 @@ export type VerificationAction = 'approve' | 'reject' | 'take_down' | 'undo' | '
 
 interface VerificationCardProps {
   space: VerificationCardItem
-  onAction?: (space: VerificationCardItem, action: VerificationAction) => Promise<void>
   onInspect: (space: VerificationCardItem) => void
   /** A Host changed this Space since it loaded: decisions wait for a reload (D-086). */
   stale?: boolean

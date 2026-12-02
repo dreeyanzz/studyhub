@@ -150,11 +150,7 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
           </div>
         )}
         {/* Navigation Sections */}
-        <nav
-          aria-label="Administrator navigation"
-          data-tour="admin-sidebar-nav"
-          className="space-y-1.5"
-        >
+        <nav aria-label="Administrator navigation" className="space-y-1.5">
           {!isCollapsed && (
             <p className="mb-2 px-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-brass uppercase">
               Management Portals

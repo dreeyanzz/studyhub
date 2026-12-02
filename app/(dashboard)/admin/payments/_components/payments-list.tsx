@@ -197,34 +197,29 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
         </Badge>
       </div>
 
-      <div data-tour="admin-payments-search">
-        <AdminSearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          label="Search payments by Space, Seeker, unit, Stripe ID, or month"
-          placeholder="Search by Space, Seeker, unit, Stripe ID, or month (e.g. November)..."
-          resultCount={filteredItems.length}
-          totalCount={items.length}
-          partial={hasMore}
-          itemLabel={{ singular: 'payment', plural: 'payments' }}
-          tabsLabel="Payment filters"
-          tabs={FILTER_TABS.map((tab) => ({
-            value: tab.value,
-            label: tab.label,
-            href: `/admin/payments?status=${tab.value}`,
-            active: filter === tab.value,
-            testId: `payments-filter-${tab.value}`,
-          }))}
-          suggestions={searchSuggestions}
-          testId="payments-search"
-        />
-      </div>
+      <AdminSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        label="Search payments by Space, Seeker, unit, Stripe ID, or month"
+        placeholder="Search by Space, Seeker, unit, Stripe ID, or month (e.g. November)..."
+        resultCount={filteredItems.length}
+        totalCount={items.length}
+        partial={hasMore}
+        itemLabel={{ singular: 'payment', plural: 'payments' }}
+        tabsLabel="Payment filters"
+        tabs={FILTER_TABS.map((tab) => ({
+          value: tab.value,
+          label: tab.label,
+          href: `/admin/payments?status=${tab.value}`,
+          active: filter === tab.value,
+          testId: `payments-filter-${tab.value}`,
+        }))}
+        suggestions={searchSuggestions}
+        testId="payments-search"
+      />
 
       {/* Refund Eligibility Guide */}
-      <div
-        data-tour="admin-payments-guide"
-        className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-2xs"
-      >
+      <div className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-2xs">
         <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs">
           <CreditCard className="size-4" aria-hidden="true" />
         </div>

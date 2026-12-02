@@ -317,26 +317,24 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
         </Badge>
       </div>
 
-      <div data-tour="admin-verification-search">
-        <AdminSearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          label="Search spaces by name, address, host, or month"
-          placeholder="Search by Space name (e.g. Espacio-Presso), address, Host, or month..."
-          resultCount={filteredSpaces.length}
-          totalCount={spaces.length}
-          itemLabel={{ singular: 'space', plural: 'spaces' }}
-          tabsLabel="Verification status lists"
-          tabs={TAB_LINKS.map((link) => ({
-            value: link.tab,
-            label: link.label,
-            href: `/admin?tab=${link.tab}`,
-            active: link.tab === tab,
-          }))}
-          suggestions={searchSuggestions}
-          testId="verification-search"
-        />
-      </div>
+      <AdminSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        label="Search spaces by name, address, host, or month"
+        placeholder="Search by Space name (e.g. Espacio-Presso), address, Host, or month..."
+        resultCount={filteredSpaces.length}
+        totalCount={spaces.length}
+        itemLabel={{ singular: 'space', plural: 'spaces' }}
+        tabsLabel="Verification status lists"
+        tabs={TAB_LINKS.map((link) => ({
+          value: link.tab,
+          label: link.label,
+          href: `/admin?tab=${link.tab}`,
+          active: link.tab === tab,
+        }))}
+        suggestions={searchSuggestions}
+        testId="verification-search"
+      />
 
       {/* Always mounted, so a screen reader hears each new result (D-031). */}
       <div role="status" aria-live="polite">
@@ -408,7 +406,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
           testId="verification-search-empty"
         />
       ) : (
-        <div data-tour="admin-verification-list" className="space-y-5">
+        <div className="space-y-5">
           {filteredSpaces.map((space) => (
             <div
               key={space.id}

@@ -312,34 +312,29 @@ export function ModerationQueue({
         </Badge>
       </div>
 
-      <div data-tour="admin-moderation-search">
-        <AdminSearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          label="Search reviews by Space name, reviewer, comment, or month"
-          placeholder="Search by Space name, reviewer, comment, or month (e.g. November)..."
-          resultCount={filteredItems.length}
-          totalCount={items.length}
-          partial={hasMore}
-          itemLabel={{ singular: 'review', plural: 'reviews' }}
-          tabsLabel="Review moderation lists"
-          tabs={LIST_TABS.map((tab) => ({
-            value: tab.value,
-            label: tab.label,
-            href: `/admin/moderation?list=${tab.value}`,
-            active: list === tab.value,
-            testId: `moderation-tab-${tab.value}`,
-          }))}
-          suggestions={searchSuggestions}
-          testId="moderation-search"
-        />
-      </div>
+      <AdminSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        label="Search reviews by Space name, reviewer, comment, or month"
+        placeholder="Search by Space name, reviewer, comment, or month (e.g. November)..."
+        resultCount={filteredItems.length}
+        totalCount={items.length}
+        partial={hasMore}
+        itemLabel={{ singular: 'review', plural: 'reviews' }}
+        tabsLabel="Review moderation lists"
+        tabs={LIST_TABS.map((tab) => ({
+          value: tab.value,
+          label: tab.label,
+          href: `/admin/moderation?list=${tab.value}`,
+          active: list === tab.value,
+          testId: `moderation-tab-${tab.value}`,
+        }))}
+        suggestions={searchSuggestions}
+        testId="moderation-search"
+      />
 
       {/* Moderation Guidance Banner */}
-      <div
-        data-tour="admin-moderation-guide"
-        className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-2xs"
-      >
+      <div className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-2xs">
         <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs">
           <ShieldCheck className="size-4" aria-hidden="true" />
         </div>
