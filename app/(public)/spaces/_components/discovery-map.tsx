@@ -263,22 +263,18 @@ export default function DiscoveryMap({
         zoomAnimation: false,
       })
 
-      const LazyTileLayer = L.TileLayer.extend({
-        createTile(coords: LeafletType.Coords, done: LeafletType.DoneCallback) {
-          const tile = L.TileLayer.prototype.createTile.call(
-            this,
-            coords,
-            done,
-          ) as HTMLImageElement
+      class LazyTileLayer extends L.TileLayer {
+        override createTile(
+          coords: LeafletType.Coords,
+          done: LeafletType.DoneCallback,
+        ): HTMLElement {
+          const tile = super.createTile(coords, done) as HTMLImageElement
           tile.width = 256
           tile.height = 256
           tile.loading = 'lazy'
           return tile
-        },
-      }) as unknown as new (
-        urlTemplate: string,
-        options?: LeafletType.TileLayerOptions,
-      ) => LeafletType.TileLayer
+        }
+      }
 
       new LazyTileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
