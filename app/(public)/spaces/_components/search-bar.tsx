@@ -215,7 +215,7 @@ export function SearchBar({
             {hasUserLocation && (
               <span data-testid="active-location-banner" className="wq-search__badge">
                 <LocateFixed className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>Showing Spaces near your location (10 km radius)</span>
+                <span>Showing Spaces near your location (2 km radius)</span>
               </span>
             )}
             {!hasUserLocation && matchedCampus && (

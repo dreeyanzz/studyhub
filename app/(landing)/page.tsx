@@ -117,7 +117,7 @@ export default function Home() {
     <main id="top">
       <section className="hero hero--split" data-enter aria-labelledby="hero-h">
         <div className="wrap">
-          <div className="hero-text hero__grid grid">
+          <div className="hero-text hero__grid wq-hero-centered grid">
             <div className="hero__text span-5">
               <h1 id="hero-h">Study seats for students and remote workers</h1>
               <p className="hero__lead">

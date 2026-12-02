@@ -1,12 +1,11 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { List, Lock, Map as MapIcon, MapPin, X } from 'lucide-react'
+import { List, Lock, Map as MapIcon, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FreshnessBadge } from '@/components/space/freshness-badge'
 import { createClient } from '@/lib/supabase/client'
 import { FilterDrawer } from './filter-drawer'
 import { FilterPanel, toggleFilterValue } from './filter-panel'
@@ -489,6 +488,7 @@ export function DiscoveryShell({
       ...query,
       lat,
       lng,
+      radiusKm: 2,
     })
   }
 
@@ -497,6 +497,7 @@ export function DiscoveryShell({
       ...query,
       lat: undefined,
       lng: undefined,
+      radiusKm: 10,
     })
   }
 
@@ -616,22 +617,6 @@ export function DiscoveryShell({
     setMobileView((prev) => (prev === 'list' ? 'map' : 'list'))
   }
 
-  const focusedId = hoveredSpaceId ?? activeSpaceId
-  const focusedVerified = focusedId
-    ? displayedSpaces.find((s) => s.id === focusedId)
-    : null
-  const focusedUnverified =
-    !focusedVerified && unverifiedFocusSpace && focusedId === unverifiedFocusSpace.id
-      ? unverifiedFocusSpace
-      : null
-  const openCount = useMemo(
-    () =>
-      displayedSpaces.filter((s) =>
-        isSpaceOpenNow(s.opens_at, s.closes_at, getManilaMinutesFromDate(new Date())),
-      ).length,
-    [displayedSpaces],
-  )
-
   const mobileToggleControl = (
     <div className="wq-mobile-toggle-wrap">
       <div aria-live="polite" className="sr-only">
@@ -676,69 +661,69 @@ export function DiscoveryShell({
         </Suspense>
       )}
 
-      <div className="wq-disc__controls">
-        <SearchBar
-          key={query.q ?? ''}
-          query={query.q ?? ''}
-          lat={query.lat}
-          lng={query.lng}
-          onSearchChange={handleSearchChange}
-          onLocationSelect={handleLocationSelect}
-          onClearLocation={handleClearLocation}
-          canUseLocation={isAuthenticated}
-          onRequireLocationAuth={() => promptForFeature('location search')}
-          trailingSlot={
-            isAuthenticated ? (
-              <div className="wq-disc__desktop-filters">
-                <FilterPanel
-                  filters={activeFilters}
-                  onToggleTag={handleToggleTag}
-                  onTogglePrice={handleTogglePrice}
-                  onToggleHours={handleToggleHours}
-                  onToggleUnitType={handleToggleUnitType}
-                  onClearAll={handleClearAllFilters}
-                />
-              </div>
-            ) : undefined
-          }
-        />
-
-        {isAuthenticated ? (
-          <FilterDrawer
-            filters={activeFilters}
-            resultCount={displayedSpaces.length}
-            onToggleTag={handleToggleTag}
-            onTogglePrice={handleTogglePrice}
-            onToggleHours={handleToggleHours}
-            onToggleUnitType={handleToggleUnitType}
-            onClearAll={handleClearAllFilters}
-            trailingControl={mobileToggleControl}
-          />
-        ) : (
-          <div className="wq-auth-gate-bar" role="region" aria-label="Member features">
-            <div className="wq-auth-gate-bar__text">
-              <Lock className="size-4 shrink-0" aria-hidden="true" />
-              <span>
-                You can search Spaces as a guest. Log in to filter by amenities and
-                inspect seats.
-              </span>
-            </div>
-            <div className="wq-auth-gate-bar__actions">
-              <button
-                type="button"
-                onClick={() => promptForFeature('filters and seat maps')}
-                className="btn btn--secondary wq-auth-gate-bar__btn"
-              >
-                Log in for full access
-              </button>
-              <div className="wq-drawer-wrap">{mobileToggleControl}</div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Disciplined 12-column split workspace: list left (6 cols), map right (6 cols) */}
+      {/* 12-column split workspace: controls + list left (5 cols), map right (7 cols, full height) */}
       <div className="wq-disc__split">
+        <div className="wq-disc__controls">
+          <SearchBar
+            key={query.q ?? ''}
+            query={query.q ?? ''}
+            lat={query.lat}
+            lng={query.lng}
+            onSearchChange={handleSearchChange}
+            onLocationSelect={handleLocationSelect}
+            onClearLocation={handleClearLocation}
+            canUseLocation={isAuthenticated}
+            onRequireLocationAuth={() => promptForFeature('location search')}
+            trailingSlot={
+              isAuthenticated ? (
+                <div className="wq-disc__desktop-filters">
+                  <FilterPanel
+                    filters={activeFilters}
+                    onToggleTag={handleToggleTag}
+                    onTogglePrice={handleTogglePrice}
+                    onToggleHours={handleToggleHours}
+                    onToggleUnitType={handleToggleUnitType}
+                    onClearAll={handleClearAllFilters}
+                  />
+                </div>
+              ) : undefined
+            }
+          />
+
+          {isAuthenticated ? (
+            <FilterDrawer
+              filters={activeFilters}
+              resultCount={displayedSpaces.length}
+              onToggleTag={handleToggleTag}
+              onTogglePrice={handleTogglePrice}
+              onToggleHours={handleToggleHours}
+              onToggleUnitType={handleToggleUnitType}
+              onClearAll={handleClearAllFilters}
+              trailingControl={mobileToggleControl}
+            />
+          ) : (
+            <div className="wq-auth-gate-bar" role="region" aria-label="Member features">
+              <div className="wq-auth-gate-bar__text">
+                <Lock className="size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  You can search Spaces as a guest. Log in to filter by amenities and
+                  inspect seats.
+                </span>
+              </div>
+              <div className="wq-auth-gate-bar__actions">
+                <button
+                  type="button"
+                  onClick={() => promptForFeature('filters and seat maps')}
+                  className="btn btn--secondary wq-auth-gate-bar__btn"
+                >
+                  Log in for full access
+                </button>
+                <div className="wq-drawer-wrap">{mobileToggleControl}</div>
+              </div>
+            </div>
+          )}
+        </div>
+
         <div
           role="region"
           aria-label="Study Spaces list"
@@ -781,104 +766,6 @@ export function DiscoveryShell({
               center={mapCenter}
               zoom={mapZoom}
             />
-          </div>
-
-          <div className="wq-glance">
-            <AnimatePresence mode="wait" initial={false}>
-              {focusedUnverified ? (
-                <motion.div
-                  key={`unverified-${focusedUnverified.id}`}
-                  className="wq-glance__row"
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <div className="wq-glance__info">
-                    <span className="wq-glance__eyebrow wq-glance__eyebrow--warn">
-                      {focusedUnverified.statusLabel} · Not public
-                    </span>
-                    <p className="wq-glance__name">{focusedUnverified.name}</p>
-                    <p className="wq-glance__addr">
-                      <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                      <span>{focusedUnverified.address}</span>
-                    </p>
-                  </div>
-                  <Link
-                    href={`/admin/verification?tab=${focusedUnverified.status}`}
-                    className="link wq-glance__cta"
-                  >
-                    Back to queue{arrow}
-                  </Link>
-                </motion.div>
-              ) : focusedVerified ? (
-                <motion.div
-                  key={`verified-${focusedVerified.id}`}
-                  className="wq-glance__row"
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <div className="wq-glance__info">
-                    <span className="wq-glance__eyebrow">
-                      {hoveredSpaceId === focusedVerified.id
-                        ? 'Previewing on map'
-                        : 'Selected Space'}
-                      {focusedVerified.host_updated_at && (
-                        <>
-                          {' · '}
-                          <FreshnessBadge date={focusedVerified.host_updated_at} />
-                        </>
-                      )}
-                    </span>
-                    <p className="wq-glance__name">{focusedVerified.name}</p>
-                    <p className="wq-glance__addr">
-                      <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                      <span>{focusedVerified.address}</span>
-                    </p>
-                  </div>
-                  <Link
-                    href={`/spaces/${focusedVerified.id}`}
-                    prefetch={false}
-                    onClick={(event) => {
-                      if (!isAuthenticated) {
-                        event.preventDefault()
-                        promptForSpaceInspect({
-                          id: focusedVerified.id,
-                          name: focusedVerified.name,
-                        })
-                      }
-                    }}
-                    className="link wq-glance__cta"
-                  >
-                    Inspect seats{arrow}
-                  </Link>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="summary"
-                  className="wq-glance__row"
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <div className="wq-glance__info">
-                    <p className="wq-glance__name">
-                      {displayedSpaces.length}{' '}
-                      {displayedSpaces.length === 1 ? 'Space' : 'Spaces'} ·{' '}
-                      <span className="wq-glance__open">{openCount} open now</span>
-                    </p>
-                    <p className="wq-glance__addr">
-                      {isAuthenticated
-                        ? 'Select any Space card to centre its pin, or click a pin to inspect its seat map.'
-                        : 'Search by campus, street, or Space name. Log in to inspect seat maps.'}
-                    </p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
         </div>
       </div>

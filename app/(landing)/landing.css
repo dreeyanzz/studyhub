@@ -11,6 +11,10 @@
   flex: none;
 }
 
+.hero--split .wq-hero-centered .hero__text {
+  align-self: center;
+}
+
 /* ------------------------------------------------------------- the app frame (sections-library) */
 .app.ui {
   display: grid;

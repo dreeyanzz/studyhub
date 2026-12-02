@@ -1,7 +1,6 @@
 'use client'
 
 import type * as LeafletType from 'leaflet'
-import { LocateFixed } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { PRICE_TIER_LABELS } from '@/components/discovery/price-tier-badge'
@@ -370,8 +369,19 @@ export default function DiscoveryMap({
       } else {
         marker.setIcon(icon)
         marker.setZIndexOffset(zIndexOffset)
-        marker.setLatLng([space.latitude, space.longitude])
-        marker.setPopupContent(buildPopupHtml(space))
+        const currentPos = marker.getLatLng()
+        if (currentPos.lat !== space.latitude || currentPos.lng !== space.longitude) {
+          marker.setLatLng([space.latitude, space.longitude])
+        }
+        const nextPopupHtml = buildPopupHtml(space)
+        const existingPopup = marker.getPopup()
+        if (
+          existingPopup &&
+          existingPopup.getContent() !== nextPopupHtml &&
+          map.hasLayer(marker)
+        ) {
+          marker.setPopupContent(nextPopupHtml)
+        }
       }
     }
 
@@ -534,28 +544,6 @@ export default function DiscoveryMap({
     map.setView([lat, lng], zoom, { animate: true })
   }, [mapReady, center, zoom])
 
-  const spacesWithCoords = spaces.filter(
-    (s): s is VerifiedSpaceSearchResult & { latitude: number; longitude: number } =>
-      s.latitude !== null && s.longitude !== null,
-  )
-
-  function handleFitAll() {
-    const map = mapRef.current
-    const L = leafletModuleRef.current
-    if (!map || !L || spacesWithCoords.length === 0) return
-    const first = spacesWithCoords[0]
-    if (spacesWithCoords.length === 1 && first) {
-      map.setView([first.latitude, first.longitude], 15, {
-        animate: true,
-      })
-      return
-    }
-    const bounds = L.latLngBounds(
-      spacesWithCoords.map((s) => [s.latitude, s.longitude] as [number, number]),
-    )
-    map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15, animate: true })
-  }
-
   return (
     <div className="wq-map">
       <div
@@ -563,45 +551,6 @@ export default function DiscoveryMap({
         className={className}
         ref={containerRef}
       />
-
-      <div className="wq-map__toolbar">
-        <div aria-label="Map pin price tiers" className="wq-map__legend">
-          {(
-            [
-              ['free', 'Free'],
-              ['budget', 'Budget'],
-              ['standard', 'Standard'],
-              ['premium', 'Premium'],
-            ] as const
-          ).map(([tier, label]) => (
-            <span key={tier} className="wq-map__legend-item">
-              <span
-                aria-hidden="true"
-                className="wq-map__legend-dot"
-                style={{ backgroundColor: getPinColor(tier) }}
-              />
-              <span>{label}</span>
-            </span>
-          ))}
-        </div>
-
-        {spacesWithCoords.length > 0 ? (
-          <button
-            type="button"
-            onClick={handleFitAll}
-            className="btn btn--secondary wq-map__fit-btn"
-          >
-            <LocateFixed className="size-4 shrink-0" aria-hidden="true" />
-            <span>Fit all Spaces</span>
-          </button>
-        ) : (
-          spaces.length > 0 && (
-            <span role="status" className="wq-map__notice">
-              No map coordinates set yet
-            </span>
-          )
-        )}
-      </div>
     </div>
   )
 }

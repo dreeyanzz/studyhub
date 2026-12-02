@@ -58,13 +58,13 @@ export default async function SpacesPage() {
       <section
         className="section wq-disc-section"
         id="directory"
-        style={{ '--h': 2, '--hm': 2 } as CSSProperties}
+        style={{ '--h': 1, '--hm': 1 } as CSSProperties}
         aria-labelledby="directory-h"
       >
         <div className="wrap">
           <div className="wq-disc-head">
             <h1 id="directory-h" className="wq-disc-head__title">
-              Spaces on the map
+              Search for Spaces
             </h1>
           </div>
           <DiscoveryShell spaces={spaces} />

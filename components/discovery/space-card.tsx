@@ -4,7 +4,6 @@ import Image from 'next/image'
 import { MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { ReviewRating } from '@/components/review/review-rating'
-import { FreshnessBadge } from '@/components/space/freshness-badge'
 import { PriceTierBadge } from './price-tier-badge'
 import {
   ViewSpaceLinkContent,
@@ -210,12 +209,6 @@ export function SpaceCard({
             <span className="wq-card__open-state" data-open={openNow ? 'true' : 'false'}>
               {openNow ? `Open · ${hoursLabel}` : `Closed · ${hoursLabel}`}
             </span>
-            {space.host_updated_at && (
-              <FreshnessBadge
-                date={space.host_updated_at}
-                className="wq-card__freshness"
-              />
-            )}
           </div>
 
           <Link
