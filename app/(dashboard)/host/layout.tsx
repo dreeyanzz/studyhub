@@ -1,7 +1,5 @@
 import '@/app/(public)/spaces/leaflet-overrides.css'
 
-import { PortalFooter } from '@/components/portal/portal-footer'
-
 import { HostHeader } from './_components/host-header'
 
 /**
@@ -25,7 +23,6 @@ export default function HostLayout({ children }: LayoutProps<'/host'>) {
       >
         {children}
       </main>
-      <PortalFooter />
     </div>
   )
 }

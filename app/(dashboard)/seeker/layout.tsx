@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
 
-import { PortalFooter } from '@/components/portal/portal-footer'
-
 import { SeekerHeader } from './_components/seeker-header'
 
 /**
@@ -25,7 +23,6 @@ export default async function SeekerLayout({ children }: { children: ReactNode }
       >
         {children}
       </main>
-      <PortalFooter />
     </div>
   )
 }
