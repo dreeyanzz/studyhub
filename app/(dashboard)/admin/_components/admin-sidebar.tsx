@@ -4,9 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  Building2,
   CreditCard,
-  LayoutDashboard,
   LogOut,
   MapPin,
   MessageSquare,
@@ -25,12 +23,6 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-
-/** The portals D-032 lets an Administrator open, besides their own (#481). */
-const PORTAL_SHORTCUTS = [
-  { href: '/seeker', label: 'Seeker portal', Icon: LayoutDashboard },
-  { href: '/host', label: 'Host portal', Icon: Building2 },
-] as const
 
 interface AdminSidebarProps {
   displayName: string
@@ -380,29 +372,6 @@ export function AdminSidebar({
               {!isCollapsed && <span>View Discovery Map</span>}
             </span>
           </Link>
-          {/* An Administrator may open the other portals too (D-032, #481). */}
-          {PORTAL_SHORTCUTS.map(({ href, label, Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className={cn(
-                'flex items-center rounded-xl text-xs font-semibold text-white/85 transition hover:bg-sidebar-accent hover:text-white',
-                isCollapsed
-                  ? 'size-12 justify-center'
-                  : 'min-h-[48px] justify-between px-3 py-2',
-              )}
-              title={label}
-              aria-label={isCollapsed ? label : undefined}
-            >
-              <span className="flex items-center gap-2">
-                <Icon
-                  className={cn('text-brass', isCollapsed ? 'size-5' : 'size-3.5')}
-                  aria-hidden="true"
-                />
-                {!isCollapsed && <span>{label}</span>}
-              </span>
-            </Link>
-          ))}
         </div>
       </div>
 

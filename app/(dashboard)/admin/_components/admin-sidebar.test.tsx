@@ -45,19 +45,4 @@ describe('AdminSidebar (STORY-17)', () => {
     expect(html).toContain('Log out')
     expect(html).not.toContain('FR-5.1')
   })
-
-  it('links to the Seeker and Host portals an Administrator may open (D-032, #481)', () => {
-    const html = renderToStaticMarkup(
-      <AdminSidebar displayName="Admin John" pendingCount={0} />,
-    )
-
-    for (const [href, label] of [
-      ['/seeker', 'Seeker portal'],
-      ['/host', 'Host portal'],
-    ]) {
-      const link = html.match(new RegExp(`<a[^>]*href="${href}"[^>]*>.*?</a>`))?.[0] ?? ''
-      expect(link).toContain(label)
-      expect(link).toContain('min-h-[48px]')
-    }
-  })
 })
