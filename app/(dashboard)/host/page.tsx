@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getCuratedTagsCatalog, getHostPortalAnalytics } from '@/lib/data/host-analytics'
 import { createClient } from '@/lib/supabase/server'
 
@@ -47,7 +46,7 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
   } = await supabase.auth.getUser()
   if (!user) redirect('/login?returnUrl=%2Fhost')
 
-  // Only Hosts may insert a Space (STORY-01), though Administrators may view /host (D-032).
+  // Only Hosts reach /host (D-099), and only Hosts may insert a Space (STORY-01).
   const { data: profile } = await supabase
     .from('profiles')
     .select('role')
@@ -132,20 +131,6 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
         <Alert role="status" className="rounded-2xl border-primary/30 bg-card shadow-xs">
           <AlertTitle className="font-semibold text-foreground">{notice}</AlertTitle>
         </Alert>
-      ) : null}
-
-      {!canCreate ? (
-        <Card className="max-w-3xl rounded-3xl border-border bg-card shadow-card">
-          <CardHeader>
-            <CardTitle className="font-heading text-lg font-bold">
-              Only Hosts create Spaces
-            </CardTitle>
-            <CardDescription>
-              Your account can open the Host portal, but creating a Space needs a Host
-              account.
-            </CardDescription>
-          </CardHeader>
-        </Card>
       ) : null}
 
       {hasSpaces ? <HostAnalyticsPanel analytics={analytics} /> : null}

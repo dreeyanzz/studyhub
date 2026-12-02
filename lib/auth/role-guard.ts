@@ -121,8 +121,9 @@ export function evaluateRouteAccess(
     return { type: 'redirect', to: chooseRolePath(pathname + search) }
   }
 
-  // An Administrator may open every portal (D-032); everyone else only their own.
-  if (role === 'admin' || role === area) return { type: 'allow' }
+  // Each role opens only its own portal; another role's is a redirect to your own
+  // (D-099, which supersedes D-032's Administrator access to every portal).
+  if (role === area) return { type: 'allow' }
   return { type: 'redirect', to: dashboardFor(role) }
 }
 

@@ -143,7 +143,7 @@ Built in five PRs, in the §6 order: #104 (form rules), #122 (portal layout), #1
 - The schema keeps an empty phone number as `''`; `updateProfile()` saves it as `null` (TSK-04.4). Doing it in the schema would make the form's input and output types differ (#104).
 - A phone number over 20 characters gets its own message, `"Phone number must be 20 characters or fewer"`, instead of `"Invalid phone number format"` (#104).
 - TSK-04.2 adds a placeholder `page.tsx`, so `/seeker` renders before TSK-04.3 replaces it with the profile form (#122).
-- The header's badge shows the role in the user's `profiles` row, not a fixed "Seeker": an Administrator may open this portal too (D-032) (#122).
+- The header's badge shows the role in the user's `profiles` row, not a fixed "Seeker": an Administrator could open this portal too (D-032, #122). Since D-099 only Seekers reach it.
 - Without the user's own `profiles` row, `/seeker` redirects to `/login`, as the header does. The form never fills in invented values, which a Save would store as the user's (#127).
 - Every title is a heading: the form's title is an `h2` inside `CardTitle`, and the preview cards' titles are `h3`s under an "Upcoming Features" `h2` (#127, #139).
 - Keyboard focus never drops to the page. Save Profile stays focusable while it saves (Base UI's `focusableWhenDisabled`), and every failed save moves focus to the first field in error, as STORY-03's forms do (#127, #139).

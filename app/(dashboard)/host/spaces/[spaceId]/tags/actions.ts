@@ -63,7 +63,7 @@ export async function saveSpaceTagsAction(
   } = await supabase.auth.getUser()
   if (!user) redirect('/login?returnUrl=%2Fhost')
 
-  // Owner-scoped here as well as by RLS, so an Administrator (D-032) cannot tag
+  // Owner-scoped here as well as by RLS, so one Host cannot tag
   // another Host's Space either.
   const { data: space, error: spaceError } = await supabase
     .from('spaces')

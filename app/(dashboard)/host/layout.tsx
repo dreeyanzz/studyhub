@@ -6,7 +6,7 @@ import { HostHeader } from './_components/host-header'
 
 /**
  * The Host portal shell (STORY-05 design §3.5, STORY-17): the header, then each page
- * inside the portal's one main landmark. An Administrator may open it too (D-032).
+ * inside the portal's one main landmark. Only Hosts reach it (D-099).
  */
 export default function HostLayout({ children }: LayoutProps<'/host'>) {
   return (
