@@ -16,8 +16,7 @@ const HTML_ATTRIBUTES: Record<string, string> = {
 const KIT_MARKS = ['data-tone', 'data-ready', 'data-moments-ready']
 
 type KitModule = { default?: { init?: () => void } }
-
-let kitImported: Promise<KitModule[]> | null = null
+type KitWindow = Window & { __worqKitImported?: Promise<KitModule[]> }
 
 const KIT_SCRIPTS = [
   '/assets/system.js',
@@ -67,16 +66,17 @@ export function DiscoveryKit() {
     }
 
     const main = document.querySelector<HTMLElement>('main#top')
+    const win = window as KitWindow
     if (main && !main.dataset.kit) {
       main.dataset.kit = '1'
-      if (kitImported) {
-        void kitImported.then((modules) => {
+      if (win.__worqKitImported) {
+        void win.__worqKitImported.then((modules) => {
           modules.forEach((m) => m.default?.init?.())
           remountMoments()
         })
       } else {
-        kitImported = importKit()
-        kitImported.catch(() => {
+        win.__worqKitImported = importKit()
+        win.__worqKitImported.catch(() => {
           html.classList.add('m-enter-done')
         })
       }
@@ -84,6 +84,7 @@ export function DiscoveryKit() {
 
     return () => {
       if (resetFrame) cancelAnimationFrame(resetFrame)
+      document.body.classList.remove('nav-locked')
       for (const name of [...Object.keys(HTML_ATTRIBUTES), ...KIT_MARKS])
         html.removeAttribute(name)
     }

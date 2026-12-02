@@ -17,10 +17,7 @@ const HTML_ATTRIBUTES: Record<string, string> = {
 const KIT_MARKS = ['data-tone', 'data-ready', 'data-moments-ready']
 
 type KitModule = { default?: { init?: () => void } }
-
-// The kit's modules run their init() once when first imported. A later visit in the same
-// tab (client navigation back to /) brings new markup, so it calls init() again.
-let kitImported: Promise<KitModule[]> | null = null
+type KitWindow = Window & { __worqKitImported?: Promise<KitModule[]> }
 
 // Plain files in public/assets, loaded by the browser at run time: the bundler and TypeScript
 // leave these URLs alone.
@@ -77,17 +74,20 @@ export function LandingKit() {
     }
 
     const main = document.querySelector<HTMLElement>('main#top')
+    const win = window as KitWindow
     // React's dev Strict Mode mounts twice on the same markup: start the kit once per page.
+    // Share the import promise on window across route groups (/ and /spaces) so client
+    // navigation between them always re-runs init() on the newly mounted <header class="nav">.
     if (main && !main.dataset.kit) {
       main.dataset.kit = '1'
-      if (kitImported) {
-        void kitImported.then((modules) => {
+      if (win.__worqKitImported) {
+        void win.__worqKitImported.then((modules) => {
           modules.forEach((m) => m.default?.init?.())
           remountMoments()
         })
       } else {
-        kitImported = importKit()
-        kitImported.catch(() => {
+        win.__worqKitImported = importKit()
+        win.__worqKitImported.catch(() => {
           // Without the kit's scripts the page stays readable: words and pictures are in
           // the HTML, and the 700 ms mark in the head shows the hero's words.
           html.classList.add('m-enter-done')
@@ -101,6 +101,7 @@ export function LandingKit() {
     // sets them again.
     return () => {
       if (resetFrame) cancelAnimationFrame(resetFrame)
+      document.body.classList.remove('nav-locked')
       for (const name of [...Object.keys(HTML_ATTRIBUTES), ...KIT_MARKS])
         html.removeAttribute(name)
     }
