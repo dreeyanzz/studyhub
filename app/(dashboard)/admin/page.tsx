@@ -1,27 +1,22 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { dashboardFor } from '@/lib/auth/role-guard'
 import { getAdminPlatformAnalytics } from '@/lib/data/admin-analytics'
-import { getVerificationSpaces } from '@/lib/data/verification'
 import { createClient } from '@/lib/supabase/server'
-import { verificationQueueTabSchema } from '@/lib/validation/verification'
 
 import { AdminAnalyticsOverview } from './_components/admin-analytics-overview'
-import { VerificationQueue } from './_components/verification-queue'
 
 export const metadata: Metadata = {
-  title: 'Space Verification',
+  title: 'Administrator Dashboard',
 }
 
 /**
- * The Administration portal dashboard page (STORY-15, STORY-17, STORY-20 design §3).
- * Checks the Administrator role, loads real platform analytics across Users, Spaces,
- * Sandbox Payments, and Moderation, reads `?tab` (Pending, Verified, Rejected or Taken
- * down), and renders the live verification queue right below.
+ * The Administrator dashboard, `/admin`: each role's root is its dashboard (D-099), as
+ * `/host` and `/seeker` are. Houses the live Postgres platform telemetry suite; the
+ * Space Verification queue is at `/admin/verification`.
  */
-export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
+export default async function AdminPage() {
   const supabase = await createClient()
   const {
     data: { user },
@@ -39,43 +34,32 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
     redirect(profile ? dashboardFor(profile.role) : '/login')
   }
 
-  const tab = verificationQueueTabSchema.parse((await searchParams).tab)
-  const [result, analytics] = await Promise.all([
-    getVerificationSpaces(supabase, tab),
-    getAdminPlatformAnalytics(supabase),
-  ])
+  const analytics = await getAdminPlatformAnalytics(supabase)
 
-  if (!result.ok) {
-    return (
-      <div className="space-y-6">
-        <AdminAnalyticsOverview analytics={analytics} />
-        <div>
-          <h1 className="font-heading text-2xl font-bold tracking-tight wrap-anywhere text-foreground sm:text-3xl">
-            Space Verification
+  return (
+    <div className="space-y-6 wrap-anywhere">
+      {/* Executive Hero Header */}
+      <header className="relative rounded-3xl border border-border/80 bg-sidebar bg-[radial-gradient(circle_at_92%_8%,rgba(231,203,131,0.18),transparent_45%),radial-gradient(circle_at_15%_95%,rgba(52,211,153,0.12),transparent_45%)] p-6 text-white shadow-card sm:p-8">
+        <div className="relative max-w-2xl space-y-2.5">
+          <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1 text-xs font-semibold text-brass backdrop-blur-sm">
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 animate-pulse rounded-full bg-emerald-400"
+            />
+            <span>Platform Telemetry · Live Postgres</span>
+          </div>
+          <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] wrap-anywhere text-white sm:text-4xl">
+            Administrator Dashboard
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Review Pending Spaces, inspect changes, take Verified Spaces down, or undo
-            past decisions.
+          <p className="text-sm leading-relaxed text-white/80 sm:text-base">
+            Real-time platform health across Seeker &amp; Host accounts, Space
+            verification pipeline, sandbox payments, and community moderation.
           </p>
         </div>
-        <Alert
-          variant="destructive"
-          className="rounded-2xl border-destructive/30 shadow-xs"
-        >
-          <AlertTitle className="font-semibold">Error loading queue</AlertTitle>
-          <AlertDescription className="text-sm">
-            We could not load the verification queue. Refresh the page to try again.
-          </AlertDescription>
-        </Alert>
-      </div>
-    )
-  }
+      </header>
 
-  // Keyed by tab, so switching lists starts with that list's own state.
-  return (
-    <div className="space-y-8 wrap-anywhere">
+      {/* Live Telemetry & Charts */}
       <AdminAnalyticsOverview analytics={analytics} />
-      <VerificationQueue key={tab} tab={tab} initialSpaces={result.spaces} />
     </div>
   )
 }

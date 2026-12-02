@@ -21,7 +21,9 @@ import {
 import {
   AdminSearchBar,
   AdminSearchEmptyState,
+  formatSearchableDates,
   matchesSearchQuery,
+  type AdminSearchSuggestion,
 } from '@/app/(dashboard)/admin/_components/admin-search-bar'
 import { RefundDialog } from './refund-dialog'
 
@@ -34,7 +36,7 @@ const FILTER_TABS: ReadonlyArray<{ value: PaymentRecordFilter; label: string }> 
 ]
 
 /**
- * The count beside the heading, worded like `/admin`'s "3 pending": "3 payments" on All,
+ * The count beside the heading, worded like `/admin/verification`'s "3 pending": "3 payments" on All,
  * "1 refundable" on a filter. It counts the records on screen, so it adds "+" when Show more
  * has more to load (#448 review).
  */
@@ -67,8 +69,8 @@ export interface PaymentsListProps {
 }
 
 /**
- * Filters payment records case-insensitively by Space name, Seeker name, unit label,
- * or Stripe payment intent / refund ID (#472).
+ * Filters payment records case-insensitively and punctuation-agnostically by Space name,
+ * Seeker name, unit label, Stripe payment intent / refund ID, or month/date (#472).
  */
 export function filterPaymentRecords(
   items: AdminPaymentRecordItem[],
@@ -81,6 +83,7 @@ export function filterPaymentRecords(
       item.unitLabel,
       item.paymentIntentId,
       item.refundId,
+      formatSearchableDates(item.paidAt, item.refundedAt),
     ]),
   )
 }
@@ -101,6 +104,43 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
   const filteredItems = useMemo(
     () => filterPaymentRecords(items, searchQuery),
     [items, searchQuery],
+  )
+  const searchSuggestions = useMemo<AdminSearchSuggestion[]>(
+    () =>
+      filteredItems.map((item) => ({
+        id: item.paymentId,
+        title: `${item.spaceName} · ${item.unitLabel}`,
+        subtitle: `Seeker: ${item.seekerFullName}`,
+        badge: PAYMENT_STATUS_LABELS[item.paymentStatus],
+        meta: formatPeso(item.feeAmount),
+        details: [
+          { label: 'Seeker', value: item.seekerFullName },
+          { label: 'Paid', value: formatDateTime(item.paidAt) },
+          { label: 'Payment intent', value: item.paymentIntentId },
+          {
+            label: 'Reservation',
+            value: RESERVATION_STATUS_LABELS[item.reservationStatus],
+          },
+        ],
+        related: [
+          ...(item.refundId
+            ? [{ id: 'refund-id', label: 'Refund ID', value: item.refundId }]
+            : []),
+          ...(item.refundedAt
+            ? [
+                {
+                  id: 'refunded-at',
+                  label: 'Refunded at',
+                  value: formatDateTime(item.refundedAt),
+                },
+              ]
+            : []),
+          ...(item.refundReason
+            ? [{ id: 'refund-reason', label: 'Reason', value: item.refundReason }]
+            : []),
+        ],
+      })),
+    [filteredItems],
   )
 
   // Search filters only the records loaded so far, so Show more is offered under
@@ -157,35 +197,24 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
         </Badge>
       </div>
 
-      <nav aria-label="Payment filters" className="flex flex-wrap gap-2">
-        {FILTER_TABS.map((tab) => {
-          const active = filter === tab.value
-          return (
-            <Link
-              key={tab.value}
-              href={`/admin/payments?status=${tab.value}`}
-              aria-current={active ? 'page' : undefined}
-              data-testid={`payments-filter-${tab.value}`}
-              className={cn(
-                buttonVariants({ variant: active ? 'default' : 'outline' }),
-                'h-auto min-h-12 min-w-12 rounded-full px-5 py-2 whitespace-normal',
-              )}
-            >
-              {tab.label}
-            </Link>
-          )
-        })}
-      </nav>
-
       <AdminSearchBar
         value={searchQuery}
         onChange={setSearchQuery}
-        label="Search payments by Space, Seeker, unit, or Stripe ID"
-        placeholder="Search by Space name, Seeker name, unit label, or Stripe ID..."
+        label="Search payments by Space, Seeker, unit, Stripe ID, or month"
+        placeholder="Search by Space, Seeker, unit, Stripe ID, or month (e.g. November)..."
         resultCount={filteredItems.length}
         totalCount={items.length}
         partial={hasMore}
         itemLabel={{ singular: 'payment', plural: 'payments' }}
+        tabsLabel="Payment filters"
+        tabs={FILTER_TABS.map((tab) => ({
+          value: tab.value,
+          label: tab.label,
+          href: `/admin/payments?status=${tab.value}`,
+          active: filter === tab.value,
+          testId: `payments-filter-${tab.value}`,
+        }))}
+        suggestions={searchSuggestions}
         testId="payments-search"
       />
 
@@ -252,9 +281,20 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
               <Card
                 key={item.paymentId}
                 data-testid={`payment-record-${item.paymentId}`}
-                className="min-w-0 overflow-hidden rounded-3xl shadow-card"
+                className="group relative min-w-0 overflow-hidden rounded-3xl border border-border/90 bg-card shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card-hover"
               >
-                <CardHeader className="min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
+                <CardHeader
+                  className={cn(
+                    'min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-b border-border/70 px-6 py-4',
+                    item.paymentStatus === 'paid'
+                      ? 'bg-gradient-to-r from-emerald-50/80 via-surface-subtle/60 to-card'
+                      : item.paymentStatus === 'forfeited'
+                        ? 'bg-gradient-to-r from-amber-50/80 via-surface-subtle/60 to-card'
+                        : item.paymentStatus === 'refunded'
+                          ? 'bg-gradient-to-r from-sky-50/80 via-surface-subtle/60 to-card'
+                          : 'bg-surface-subtle/60',
+                  )}
+                >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
                       <h2 className="font-heading text-lg font-semibold wrap-anywhere text-foreground">
@@ -278,7 +318,7 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
                       >
                         {paymentLabel}
                       </span>
-                      <span className="text-sm font-semibold text-foreground tabular-nums">
+                      <span className="inline-flex items-center rounded-full bg-primary px-3.5 py-1 font-heading text-sm font-bold text-primary-foreground tabular-nums shadow-2xs">
                         {formatPeso(item.feeAmount)}
                       </span>
                     </div>

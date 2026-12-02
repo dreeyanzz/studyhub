@@ -3,7 +3,7 @@
 import { useState, type MouseEvent } from 'react'
 import { AlertCircle } from 'lucide-react'
 
-import type { SetSpaceStatusResult } from '@/app/(dashboard)/admin/actions'
+import type { SetSpaceStatusResult } from '@/app/(dashboard)/admin/verification/actions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,

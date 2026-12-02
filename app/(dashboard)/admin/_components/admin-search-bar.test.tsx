@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   AdminSearchBar,
   AdminSearchEmptyState,
+  formatSearchableDates,
   matchesSearchQuery,
 } from './admin-search-bar'
 
@@ -19,6 +20,22 @@ describe('matchesSearchQuery (#470, #471, #472)', () => {
     )
     expect(matchesSearchQuery('  CEBU  ', ['Kapihan', 'IT Park, Cebu City'])).toBe(true)
     expect(matchesSearchQuery('missing', ['Kapihan', null])).toBe(false)
+  })
+
+  it('matches punctuation/hyphen-agnostic queries and compound prefixes (e.g. Espacio-Presso)', () => {
+    expect(matchesSearchQuery('Espacio-Presso', ['Espacio Presso', 'Cebu City'])).toBe(
+      true,
+    )
+    expect(matchesSearchQuery('Espacio-Presso', ['Espacio', 'Cebu City'])).toBe(true)
+    expect(matchesSearchQuery('espaciopresso', ['Espacio-Presso', 'Cebu City'])).toBe(
+      true,
+    )
+  })
+
+  it('formats ISO dates into searchable month names (e.g. November)', () => {
+    const searchable = formatSearchableDates('2026-11-28T10:00:00Z')
+    expect(searchable).toContain('November')
+    expect(matchesSearchQuery('november', ['Kapihan', searchable])).toBe(true)
   })
 })
 

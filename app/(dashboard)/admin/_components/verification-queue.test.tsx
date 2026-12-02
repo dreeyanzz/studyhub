@@ -5,7 +5,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }))
 
-vi.mock('@/app/(dashboard)/admin/actions', () => ({
+vi.mock('@/app/(dashboard)/admin/verification/actions', () => ({
   setSpaceStatusAction: vi.fn(),
 }))
 
@@ -47,7 +47,7 @@ describe('VerificationQueue search (#470)', () => {
         <VerificationQueue tab={tab} initialSpaces={[sampleSpace({ status: tab })]} />,
       )
       expect(html).toContain('data-testid="verification-search-input"')
-      expect(html).toContain('Search spaces by name, address, or host')
+      expect(html).toContain('Search spaces by name, address, host, or month')
     }
   })
 

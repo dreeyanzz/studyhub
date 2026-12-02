@@ -1,366 +1,183 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import {
-  Calendar,
-  CheckCircle2,
-  Clock,
-  EyeOff,
-  MapPin,
-  RefreshCw,
-  RotateCcw,
-  User,
-  XCircle,
-} from 'lucide-react'
+import { Building2, MapPin, PanelRightOpen, RefreshCw, User } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import type { VerificationSpace } from '@/lib/data/verification'
-import { formatDateTime, formatOpeningHours } from '@/lib/space/format'
-import { SpaceEventsList, SPACE_STATUS_LABELS } from './space-events-list'
+import { cn } from '@/lib/utils'
+import { SPACE_STATUS_LABELS } from './space-events-list'
 
 export type VerificationCardItem = VerificationSpace
 
-/** What a card's buttons ask for: V2, V3, V7, V9 and V10 (STORY-20 design §2). */
+/** What a card/drawer's buttons ask for: V2, V3, V7, V9 and V10 (STORY-20 design §2). */
 export type VerificationAction = 'approve' | 'reject' | 'take_down' | 'undo' | 'put_back'
 
 interface VerificationCardProps {
   space: VerificationCardItem
-  onAction: (space: VerificationCardItem, action: VerificationAction) => Promise<void>
-  onInspect?: (space: VerificationCardItem) => void
+  onInspect: (space: VerificationCardItem) => void
   /** A Host changed this Space since it loaded: decisions wait for a reload (D-086). */
   stale?: boolean
   onReload?: () => void
 }
 
-const TIMESTAMP_LABELS = {
-  pending: 'Waiting since:',
-  verified: 'Verified:',
-  rejected: 'Rejected:',
-  taken_down: 'Taken down:',
+const STATUS_BADGE_CLASS = {
+  pending: 'border-amber-300/80 bg-amber-100/90 text-amber-950',
+  verified: 'border-emerald-300/80 bg-emerald-100/90 text-emerald-950',
+  rejected: 'border-destructive/30 bg-destructive/10 text-destructive',
+  taken_down: 'border-destructive/30 bg-destructive/10 text-destructive',
 } as const
 
-const BUTTON =
-  'min-h-[48px] w-full min-w-[48px] gap-2 rounded-full px-5 font-semibold sm:w-auto'
-const DESTRUCTIVE_OUTLINE =
-  'border-destructive/40 bg-destructive/5 text-destructive shadow-2xs hover:border-destructive hover:bg-destructive/15 hover:text-destructive focus-visible:ring-destructive'
-
-function ReasonCallout({ label, reason }: { label: string; reason: string }) {
-  return (
-    <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3">
-      <p className="text-xs font-bold tracking-wider text-destructive uppercase">
-        {label}
-      </p>
-      <p className="mt-1 text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-foreground">
-        {reason}
-      </p>
-    </div>
-  )
-}
-
-function ActionButton({
-  label,
-  spaceName,
-  icon,
-  onClick,
-  disabled,
-  busy,
-  className,
-  variant,
-}: {
-  label: string
-  spaceName: string
-  icon: ReactNode
-  onClick: () => void
-  disabled: boolean
-  busy?: boolean
-  className: string
-  variant?: 'outline' | 'default'
-}) {
-  return (
-    <Button
-      type="button"
-      variant={variant ?? 'outline'}
-      className={className}
-      onClick={onClick}
-      disabled={disabled}
-      aria-busy={busy || undefined}
-    >
-      {icon}
-      <span>{label}</span>
-      <span className="sr-only"> {spaceName}</span>
-    </Button>
-  )
-}
+const STATUS_CARD_CLASS = {
+  pending:
+    'border-amber-300/75 bg-gradient-to-br from-amber-50/60 via-card to-surface-subtle/60 hover:border-amber-400',
+  verified:
+    'border-emerald-300/75 bg-gradient-to-br from-emerald-50/55 via-card to-surface-subtle/60 hover:border-emerald-400',
+  rejected:
+    'border-rose-300/70 bg-gradient-to-br from-rose-50/50 via-card to-surface-subtle/60 hover:border-rose-400',
+  taken_down:
+    'border-rose-300/70 bg-gradient-to-br from-rose-50/50 via-card to-surface-subtle/60 hover:border-rose-400',
+} as const
 
 /**
- * One Space on `/admin` (STORY-15 design §3, STORY-20 design §3, screen 1). Shows the
- * Space, its status in words, how a Pending Space got there, its reason, its list of
- * changes, and the buttons its list allows. Every button is at least 48 × 48 px and
- * names the Space for screen readers (D-031). When a Host has changed the Space since it
- * loaded, an "Updated by Host" notice replaces the decision until a reload (D-086).
+ * Minimal, editorial Space card on `/admin/verification` (STORY-15, STORY-17, STORY-20).
+ * Displays only essential at-a-glance identity (photo/monogram, Space name, address,
+ * Host name, and status) plus a single `Inspect` trigger that opens the right slide-over
+ * inspection drawer where full details and decisions live.
  */
 export function VerificationCard({
   space,
-  onAction,
   onInspect,
   stale = false,
   onReload,
 }: VerificationCardProps) {
-  const [approving, setApproving] = useState(false)
   const hostDisplay = space.host_name?.trim() || 'Unnamed'
-  const disabled = stale || approving
-
-  async function approve() {
-    setApproving(true)
-    try {
-      await onAction(space, 'approve')
-    } finally {
-      setApproving(false)
-    }
-  }
-
-  const reasonLabel =
-    space.status === 'pending'
-      ? 'Previous reason:'
-      : space.status === 'rejected' || space.status === 'taken_down'
-        ? 'Reason:'
-        : null
+  const coverPhoto = space.photos && space.photos.length > 0 ? space.photos[0] : null
 
   return (
-    <Card className="group relative h-full overflow-visible rounded-2xl border border-border bg-card shadow-card transition-all duration-200 hover:border-foreground/30 hover:shadow-card-hover">
-      <CardHeader className="min-w-0 grid-cols-[minmax(0,1fr)] gap-3 pb-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3.5">
-            <div
-              aria-hidden="true"
-              className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle font-heading text-xl font-medium text-foreground shadow-2xs transition-all duration-300 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"
-            >
-              {space.name.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <CardTitle className="min-w-0">
-                <h2 className="font-heading text-xl font-medium tracking-tight wrap-anywhere text-foreground sm:text-2xl">
-                  {space.name}
-                </h2>
-              </CardTitle>
-              <CardDescription className="mt-1 flex items-center gap-1.5 text-sm font-medium wrap-anywhere text-muted-foreground">
-                <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>{space.address}</span>
-              </CardDescription>
-            </div>
+    <Card
+      data-testid={`verification-card-${space.id}`}
+      className={cn(
+        'group relative overflow-hidden rounded-3xl border p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-6',
+        STATUS_CARD_CLASS[space.status],
+      )}
+    >
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        {/* Left: Cover Photo / Monogram + Essential Identity */}
+        <div className="flex min-w-0 flex-1 items-start gap-4">
+          <div className="relative size-18 shrink-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-br from-surface-subtle via-card to-secondary/70 shadow-sm ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-[1.03]">
+            {coverPhoto ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={coverPhoto}
+                  alt={`${space.name} cover`}
+                  className="size-full object-cover"
+                  loading="lazy"
+                />
+              </>
+            ) : (
+              <div
+                aria-hidden="true"
+                className="flex size-full items-center justify-center bg-gradient-to-br from-sidebar via-primary to-forest-deep font-heading text-2xl font-bold text-brass"
+              >
+                {space.name.charAt(0).toUpperCase()}
+              </div>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {space.origin === 'edited' ? (
+
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
+                <Building2 className="size-3 shrink-0" aria-hidden="true" />
+                <span>Space listing</span>
+              </span>
               <Badge
                 variant="outline"
-                className="h-auto max-w-full rounded-full px-3 py-1 text-xs font-semibold whitespace-normal"
+                className={cn(
+                  'h-auto max-w-full rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal',
+                  STATUS_BADGE_CLASS[space.status],
+                )}
               >
-                Edited
+                {SPACE_STATUS_LABELS[space.status]}
               </Badge>
-            ) : null}
-            {space.origin === 'resubmitted' ? (
-              <Badge
-                variant="outline"
-                className="h-auto max-w-full rounded-full px-3 py-1 text-xs font-semibold whitespace-normal"
-              >
-                Resubmitted
-              </Badge>
-            ) : null}
-            <Badge
-              variant={
-                space.status === 'rejected' || space.status === 'taken_down'
-                  ? 'destructive'
-                  : 'secondary'
-              }
-              className="h-auto max-w-full rounded-full px-3 py-1 text-xs font-semibold whitespace-normal"
-            >
-              {SPACE_STATUS_LABELS[space.status]}
-            </Badge>
+              {space.origin === 'edited' ? (
+                <Badge
+                  variant="outline"
+                  className="h-auto max-w-full rounded-full border-border bg-surface-subtle px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal"
+                >
+                  Edited
+                </Badge>
+              ) : null}
+              {space.origin === 'resubmitted' ? (
+                <Badge
+                  variant="outline"
+                  className="h-auto max-w-full rounded-full border-border bg-surface-subtle px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal"
+                >
+                  Resubmitted
+                </Badge>
+              ) : null}
+            </div>
+
+            <h2 className="font-heading text-xl font-bold tracking-tight wrap-anywhere text-foreground sm:text-2xl">
+              {space.name}
+            </h2>
+
+            <div className="inline-flex max-w-full flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border border-border/75 bg-surface-subtle/85 px-3.5 py-2 text-xs font-medium text-muted-foreground">
+              <span className="inline-flex min-w-0 items-center gap-1.5 wrap-anywhere">
+                <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <span className="text-foreground/90">{space.address}</span>
+              </span>
+              <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold wrap-anywhere text-foreground">
+                <User className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <span>Host: {hostDisplay}</span>
+              </span>
+            </div>
           </div>
         </div>
-      </CardHeader>
 
-      <CardContent className="flex-1 space-y-4 pt-0">
-        {stale ? (
-          <Alert
-            role="status"
-            aria-live="polite"
-            className="rounded-xl border-primary/40"
-          >
-            <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
-            <AlertTitle className="font-semibold">Updated by Host</AlertTitle>
-            <AlertDescription className="space-y-3 text-sm">
-              <p className="wrap-anywhere">
-                {space.name} was just changed. Reload to inspect the latest details and
-                list of changes before deciding.
-              </p>
-              <Button
-                type="button"
-                className="min-h-[48px] min-w-[48px] rounded-xl font-semibold"
-                onClick={onReload}
-              >
-                Reload latest version
-                <span className="sr-only"> {space.name}</span>
-              </Button>
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        {reasonLabel && space.status_reason ? (
-          <ReasonCallout label={reasonLabel} reason={space.status_reason} />
-        ) : null}
-
-        {space.description ? (
-          <div className="rounded-xl border border-border/70 bg-muted/20 px-4 py-3">
-            <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-              Description
-            </p>
-            <p className="mt-1 text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-foreground italic">
-              &ldquo;{space.description}&rdquo;
-            </p>
-          </div>
-        ) : null}
-
-        {/* Columns follow the card's own width, not the viewport's (#430): beside the
-            sidebar at 200% text the card is narrower than 1024 px, so lg:grid-cols-3
-            forced three tiles into about 250 px and pushed the page sideways. */}
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2.5">
-          <div className="flex min-w-0 flex-col justify-center rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs">
-            <dt className="flex items-center gap-2 text-xs font-bold tracking-wider wrap-anywhere text-muted-foreground uppercase">
-              <User className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-              Host:{' '}
-            </dt>
-            <dd className="mt-1 block font-bold wrap-anywhere text-foreground">
-              {hostDisplay}
-            </dd>
-          </div>
-
-          <div className="flex min-w-0 flex-col justify-center rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs">
-            <dt className="flex items-center gap-2 text-xs font-bold tracking-wider wrap-anywhere text-muted-foreground uppercase">
-              <Clock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-              Daily hours:{' '}
-            </dt>
-            <dd className="mt-1 block font-bold wrap-anywhere text-foreground">
-              {formatOpeningHours(space.opens_at, space.closes_at)}
-            </dd>
-          </div>
-
-          <div className="flex min-w-0 flex-col justify-center rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs">
-            <dt className="flex items-center gap-2 text-xs font-bold tracking-wider wrap-anywhere text-muted-foreground uppercase">
-              <Calendar className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-              {TIMESTAMP_LABELS[space.status]}{' '}
-            </dt>
-            <dd className="mt-1 block font-bold wrap-anywhere text-foreground">
-              <time dateTime={space.status_changed_at}>
-                {formatDateTime(space.status_changed_at)}
-              </time>
-            </dd>
-          </div>
-        </dl>
-
-        <SpaceEventsList events={space.events} />
-
-        {/* Attached Space Photos */}
-        {space.photos && space.photos.length > 0 ? (
-          <div className="space-y-2 rounded-xl border border-border/70 bg-surface-subtle/50 p-3.5">
-            <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-              Attached Photos ({space.photos.length})
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {space.photos.slice(0, 4).map((url, idx) => (
-                <div
-                  key={url}
-                  className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border/70 bg-muted"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={url}
-                    alt={`${space.name} (${idx + 1})`}
-                    className="size-full object-cover"
-                    loading="lazy"
-                  />
-                  {idx === 3 && space.photos && space.photos.length > 4 ? (
-                    <span className="absolute inset-0 flex items-center justify-center bg-forest-deep/65 font-mono text-xs font-bold text-white">
-                      +{space.photos.length - 4} more
-                    </span>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </CardContent>
-
-      <CardFooter className="flex flex-wrap justify-end gap-3 rounded-b-2xl border-t border-border/70 bg-muted/25 px-4 py-4 sm:px-6">
-        {onInspect ? (
+        {/* Right: Single Inspect Trigger */}
+        <div className="flex shrink-0 items-center justify-end">
           <Button
             type="button"
-            variant="outline"
-            className="min-h-[48px] w-full min-w-[48px] rounded-xl border-border/80 font-semibold text-foreground hover:bg-muted sm:w-auto"
+            variant="default"
             onClick={() => onInspect(space)}
+            data-testid={`inspect-space-${space.id}`}
+            className="h-auto min-h-12 w-full min-w-12 gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold whitespace-normal text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md sm:w-auto"
           >
+            <PanelRightOpen className="size-4 shrink-0" aria-hidden="true" />
             <span>Inspect</span>
             <span className="sr-only"> {space.name}</span>
           </Button>
-        ) : null}
+        </div>
+      </div>
 
-        {space.status === 'pending' ? (
-          <>
-            <ActionButton
-              label="Reject"
-              spaceName={space.name}
-              icon={<XCircle className="size-4 shrink-0" aria-hidden="true" />}
-              onClick={() => void onAction(space, 'reject')}
-              disabled={disabled}
-              className={`${BUTTON} ${DESTRUCTIVE_OUTLINE}`}
-            />
-            <ActionButton
-              label={approving ? 'Approving...' : 'Approve'}
-              spaceName={space.name}
-              icon={<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />}
-              onClick={() => void approve()}
-              disabled={disabled}
-              busy={approving}
-              variant="default"
-              className={`${BUTTON} bg-primary px-6 text-primary-foreground shadow-sm hover:bg-primary/90`}
-            />
-          </>
-        ) : null}
-
-        {space.status === 'verified' ? (
-          <ActionButton
-            label="Take down"
-            spaceName={space.name}
-            icon={<EyeOff className="size-4 shrink-0" aria-hidden="true" />}
-            onClick={() => void onAction(space, 'take_down')}
-            disabled={disabled}
-            className={`${BUTTON} ${DESTRUCTIVE_OUTLINE}`}
-          />
-        ) : null}
-
-        {space.status === 'rejected' || space.status === 'taken_down' ? (
-          <ActionButton
-            label={space.status === 'rejected' ? 'Undo' : 'Put back'}
-            spaceName={space.name}
-            icon={<RotateCcw className="size-4 shrink-0" aria-hidden="true" />}
-            onClick={() =>
-              void onAction(space, space.status === 'rejected' ? 'undo' : 'put_back')
-            }
-            disabled={disabled}
-            className={`${BUTTON} border-border/80 text-foreground hover:bg-muted`}
-          />
-        ) : null}
-      </CardFooter>
+      {stale ? (
+        <Alert
+          role="status"
+          aria-live="polite"
+          className="mt-4 rounded-2xl border-primary/40 bg-primary/5"
+        >
+          <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
+          <AlertTitle className="font-semibold">Updated by Host</AlertTitle>
+          <AlertDescription className="space-y-3 text-sm">
+            <p className="wrap-anywhere">
+              {space.name} was just changed. Reload to inspect the latest details and list
+              of changes before deciding.
+            </p>
+            <Button
+              type="button"
+              className="min-h-[48px] min-w-[48px] rounded-xl font-semibold"
+              onClick={onReload}
+            >
+              Reload latest version
+              <span className="sr-only"> {space.name}</span>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
     </Card>
   )
 }

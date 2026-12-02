@@ -37,7 +37,9 @@ import {
 import {
   AdminSearchBar,
   AdminSearchEmptyState,
+  formatSearchableDates,
   matchesSearchQuery,
+  type AdminSearchSuggestion,
 } from '@/app/(dashboard)/admin/_components/admin-search-bar'
 import { moderateReviewAction } from '../actions'
 
@@ -48,7 +50,7 @@ const LIST_TABS: ReadonlyArray<{ value: ReviewQueueList; label: string }> = [
 ]
 
 /**
- * The count beside the heading, worded like `/admin`'s "3 pending". It counts the reviews
+ * The count beside the heading, worded like `/admin/verification`'s "3 pending". It counts the reviews
  * on screen, so it adds "+" when Show more has more to load (#448 review).
  */
 export function queueCountLabel(
@@ -138,15 +140,20 @@ interface PendingDialog {
 }
 
 /**
- * Filters review moderation items case-insensitively by Space name, reviewer name,
- * or review comment text (#471).
+ * Filters review moderation items case-insensitively and punctuation-agnostically by
+ * Space name, reviewer name, review comment text, or date/month (#471).
  */
 export function filterModerationItems(
   items: AdminReviewQueueItem[],
   query: string,
 ): AdminReviewQueueItem[] {
   return items.filter((item) =>
-    matchesSearchQuery(query, [item.spaceName, item.authorFullName, item.comment]),
+    matchesSearchQuery(query, [
+      item.spaceName,
+      item.authorFullName,
+      item.comment,
+      formatSearchableDates(item.createdAt, item.editedAt, item.statusChangedAt),
+    ]),
   )
 }
 
@@ -220,6 +227,33 @@ export function ModerationQueue({
     () => filterModerationItems(items, searchQuery),
     [items, searchQuery],
   )
+  const searchSuggestions = useMemo<AdminSearchSuggestion[]>(
+    () =>
+      filteredItems.map((item) => ({
+        id: item.reviewId,
+        title: item.spaceName,
+        subtitle: `Reviewer: ${item.authorFullName}`,
+        badge:
+          list === 'reported'
+            ? `${item.openReportCount} open`
+            : item.status === 'hidden'
+              ? 'Hidden'
+              : 'Removed',
+        meta: `${formatReviewScore(item.overall)} / 5`,
+        details: [
+          { label: 'Reviewer', value: item.authorFullName },
+          { label: 'Posted', value: formatDateTime(item.createdAt) },
+          { label: 'Comment', value: item.comment || 'No written comment.' },
+          { label: 'Reports', value: `${item.reports.length} on file` },
+        ],
+        related: item.reports.slice(0, 3).map((rep) => ({
+          id: rep.id,
+          label: REVIEW_REPORT_REASON_LABELS[rep.reason],
+          value: `by ${rep.reporterFullName}`,
+        })),
+      })),
+    [filteredItems, list],
+  )
 
   // Search filters only the records loaded so far, so Show more is offered under
   // the search empty state too, not only under the list (#471).
@@ -278,35 +312,24 @@ export function ModerationQueue({
         </Badge>
       </div>
 
-      <nav aria-label="Review moderation lists" className="flex flex-wrap gap-2">
-        {LIST_TABS.map((tab) => {
-          const active = list === tab.value
-          return (
-            <Link
-              key={tab.value}
-              href={`/admin/moderation?list=${tab.value}`}
-              aria-current={active ? 'page' : undefined}
-              data-testid={`moderation-tab-${tab.value}`}
-              className={cn(
-                buttonVariants({ variant: active ? 'default' : 'outline' }),
-                'h-auto min-h-12 min-w-12 rounded-full px-5 py-2 whitespace-normal',
-              )}
-            >
-              {tab.label}
-            </Link>
-          )
-        })}
-      </nav>
-
       <AdminSearchBar
         value={searchQuery}
         onChange={setSearchQuery}
-        label="Search reviews by Space name, reviewer, or comment"
-        placeholder="Search by Space name, reviewer name, or review comment..."
+        label="Search reviews by Space name, reviewer, comment, or month"
+        placeholder="Search by Space name, reviewer, comment, or month (e.g. November)..."
         resultCount={filteredItems.length}
         totalCount={items.length}
         partial={hasMore}
         itemLabel={{ singular: 'review', plural: 'reviews' }}
+        tabsLabel="Review moderation lists"
+        tabs={LIST_TABS.map((tab) => ({
+          value: tab.value,
+          label: tab.label,
+          href: `/admin/moderation?list=${tab.value}`,
+          active: list === tab.value,
+          testId: `moderation-tab-${tab.value}`,
+        }))}
+        suggestions={searchSuggestions}
         testId="moderation-search"
       />
 
@@ -396,9 +419,18 @@ export function ModerationQueue({
               <Card
                 key={item.reviewId}
                 data-testid={`moderation-review-${item.reviewId}`}
-                className="min-w-0 overflow-hidden rounded-3xl shadow-card"
+                className="group relative min-w-0 overflow-hidden rounded-3xl border border-border/90 bg-card shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card-hover"
               >
-                <CardHeader className="min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
+                <CardHeader
+                  className={cn(
+                    'min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-b border-border/70 px-6 py-4',
+                    list === 'reported'
+                      ? 'bg-gradient-to-r from-amber-50/80 via-surface-subtle/60 to-card'
+                      : list === 'hidden'
+                        ? 'bg-gradient-to-r from-amber-100/50 via-surface-subtle/60 to-card'
+                        : 'bg-gradient-to-r from-rose-50/80 via-surface-subtle/60 to-card',
+                  )}
+                >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
                       <h2 className="text-base font-semibold wrap-anywhere text-foreground">
@@ -441,7 +473,7 @@ export function ModerationQueue({
                           Removed
                         </span>
                       )}
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground tabular-nums shadow-2xs">
                         Overall {formatReviewScore(item.overall)} / 5
                       </span>
                     </div>

@@ -233,17 +233,15 @@ async function inPublication() {
 test.describe('Space verification portal (STORY-15)', () => {
   test.afterAll(deleteTestSpaces)
 
-  test('Approve and Reject stay on screen at 360 px with 200% text (D-031)', async ({
-    page,
-  }) => {
+  test('Inspect stays on screen at 360 px with 200% text (D-031)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 900 })
-    await page.goto('/login?returnUrl=%2Fadmin')
+    await page.goto('/login?returnUrl=%2Fadmin%2Fverification')
     await page.getByLabel('Email').fill('admin@example.test')
     await page.getByLabel('Password').fill(SEED_PASSWORD)
     await page.getByRole('button', { name: 'Log in' }).click()
-    await expect(page).toHaveURL('/admin')
+    await expect(page).toHaveURL('/admin/verification')
     // The seed's Pending Space gives the queue at least one card.
-    await expect(page.getByRole('button', { name: /^Reject / }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Inspect / }).first()).toBeVisible()
 
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%'
@@ -343,12 +341,12 @@ test.describe('Space verification portal (STORY-15)', () => {
     await expect(page).toHaveURL('/')
 
     // 2. Administrator signs in and visits /admin
-    await page.goto('/login?returnUrl=%2Fadmin')
+    await page.goto('/login?returnUrl=%2Fadmin%2Fverification')
     await page.getByLabel('Email').fill('admin@example.test')
     await page.getByLabel('Password').fill(SEED_PASSWORD)
     await page.getByRole('button', { name: 'Log in' }).click()
 
-    await expect(page).toHaveURL(/\/admin$/)
+    await expect(page).toHaveURL(/\/admin\/verification$/)
     await expect(
       page.getByRole('heading', { level: 1, name: 'Space Verification' }),
     ).toBeVisible()
@@ -366,11 +364,15 @@ test.describe('Space verification portal (STORY-15)', () => {
       page.getByRole('heading', { level: 2, name: uniqueRejectedName }),
     ).toBeVisible()
 
-    // 3. Administrator approves the first space (Move V2)
+    // 3. Administrator inspects and approves the first space (Move V2)
     const approveCard = page.locator('article, .rounded-lg, [data-slot="card"]').filter({
       has: page.getByRole('heading', { level: 2, name: uniqueApprovedName }),
     })
     await approveCard
+      .getByRole('button', { name: new RegExp(`Inspect ${uniqueApprovedName}`) })
+      .click()
+    const approveDrawer = page.getByTestId('space-inspection-drawer')
+    await approveDrawer
       .getByRole('button', { name: new RegExp(`Approve ${uniqueApprovedName}`) })
       .click()
     await page.getByRole('button', { name: 'Confirm approval' }).click()
@@ -382,11 +384,15 @@ test.describe('Space verification portal (STORY-15)', () => {
       page.getByRole('heading', { level: 2, name: uniqueApprovedName }),
     ).toHaveCount(0)
 
-    // 4. Administrator rejects the second space (Move V3)
+    // 4. Administrator inspects and rejects the second space (Move V3)
     const rejectCard = page.locator('article, .rounded-lg, [data-slot="card"]').filter({
       has: page.getByRole('heading', { level: 2, name: uniqueRejectedName }),
     })
     await rejectCard
+      .getByRole('button', { name: new RegExp(`Inspect ${uniqueRejectedName}`) })
+      .click()
+    const rejectDrawer = page.getByTestId('space-inspection-drawer')
+    await rejectDrawer
       .getByRole('button', { name: new RegExp(`Reject ${uniqueRejectedName}`) })
       .click()
 
@@ -461,7 +467,7 @@ test.describe('The live notice (STORY-20, D-086)', () => {
     // The Administrator opens it, and waits until Realtime is listening.
     const admin = await newPage(browser)
     const realtime = watchRealtime(admin)
-    await logIn(admin, 'admin@example.test', '/admin')
+    await logIn(admin, 'admin@example.test', '/admin/verification')
     const card = verificationCard(admin, name)
     await expect(card).toBeVisible()
     await realtime.subscribed
@@ -489,15 +495,14 @@ test.describe('The live notice (STORY-20, D-086)', () => {
       console.log(`Realtime report for the live notice test:\n${report}`)
       throw error
     }
-    await expect(card.getByRole('button', { name: `Approve ${name}` })).toBeDisabled()
-    await expect(card.getByRole('button', { name: `Reject ${name}` })).toBeDisabled()
-
-    // Reloading shows the latest version, its newest change marked "Latest".
+    // Reloading shows the latest version, and its newest change marked "Latest" is in the drawer.
     await card.getByRole('button', { name: `Reload latest version ${name}` }).click()
     const latest = verificationCard(admin, renamed)
     await expect(latest).toBeVisible()
     await expect(latest.getByText('Updated by Host')).toHaveCount(0)
-    const newest = latest
+    await latest.getByRole('button', { name: `Inspect ${renamed}` }).click()
+    const drawer = admin.getByTestId('space-inspection-drawer')
+    const newest = drawer
       .getByRole('region', { name: 'List of changes' })
       .getByRole('listitem')
       .first()
@@ -507,7 +512,7 @@ test.describe('The live notice (STORY-20, D-086)', () => {
     )
 
     // The decision is on the latest version.
-    await latest.getByRole('button', { name: `Approve ${renamed}` }).click()
+    await drawer.getByRole('button', { name: `Approve ${renamed}` }).click()
     await admin.getByRole('button', { name: 'Confirm approval' }).click()
     await expect(
       admin.getByRole('status').filter({ hasText: 'has been approved' }),

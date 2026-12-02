@@ -2,7 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CreditCard, LogOut, MapPin, MessageSquare, ShieldCheck } from 'lucide-react'
+import {
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  MessageSquare,
+  ShieldCheck,
+} from 'lucide-react'
 
 import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
@@ -14,7 +21,6 @@ import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 interface AdminMobileHeaderProps {
-  displayName: string
   pendingCount: number
   notifications?: PortalNotificationItem[]
 }
@@ -24,13 +30,14 @@ interface AdminMobileHeaderProps {
  * Preserves 48x48 px touch targets and accessible navigation across Administrator routes.
  */
 export function AdminMobileHeader({
-  displayName,
   pendingCount,
   notifications = [],
 }: AdminMobileHeaderProps) {
   const pathname = usePathname()
 
-  const isVerification = pathname === '/admin'
+  // Each role's root is its dashboard (D-099); the queue lives at /admin/verification.
+  const isDashboard = pathname === '/admin'
+  const isVerification = pathname.startsWith('/admin/verification')
   const isModeration = pathname.startsWith('/admin/moderation')
   const isPayments = pathname.startsWith('/admin/payments')
 
@@ -59,7 +66,7 @@ export function AdminMobileHeader({
                 Administrator
               </Badge>
             </div>
-            <p className="truncate text-xs text-white/75">{displayName}</p>
+            <p className="truncate text-xs text-white/75">Administrator Console</p>
           </div>
         </Link>
 
@@ -92,6 +99,20 @@ export function AdminMobileHeader({
       >
         <Link
           href="/admin"
+          className={cn(
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
+            isDashboard
+              ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
+              : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',
+          )}
+          aria-current={isDashboard ? 'page' : undefined}
+        >
+          <LayoutDashboard className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Dashboard</span>
+        </Link>
+
+        <Link
+          href="/admin/verification"
           className={cn(
             'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
             isVerification

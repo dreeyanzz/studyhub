@@ -159,6 +159,7 @@ export async function updateSpace(
   revalidatePath(`/spaces/${spaceId.data}`)
   // A name, address or map pin change can move the Space between /admin's lists
   // (V6), and any edit changes the details an Administrator reads there.
+  revalidatePath('/admin/verification')
   revalidatePath('/admin')
   const reverified = before?.status === 'verified' && updated.status === 'pending'
   redirect(reverified ? '/host?notice=reverify' : '/host?notice=updated')
@@ -192,6 +193,7 @@ export async function resubmitSpaceAction(
   if (error) return { formError: resubmitFailed }
 
   revalidatePath('/host')
+  revalidatePath('/admin/verification')
   revalidatePath('/admin')
   redirect('/host?notice=resubmitted')
 }
@@ -567,6 +569,7 @@ export async function finalizeCompleteSpaceAction(spaceIdInput: string): Promise
   }
 
   revalidatePath('/host')
+  revalidatePath('/admin/verification')
   revalidatePath('/admin')
   revalidatePath('/spaces')
   return { success: true }

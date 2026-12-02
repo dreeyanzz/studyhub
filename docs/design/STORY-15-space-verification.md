@@ -161,7 +161,7 @@ Implemented by Adrian (@dreeyanzz) in `supabase/migrations/` (D-036, D-053):
 
 ### User experience (Maria decides, D-042)
 
-The Administrator verification experience lives at `/admin`:
+The Administrator verification experience originally lived at `/admin` (moved to `/admin/verification` in STORY-17 so `/admin` houses the Administrator dashboard, matching `/host` and `/seeker`):
 
 1. **Header & Navigation:**
    - Consistent dashboard navigation bar (`AdminHeader`, removed in #484: STORY-17's `AdminSidebar` and `AdminMobileHeader` replaced it) with the Worq logo, a distinct "Administrator" badge (using `badge` design token), current user's name, and "Log out" button (matching `/host` and `/seeker`).

@@ -32,7 +32,7 @@ export interface SpaceEventItem {
   sinceLastVerified: boolean
 }
 
-/** A Space as `/admin` shows it, in any of the four lists. */
+/** A Space as `/admin/verification` shows it, in any of the four lists. */
 export interface VerificationSpace {
   id: string
   name: string
@@ -125,7 +125,7 @@ async function loadPhotos(
 }
 
 /**
- * One of `/admin`'s four lists (STORY-20 design §3, screen 1): Pending oldest
+ * One of `/admin/verification`'s four lists (STORY-20 design §3, screen 1): Pending oldest
  * `status_changed_at` first (D-084), the others newest first, each Space with its Host's
  * name, its reason, its list of changes and, when Pending, how it got there. Runs as the
  * signed-in Administrator, so RLS decides what it reads (N13, N14).

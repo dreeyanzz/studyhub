@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   CreditCard,
+  LayoutDashboard,
   LogOut,
   MapPin,
   MessageSquare,
@@ -25,7 +26,6 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 interface AdminSidebarProps {
-  displayName: string
   pendingCount: number
   notifications?: PortalNotificationItem[]
 }
@@ -35,15 +35,13 @@ interface AdminSidebarProps {
  * Open by default when an administrator logs in. Can be collapsed into
  * a sleek icon-only rail at any time to maximize screen space.
  */
-export function AdminSidebar({
-  displayName,
-  pendingCount,
-  notifications = [],
-}: AdminSidebarProps) {
+export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const pathname = usePathname()
 
-  const isVerification = pathname === '/admin'
+  // Each role's root is its dashboard (D-099); the queue lives at /admin/verification.
+  const isDashboard = pathname === '/admin'
+  const isVerification = pathname.startsWith('/admin/verification')
   const isModeration = pathname.startsWith('/admin/moderation')
   const isPayments = pathname.startsWith('/admin/payments')
   const isMap = pathname.startsWith('/admin/map')
@@ -73,7 +71,7 @@ export function AdminSidebar({
   return (
     <aside
       className={cn(
-        'sticky top-0 hidden h-screen shrink-0 flex-col justify-between overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,padding] duration-200 ease-in-out motion-reduce:transition-none lg:flex',
+        'sticky top-0 z-30 hidden h-screen shrink-0 flex-col justify-between overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,padding] duration-200 ease-in-out motion-reduce:transition-none lg:flex',
         isCollapsed ? 'w-20 p-3' : 'w-72 p-5',
       )}
     >
@@ -134,24 +132,9 @@ export function AdminSidebar({
           </Button>
         </div>
 
-        {/* Administrator Profile */}
+        {/* Portal Notifications */}
         {isCollapsed ? (
-          <div className="flex flex-col items-center gap-2 py-1">
-            <div title={`${displayName} (Administrator)`}>
-              <div className="relative">
-                <div
-                  aria-hidden="true"
-                  className="flex size-10 items-center justify-center rounded-xl border border-brass/30 bg-brass/20 font-mono text-xs font-bold text-brass"
-                >
-                  {displayName.charAt(0).toUpperCase()}
-                </div>
-                <span
-                  className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-sidebar bg-emerald-400"
-                  aria-hidden="true"
-                />
-              </div>
-              <span className="sr-only">{displayName} (Administrator)</span>
-            </div>
+          <div className="flex justify-center py-0.5">
             <NotificationBell
               items={notifications}
               portalKey="admin"
@@ -160,24 +143,13 @@ export function AdminSidebar({
             />
           </div>
         ) : (
-          <div className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/6 p-2.5">
-            <div className="relative">
-              <div className="flex size-9 items-center justify-center rounded-lg border border-brass/30 bg-brass/20 font-mono text-xs font-bold text-brass">
-                {displayName.charAt(0).toUpperCase()}
-              </div>
-              <span
-                className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-sidebar bg-emerald-400"
-                aria-hidden="true"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white">{displayName}</p>
-              <p className="text-xs text-white/70">Administrator</p>
-            </div>
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/12 bg-white/6 px-3 py-1.5">
+            <span className="text-xs font-medium text-white/80">
+              Alerts &amp; Updates
+            </span>
             <NotificationBell items={notifications} portalKey="admin" align="left" />
           </div>
         )}
-
         {/* Navigation Sections */}
         <nav aria-label="Administrator navigation" className="space-y-1.5">
           {!isCollapsed && (
@@ -186,9 +158,34 @@ export function AdminSidebar({
             </p>
           )}
 
-          {/* Space Verification Link */}
+          {/* Dashboard Link */}
           <Link
             href="/admin"
+            className={cn(
+              'flex items-center rounded-xl transition-all duration-200',
+              isCollapsed
+                ? 'size-12 justify-center'
+                : 'min-h-[48px] justify-between px-3 py-2.5 text-xs font-semibold',
+              isDashboard
+                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-xs'
+                : 'text-white/85 hover:bg-sidebar-accent hover:text-white',
+            )}
+            title={isCollapsed ? 'Dashboard' : undefined}
+            aria-label={isCollapsed ? 'Dashboard' : undefined}
+            aria-current={isDashboard ? 'page' : undefined}
+          >
+            <div className="flex items-center gap-2.5">
+              <LayoutDashboard
+                className={cn('shrink-0', isCollapsed ? 'size-5' : 'size-4')}
+                aria-hidden="true"
+              />
+              {!isCollapsed && <span>Dashboard</span>}
+            </div>
+          </Link>
+
+          {/* Space Verification Link */}
+          <Link
+            href="/admin/verification"
             className={cn(
               'flex items-center rounded-xl transition-all duration-200',
               isCollapsed
@@ -290,7 +287,7 @@ export function AdminSidebar({
           </Link>
         </nav>
 
-        {/* Verification Checklist (Shown when expanded on /admin) */}
+        {/* Verification Checklist (Shown when expanded on /admin/verification) */}
         {!isCollapsed && isVerification && (
           <div className="space-y-3 rounded-2xl border border-white/12 bg-white/5 p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-white">

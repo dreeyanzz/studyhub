@@ -361,7 +361,7 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
       const fd = createValidSpaceFormData({ spaceId: validSpaceId, name: 'New name' })
 
       await expect(updateSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=reverify')
-      expect(mockRevalidatePath).toHaveBeenCalledWith('/admin')
+      expect(mockRevalidatePath).toHaveBeenCalledWith('/admin/verification')
       expect(mockRevalidatePath).toHaveBeenCalledWith('/host')
     })
 
@@ -370,7 +370,7 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
       const fd = createValidSpaceFormData({ spaceId: validSpaceId })
 
       await expect(updateSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=updated')
-      expect(mockRevalidatePath).toHaveBeenCalledWith('/admin')
+      expect(mockRevalidatePath).toHaveBeenCalledWith('/admin/verification')
     })
 
     it('says only "saved" for a Space that was Pending already', async () => {
@@ -418,7 +418,7 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
         { fn: 'resubmit_space', args: { p_space_id: validSpaceId } },
       ])
       expect(mockRevalidatePath).toHaveBeenCalledWith('/host')
-      expect(mockRevalidatePath).toHaveBeenCalledWith('/admin')
+      expect(mockRevalidatePath).toHaveBeenCalledWith('/admin/verification')
     })
 
     it('never asks the database about a malformed id', async () => {

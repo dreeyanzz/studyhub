@@ -36,8 +36,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     redirect(profile ? dashboardFor(profile.role) : '/login')
   }
 
-  const displayName = profile.full_name || 'Administrator'
-
   // Count pending spaces for the live queue badge & fetch admin notifications
   const [{ count }, notifications] = await Promise.all([
     supabase
@@ -57,17 +55,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       >
         Skip to main content
       </a>
-      <AdminSidebar
-        displayName={displayName}
-        pendingCount={pendingCount}
-        notifications={notifications}
-      />
+      <AdminSidebar pendingCount={pendingCount} notifications={notifications} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <AdminMobileHeader
-          displayName={displayName}
-          pendingCount={pendingCount}
-          notifications={notifications}
-        />
+        <AdminMobileHeader pendingCount={pendingCount} notifications={notifications} />
         <main
           id="main-content"
           tabIndex={-1}
