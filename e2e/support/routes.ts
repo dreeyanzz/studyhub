@@ -156,31 +156,38 @@ export const SWEEP_ROUTES: readonly SweepRoute[] = [
     path: (f) => `/host/spaces/${f.hostSpaceId}/check-in`,
   },
 
-  // Administrator routes (admin@example.test)
+  // Administrator routes (admin@example.test). /admin is the dashboard and the queue is
+  // /admin/verification (D-099).
+  {
+    id: 'admin-dashboard',
+    label: 'Admin dashboard',
+    role: 'admin',
+    path: '/admin',
+  },
   {
     id: 'admin-verification',
     label: 'Admin Space verification queue',
     role: 'admin',
-    path: '/admin',
+    path: '/admin/verification',
   },
   // STORY-20's other verification lists (design §3, D-084).
   {
     id: 'admin-verification-verified',
     label: 'Admin Verified Spaces list',
     role: 'admin',
-    path: '/admin?tab=verified',
+    path: '/admin/verification?tab=verified',
   },
   {
     id: 'admin-verification-rejected',
     label: 'Admin Rejected Spaces list',
     role: 'admin',
-    path: '/admin?tab=rejected',
+    path: '/admin/verification?tab=rejected',
   },
   {
     id: 'admin-verification-taken-down',
     label: 'Admin Taken down Spaces list',
     role: 'admin',
-    path: '/admin?tab=taken_down',
+    path: '/admin/verification?tab=taken_down',
   },
   {
     id: 'admin-moderation',

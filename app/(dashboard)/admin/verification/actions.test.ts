@@ -65,6 +65,7 @@ describe('setSpaceStatusAction (STORY-15, STORY-20 TSK-20.1)', () => {
       p_updated_at: updatedAt,
       p_reason: 'The photos show a different building.',
     })
+    expect(revalidatePath).toHaveBeenCalledWith('/admin/verification')
     expect(revalidatePath).toHaveBeenCalledWith('/admin')
     expect(revalidatePath).toHaveBeenCalledWith('/spaces')
     expect(revalidatePath).toHaveBeenCalledWith(`/spaces/${spaceId}`)
@@ -159,7 +160,7 @@ describe('setSpaceStatusAction (STORY-15, STORY-20 TSK-20.1)', () => {
 
     await expect(
       setSpaceStatusAction({ spaceId, status: 'verified', updatedAt }),
-    ).rejects.toMatchObject({ url: '/login?returnUrl=%2Fadmin' })
+    ).rejects.toMatchObject({ url: '/login?returnUrl=%2Fadmin%2Fverification' })
     expect(supabase.rpc).not.toHaveBeenCalled()
   })
 })

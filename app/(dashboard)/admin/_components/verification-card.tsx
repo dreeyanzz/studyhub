@@ -42,7 +42,7 @@ const STATUS_CARD_CLASS = {
 } as const
 
 /**
- * Minimal, editorial Space card on `/admin` (STORY-15, STORY-17, STORY-20).
+ * Minimal, editorial Space card on `/admin/verification` (STORY-15, STORY-17, STORY-20).
  * Displays only essential at-a-glance identity (photo/monogram, Space name, address,
  * Host name, and status) plus a single `Inspect` trigger that opens the right slide-over
  * inspection drawer where full details and decisions live.

@@ -36,7 +36,7 @@ const FILTER_TABS: ReadonlyArray<{ value: PaymentRecordFilter; label: string }> 
 ]
 
 /**
- * The count beside the heading, worded like `/admin`'s "3 pending": "3 payments" on All,
+ * The count beside the heading, worded like `/admin/verification`'s "3 pending": "3 payments" on All,
  * "1 refundable" on a filter. It counts the records on screen, so it adds "+" when Show more
  * has more to load (#448 review).
  */

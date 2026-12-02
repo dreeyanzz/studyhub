@@ -77,7 +77,7 @@ describe('evaluateRouteAccess: signed-in user on an auth page', () => {
   it.each([
     ['seeker', '/seeker'],
     ['host', '/host'],
-    ['admin', '/admin/dashboard'],
+    ['admin', '/admin'],
   ] as const)('sends a %s from /login and /register to %s', (role, dashboard) => {
     expect(evaluateRouteAccess('/login', role)).toEqual(redirectTo(dashboard))
     expect(evaluateRouteAccess('/register', role)).toEqual(redirectTo(dashboard))
@@ -108,7 +108,7 @@ describe('evaluateRouteAccess: path matching', () => {
   it.each([
     ['seeker', '/seeker'],
     ['host', '/host'],
-    ['admin', '/admin/dashboard'],
+    ['admin', '/admin'],
   ] as const)('sends a confirmed %s from / to %s', (role, dashboard) => {
     expect(evaluateRouteAccess('/', role)).toEqual(redirectTo(dashboard))
     expect(evaluateRouteAccess('/', role, '', 'HEAD')).toEqual(redirectTo(dashboard))
@@ -151,7 +151,7 @@ describe('dashboardFor', () => {
   it('maps each role to its portal', () => {
     expect(dashboardFor('seeker')).toBe('/seeker')
     expect(dashboardFor('host')).toBe('/host')
-    expect(dashboardFor('admin')).toBe('/admin/dashboard')
+    expect(dashboardFor('admin')).toBe('/admin')
   })
 })
 
@@ -159,7 +159,7 @@ describe('landingPathFor', () => {
   it.each([
     ['seeker', '/seeker'],
     ['host', '/host'],
-    ['admin', '/admin/dashboard'],
+    ['admin', '/admin'],
   ] as const)('sends a %s with no returnUrl to %s', (role, dashboard) => {
     expect(landingPathFor(role)).toBe(dashboard)
     expect(landingPathFor(role, '')).toBe(dashboard)
@@ -220,7 +220,7 @@ describe('evaluateRouteAccess: unconfirmed Google OAuth user and /choose-role (G
       redirectTo('/host'),
     )
     expect(evaluateRouteAccess('/choose-role', 'admin', '', 'GET', true)).toEqual(
-      redirectTo('/admin/dashboard'),
+      redirectTo('/admin'),
     )
   })
 

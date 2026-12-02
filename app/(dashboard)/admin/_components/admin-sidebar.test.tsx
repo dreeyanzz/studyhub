@@ -18,8 +18,8 @@ describe('AdminSidebar (STORY-17)', () => {
     expect(html).toContain('4')
 
     // Navigation links (Dashboard + 3 portals)
-    expect(html).toContain('href="/admin/dashboard"')
     expect(html).toContain('href="/admin"')
+    expect(html).toContain('href="/admin/verification"')
     expect(html).toContain('href="/admin/moderation"')
     expect(html).toContain('href="/admin/payments"')
     expect(html).toContain('Dashboard')

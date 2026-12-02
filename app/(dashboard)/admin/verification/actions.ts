@@ -120,7 +120,7 @@ export async function setSpaceStatusAction(
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) redirect('/login?returnUrl=%2Fadmin')
+  if (!user) redirect('/login?returnUrl=%2Fadmin%2Fverification')
 
   // Security definer function enforces (select private.has_role('admin')) (D-053).
   const { data, error } = await supabase.rpc('set_space_status', {
@@ -164,6 +164,8 @@ export async function setSpaceStatusAction(
     }
   }
 
+  revalidatePath('/admin/verification')
+  // The dashboard's counts change too.
   revalidatePath('/admin')
   revalidatePath('/spaces')
   revalidatePath(`/spaces/${spaceId}`)

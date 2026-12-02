@@ -74,7 +74,7 @@ export const resubmitSpaceSchema = z.object({ spaceId: spaceIdSchema })
 
 export type ResubmitSpaceInput = z.input<typeof resubmitSpaceSchema>
 
-/** The four lists on `/admin` (STORY-20 design §3, screen 1). */
+/** The four lists on `/admin/verification` (STORY-20 design §3, screen 1). */
 export const VERIFICATION_QUEUE_TABS = [
   'pending',
   'verified',
@@ -84,5 +84,5 @@ export const VERIFICATION_QUEUE_TABS = [
 
 export type VerificationQueueTab = (typeof VERIFICATION_QUEUE_TABS)[number]
 
-/** `/admin?tab=`: any missing or unknown value shows the Pending list. */
+/** `/admin/verification?tab=`: any missing or unknown value shows the Pending list. */
 export const verificationQueueTabSchema = z.enum(VERIFICATION_QUEUE_TABS).catch('pending')

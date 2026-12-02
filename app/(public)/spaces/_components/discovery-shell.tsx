@@ -716,7 +716,7 @@ export function DiscoveryShell({
                       </p>
                     </div>
                     <Link
-                      href={`/admin?tab=${focusedUnverified.status}`}
+                      href={`/admin/verification?tab=${focusedUnverified.status}`}
                       className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-950 shadow-2xs transition-colors hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                       <span>Back to queue</span>

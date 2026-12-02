@@ -9,7 +9,7 @@ import {
   setSpaceStatusAction,
   type HoldCleanupSummary,
   type SetSpaceStatusResult,
-} from '@/app/(dashboard)/admin/actions'
+} from '@/app/(dashboard)/admin/verification/actions'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -329,7 +329,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
         tabs={TAB_LINKS.map((link) => ({
           value: link.tab,
           label: link.label,
-          href: `/admin?tab=${link.tab}`,
+          href: `/admin/verification?tab=${link.tab}`,
           active: link.tab === tab,
         }))}
         suggestions={searchSuggestions}

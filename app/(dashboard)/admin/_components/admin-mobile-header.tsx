@@ -35,8 +35,9 @@ export function AdminMobileHeader({
 }: AdminMobileHeaderProps) {
   const pathname = usePathname()
 
-  const isDashboard = pathname.startsWith('/admin/dashboard')
-  const isVerification = pathname === '/admin'
+  // Each role's root is its dashboard (D-099); the queue lives at /admin/verification.
+  const isDashboard = pathname === '/admin'
+  const isVerification = pathname.startsWith('/admin/verification')
   const isModeration = pathname.startsWith('/admin/moderation')
   const isPayments = pathname.startsWith('/admin/payments')
 
@@ -97,7 +98,7 @@ export function AdminMobileHeader({
         className="mt-3 flex flex-wrap items-center gap-1.5 pb-0.5"
       >
         <Link
-          href="/admin/dashboard"
+          href="/admin"
           className={cn(
             'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
             isDashboard
@@ -111,7 +112,7 @@ export function AdminMobileHeader({
         </Link>
 
         <Link
-          href="/admin"
+          href="/admin/verification"
           className={cn(
             'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
             isVerification

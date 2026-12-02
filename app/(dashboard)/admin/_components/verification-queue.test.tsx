@@ -5,7 +5,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }))
 
-vi.mock('@/app/(dashboard)/admin/actions', () => ({
+vi.mock('@/app/(dashboard)/admin/verification/actions', () => ({
   setSpaceStatusAction: vi.fn(),
 }))
 

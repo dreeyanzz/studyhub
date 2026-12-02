@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { AlertCircle, AlertTriangle } from 'lucide-react'
 
-import type { SetSpaceStatusResult } from '@/app/(dashboard)/admin/actions'
+import type { SetSpaceStatusResult } from '@/app/(dashboard)/admin/verification/actions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {

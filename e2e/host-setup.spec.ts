@@ -199,7 +199,7 @@ async function openAdminInspection(admin: Page, name: string) {
 
 /** V2, from the Pending list. */
 async function approveSpace(admin: Page, name: string) {
-  await admin.goto('/admin')
+  await admin.goto('/admin/verification')
   await openAdminInspection(admin, name)
   await admin.getByRole('button', { name: `Approve ${name}` }).click()
   await admin.getByRole('button', { name: 'Confirm approval' }).click()
@@ -208,7 +208,7 @@ async function approveSpace(admin: Page, name: string) {
 
 /** V3, from the Pending list, with the reason N10 requires. */
 async function rejectSpace(admin: Page, name: string, reason: string) {
-  await admin.goto('/admin')
+  await admin.goto('/admin/verification')
   await openAdminInspection(admin, name)
   await admin.getByRole('button', { name: `Reject ${name}` }).click()
   const dialog = admin.getByRole('dialog', { name: `Reject Space — ${name}` })
@@ -219,7 +219,7 @@ async function rejectSpace(admin: Page, name: string, reason: string) {
 
 /** V7, from the Verified list, with the reason N10 requires. */
 async function takeDownSpace(admin: Page, name: string, reason: string) {
-  await admin.goto('/admin?tab=verified')
+  await admin.goto('/admin/verification?tab=verified')
   await openAdminInspection(admin, name)
   await admin.getByRole('button', { name: `Take down ${name}` }).click()
   const dialog = admin.getByRole('dialog', { name: `Take down Space — ${name}` })
@@ -341,7 +341,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     const name = uniqueName('Queued')
     const id = await createSpace(page, name)
 
-    const admin = await newPage(browser, 'admin@example.test', '/admin')
+    const admin = await newPage(browser, 'admin@example.test', '/admin/verification')
     await expect(admin.getByRole('heading', { level: 2, name })).toBeVisible()
     await expect(
       adminCard(admin, name).getByRole('button', { name: `Inspect ${name}` }),
@@ -513,7 +513,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     expect((await requireSpace(name)).status).toBe('pending')
 
     // V2: the Administrator approves it.
-    const admin = await newPage(browser, 'admin@example.test', '/admin')
+    const admin = await newPage(browser, 'admin@example.test', '/admin/verification')
     await openAdminInspection(admin, name)
     await admin.getByRole('button', { name: `Approve ${name}` }).click()
     await admin.getByRole('button', { name: 'Confirm approval' }).click()
@@ -563,7 +563,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     const name = uniqueName('Rejected')
     const id = await createSpace(page, name)
 
-    const admin = await newPage(browser, 'admin@example.test', '/admin')
+    const admin = await newPage(browser, 'admin@example.test', '/admin/verification')
     await openAdminInspection(admin, name)
     await admin.getByRole('button', { name: `Reject ${name}` }).click()
     // A rejection needs a reason (STORY-20, N10).
@@ -596,7 +596,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     const name = uniqueName('Edited')
     const renamed = `${name} renamed`
     const id = await createSpace(page, name)
-    const admin = await newPage(browser, 'admin@example.test', '/admin')
+    const admin = await newPage(browser, 'admin@example.test', '/admin/verification')
     await approveSpace(admin, name)
     const seeker = await newPage(browser)
     await expectFoundBySeekers(seeker, id, name)
@@ -620,7 +620,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     expect((await requireSpace(renamed)).status).toBe('pending')
 
     // It waits in the Pending list, marked Edited, with the rename in its list of changes.
-    await admin.goto('/admin')
+    await admin.goto('/admin/verification')
     await openAdminInspection(admin, renamed)
     const drawer = admin.getByRole('dialog')
     await expect(drawer.getByText('Edited', { exact: true })).toBeVisible()
@@ -641,7 +641,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     const name = uniqueName('Resubmitted')
     const reason = 'The opening hours do not match the sign.'
     const id = await createSpace(page, name)
-    const admin = await newPage(browser, 'admin@example.test', '/admin')
+    const admin = await newPage(browser, 'admin@example.test', '/admin/verification')
     await rejectSpace(admin, name, reason)
 
     // V8: the Host resubmits it from their list.
@@ -660,7 +660,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     expect((await requireSpace(name)).status).toBe('pending')
 
     // The Administrator sees it back in the Pending list, marked Resubmitted.
-    await admin.goto('/admin')
+    await admin.goto('/admin/verification')
     await openAdminInspection(admin, name)
     const drawer = admin.getByRole('dialog')
     await expect(drawer.getByText('Resubmitted', { exact: true })).toBeVisible()
@@ -680,7 +680,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     const name = uniqueName('Taken down')
     const reason = 'The Space has closed for repairs.'
     const id = await createSpace(page, name)
-    const admin = await newPage(browser, 'admin@example.test', '/admin')
+    const admin = await newPage(browser, 'admin@example.test', '/admin/verification')
     await approveSpace(admin, name)
     const seeker = await newPage(browser)
     await expectFoundBySeekers(seeker, id, name)
@@ -688,7 +688,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     // V7, with a reason.
     await takeDownSpace(admin, name, reason)
     expect((await requireSpace(name)).status).toBe('taken_down')
-    await admin.goto('/admin?tab=taken_down')
+    await admin.goto('/admin/verification?tab=taken_down')
     const listed = adminCard(admin, name)
     await expect(listed.getByText('Taken down', { exact: true })).toBeVisible()
     await openAdminInspection(admin, name)
@@ -713,14 +713,14 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await signIn(page, 'host@example.test', '/host')
     const name = uniqueName('Restored')
     const id = await createSpace(page, name)
-    const admin = await newPage(browser, 'admin@example.test', '/admin')
+    const admin = await newPage(browser, 'admin@example.test', '/admin/verification')
     await approveSpace(admin, name)
     await takeDownSpace(admin, name, 'A Seeker reported the wrong address.')
     const seeker = await newPage(browser)
     await expectHiddenFromSeekers(seeker, id, name)
 
     // V10: put it back, after a confirmation.
-    await admin.goto('/admin?tab=taken_down')
+    await admin.goto('/admin/verification?tab=taken_down')
     await openAdminInspection(admin, name)
     await admin.getByRole('button', { name: `Put back ${name}` }).click()
     const confirm = admin.getByRole('alertdialog', { name: 'Put Space back?' })

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 // The action module is 'use server'; the form only needs its type.
-vi.mock('@/app/(dashboard)/admin/actions', () => ({}))
+vi.mock('@/app/(dashboard)/admin/verification/actions', () => ({}))
 
 import type { VerificationCardItem } from './verification-card'
 import { showsHoldWarning, VerificationReasonForm } from './verification-reason-dialog'

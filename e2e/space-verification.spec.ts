@@ -235,11 +235,11 @@ test.describe('Space verification portal (STORY-15)', () => {
 
   test('Inspect stays on screen at 360 px with 200% text (D-031)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 900 })
-    await page.goto('/login?returnUrl=%2Fadmin')
+    await page.goto('/login?returnUrl=%2Fadmin%2Fverification')
     await page.getByLabel('Email').fill('admin@example.test')
     await page.getByLabel('Password').fill(SEED_PASSWORD)
     await page.getByRole('button', { name: 'Log in' }).click()
-    await expect(page).toHaveURL('/admin')
+    await expect(page).toHaveURL('/admin/verification')
     // The seed's Pending Space gives the queue at least one card.
     await expect(page.getByRole('button', { name: /^Inspect / }).first()).toBeVisible()
 
@@ -341,12 +341,12 @@ test.describe('Space verification portal (STORY-15)', () => {
     await expect(page).toHaveURL('/')
 
     // 2. Administrator signs in and visits /admin
-    await page.goto('/login?returnUrl=%2Fadmin')
+    await page.goto('/login?returnUrl=%2Fadmin%2Fverification')
     await page.getByLabel('Email').fill('admin@example.test')
     await page.getByLabel('Password').fill(SEED_PASSWORD)
     await page.getByRole('button', { name: 'Log in' }).click()
 
-    await expect(page).toHaveURL(/\/admin$/)
+    await expect(page).toHaveURL(/\/admin\/verification$/)
     await expect(
       page.getByRole('heading', { level: 1, name: 'Space Verification' }),
     ).toBeVisible()
@@ -467,7 +467,7 @@ test.describe('The live notice (STORY-20, D-086)', () => {
     // The Administrator opens it, and waits until Realtime is listening.
     const admin = await newPage(browser)
     const realtime = watchRealtime(admin)
-    await logIn(admin, 'admin@example.test', '/admin')
+    await logIn(admin, 'admin@example.test', '/admin/verification')
     const card = verificationCard(admin, name)
     await expect(card).toBeVisible()
     await realtime.subscribed

@@ -50,7 +50,7 @@ const LIST_TABS: ReadonlyArray<{ value: ReviewQueueList; label: string }> = [
 ]
 
 /**
- * The count beside the heading, worded like `/admin`'s "3 pending". It counts the reviews
+ * The count beside the heading, worded like `/admin/verification`'s "3 pending". It counts the reviews
  * on screen, so it adds "+" when Show more has more to load (#448 review).
  */
 export function queueCountLabel(

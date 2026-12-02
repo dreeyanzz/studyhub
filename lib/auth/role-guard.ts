@@ -12,7 +12,7 @@ export type RouteAccess = { type: 'allow' } | { type: 'redirect'; to: string }
 const dashboards: Record<UserRole, string> = {
   seeker: '/seeker',
   host: '/host',
-  admin: '/admin/dashboard',
+  admin: '/admin',
 }
 
 export function dashboardFor(role: UserRole): string {

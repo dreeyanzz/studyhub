@@ -124,7 +124,7 @@ export default async function AdminDiscoveryMapPage({
             </div>
           </div>
           <Link
-            href={`/admin?tab=${unverifiedFocusSpace.status}`}
+            href={`/admin/verification?tab=${unverifiedFocusSpace.status}`}
             className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-950 shadow-2xs transition hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />

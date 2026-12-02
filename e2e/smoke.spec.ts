@@ -78,6 +78,6 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     ).toBeVisible()
 
     await page.goto('/')
-    await expect(page).toHaveURL(/\/admin\/dashboard$/)
+    await expect(page).toHaveURL(/\/admin$/)
   })
 })

@@ -39,8 +39,9 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
   const [isCollapsed, setIsCollapsed] = useState(false)
   const pathname = usePathname()
 
-  const isDashboard = pathname.startsWith('/admin/dashboard')
-  const isVerification = pathname === '/admin'
+  // Each role's root is its dashboard (D-099); the queue lives at /admin/verification.
+  const isDashboard = pathname === '/admin'
+  const isVerification = pathname.startsWith('/admin/verification')
   const isModeration = pathname.startsWith('/admin/moderation')
   const isPayments = pathname.startsWith('/admin/payments')
   const isMap = pathname.startsWith('/admin/map')
@@ -159,7 +160,7 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
 
           {/* Dashboard Link */}
           <Link
-            href="/admin/dashboard"
+            href="/admin"
             className={cn(
               'flex items-center rounded-xl transition-all duration-200',
               isCollapsed
@@ -184,7 +185,7 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
 
           {/* Space Verification Link */}
           <Link
-            href="/admin"
+            href="/admin/verification"
             className={cn(
               'flex items-center rounded-xl transition-all duration-200',
               isCollapsed
@@ -286,7 +287,7 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
           </Link>
         </nav>
 
-        {/* Verification Checklist (Shown when expanded on /admin) */}
+        {/* Verification Checklist (Shown when expanded on /admin/verification) */}
         {!isCollapsed && isVerification && (
           <div className="space-y-3 rounded-2xl border border-white/12 bg-white/5 p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-white">

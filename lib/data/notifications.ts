@@ -176,7 +176,7 @@ export async function getAdminNotifications(
         id: `admin-pending-space-${space.id}`,
         title: `Pending verification: ${space.name}`,
         description: 'Review submitted details and photos to approve or reject.',
-        href: '/admin',
+        href: '/admin/verification',
         tone: 'info',
         timeLabel: formatShortTime(space.updated_at),
       })

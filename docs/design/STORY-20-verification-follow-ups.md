@@ -366,7 +366,7 @@ Server-only helper `cleanupTakeDownHolds(supabase, cancelledHolds, reason, actio
 
 ### Screens
 
-1. **Admin Space Verification (`/admin`):**
+1. **Admin Space Verification (`/admin/verification`, originally `/admin` before STORY-17 moved the Administrator dashboard to `/admin`):**
    - **Header & status tabs (`?tab=pending|verified|rejected|taken_down`, default `pending`):**
      - `h1` `"Space Verification"` and subtitle `"Review Pending Spaces, inspect changes, take Verified Spaces down, or undo past decisions."`
      - Four 48 × 48 px navigation links inside `<nav aria-label="Verification status lists">` (`aria-current="page"` on the active tab): `"Pending"` (`/admin?tab=pending`), `"Verified"` (`/admin?tab=verified`), `"Rejected"` (`/admin?tab=rejected`), and `"Taken down"` (`/admin?tab=taken_down`). Invalid or missing `tab` params fall back to `'pending'` (`verificationQueueTabSchema`).

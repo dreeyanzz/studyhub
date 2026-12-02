@@ -30,7 +30,7 @@ type PrimaryAnalyticsView = 'composition' | 'trend'
 type RoleSliceKey = 'seekers' | 'hosts' | 'admins'
 
 /**
- * Executive SVG analytics suite for Administrators (`/admin/dashboard`):
+ * Executive SVG analytics suite for Administrators (`/admin`, D-099):
  * - 4 color-coded KPI cards that smoothly enlarge into a 2x2 view when details are hidden
  * - Focused single-chart panel: defaults to interactive Circle (Donut) Composition
  *   with hover explanations; switches cleanly to Onboarding Trend (Line Graph)

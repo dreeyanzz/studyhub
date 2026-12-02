@@ -43,7 +43,7 @@ export function describeSpaceEvent(event: SpaceEventItem): string[] {
 }
 
 /**
- * A Space's list of changes on `/admin` (STORY-20 design §3, D-086): newest first, each
+ * A Space's list of changes on `/admin/verification` (STORY-20 design §3, D-086): newest first, each
  * entry with its status move, reason, `old → new` identity changes, who made it and when.
  * Entries since the Space was last Verified, and the newest entry, are marked in words
  * as well as by their border, never by colour alone.
