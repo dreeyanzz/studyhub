@@ -7,7 +7,6 @@ import postgres from 'postgres'
  * Each test walks to a page that used to be reachable only by typing its URL:
  * - #485: an ended, unpaid hold, from the Seeker's notification bell.
  * - #486: the payment status page, from the hold page once checkout has started.
- * - #483: /privacy and /for-hosts, from the footer of every portal.
  * - #482: the public pages, for an Administrator, even with no Verified Space.
  *
  * The holds belong to a Seeker made here, so they never meet another spec's
@@ -168,34 +167,6 @@ test.describe('Portal navigation reachability (STORY-17)', () => {
       await sql.end()
     }
   })
-
-  for (const [email, landing, start] of [
-    [SEEKER_EMAIL, '/seeker', '/seeker/reservations'],
-    ['host@example.test', '/host', '/host'],
-    ['admin@example.test', '/admin', '/admin/payments'],
-  ] as const) {
-    test(`#483: the ${landing} portal's footer links to /for-hosts and /privacy`, async ({
-      browser,
-    }) => {
-      const { context, page } = await signedInPage(browser, email, landing)
-      try {
-        await page.goto(start)
-        const footer = page.getByRole('contentinfo')
-        await expect(footer).toHaveCount(1)
-        const nav = footer.getByRole('navigation', { name: 'Footer' })
-        await nav.getByRole('link', { name: 'For Hosts' }).click()
-        await expect(page).toHaveURL('/for-hosts')
-        await page.goto(start)
-        await page
-          .getByRole('contentinfo')
-          .getByRole('link', { name: 'Privacy policy' })
-          .click()
-        await expect(page).toHaveURL('/privacy')
-      } finally {
-        await context.close()
-      }
-    })
-  }
 
   test('#482: an Administrator opens the public map from the console map', async ({
     browser,

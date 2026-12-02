@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 
-import { PortalFooter } from '@/components/portal/portal-footer'
 import { dashboardFor } from '@/lib/auth/role-guard'
 import { getAdminNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/server'
@@ -65,7 +64,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         >
           {children}
         </main>
-        <PortalFooter />
       </div>
     </div>
   )
