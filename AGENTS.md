@@ -188,6 +188,7 @@ These job names are a contract, because renaming one blocks every PR.
 - **Commits on your branch:** `type(scope): subject`. Types: `feat fix docs style refactor perf test build ci chore revert`. The commit-msg hook checks this.
 - **PR title:** `type(STORY-xx): summary`, with the summary starting in lowercase.
 - **PR body:** fill in the template. It becomes the commit on `main`. Put `Closes #<task>` on the first line (and `Refs #<story>`).
+- **UI changes show before/after screenshots** in the PR body, desktop and phone, each with a ring and a label on where to look (D-098). See [Screenshots for UI changes](docs/guides/working-with-git-and-prs.md#screenshots-for-ui-changes).
 - **Every PR targets `main`. Never stack PRs.** To catch up with `main`, run `git merge origin/main` on your branch.
 
 ## If you are an AI agent
@@ -263,7 +264,8 @@ Stop only at the 🛑 points.
    does, and why. They must be able to defend every line in the Final phase.
    🛑 Wait for their go-ahead.
 9. **Open the PR.** Fill in the template: first line `Closes #<task>`, then
-   `Refs #<story>`, and the AI assistance section. Request review from a teammate (plus
+   `Refs #<story>`, the AI assistance section, and for a UI change the annotated
+   before/after screenshots (D-098). Request review from a teammate (plus
    Adrian for `supabase/` or `.github/` changes, or the named owner for designs, flows
    and restyled UI, D-096), and move the task's card to Code Review.
    🛑 Stop until the PR merges or your human asks for the next task.
