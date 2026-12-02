@@ -1,0 +1,224 @@
+'use client'
+
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion'
+import { useState } from 'react'
+
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import type { RegistrationRole } from '@/lib/validation/auth'
+
+import { LoginForm } from '../login/_components/login-form'
+import { RegisterForm } from '../register/_components/register-form'
+import { GoogleAuthButton } from './google-auth-button'
+
+export type AuthMode = 'login' | 'register'
+
+export interface AuthNotice {
+  variant: 'default' | 'destructive'
+  role: 'status' | 'alert'
+  message: string
+}
+
+const TAB_SPRING = { type: 'spring' as const, stiffness: 480, damping: 34 }
+
+const MODE_COPY: Record<
+  AuthMode,
+  {
+    title: string
+    subtitle: string
+    photo: { src: string; alt: string; width: number; height: number }
+  }
+> = {
+  login: {
+    title: 'Sign in for study seats',
+    subtitle:
+      'Hold an open study unit for ₱50 with a 10-minute payment window, or manage your Space’s seat map.',
+    photo: {
+      src: '/images/public-landing/workspace.webp',
+      alt: 'Quiet study desks with individual task lamps inside a co-working room',
+      width: 1600,
+      height: 1067,
+    },
+  },
+  register: {
+    title: 'Create a study seat account',
+    subtitle:
+      'Join as a Seeker to hold exact study units for ₱50, or as a Host to keep your Space’s seat map current.',
+    photo: {
+      src: '/images/public-landing/library.webp',
+      alt: 'Long reading tables and warm pendant lighting in a study hall',
+      width: 1600,
+      height: 1067,
+    },
+  },
+}
+
+/**
+ * Unified single-screen Sign in / Create account experience shared by both
+ * /login and /register (STORY-03, STORY-17, STORY-21). Switching tabs swaps
+ * between login and registration in place with Framer Motion transitions and
+ * updates the URL via history.replaceState while keeping returnUrl and role intact.
+ */
+export function AuthAccess({
+  initialMode,
+  returnUrl = '',
+  defaultRole,
+  notice = null,
+}: {
+  initialMode: AuthMode
+  returnUrl?: string
+  defaultRole?: RegistrationRole
+  notice?: AuthNotice | null
+}) {
+  const shouldReduceMotion = useReducedMotion()
+  const [mode, setMode] = useState<AuthMode>(initialMode)
+
+  const copy = MODE_COPY[mode]
+
+  function switchMode(next: AuthMode) {
+    if (next === mode) return
+    setMode(next)
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams()
+      if (returnUrl) params.set('returnUrl', returnUrl)
+      if (next === 'register' && defaultRole) params.set('role', defaultRole)
+      const qs = params.toString()
+      const nextPath = next === 'login' ? '/login' : '/register'
+      window.history.replaceState(null, '', qs ? `${nextPath}?${qs}` : nextPath)
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby="auth-title"
+      className="hero hero--split wq-auth-hero"
+      data-enter=""
+    >
+      <div className="wrap">
+        <div className="hero-text hero__grid wq-auth-grid grid">
+          <div className="hero__text span-5 wq-auth-form-col">
+            <div className="wq-auth-head">
+              <h1 id="auth-title" className="wq-auth-title">
+                {copy.title}
+              </h1>
+              <p className="wq-auth-sub">{copy.subtitle}</p>
+            </div>
+
+            <div className="wq-auth-body">
+              <div className="wq-auth-stack wq-auth-stack--compact">
+                <LayoutGroup id="auth-mode-tabs">
+                  <div
+                    className="wq-auth-tabs"
+                    role="tablist"
+                    aria-label="Account access mode"
+                  >
+                    {(
+                      [
+                        { id: 'login', label: 'Sign in' },
+                        { id: 'register', label: 'Create account' },
+                      ] as const
+                    ).map((tab) => {
+                      const selected = mode === tab.id
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => switchMode(tab.id)}
+                          className={
+                            selected ? 'wq-auth-tab wq-auth-tab--active' : 'wq-auth-tab'
+                          }
+                        >
+                          {selected && (
+                            <motion.span
+                              layoutId="wq-auth-mode-pill"
+                              className="wq-auth-tab__pill"
+                              transition={
+                                shouldReduceMotion ? { duration: 0 } : TAB_SPRING
+                              }
+                            />
+                          )}
+                          <span className="wq-auth-tab__label">{tab.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </LayoutGroup>
+
+                {notice && (
+                  <Alert
+                    variant={notice.variant}
+                    role={notice.role}
+                    className={
+                      notice.variant === 'destructive'
+                        ? 'wq-auth-alert wq-auth-alert--error'
+                        : 'wq-auth-alert'
+                    }
+                  >
+                    <AlertDescription>{notice.message}</AlertDescription>
+                  </Alert>
+                )}
+
+                <GoogleAuthButton
+                  source={mode === 'login' ? '/login' : '/register'}
+                  returnUrl={returnUrl}
+                  defaultRole={mode === 'register' ? defaultRole : undefined}
+                />
+
+                <AnimatePresence mode="wait" initial={false}>
+                  {mode === 'login' ? (
+                    <motion.div
+                      key="mode-login"
+                      role="tabpanel"
+                      initial={shouldReduceMotion ? false : { opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 10 }}
+                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <LoginForm returnUrl={returnUrl} />
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="mode-register"
+                      role="tabpanel"
+                      initial={shouldReduceMotion ? false : { opacity: 0, x: 10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
+                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <RegisterForm returnUrl={returnUrl} defaultRole={defaultRole} />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+          </div>
+
+          <div className="hero__media span-6 wq-auth-stage start-7">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.img
+                key={copy.photo.src}
+                src={copy.photo.src}
+                alt={copy.photo.alt}
+                width={copy.photo.width}
+                height={copy.photo.height}
+                className="wq-auth-stage__img"
+                initial={shouldReduceMotion ? false : { opacity: 0.4, scale: 1.02 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0.4 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </AnimatePresence>
+            <div className="ly-float wq-auth-float" aria-hidden="true">
+              <div className="ly-float__row">
+                <span className="ly-live">Host-updated · 4 min ago</span>
+                <span>₱50 hold</span>
+              </div>
+              <div className="ly-float__title">Kapihan Study Hall · S6 open</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

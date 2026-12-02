@@ -1,65 +1,564 @@
-@keyframes authCardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+/*
+  Auth routes stylesheet (/login, /register, /choose-role — STORY-17, STORY-21).
+  Scoped to .wq-auth-* / .wq-field* / .wq-google* / .wq-roles* / .wq-role-card*
+  so styles carry the exact Worq taste-skill system without leaking onto other routes.
+*/
+
+.nav__logo .wq-logo {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.wq-auth-main {
+  outline: none;
+}
+
+/* ------------------------------------------------------------- Hero split layout */
+.hero--split .wq-auth-grid {
+  align-items: stretch;
+  height: 100%;
+  min-height: 0;
+}
+
+.hero--split .wq-auth-grid .wq-auth-form-col {
+  align-self: start;
+  min-width: 0;
+}
+
+.wq-auth-tabs {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  padding: 4px;
+  border-radius: var(--r-md, 12px);
+  background: var(--surface, #e5eddc);
+  border: 1px solid var(--line, rgba(23, 60, 45, 0.14));
+  gap: 4px;
+}
+
+.wq-auth-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: calc(var(--r-sm, 10px) - 2px);
+  background: transparent;
+  color: var(--muted, #536356);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 150ms var(--ease, ease);
+}
+
+.wq-auth-tab:hover {
+  color: var(--ink, #173c2d);
+}
+
+.wq-auth-tab--active {
+  color: var(--ink, #173c2d);
+}
+
+.wq-auth-tab:focus-visible {
+  outline: 2px solid var(--accent, #215c3f);
+  outline-offset: 2px;
+}
+
+.wq-auth-tab__pill {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--r-sm, 10px) - 2px);
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(23, 60, 45, 0.12);
+}
+
+.wq-auth-tab__label {
+  position: relative;
+  z-index: 1;
+}
+
+.wq-auth-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero.wq-auth-hero .wq-auth-title {
+  margin: 0;
+  font-family: var(--font-display, var(--font-outfit, system-ui, sans-serif));
+  font-size: clamp(1.85rem, 2.8vw, 2.65rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--ink, #173c2d);
+}
+
+.wq-auth-sub {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.48;
+  color: var(--ink, #173c2d);
+  max-width: 44ch;
+}
+
+.wq-auth-email {
+  font-weight: 600;
+  color: var(--ink, #173c2d);
+  word-break: break-word;
+}
+
+.wq-auth-body {
+  margin-top: 20px;
+}
+
+.wq-auth-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wq-auth-stack--compact {
+  gap: 10px;
+}
+
+/* ------------------------------------------------------------- Alerts */
+.wq-auth-alert {
+  padding: 10px 14px;
+  border-radius: var(--r-md, 12px);
+  border: 1px solid var(--line-strong, rgba(23, 60, 45, 0.24));
+  background: var(--surface, #e5eddc);
+  color: var(--ink, #173c2d);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.wq-auth-alert--error {
+  border-color: rgba(173, 41, 41, 0.38);
+  background: #fdf2f2;
+  color: #8f1d1d;
+}
+
+/* ------------------------------------------------------------- Google OAuth button */
+.wq-google {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wq-google__btn {
+  width: 100%;
+  min-height: 46px;
+  height: 46px;
+  justify-content: center;
+  gap: 10px;
+  background: #ffffff !important;
+  border: 1.5px solid var(--ink, #173c2d) !important;
+  color: var(--ink, #173c2d) !important;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.wq-google__btn:hover:not(:disabled) {
+  background: var(--surface, #e5eddc) !important;
+  border-color: var(--accent, #215c3f) !important;
+}
+
+.wq-google__icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: block;
+}
+
+.wq-google__sep {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted, #536356);
+}
+
+.wq-google__line {
+  flex: 1 1 0;
+  height: 1px;
+  background: var(--line, rgba(23, 60, 45, 0.16));
+}
+
+/* ------------------------------------------------------------- Form & FormField */
+.wq-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wq-auth-form--compact {
+  gap: 10px;
+}
+
+.wq-auth-row2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 359px) {
+  .wq-auth-row2 {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@keyframes authPinFloatA {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
+.wq-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.wq-field__label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink, #173c2d);
+}
+
+.wq-field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.wq-field__input {
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-sm, 10px);
+  border: 1px solid var(--line-strong, rgba(23, 60, 45, 0.28));
+  background: #ffffff;
+  color: var(--ink, #173c2d);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  transition:
+    border-color 150ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 150ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.wq-field__input::placeholder {
+  color: var(--muted, #536356);
+}
+
+.wq-field__input:hover:not(:disabled) {
+  border-color: rgba(33, 92, 63, 0.6);
+}
+
+.wq-field__input:focus-visible {
+  outline: 2px solid var(--accent, #215c3f);
+  outline-offset: 2px;
+  border-color: var(--accent, #215c3f);
+  box-shadow: 0 0 0 4px rgba(33, 92, 63, 0.12);
+}
+
+.wq-field__input--pw {
+  padding-right: 46px;
+}
+
+.wq-field__input--error {
+  border-color: #b42318;
+}
+
+.wq-field__input--error:focus-visible {
+  outline-color: #b42318;
+  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.14);
+}
+
+.wq-field__pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--r-sm, 10px);
+  background: transparent;
+  color: var(--muted, #536356);
+  cursor: pointer;
+  transition: color 140ms var(--ease, ease);
+}
+
+.wq-field__pw-toggle:hover {
+  color: var(--ink, #173c2d);
+}
+
+.wq-field__pw-toggle:focus-visible {
+  outline: 2px solid var(--accent, #215c3f);
+  outline-offset: -3px;
+}
+
+.wq-field__pw-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.wq-field__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted, #536356);
+}
+
+.wq-field__error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #9f1f15;
+}
+
+/* ------------------------------------------------------------- Role radio cards */
+.wq-roles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wq-roles__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 359px) {
+  .wq-roles__grid {
+    grid-template-columns: minmax(0, 1fr);
   }
-  50% {
-    transform: translate3d(0, -6px, 0);
+}
+
+.wq-role-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-height: 44px;
+  padding: 6px 0 8px;
+  border-bottom: 2px solid var(--line, rgba(23, 60, 45, 0.16));
+  background: transparent;
+  color: var(--ink, #173c2d);
+  cursor: pointer;
+  transition:
+    border-color 150ms var(--ease, ease),
+    color 150ms var(--ease, ease);
+}
+
+.wq-role-card:hover {
+  border-bottom-color: rgba(33, 92, 63, 0.55);
+}
+
+.wq-role-card:has(input:checked) {
+  border-bottom-color: var(--accent, #215c3f);
+}
+
+.wq-role-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent, #215c3f);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.wq-role-card__input {
+  grid-row: span 2;
+  margin-top: 2px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent, #215c3f);
+  cursor: pointer;
+}
+
+.wq-role-card__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink, #173c2d);
+}
+
+.wq-role-card__text {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted, #536356);
+}
+
+/* ------------------------------------------------------------- Submit & switch link */
+.wq-auth-submit {
+  width: 100%;
+  min-height: 46px;
+  height: 46px;
+  justify-content: center;
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+.wq-auth-submit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.wq-auth-switch {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--ink, #173c2d);
+}
+
+.wq-auth-switch__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 2px;
+  font-weight: 500;
+  color: var(--accent, #215c3f);
+}
+
+.wq-auth-logout {
+  width: 100%;
+  min-height: 46px;
+}
+
+/* ------------------------------------------------------------- Right-hand editorial stage */
+.wq-auth-stage {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  border-radius: var(--r-lg, 16px);
+  border: 1px solid var(--line, rgba(23, 60, 45, 0.14));
+  background: var(--surface, #e5eddc);
+  overflow: hidden;
+}
+
+.wq-auth-stage__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ------------------------------------------------------------- Mobile ergonomics (fit 390x844 hero) */
+@media (max-width: 639px) {
+  .wq-auth-tabs {
+    max-width: none;
+    margin-bottom: 10px;
   }
-}
 
-@keyframes authPinFloatB {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
+  .hero.wq-auth-hero .wq-auth-title {
+    font-size: 26px;
   }
-  50% {
-    transform: translate3d(0, 6px, 0);
+
+  .wq-auth-sub {
+    font-size: 14px;
+    line-height: 1.4;
   }
-}
 
-@keyframes authPinFloatC {
-  0%,
-  100% {
-    transform: translate3d(-50%, 0, 0);
+  .wq-auth-body {
+    margin-top: 10px;
   }
-  50% {
-    transform: translate3d(-50%, -5px, 0);
+
+  .wq-auth-stack {
+    gap: 10px;
   }
-}
 
-.auth-split-card {
-  animation: authCardEnter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+  .wq-auth-stack--compact {
+    gap: 8px;
+  }
 
-.auth-pin-a {
-  animation: authPinFloatA 5.5s ease-in-out infinite;
-}
+  .wq-google {
+    gap: 8px;
+  }
 
-.auth-pin-b {
-  animation: authPinFloatB 6.5s ease-in-out infinite;
-}
+  .wq-google__btn,
+  .wq-auth-submit {
+    min-height: 44px;
+    height: 44px;
+  }
 
-.auth-pin-c {
-  animation: authPinFloatC 6s ease-in-out infinite;
-}
+  .wq-auth-form {
+    gap: 8px;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .auth-split-card,
-  .auth-pin-a,
-  .auth-pin-b,
-  .auth-pin-c {
-    animation: none;
+  .wq-auth-form--compact {
+    gap: 7px;
+  }
+
+  .wq-role-card {
+    padding: 4px 0 6px;
+  }
+
+  .wq-role-card__text {
+    display: none;
+  }
+
+  .wq-field__hint {
+    font-size: 12px;
+  }
+
+  .hero.hero--split .wq-auth-grid .wq-auth-stage {
+    margin-top: 10px;
+    min-height: 116px;
+  }
+
+  .wq-auth-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    column-gap: 10px;
+  }
+
+  .wq-auth-float {
+    display: none;
+  }
+
+  footer.closing.wq-auth-closing {
+    padding-top: 24px;
+    padding-bottom: 56px;
+  }
+
+  footer.closing.wq-auth-closing > .wrap {
+    row-gap: 18px;
+  }
+
+  footer.closing.wq-auth-closing .closing__cta {
+    gap: 12px;
+  }
+
+  footer.closing.wq-auth-closing .closing__links {
+    padding-top: 16px;
+  }
+
+  footer.closing.wq-auth-closing .grid {
+    row-gap: 14px;
+  }
+
+  footer.closing.wq-auth-closing .footer__legal {
+    margin-top: 12px;
+    padding-top: 12px;
   }
 }
