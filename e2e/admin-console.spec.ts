@@ -365,7 +365,7 @@ test.describe('Administration console (STORY-14)', () => {
     { email: 'seeker@example.test', portal: '/seeker' },
     { email: 'host@example.test', portal: '/host' },
   ]) {
-    test(`a ${portal.slice(1)} who opens /admin/moderation or /admin/payments goes to their own portal (D-032)`, async ({
+    test(`a ${portal.slice(1)} who opens /admin/moderation or /admin/payments goes to their own portal (D-099)`, async ({
       page,
     }) => {
       await signIn(page, email, portal)

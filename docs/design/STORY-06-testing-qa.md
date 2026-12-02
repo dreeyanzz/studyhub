@@ -178,7 +178,8 @@ Two things need no change: Vitest only includes `lib/**/*.test.ts`, so it won't 
 | `seeker`           | `/host`, `/admin`            | Redirect to `/seeker`            |
 | `host`             | `/host`, `/host/spaces`      | Allow                            |
 | `host`             | `/seeker`, `/admin`          | Redirect to `/host`              |
-| `admin`            | `/admin`, `/seeker`, `/host` | Allow (D-032)                    |
+| `admin`            | `/admin`                     | Allow                            |
+| `admin`            | `/seeker`, `/host`           | Redirect to `/admin` (D-099)     |
 | Any signed-in role | `/login`, `/register`        | Redirect to role dashboard       |
 | Any role           | `/seekers`, `/hostel`        | Allow (not a portal prefix)      |
 
@@ -201,12 +202,12 @@ time means the Space closes after midnight, and equal times mean it is open 24 h
 
 ### Playwright: smoke test (`smoke.spec.ts`)
 
-| Scenario                                                                          | Assertion                                                                          |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Sign in at `/login` as `seeker@example.test`                                      | The URL path is `/seeker`, and the "Seeker Dashboard" heading is visible           |
-| Sign in at `/login` as `host@example.test`                                        | The URL path is `/host`, and the "Manage Spaces" heading is visible                |
-| Sign in at `/login?returnUrl=%2Fhost` as `admin@example.test` (local and CI only) | The URL path is `/host`, and the header's role badge reads "Administrator" (D-032) |
-| As that Administrator, open `/seeker`                                             | The page opens, and the badge reads "Administrator"                                |
+| Scenario                                                                          | Assertion                                                                |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Sign in at `/login` as `seeker@example.test`                                      | The URL path is `/seeker`, and the "Seeker Dashboard" heading is visible |
+| Sign in at `/login` as `host@example.test`                                        | The URL path is `/host`, and the "Manage Spaces" heading is visible      |
+| Sign in at `/login?returnUrl=%2Fhost` as `admin@example.test` (local and CI only) | The URL path is `/admin` (D-099, which superseded D-032)                 |
+| As that Administrator, open `/seeker` or `/host`                                  | Redirected to `/admin`                                                   |
 
 The Administrator signs in from `/login?returnUrl=%2Fhost` because there is no `/admin`
 page until STORY-14: a plain sign-in would land on a 404, which proves nothing. Every

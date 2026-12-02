@@ -47,35 +47,22 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     await expect(page).toHaveURL(/\/host$/)
   })
 
-  test('Administrator signs in and audits Host and Seeker portals (D-032)', async ({
+  test('Administrator who opens the Host or Seeker portal is sent to /admin (D-099)', async ({
     page,
   }) => {
-    // Administrator signs in from /login?returnUrl=%2Fhost to audit the Host portal (D-032);
-    // the /admin Space verification portal was added in STORY-15.
+    // Each role stays in its own portal (D-099, superseding D-032). Even a login that
+    // asks to return to /host lands an Administrator on /admin.
     await page.goto('/login?returnUrl=%2Fhost')
 
     await page.getByLabel('Email').fill('admin@example.test')
     await page.getByLabel('Password').fill(SEED_PASSWORD)
     await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page).toHaveURL(/\/admin$/)
 
-    await expect(page).toHaveURL(/\/host$/)
-    await page.getByRole('button', { name: /Open profile menu/i }).click()
-    await expect(
-      page
-        .getByRole('region', { name: 'Host account menu' })
-        .getByText('Administrator', { exact: true }),
-    ).toBeVisible()
-    // Only Hosts may insert a Space, so an Administrator gets a note instead of the
-    // create form (#145).
-    await expect(page.getByText('Only Hosts create Spaces')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Create a Space' })).toHaveCount(0)
-
-    // As that Administrator, open /seeker to verify portal audit access (D-032)
-    await page.goto('/seeker')
-    await expect(page).toHaveURL(/\/seeker$/)
-    await expect(
-      page.getByRole('heading', { level: 1, name: /^Welcome back/ }),
-    ).toBeVisible()
+    for (const path of ['/host', '/host/spaces', '/seeker', '/seeker/reservations']) {
+      await page.goto(path)
+      await expect(page).toHaveURL(/\/admin$/)
+    }
 
     await page.goto('/')
     await expect(page).toHaveURL(/\/admin$/)

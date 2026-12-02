@@ -164,7 +164,7 @@ Shared between browser client and Server Actions using Zod:
 **Only page loads are routed.** The matrix applies to `GET` and `HEAD` requests. Any other request that reaches a page is a Server Action, a `POST` to the page's own URL, and the guard lets it through: a redirect would make the browser post it again to the new address, which breaks the page (#137). Every action checks the session itself and sends the person to `/login` when it has expired, and RLS still guards the data (D-007).
 
 **Decision on Administrator Access (D-032, Settling Sprint 1 Question):**  
-Administrators have access to `/admin`, `/seeker`, and `/host` (D-032). This allows platform administrators to audit seeker venue search/reservation experiences and inspect host space management portals as required by moderation and administrative oversight (SRS §3.1.5, FR-5.1, FR-5.2), matching STORY-06 test assumptions.
+**Superseded by D-099 (2 December 2026):** each role, the Administrator included, now opens only its own portal, and another role's portal redirects to their own root. The original text follows. Administrators have access to `/admin`, `/seeker`, and `/host` (D-032). This allows platform administrators to audit seeker venue search/reservation experiences and inspect host space management portals as required by moderation and administrative oversight (SRS §3.1.5, FR-5.1, FR-5.2), matching STORY-06 test assumptions.
 
 ## 3. UI and files
 

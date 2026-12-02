@@ -288,7 +288,7 @@ nothing, as when it finds none.
 
 ### Screens
 
-1. **Portal navigation (`AdminHeader` + `AdminNav`):**
+1. **Portal navigation (`AdminHeader` + `AdminNav`, removed in #484: STORY-17's `AdminSidebar` and `AdminMobileHeader` replaced it):**
    - `AdminHeader` (Server Component) keeps the Administrator's name, `"Administrator"` badge, and `"Log out"` form, and renders a Client Component `AdminNav` (`usePathname()`) inside `<nav aria-label="Administration portal">`.
    - Three 48 × 48 px navigation links: `"Verification Queue"` (`/admin`), `"Moderation"` (`/admin/moderation`), and `"Payments"` (`/admin/payments`). Sets `aria-current="page"` strictly on the active route (`pathname === '/admin'`, `pathname.startsWith('/admin/moderation')`, `pathname.startsWith('/admin/payments')`).
 2. **Moderation (`/admin/moderation`):**
@@ -343,8 +343,8 @@ Already-decided rules followed above: D-080, D-088, and §0.
 | `app/(dashboard)/admin/payments/_components/payments-list.tsx`                     | Client Component | Filter bar, payment cards, Show more, and `aria-live` feedback                                                                             |
 | `app/(dashboard)/admin/payments/_components/refund-dialog.tsx`                     | Client Component | Modal on `components/ui/dialog.tsx`, with reason field (1–300 chars), confirmation, and inline error handling                              |
 | `components/ui/dialog.tsx`                                                         | New primitive    | `npx shadcn add dialog`, shared with STORY-13's report and STORY-16's review dialogs. The first task that needs it adds it                 |
-| `app/(dashboard)/admin/_components/admin-header.tsx`                               | Changed          | Renders `AdminNav` alongside the Administrator badge and Log out form                                                                      |
-| `app/(dashboard)/admin/_components/admin-nav.tsx`                                  | Client Component | Portal navigation links (`/admin`, `/admin/moderation`, `/admin/payments`) using `usePathname()` for `aria-current="page"`                 |
+| `app/(dashboard)/admin/_components/admin-header.tsx`                               | Changed          | Renders `AdminNav` alongside the Administrator badge and Log out form. Removed in #484                                                     |
+| `app/(dashboard)/admin/_components/admin-nav.tsx`                                  | Client Component | Portal navigation links (`/admin`, `/admin/moderation`, `/admin/payments`) using `usePathname()`. Removed in #484                          |
 | `app/(dashboard)/seeker/reservations/[id]/_components/reservation-status-view.tsx` | Changed          | The ended view's `"Your ₱50.00 payment was refunded."` line for an expired hold too (§0)                                                   |
 | `lib/data/admin.ts`                                                                | Server-only      | `getReviewQueue`, `getModerationHistory`, `getPaymentRecords`                                                                              |
 | `lib/validation/admin.ts`                                                          | Pure TS          | The form rules in §2                                                                                                                       |
@@ -365,7 +365,7 @@ app/(dashboard)/admin/moderation/page.tsx, loading.tsx, actions.ts
 app/(dashboard)/admin/moderation/_components/moderation-queue.tsx
 app/(dashboard)/admin/payments/page.tsx, loading.tsx, actions.ts
 app/(dashboard)/admin/payments/_components/payments-list.tsx, refund-dialog.tsx
-app/(dashboard)/admin/_components/admin-header.tsx, admin-nav.tsx
+app/(dashboard)/admin/_components/admin-header.tsx, admin-nav.tsx (removed in #484)
 components/ui/dialog.tsx
 app/(dashboard)/seeker/reservations/[id]/_components/reservation-status-view.tsx
 lib/data/admin.ts
@@ -539,7 +539,8 @@ STORY-20's take-down cleanup (`lib/payments/take-down.ts`, #427) reuses `createR
 - **The portal navigation isn't shown:** §3's screen 1 was built (`AdminHeader` with
   `AdminNav`), but STORY-17's admin portal draft (#414) replaced `AdminHeader` in the layout
   with `AdminSidebar`, which links to all three pages. So `AdminHeader` and `AdminNav` aren't
-  rendered anywhere. Maria and James decide whether to delete them (D-074).
+  rendered anywhere. Maria and James were to decide whether to delete them (D-074); #484
+  deleted both, with `admin-nav.test.tsx`.
 
 ### Acceptance criteria coverage (#79)
 

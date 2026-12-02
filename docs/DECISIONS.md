@@ -393,6 +393,8 @@ one PR rather than leaving a submission half-restyled.
 
 ## D-032 · Administrator portal access
 
+**Superseded by D-099**, which keeps every role, the Administrator included, in its own portal.
+
 **Decision:** The `admin` role may open every portal: `/admin`, `/seeker` and `/host`. Seekers may open only `/seeker`, and Hosts only `/host`.
 
 **Why:** Administrators verify spaces and moderate reviews and listings (SRS §3.1.5, FR-5.1, FR-5.2), which means seeing what Seekers and Hosts see. This settles the Sprint 1 brief's question and matches what STORY-06's tests assume.
@@ -1502,3 +1504,21 @@ Supersedes D-006's "Both exist at space level and unit level". The rest of D-006
 **Rejected:** Screenshots only on request (easy to forget, and reviewers end up approving UI they haven't seen); only "after" shots (they don't show what changed); committing screenshots into the code tree (bloats `main` for something only the review needs).
 
 **Revisit if:** Reviews start using Vercel preview deployments for every UI pull request, which would make static screenshots redundant.
+
+## D-099 · Each role stays in its own portal; another role's portal redirects to yours
+
+**Supersedes D-032.**
+
+**Decision:**
+
+- Each role opens only its own portal: Seekers `/seeker/**`, Hosts `/host/**`, Administrators `/admin/**`. Opening another role's portal redirects to your own root (`/seeker`, `/host` or `/admin`), as Seekers and Hosts already were. An Administrator who opens `/seeker` or `/host`, or logs in with a `returnUrl` there, lands on `/admin`.
+- Each role's root URL is that role's dashboard, and its other pages live under it. For Administrators that makes `/admin` the dashboard and moves the Space Verification queue to `/admin/verification` (#480 makes that change).
+- The Administrator console has no links into the Seeker or Host portals, and those portals have no "Admin Console" link back. The Host portal's "Only Hosts create Spaces" note for Administrators goes too.
+- Public pages (`/`, `/spaces`, `/for-hosts`, `/privacy`) stay open to every role, through each portal's footer (#482, #483).
+- `lib/auth/role-guard.ts` (`proxy.ts`) enforces it. RLS stays the security boundary (D-007); this only decides which pages render.
+
+**Why:** Adrian decided it on 2 December 2026 while planning how #480 and #487 merge. An Administrator who opened `/seeker` or `/host` saw their own empty portal ("You have no Spaces", no holds), not any real Seeker's or Host's view, so D-032's "see what Seekers and Hosts see" never happened. It only added links that led to empty pages, and a second notion of "home" for Administrators.
+
+**Rejected:** Keeping D-032 with links in the console sidebar (#481, built in #487 and taken back out); moving those links to the footer (still leads to empty portals); real role impersonation (needs server-side session switching and audit logging, too large for Sprint 3).
+
+**Revisit if:** Worq adds role impersonation or an auditor view that shows a real Seeker's or Host's data.

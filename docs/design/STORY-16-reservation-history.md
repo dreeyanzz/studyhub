@@ -375,7 +375,8 @@ them (D-094). The email landed first, as §5 allowed:
 - **The dialog primitive:** `components/ui/dialog.tsx` landed with STORY-13, so this story
   didn't add it.
 - **Small helpers §3 didn't list:** the portal link is its own component
-  (`app/(dashboard)/seeker/_components/reservation-history-card.tsx`); refund dates use a
+  (`app/(dashboard)/seeker/_components/reservation-history-card.tsx`, removed in #484 once
+  `SeekerNav`'s `My reservations` link replaced it); refund dates use a
   new `formatManilaDate` in `lib/reservations/format.ts`; and
   `getMyHistoryReviewValues` in `lib/data/history.ts` reads the ratings and comment of the
   caller's own visible reviews among the rows shown, so Edit your review opens prefilled.

@@ -164,7 +164,7 @@ Implemented by Adrian (@dreeyanzz) in `supabase/migrations/` (D-036, D-053):
 The Administrator verification experience lives at `/admin`:
 
 1. **Header & Navigation:**
-   - Consistent dashboard navigation bar (`AdminHeader`) with the Worq logo, a distinct "Administrator" badge (using `badge` design token), current user's name, and "Log out" button (matching `/host` and `/seeker`).
+   - Consistent dashboard navigation bar (`AdminHeader`, removed in #484: STORY-17's `AdminSidebar` and `AdminMobileHeader` replaced it) with the Worq logo, a distinct "Administrator" badge (using `badge` design token), current user's name, and "Log out" button (matching `/host` and `/seeker`).
 2. **Page Header:**
    - Primary heading: "Space Verification" (`text-2xl font-bold`).
    - Summary description: "Review pending Spaces. Approved Spaces become immediately visible in public search."
@@ -200,11 +200,11 @@ The Administrator verification experience lives at `/admin`:
 
 | File                                                       | Type                    | Purpose                                                                                 |
 | ---------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------- |
-| `app/(dashboard)/admin/layout.tsx`                         | Server Component        | Portal shell layout providing `AdminHeader`                                             |
+| `app/(dashboard)/admin/layout.tsx`                         | Server Component        | Portal shell layout providing `AdminHeader` (now `AdminSidebar`, STORY-17)              |
 | `app/(dashboard)/admin/loading.tsx`                        | Server Component        | Card placeholder skeletons while the verification queue loads                           |
 | `app/(dashboard)/admin/page.tsx`                           | Server Component        | Role check, fetches pending spaces joined with `profiles(full_name)`, and renders queue |
 | `app/(dashboard)/admin/actions.ts`                         | Server Action           | `setSpaceStatusAction` checking session and executing `public.set_space_status`         |
-| `app/(dashboard)/admin/_components/admin-header.tsx`       | Server/Client Component | Navigation header with Administrator badge, user name, and Log out controls             |
+| `app/(dashboard)/admin/_components/admin-header.tsx`       | Server/Client Component | Navigation header with Administrator badge, user name, and Log out. Removed in #484     |
 | `app/(dashboard)/admin/_components/verification-queue.tsx` | Client Component        | Manages queue list rendering, action states, and removing reviewed cards                |
 | `app/(dashboard)/admin/_components/verification-card.tsx`  | Client Component        | Individual Space card with details, action triggers, and loading states                 |
 | `app/(dashboard)/host/_components/space-list.tsx`          | Server Component        | Refactored to import shared hours and date formatters from `lib/space/format.ts`        |
