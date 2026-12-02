@@ -73,11 +73,7 @@ export function AuthShell({
               className="wq-auth-stage__img"
             />
             <div className="ly-float wq-auth-float" aria-hidden="true">
-              <div className="ly-float__row">
-                <span className="ly-live">Host-updated · 4 min ago</span>
-                <span>₱50 hold</span>
-              </div>
-              <div className="ly-float__title">Kapihan Study Hall · S6 open</div>
+              <div className="ly-float__title">Kapihan Study Hall</div>
             </div>
           </div>
         </div>

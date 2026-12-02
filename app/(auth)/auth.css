@@ -462,6 +462,68 @@
   display: block;
 }
 
+.ly-float.wq-auth-float {
+  width: auto;
+  min-width: 0;
+  left: 16px;
+  bottom: 16px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 43, 32, 0.48);
+  color: rgba(248, 249, 243, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.ly-float.wq-auth-float .ly-float__title {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: inherit;
+}
+
+.wq-auth-float__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wq-auth-float__name-wrap {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.wq-auth-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wq-auth-dot {
+  width: 5px;
+  height: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(248, 249, 243, 0.36);
+  cursor: pointer;
+  transition: background-color 180ms var(--ease, ease);
+}
+
+.wq-auth-dot--active {
+  width: 14px;
+  background: rgba(248, 249, 243, 0.88);
+}
+
+.wq-auth-dot:focus-visible {
+  outline: 2px solid rgba(248, 249, 243, 0.9);
+  outline-offset: 2px;
+}
+
 /* ------------------------------------------------------------- Mobile ergonomics (fit 390x844 hero) */
 @media (max-width: 639px) {
   .wq-auth-tabs {

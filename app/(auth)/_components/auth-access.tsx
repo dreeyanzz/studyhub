@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { RegistrationRole } from '@/lib/validation/auth'
@@ -20,35 +20,40 @@ export interface AuthNotice {
 
 const TAB_SPRING = { type: 'spring' as const, stiffness: 480, damping: 34 }
 
-const MODE_COPY: Record<
-  AuthMode,
+const STAGE_SLIDES = [
   {
-    title: string
-    subtitle: string
-    photo: { src: string; alt: string; width: number; height: number }
-  }
-> = {
+    name: 'Kapihan Study Hall',
+    src: '/images/public-landing/workspace.webp',
+    alt: 'Quiet study desks with individual task lamps inside a co-working room',
+    width: 1600,
+    height: 1067,
+  },
+  {
+    name: 'Sync Hub',
+    src: '/images/public-landing/library.webp',
+    alt: 'Long reading tables and warm pendant lighting in a study hall',
+    width: 1600,
+    height: 1067,
+  },
+  {
+    name: 'Study Nook',
+    src: '/images/public-landing/cafe.webp',
+    alt: 'Daylit cafe tables set for focused study and remote work',
+    width: 1600,
+    height: 2387,
+  },
+] as const
+
+const MODE_COPY: Record<AuthMode, { title: string; subtitle: string }> = {
   login: {
     title: 'Sign in for study seats',
     subtitle:
       'Hold an open study unit for ₱50 with a 10-minute payment window, or manage your Space’s seat map.',
-    photo: {
-      src: '/images/public-landing/workspace.webp',
-      alt: 'Quiet study desks with individual task lamps inside a co-working room',
-      width: 1600,
-      height: 1067,
-    },
   },
   register: {
     title: 'Create a study seat account',
     subtitle:
       'Join as a Seeker to hold exact study units for ₱50, or as a Host to keep your Space’s seat map current.',
-    photo: {
-      src: '/images/public-landing/library.webp',
-      alt: 'Long reading tables and warm pendant lighting in a study hall',
-      width: 1600,
-      height: 1067,
-    },
   },
 }
 
@@ -71,8 +76,19 @@ export function AuthAccess({
 }) {
   const shouldReduceMotion = useReducedMotion()
   const [mode, setMode] = useState<AuthMode>(initialMode)
+  const [slideIndex, setSlideIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+
+  useEffect(() => {
+    if (shouldReduceMotion || paused) return
+    const timer = window.setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % STAGE_SLIDES.length)
+    }, 4500)
+    return () => window.clearInterval(timer)
+  }, [shouldReduceMotion, paused])
 
   const copy = MODE_COPY[mode]
+  const slide = STAGE_SLIDES[slideIndex] ?? STAGE_SLIDES[0]
 
   function switchMode(next: AuthMode) {
     if (next === mode) return
@@ -194,28 +210,85 @@ export function AuthAccess({
             </div>
           </div>
 
-          <div className="hero__media span-6 wq-auth-stage start-7">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.img
-                key={copy.photo.src}
-                src={copy.photo.src}
-                alt={copy.photo.alt}
-                width={copy.photo.width}
-                height={copy.photo.height}
-                className="wq-auth-stage__img"
-                initial={shouldReduceMotion ? false : { opacity: 0.4, scale: 1.02 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0.4 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </AnimatePresence>
-            <div className="ly-float wq-auth-float" aria-hidden="true">
-              <div className="ly-float__row">
-                <span className="ly-live">Host-updated · 4 min ago</span>
-                <span>₱50 hold</span>
-              </div>
-              <div className="ly-float__title">Kapihan Study Hall · S6 open</div>
-            </div>
+          <div
+            className="hero__media span-6 wq-auth-stage start-7"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+          >
+            {STAGE_SLIDES.map((item, idx) => {
+              const isCurrent = idx === slideIndex
+              return (
+                <motion.img
+                  key={item.src}
+                  src={item.src}
+                  alt={item.alt}
+                  width={item.width}
+                  height={item.height}
+                  aria-hidden={!isCurrent}
+                  className="wq-auth-stage__img"
+                  initial={false}
+                  animate={{
+                    opacity: isCurrent ? 1 : 0,
+                    scale: shouldReduceMotion ? 1 : isCurrent ? 1 : 1.03,
+                  }}
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : 0.65,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  style={{ zIndex: isCurrent ? 1 : 0 }}
+                />
+              )
+            })}
+            <LayoutGroup id="auth-stage-pill">
+              <motion.div
+                layout={!shouldReduceMotion}
+                transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
+                className="ly-float wq-auth-float"
+              >
+                <div className="wq-auth-float__row">
+                  <div className="wq-auth-float__name-wrap">
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.span
+                        key={slide.name}
+                        layout={shouldReduceMotion ? false : 'position'}
+                        className="ly-float__title"
+                        initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        {slide.name}
+                      </motion.span>
+                    </AnimatePresence>
+                  </div>
+                  <motion.div
+                    layout={shouldReduceMotion ? false : 'position'}
+                    className="wq-auth-dots"
+                    role="tablist"
+                    aria-label="Featured Spaces"
+                  >
+                    {STAGE_SLIDES.map((item, idx) => (
+                      <motion.button
+                        key={item.name}
+                        type="button"
+                        role="tab"
+                        layout={!shouldReduceMotion}
+                        aria-selected={idx === slideIndex}
+                        aria-label={item.name}
+                        onClick={() => setSlideIndex(idx)}
+                        whileTap={shouldReduceMotion ? undefined : { scale: 0.85 }}
+                        transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
+                        className={
+                          idx === slideIndex
+                            ? 'wq-auth-dot wq-auth-dot--active'
+                            : 'wq-auth-dot'
+                        }
+                      />
+                    ))}
+                  </motion.div>
+                </div>
+              </motion.div>
+            </LayoutGroup>
           </div>
         </div>
       </div>
