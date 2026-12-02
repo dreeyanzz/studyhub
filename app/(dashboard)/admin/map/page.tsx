@@ -152,6 +152,7 @@ export default async function AdminDiscoveryMapPage({
         spaces={spaces}
         initialFocusSpaceId={initialFocusSpaceId}
         unverifiedFocusSpace={unverifiedFocusSpace}
+        initialAuthenticated
       />
     </div>
   )

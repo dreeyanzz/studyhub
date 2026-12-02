@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
 import { AlertCircle, ArrowLeft, Camera, Clock, Info } from 'lucide-react'
 
@@ -158,6 +158,9 @@ export default async function SpaceProfilePage({
   // the helpers' default calls.)
   const hasResolvedAuth = authResult !== null
   const authUser = authResult?.data.user ?? null
+  if (hasResolvedAuth && !authUser) {
+    redirect(`/login?returnUrl=${encodeURIComponent(`/spaces/${space.id}`)}`)
+  }
 
   const [
     zones,

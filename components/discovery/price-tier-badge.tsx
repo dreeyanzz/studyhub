@@ -24,9 +24,8 @@ interface PriceTierBadgeProps {
 
 /**
  * PriceTierBadge displays the curated price tier of a Space (STORY-08, D-027).
- * Color contrasts meet WCAG 2.1 AA (4.5:1). Light colours only, with no `dark:` variants:
- * the app ships light mode only (D-031), and with no `.dark` class `dark:` follows the OS
- * setting, which turned the badge into a dark pill on the light page (#309).
+ * Uses Worq's Botanical Emerald, Coastal Slate, Lamp Brass, and Deep Pine tokens
+ * (zero violet/purple; every pair meets WCAG 2.1 AA 4.5:1 on light ground, D-031).
  */
 export function PriceTierBadge({
   tier,
@@ -38,17 +37,18 @@ export function PriceTierBadge({
   const displayText = showSymbol && tier !== 'free' ? `${label} (${symbol})` : label
 
   const colorStyles: Record<PriceTier, string> = {
-    free: 'border-emerald-300 bg-emerald-100 text-emerald-900',
-    budget: 'border-sky-300 bg-sky-100 text-sky-900',
-    standard: 'border-amber-300 bg-amber-100 text-amber-900',
-    premium: 'border-purple-300 bg-purple-100 text-purple-900',
+    free: 'border-[#4f8a5f]/55 bg-[#e3efd6] text-[#173c2d]',
+    budget: 'border-[#4c7499]/55 bg-[#e1edf5] text-[#173a52]',
+    standard: 'border-[#b79248]/60 bg-[#faf3de] text-[#523c10]',
+    premium: 'border-[#173c2d] bg-[#173c2d] text-[#f8f9f3]',
   }
 
   return (
     <span
       data-testid={`price-tier-badge-${tier}`}
+      data-tier={tier}
       className={cn(
-        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-tight whitespace-nowrap shadow-2xs transition-colors',
+        'wq-tier-badge inline-flex items-center rounded-[8px] border px-2.5 py-0.5 text-[13px] leading-tight font-medium tracking-tight whitespace-nowrap',
         colorStyles[tier],
         className,
       )}

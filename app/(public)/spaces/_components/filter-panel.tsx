@@ -1,22 +1,16 @@
 'use client'
 
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Armchair,
-  Check,
-  ChevronDown,
-  Clock,
-  Plug,
-  RotateCcw,
-  SlidersHorizontal,
-  Tag,
-  Volume2,
-  Wifi,
-  Wind,
-  type LucideIcon,
-} from 'lucide-react'
+import { RotateCcw, SlidersHorizontal, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { HoursFilter, PriceTier, UnitTypeFilter } from '@/lib/validation/search'
+
+const POPOVER_SPRING = { type: 'spring' as const, stiffness: 440, damping: 32 }
+const CHIP_SPRING = { type: 'spring' as const, stiffness: 520, damping: 28 }
+const TAB_SPRING = { type: 'spring' as const, stiffness: 480, damping: 34 }
+
+type FilterTab = 'amenities' | 'space'
 
 export interface CuratedTagOption {
   id: string
@@ -38,61 +32,61 @@ export interface CuratedTagCategoryGroup {
 export const CURATED_TAG_GROUPS: readonly CuratedTagCategoryGroup[] = [
   {
     category: 'wifi',
-    title: 'Wi-Fi Speed',
+    title: 'Wi-Fi',
     options: [
       {
         id: 'wifi_basic',
         category: 'wifi',
         label: 'Wi-Fi: Standard (10+ Mbps)',
-        shortLabel: 'Standard (10+ Mbps)',
+        shortLabel: '10+ Mbps',
       },
       {
         id: 'wifi_fast',
         category: 'wifi',
         label: 'Wi-Fi: Fast (50+ Mbps)',
-        shortLabel: 'Fast (50+ Mbps)',
+        shortLabel: '50+ Mbps',
       },
       {
         id: 'wifi_ultrafast',
         category: 'wifi',
         label: 'Wi-Fi: Ultra-Fast (100+ Mbps)',
-        shortLabel: 'Ultra-Fast (100+ Mbps)',
+        shortLabel: '100+ Mbps',
       },
     ],
   },
   {
     category: 'power',
-    title: 'Power Outlets',
+    title: 'Outlets',
     options: [
       {
         id: 'outlets_all',
         category: 'power',
         label: 'Outlets: Every Seat',
-        shortLabel: 'Every Seat',
+        shortLabel: 'Every seat',
       },
       {
         id: 'outlets_some',
         category: 'power',
         label: 'Outlets: Shared / Common',
-        shortLabel: 'Shared / Common',
+        shortLabel: 'Shared',
       },
     ],
   },
   {
     category: 'noise',
-    title: 'Noise Level',
+    title: 'Noise',
     options: [
       {
         id: 'noise_silent',
         category: 'noise',
         label: 'Noise: Silent Study',
-        shortLabel: 'Silent Study',
+        shortLabel: 'Silent',
       },
       {
         id: 'noise_quiet',
         category: 'noise',
         label: 'Noise: Quiet Focus',
-        shortLabel: 'Quiet Focus',
+        shortLabel: 'Quiet',
       },
       {
         id: 'noise_moderate',
@@ -104,19 +98,19 @@ export const CURATED_TAG_GROUPS: readonly CuratedTagCategoryGroup[] = [
   },
   {
     category: 'ac',
-    title: 'Air Conditioning',
+    title: 'Cooling',
     options: [
       {
         id: 'ac_full',
         category: 'ac',
         label: 'Air Conditioning',
-        shortLabel: 'Air Conditioning',
+        shortLabel: 'AC',
       },
       {
         id: 'ac_natural',
         category: 'ac',
         label: 'Natural Ventilation',
-        shortLabel: 'Natural Ventilation',
+        shortLabel: 'Natural',
       },
     ],
   },
@@ -126,9 +120,9 @@ export const HOURS_FILTER_OPTIONS: ReadonlyArray<{
   id: HoursFilter
   label: string
 }> = [
-  { id: 'open_now', label: 'Open Now' },
-  { id: 'open_late', label: 'Open Late (Past 10 PM)' },
-  { id: 'open_24h', label: 'Open 24 Hours' },
+  { id: 'open_now', label: 'Open now' },
+  { id: 'open_late', label: 'Past 10 PM' },
+  { id: 'open_24h', label: '24 hours' },
 ]
 
 export const PRICE_TIER_FILTER_OPTIONS: ReadonlyArray<{
@@ -136,18 +130,18 @@ export const PRICE_TIER_FILTER_OPTIONS: ReadonlyArray<{
   label: string
 }> = [
   { id: 'free', label: 'Free' },
-  { id: 'budget', label: 'Budget (₱)' },
-  { id: 'standard', label: 'Standard (₱₱)' },
-  { id: 'premium', label: 'Premium (₱₱₱)' },
+  { id: 'budget', label: '₱ Budget' },
+  { id: 'standard', label: '₱₱ Standard' },
+  { id: 'premium', label: '₱₱₱ Premium' },
 ]
 
 export const UNIT_TYPE_FILTER_OPTIONS: ReadonlyArray<{
   id: UnitTypeFilter
   label: string
 }> = [
-  { id: 'seat', label: 'Individual Seat' },
-  { id: 'standing_desk', label: 'Standing Desk' },
-  { id: 'room', label: 'Whole Room' },
+  { id: 'seat', label: 'Seat' },
+  { id: 'standing_desk', label: 'Standing desk' },
+  { id: 'room', label: 'Room' },
 ]
 
 export interface ActiveFilterState {
@@ -157,9 +151,6 @@ export interface ActiveFilterState {
   unitType: UnitTypeFilter[]
 }
 
-/**
- * Returns the total number of active multi-criteria filters selected across all 7 categories.
- */
 export function countActiveFilters(filters: ActiveFilterState): number {
   return (
     filters.tags.length +
@@ -169,9 +160,6 @@ export function countActiveFilters(filters: ActiveFilterState): number {
   )
 }
 
-/**
- * Toggles a value inside a filter array (adds if absent, removes if present).
- */
 export function toggleFilterValue<T extends string>(
   current: readonly T[],
   value: T,
@@ -191,123 +179,10 @@ export interface FilterPanelProps {
   className?: string
 }
 
-const CATEGORY_ICONS = {
-  wifi: Wifi,
-  power: Plug,
-  noise: Volume2,
-  ac: Wind,
-} as const
-
-interface DropdownOption {
-  id: string
-  label: string
-  testId: string
-  selected: boolean
-  onToggle: () => void
-}
-
-function FilterDropdown({
-  id,
-  title,
-  icon: Icon,
-  options,
-  isOpen,
-  alignRight,
-  triggerRef,
-  onToggleOpen,
-}: {
-  id: string
-  title: string
-  icon: LucideIcon
-  options: DropdownOption[]
-  isOpen: boolean
-  alignRight: boolean
-  triggerRef: (el: HTMLButtonElement | null) => void
-  onToggleOpen: () => void
-}) {
-  const selectedCount = options.filter((opt) => opt.selected).length
-  const menuId = `filter-menu-${id}`
-
-  return (
-    <div role="group" aria-label={title} className="relative">
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={menuId}
-        onClick={onToggleOpen}
-        className={cn(
-          'inline-flex min-h-12 min-w-12 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-2 text-left text-xs font-semibold whitespace-normal transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none active:scale-[0.98]',
-          selectedCount > 0
-            ? 'border-primary bg-accent text-accent-foreground shadow-2xs'
-            : isOpen
-              ? 'border-primary/60 bg-card text-foreground shadow-2xs'
-              : 'border-border bg-card text-foreground shadow-2xs hover:border-primary/50 hover:bg-card',
-        )}
-      >
-        <Icon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-        <span>{title}</span>
-        {selectedCount > 0 && (
-          <span className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground tabular-nums">
-            {selectedCount}
-          </span>
-        )}
-        <ChevronDown
-          aria-hidden="true"
-          className={cn(
-            'size-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
-            isOpen && 'rotate-180',
-          )}
-        />
-      </button>
-
-      <div
-        id={menuId}
-        className={cn(
-          'absolute top-full z-30 mt-2 w-max max-w-[calc(100vw-2rem)] min-w-60 rounded-2xl border border-border/90 bg-card/98 p-1.5 shadow-float backdrop-blur-xl',
-          alignRight ? 'right-0' : 'left-0',
-          !isOpen && 'hidden',
-        )}
-      >
-        <div className="flex flex-col gap-1">
-          {options.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={opt.selected}
-              data-testid={opt.testId}
-              onClick={opt.onToggle}
-              className={cn(
-                'flex min-h-12 w-full min-w-12 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
-                opt.selected
-                  ? 'bg-accent font-semibold text-accent-foreground'
-                  : 'text-foreground hover:bg-surface-subtle',
-              )}
-            >
-              <span>{opt.label}</span>
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'flex size-4 shrink-0 items-center justify-center rounded border transition-colors',
-                  opt.selected
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-input bg-background',
-                )}
-              >
-                {opt.selected && <Check className="size-3" />}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 /**
- * FilterPanel renders the desktop multi-criteria curated filter dropdowns
- * across all 7 criteria (Wi-Fi, Outlets, Noise, AC, Hours, Price Tier, Unit Type)
- * combined with strict AND logic (STORY-08, FR-1.2, D-006, D-031, D-048, STORY-17).
+ * FilterPanel renders a compact inline "Filters" trigger inside the search box
+ * that opens a minimalist 2-tab animated popover across all 7 curated criteria
+ * (STORY-08, FR-1.2, D-006, STORY-17).
  */
 export function FilterPanel({
   filters,
@@ -318,28 +193,27 @@ export function FilterPanel({
   onClearAll,
   className,
 }: FilterPanelProps) {
+  const shouldReduceMotion = useReducedMotion()
   const activeCount = countActiveFilters(filters)
-  const [openKey, setOpenKey] = useState<string | null>(null)
-  const [alignRightKey, setAlignRightKey] = useState<string | null>(null)
-  const containerRef = useRef<HTMLElement>(null)
-  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const amenitiesCount = filters.tags.length
+  const spaceCount = filters.hours.length + filters.price.length + filters.unitType.length
+
+  const [isOpen, setIsOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState<FilterTab>('amenities')
+  const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!openKey) return
+    if (!isOpen) return
     const handlePointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
-        setOpenKey(null)
-        setAlignRightKey(null)
+        setIsOpen(false)
       }
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        const closedKey = openKey
-        setOpenKey(null)
-        setAlignRightKey(null)
-        if (containerRef.current?.contains(document.activeElement)) {
-          triggerRefs.current[closedKey]?.focus()
-        }
+        setIsOpen(false)
+        triggerRef.current?.focus()
       }
     }
     document.addEventListener('mousedown', handlePointerDown)
@@ -348,147 +222,295 @@ export function FilterPanel({
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [openKey])
-
-  const toggleMenu = (key: string) => {
-    if (openKey === key) {
-      setOpenKey(null)
-      setAlignRightKey(null)
-      return
-    }
-    const trigger = triggerRefs.current[key]
-    let shouldAlignRight = false
-    if (trigger && typeof window !== 'undefined') {
-      const rect = trigger.getBoundingClientRect()
-      const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-      const menuMinWidth = 15 * rootPx
-      shouldAlignRight = rect.left + menuMinWidth > window.innerWidth - 16
-    }
-    setAlignRightKey(shouldAlignRight ? key : null)
-    setOpenKey(key)
-  }
+  }, [isOpen])
 
   return (
-    <section
+    <div
       ref={containerRef}
-      aria-label="Curated space filters"
+      role="region"
+      aria-label="Curated Space filters"
       data-testid="filter-panel"
-      className={cn(
-        'relative z-30 flex flex-wrap items-center gap-1.5 rounded-2xl border border-border/85 bg-surface-subtle/90 px-3 py-2 shadow-2xs backdrop-blur-md sm:px-3.5',
-        className,
-      )}
+      className={cn('wq-filter-popover-wrap', className)}
     >
-      {/* Screen reader polite announcement for active filter count (§3 Accessibility) */}
       <div aria-live="polite" className="sr-only">
         {activeCount} active {activeCount === 1 ? 'filter' : 'filters'} applied
       </div>
 
-      <span className="mr-0.5 inline-flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-        <SlidersHorizontal
-          className="size-3.5 shrink-0 text-primary"
-          aria-hidden="true"
-        />
+      <motion.button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls="desktop-filter-popover"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={cn(
+          'wq-filter-inline-trigger',
+          (isOpen || activeCount > 0) && 'wq-filter-inline-trigger--active',
+        )}
+        whileHover={shouldReduceMotion ? undefined : { scale: 1.03 }}
+        whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+        transition={CHIP_SPRING}
+      >
+        <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
         <span>Filters</span>
-      </span>
+        <AnimatePresence mode="popLayout">
+          {activeCount > 0 && (
+            <motion.span
+              key={activeCount}
+              data-testid="active-filter-count"
+              className="wq-filter-inline-trigger__count"
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.5 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
+              transition={CHIP_SPRING}
+            >
+              {activeCount}
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </motion.button>
 
-      {CURATED_TAG_GROUPS.map((group) => (
-        <FilterDropdown
-          key={group.category}
-          id={group.category}
-          title={group.title}
-          icon={CATEGORY_ICONS[group.category]}
-          isOpen={openKey === group.category}
-          alignRight={alignRightKey === group.category}
-          triggerRef={(el) => {
-            triggerRefs.current[group.category] = el
-          }}
-          onToggleOpen={() => toggleMenu(group.category)}
-          options={group.options.map((opt) => ({
-            id: opt.id,
-            label: opt.shortLabel,
-            testId: `filter-tag-${opt.id}`,
-            selected: filters.tags.includes(opt.id),
-            onToggle: () => onToggleTag(opt.id),
-          }))}
-        />
-      ))}
-
-      <FilterDropdown
-        id="hours"
-        title="Operating Hours"
-        icon={Clock}
-        isOpen={openKey === 'hours'}
-        alignRight={alignRightKey === 'hours'}
-        triggerRef={(el) => {
-          triggerRefs.current.hours = el
-        }}
-        onToggleOpen={() => toggleMenu('hours')}
-        options={HOURS_FILTER_OPTIONS.map((opt) => ({
-          id: opt.id,
-          label: opt.label,
-          testId: `filter-hours-${opt.id}`,
-          selected: filters.hours.includes(opt.id),
-          onToggle: () => onToggleHours(opt.id),
-        }))}
-      />
-
-      <FilterDropdown
-        id="price"
-        title="Price Tier"
-        icon={Tag}
-        isOpen={openKey === 'price'}
-        alignRight={alignRightKey === 'price'}
-        triggerRef={(el) => {
-          triggerRefs.current.price = el
-        }}
-        onToggleOpen={() => toggleMenu('price')}
-        options={PRICE_TIER_FILTER_OPTIONS.map((opt) => ({
-          id: opt.id,
-          label: opt.label,
-          testId: `filter-price-${opt.id}`,
-          selected: filters.price.includes(opt.id),
-          onToggle: () => onTogglePrice(opt.id),
-        }))}
-      />
-
-      <FilterDropdown
-        id="unitType"
-        title="Unit / Room Type"
-        icon={Armchair}
-        isOpen={openKey === 'unitType'}
-        alignRight={alignRightKey === 'unitType'}
-        triggerRef={(el) => {
-          triggerRefs.current.unitType = el
-        }}
-        onToggleOpen={() => toggleMenu('unitType')}
-        options={UNIT_TYPE_FILTER_OPTIONS.map((opt) => ({
-          id: opt.id,
-          label: opt.label,
-          testId: `filter-unit-${opt.id}`,
-          selected: filters.unitType.includes(opt.id),
-          onToggle: () => onToggleUnitType(opt.id),
-        }))}
-      />
-
-      {activeCount > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-l border-border/80 pl-2">
-          <span
-            data-testid="active-filter-count"
-            className="inline-flex items-center justify-center rounded-full border border-primary/25 bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground tabular-nums"
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            id="desktop-filter-popover"
+            className="wq-filter-popover"
+            role="dialog"
+            aria-label="Filter study Spaces"
+            initial={
+              shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={
+              shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }
+            }
+            transition={shouldReduceMotion ? { duration: 0.12 } : POPOVER_SPRING}
+            style={{ transformOrigin: 'top right' }}
           >
-            {activeCount} active
-          </span>
-          <button
-            type="button"
-            onClick={onClearAll}
-            data-testid="clear-all-filters"
-            className="inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none active:scale-[0.98]"
-          >
-            <RotateCcw className="size-3.5" aria-hidden="true" />
-            <span>Clear all</span>
-          </button>
-        </div>
-      )}
-    </section>
+            <div className="wq-filter-popover__head">
+              <LayoutGroup id="filter-popover-tabs">
+                <div
+                  className="wq-filter-tabs"
+                  role="tablist"
+                  aria-label="Filter categories"
+                >
+                  {(
+                    [
+                      { id: 'amenities', label: 'Amenities', count: amenitiesCount },
+                      { id: 'space', label: 'Hours & Price', count: spaceCount },
+                    ] as const
+                  ).map((tab) => {
+                    const selected = activeTab === tab.id
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={cn(
+                          'wq-filter-tab',
+                          selected && 'wq-filter-tab--active',
+                        )}
+                      >
+                        {selected && (
+                          <motion.span
+                            layoutId="wq-filter-tab-pill"
+                            className="wq-filter-tab__pill"
+                            transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
+                          />
+                        )}
+                        <span className="wq-filter-tab__label">
+                          {tab.label}
+                          {tab.count > 0 && (
+                            <span className="wq-filter-tab__dot">{tab.count}</span>
+                          )}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </LayoutGroup>
+
+              <motion.button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-label="Close filters"
+                className="wq-filter-popover__close"
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
+              >
+                <X className="size-4" aria-hidden="true" />
+              </motion.button>
+            </div>
+
+            <AnimatePresence mode="wait" initial={false}>
+              {activeTab === 'amenities' ? (
+                <motion.div
+                  key="tab-amenities"
+                  role="tabpanel"
+                  className="wq-filter-popover__rows"
+                  initial={shouldReduceMotion ? false : { opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 8 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {CURATED_TAG_GROUPS.map((group) => (
+                    <div
+                      key={group.category}
+                      role="group"
+                      aria-label={group.title}
+                      className="wq-filter-row"
+                    >
+                      <span className="wq-filter-row__label">{group.title}</span>
+                      <div className="wq-filter-row__chips">
+                        {group.options.map((opt) => {
+                          const isSelected = filters.tags.includes(opt.id)
+                          return (
+                            <motion.button
+                              key={opt.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              data-testid={`filter-tag-${opt.id}`}
+                              data-selected={isSelected ? 'true' : undefined}
+                              onClick={() => onToggleTag(opt.id)}
+                              className="wq-filter-chip"
+                              whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+                              transition={CHIP_SPRING}
+                            >
+                              {opt.shortLabel}
+                            </motion.button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="tab-space"
+                  role="tabpanel"
+                  className="wq-filter-popover__rows"
+                  initial={shouldReduceMotion ? false : { opacity: 0, x: 8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -8 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <div
+                    role="group"
+                    aria-label="Operating hours"
+                    className="wq-filter-row"
+                  >
+                    <span className="wq-filter-row__label">Hours</span>
+                    <div className="wq-filter-row__chips">
+                      {HOURS_FILTER_OPTIONS.map((opt) => {
+                        const isSelected = filters.hours.includes(opt.id)
+                        return (
+                          <motion.button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={isSelected}
+                            data-testid={`filter-hours-${opt.id}`}
+                            data-selected={isSelected ? 'true' : undefined}
+                            onClick={() => onToggleHours(opt.id)}
+                            className="wq-filter-chip"
+                            whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+                            transition={CHIP_SPRING}
+                          >
+                            {opt.label}
+                          </motion.button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div role="group" aria-label="Price tier" className="wq-filter-row">
+                    <span className="wq-filter-row__label">Price</span>
+                    <div className="wq-filter-row__chips">
+                      {PRICE_TIER_FILTER_OPTIONS.map((opt) => {
+                        const isSelected = filters.price.includes(opt.id)
+                        return (
+                          <motion.button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={isSelected}
+                            data-testid={`filter-price-${opt.id}`}
+                            data-selected={isSelected ? 'true' : undefined}
+                            onClick={() => onTogglePrice(opt.id)}
+                            className="wq-filter-chip"
+                            whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+                            transition={CHIP_SPRING}
+                          >
+                            {opt.label}
+                          </motion.button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div role="group" aria-label="Unit type" className="wq-filter-row">
+                    <span className="wq-filter-row__label">Unit</span>
+                    <div className="wq-filter-row__chips">
+                      {UNIT_TYPE_FILTER_OPTIONS.map((opt) => {
+                        const isSelected = filters.unitType.includes(opt.id)
+                        return (
+                          <motion.button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={isSelected}
+                            data-testid={`filter-unit-${opt.id}`}
+                            data-selected={isSelected ? 'true' : undefined}
+                            onClick={() => onToggleUnitType(opt.id)}
+                            className="wq-filter-chip"
+                            whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+                            transition={CHIP_SPRING}
+                          >
+                            {opt.label}
+                          </motion.button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div className="wq-filter-popover__foot">
+              <AnimatePresence>
+                {activeCount > 0 ? (
+                  <motion.button
+                    key="reset-filters"
+                    type="button"
+                    onClick={onClearAll}
+                    data-testid="clear-all-filters"
+                    className="wq-filter-bar__clear"
+                    initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={
+                      shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92 }
+                    }
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                    <span>Reset ({activeCount})</span>
+                  </motion.button>
+                ) : (
+                  <span className="wq-filter-popover__hint">
+                    Spaces match every selected filter
+                  </span>
+                )}
+              </AnimatePresence>
+
+              <motion.button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="btn btn--primary wq-filter-popover__done"
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+              >
+                Done
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }

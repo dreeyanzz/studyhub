@@ -1,22 +1,85 @@
 /*
- * Leaflet draws its zoom buttons at 26 px, or 30 px on touch screens. D-031 and SRS
- * §3.2.2 ask for 48×48 px targets (TSK-08.6). Tailwind classes can't override them:
- * leaflet.css is not in a cascade layer, so it beats Tailwind's utilities layer. These
- * selectors add `.leaflet-container`, so they win whatever order the stylesheets load in.
+ * Leaflet overrides aligned to the Worq visual system (D-031, SRS §3.2.2, STORY-17):
+ * - 48×48 px zoom buttons in Worq paper/pine with 8 px soft radius and instant focus ring
+ * - Muted botanical tile treatment that blends OpenStreetMap tiles with #f8f9f3 / #e5eddc
+ * - Clean 12 px Worq popup chrome and 13 px minimum attribution text
  */
+
+.leaflet-container {
+  font-family: var(--font-text, var(--font-outfit, system-ui, sans-serif));
+  background: var(--p-surface, #e5eddc);
+}
+
+.leaflet-container .leaflet-bar {
+  border: 1px solid rgba(23, 60, 45, 0.16);
+  border-radius: var(--r-sm, 8px);
+  box-shadow: 0 4px 14px -6px rgba(23, 60, 45, 0.22);
+  overflow: hidden;
+}
+
 .leaflet-container .leaflet-bar a,
 .leaflet-container.leaflet-touch .leaflet-bar a {
   width: 3rem;
   height: 3rem;
   line-height: 3rem;
+  background-color: #ffffff;
+  color: #173c2d;
+  border-bottom-color: rgba(23, 60, 45, 0.12);
+  font-size: 20px;
+  font-weight: 400;
+  transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Muted earthy map tone to blend OpenStreetMap tiles with Worq's forest/cream palette. */
+.leaflet-container .leaflet-bar a:hover,
+.leaflet-container .leaflet-bar a:focus-visible {
+  background-color: #e5eddc;
+  color: #173c2d;
+}
+
+.leaflet-container .leaflet-bar a:focus-visible {
+  outline: 2px solid #215c3f;
+  outline-offset: -2px;
+}
+
+/* Muted botanical tone to harmonize OpenStreetMap tiles with Worq's cream & pine palette. */
 .leaflet-container .leaflet-tile-pane {
-  filter: saturate(0.72) contrast(1.04) brightness(0.94) sepia(0.12);
+  filter: saturate(0.68) contrast(1.03) brightness(0.97) sepia(0.1);
 }
 
 .leaflet-container .leaflet-popup-content-wrapper {
-  border-radius: 1.25rem;
-  box-shadow: 0 12px 28px -8px rgba(23, 60, 45, 0.25);
+  background: #ffffff;
+  color: #173c2d;
+  border: 1px solid rgba(23, 60, 45, 0.14);
+  border-radius: var(--r-md, 12px);
+  box-shadow: 0 14px 32px -12px rgba(23, 60, 45, 0.28);
+  padding: 2px;
+}
+
+.leaflet-container .leaflet-popup-tip {
+  background: #ffffff;
+}
+
+.leaflet-container .leaflet-popup-close-button {
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 32px;
+  color: #536356;
+  padding: 0;
+}
+
+.leaflet-container .leaflet-popup-close-button:hover {
+  color: #173c2d;
+}
+
+.leaflet-container .leaflet-control-attribution {
+  font-size: 13px;
+  line-height: 1.4;
+  background: rgba(248, 249, 243, 0.92);
+  color: #536356;
+  padding: 2px 8px;
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: #173c2d;
 }

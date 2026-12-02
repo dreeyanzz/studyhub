@@ -63,6 +63,19 @@ export function LandingKit() {
     for (const [name, value] of Object.entries(HTML_ATTRIBUTES))
       html.setAttribute(name, value)
 
+    // Client-side navigation to / from another scrolled route can stall mid-page while
+    // the kit's stylesheets apply or while html.scroll-smooth animates; snap to the hero
+    // unless the URL targets an explicit hash anchor (/#how-it-works, /#faq).
+    let resetFrame = 0
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      resetFrame = requestAnimationFrame(() => {
+        if (!window.location.hash) {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+        }
+      })
+    }
+
     const main = document.querySelector<HTMLElement>('main#top')
     // React's dev Strict Mode mounts twice on the same markup: start the kit once per page.
     if (main && !main.dataset.kit) {
@@ -87,6 +100,7 @@ export function LandingKit() {
     // The kit's own marks on <html> (its ground's tone, drawn, moments mounted) go too; a visit back
     // sets them again.
     return () => {
+      if (resetFrame) cancelAnimationFrame(resetFrame)
       for (const name of [...Object.keys(HTML_ATTRIBUTES), ...KIT_MARKS])
         html.removeAttribute(name)
     }

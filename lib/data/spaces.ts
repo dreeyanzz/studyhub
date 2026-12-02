@@ -34,6 +34,9 @@ export interface VerifiedSpaceSearchResult {
   avg_overall: number | null
   cover_photo_url?: string | null
   photo_urls?: string[]
+  available_units?: number | null
+  total_units?: number | null
+  host_updated_at?: string | null
 }
 
 export interface SearchSpacesOptions {
@@ -491,7 +494,8 @@ export async function getDiscoverySpaces(
 
 /**
  * Enriches discovery spaces with all attached photo URLs from the `space-photos`
- * storage bucket so SpaceCard can auto-cycle photos on hover.
+ * storage bucket and unit availability + Host-updated freshness from `unit_states`
+ * (D-002, D-051).
  */
 export async function attachDiscoverySpacePhotos(
   supabase: SupabaseClient<Database>,
@@ -500,31 +504,84 @@ export async function attachDiscoverySpacePhotos(
   return Promise.all(
     spaces.map(async (space) => {
       const fallback = space.cover_photo_url ? [space.cover_photo_url] : []
-      try {
-        const { data: files } = await supabase.storage
-          .from('space-photos')
-          .list(space.id, {
-            limit: 6,
-            sortBy: { column: 'created_at', order: 'asc' },
-          })
-        const listed = (files ?? [])
-          .filter((f) => f.name && !f.name.startsWith('.'))
-          .map(
-            (f) =>
-              supabase.storage.from('space-photos').getPublicUrl(`${space.id}/${f.name}`)
-                .data.publicUrl,
-          )
-        const photoUrls = listed.length > 0 ? listed : fallback
-        return {
-          ...space,
-          cover_photo_url: photoUrls[0] ?? space.cover_photo_url ?? null,
-          photo_urls: photoUrls,
-        }
-      } catch {
-        return {
-          ...space,
-          photo_urls: fallback,
-        }
+
+      const [photoUrls, availability] = await Promise.all([
+        (async () => {
+          try {
+            const { data: files } = await supabase.storage
+              .from('space-photos')
+              .list(space.id, {
+                limit: 6,
+                sortBy: { column: 'created_at', order: 'asc' },
+              })
+            const listed = (files ?? [])
+              .filter((f) => f.name && !f.name.startsWith('.'))
+              .map(
+                (f) =>
+                  supabase.storage
+                    .from('space-photos')
+                    .getPublicUrl(`${space.id}/${f.name}`).data.publicUrl,
+              )
+            return listed.length > 0 ? listed : fallback
+          } catch {
+            return fallback
+          }
+        })(),
+        (async () => {
+          try {
+            const { data: states, error } = await supabase.rpc('unit_states', {
+              p_space_id: space.id,
+            })
+            if (error || !states || states.length === 0) {
+              return {
+                available_units: null,
+                total_units: null,
+                host_updated_at: null,
+              }
+            }
+            const available = states.filter((u) => u.seat_state === 'available')
+            // D-051: oldest host_updated_at among Available units so freshness is never overstated;
+            // if every unit is taken, show the latest Host confirmation across all units.
+            let hostUpdatedAt: string | null = null
+            if (available.length > 0) {
+              let oldest = Infinity
+              for (const unit of available) {
+                const ts = new Date(unit.host_updated_at).getTime()
+                if (Number.isFinite(ts) && ts < oldest) {
+                  oldest = ts
+                  hostUpdatedAt = unit.host_updated_at
+                }
+              }
+            } else {
+              let newest = -Infinity
+              for (const unit of states) {
+                const ts = new Date(unit.host_updated_at).getTime()
+                if (Number.isFinite(ts) && ts > newest) {
+                  newest = ts
+                  hostUpdatedAt = unit.host_updated_at
+                }
+              }
+            }
+            return {
+              available_units: available.length,
+              total_units: states.length,
+              host_updated_at: hostUpdatedAt,
+            }
+          } catch {
+            return {
+              available_units: null,
+              total_units: null,
+              host_updated_at: null,
+            }
+          }
+        })(),
+      ])
+
+      return {
+        ...space,
+        cover_photo_url: photoUrls[0] ?? space.cover_photo_url ?? null,
+        photo_urls: photoUrls,
+        ...availability,
       }
     }),
   )

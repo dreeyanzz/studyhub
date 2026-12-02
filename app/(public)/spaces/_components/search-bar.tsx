@@ -1,9 +1,12 @@
 'use client'
 
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { LocateFixed, Loader2, MapPin, Search, X } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useState } from 'react'
 import { resolveCampusCoordinates } from '@/lib/geo/campuses'
 import { cn } from '@/lib/utils'
+
+const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 }
 
 export interface SearchBarProps {
   query: string
@@ -12,12 +15,17 @@ export interface SearchBarProps {
   onSearchChange: (q: string) => void
   onLocationSelect: (lat: number, lng: number) => void
   onClearLocation?: () => void
+  canUseLocation?: boolean
+  onRequireLocationAuth?: () => void
+  /** Optional inline control rendered inside the search box (e.g. unified Filters trigger). */
+  trailingSlot?: ReactNode
   className?: string
 }
 
 /**
- * SearchBar provides campus/text search and W3C Geolocation trigger
- * for map discovery (STORY-08, FR-1.1, D-031).
+ * SearchBar provides a single unified search box containing text search,
+ * inline geolocation, optional inline Filters trigger, and Search submit
+ * (STORY-08, FR-1.1, D-031, STORY-17).
  */
 export function SearchBar({
   query,
@@ -26,8 +34,12 @@ export function SearchBar({
   onSearchChange,
   onLocationSelect,
   onClearLocation,
+  canUseLocation = true,
+  onRequireLocationAuth,
+  trailingSlot,
   className,
 }: SearchBarProps) {
+  const shouldReduceMotion = useReducedMotion()
   const [inputValue, setInputValue] = useState(query)
   const [isLocating, setIsLocating] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
@@ -39,10 +51,16 @@ export function SearchBar({
       ? resolveCampusCoordinates(query)
       : null
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const runSearch = () => {
     setGeoError(null)
     onSearchChange(inputValue.trim())
+  }
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      runSearch()
+    }
   }
 
   const handleClearInput = () => {
@@ -53,6 +71,11 @@ export function SearchBar({
 
   const handleUseMyLocation = () => {
     setGeoError(null)
+
+    if (!canUseLocation && onRequireLocationAuth) {
+      onRequireLocationAuth()
+      return
+    }
 
     if (hasUserLocation && onClearLocation) {
       onClearLocation()
@@ -76,7 +99,7 @@ export function SearchBar({
         setIsLocating(false)
         if (err.code === 1) {
           setGeoError(
-            'Location permission denied. Search by campus or area name instead.',
+            'Location permission denied. Search by campus or street name instead.',
           )
         } else {
           setGeoError('Unable to retrieve your current location. Please try again.')
@@ -90,130 +113,131 @@ export function SearchBar({
     )
   }
 
+  const feedbackKey = hasUserLocation
+    ? 'location'
+    : matchedCampus
+      ? `campus-${matchedCampus.name}`
+      : geoError
+        ? `error-${geoError}`
+        : null
+
   return (
-    <div
-      data-testid="discovery-search-bar"
-      className={cn('w-full space-y-2.5', className)}
-    >
-      {/* Floating search capsule + location trigger */}
-      <div className="flex flex-col items-stretch gap-2.5 md:flex-row md:items-center">
-        <form
-          role="search"
-          aria-label="Search study spaces"
-          onSubmit={handleSubmit}
-          // Wraps, so at 200% text the Search button drops under the field instead of
-          // running off the screen (SRS §3.2.2: no horizontal scrolling from 360 px).
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-2xl border border-primary/25 bg-card p-1.5 shadow-card transition-all focus-within:border-primary focus-within:shadow-card-hover"
-        >
-          <div className="relative min-w-0 flex-1 basis-full sm:basis-52">
-            <label htmlFor="discovery-search-input" className="sr-only">
-              Search by campus, city, or space name
-            </label>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-primary sm:left-4"
-              aria-hidden="true"
-            />
-            <input
-              id="discovery-search-input"
-              data-testid="discovery-search-input"
-              type="search"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="Campus, city, or space name..."
-              maxLength={100}
-              className="min-h-12 w-full rounded-xl bg-transparent pr-12 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:pl-11 [&::-webkit-search-cancel-button]:appearance-none"
-            />
-            {inputValue.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClearInput}
-                data-testid="clear-search-button"
-                aria-label="Clear search query"
-                className="absolute top-1/2 right-0 inline-flex min-h-12 min-w-12 -translate-y-1/2 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+    <div data-testid="discovery-search-bar" className={cn('wq-search', className)}>
+      <label htmlFor="discovery-search-input" className="sr-only">
+        Campus, street, or Space name
+      </label>
 
-          <button
-            type="submit"
-            data-testid="search-submit-button"
-            className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors duration-150 hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] sm:px-6"
-          >
-            Search
-          </button>
-        </form>
+      <div role="search" aria-label="Search study Spaces" className="wq-search__combo">
+        <Search className="wq-search__icon" aria-hidden="true" />
+        <input
+          id="discovery-search-input"
+          data-testid="discovery-search-input"
+          type="search"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Search campus, street, or Space…"
+          maxLength={100}
+          className="wq-search__input"
+        />
 
-        {/* W3C Geolocation Trigger Button (D-031: 48x48px minimum target) */}
-        <button
+        <AnimatePresence>
+          {inputValue.length > 0 && (
+            <motion.button
+              key="clear-search"
+              type="button"
+              onClick={handleClearInput}
+              data-testid="clear-search-button"
+              aria-label="Clear search query"
+              className="wq-search__clear"
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+              transition={{ duration: 0.14 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.9 }}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        <span className="wq-search__divider" aria-hidden="true" />
+
+        <motion.button
           type="button"
           onClick={handleUseMyLocation}
           disabled={isLocating}
           aria-pressed={hasUserLocation}
+          aria-label={hasUserLocation ? 'Clear near me filter' : 'Use my location'}
+          title={hasUserLocation ? 'Clear near me filter' : 'Near me'}
           data-testid="use-my-location-button"
           className={cn(
-            'inline-flex h-auto min-h-12 max-w-full min-w-12 shrink items-center justify-center gap-2 rounded-2xl border px-5 py-2.5 text-sm font-semibold whitespace-normal shadow-2xs transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] disabled:opacity-60',
-            hasUserLocation
-              ? 'border-primary bg-primary text-primary-foreground hover:bg-primary-hover'
-              : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-surface-subtle',
+            'wq-search__geo-inline',
+            hasUserLocation && 'wq-search__geo-inline--active',
           )}
+          whileHover={shouldReduceMotion ? undefined : { scale: 1.05 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.93 }}
+          transition={TAP_SPRING}
         >
           {isLocating ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           ) : (
-            <LocateFixed
-              className={cn('size-4', hasUserLocation ? 'text-white' : 'text-primary')}
-              aria-hidden="true"
-            />
+            <LocateFixed className="size-4 shrink-0" aria-hidden="true" />
           )}
-          <span>
-            {isLocating
-              ? 'Locating...'
-              : hasUserLocation
-                ? 'Using my location'
-                : 'Use my location'}
-          </span>
-        </button>
+        </motion.button>
+
+        {trailingSlot && <div className="wq-search__inline-slot">{trailingSlot}</div>}
+
+        <motion.button
+          type="button"
+          onClick={runSearch}
+          data-testid="search-submit-button"
+          className="btn btn--primary wq-search__submit"
+          whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+          transition={TAP_SPRING}
+        >
+          Search
+        </motion.button>
       </div>
 
-      {/* Active Campus Resolution / Geolocation Status Feedback */}
-      {(matchedCampus || hasUserLocation || geoError) && (
-        <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-xs">
-          {hasUserLocation && (
-            <span
-              data-testid="active-location-banner"
-              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 font-medium whitespace-normal text-primary"
-            >
-              <LocateFixed className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                Showing spaces near your coordinates ({lat?.toFixed(4)}, {lng?.toFixed(4)}
-                )
+      <AnimatePresence mode="wait">
+        {feedbackKey && (
+          <motion.div
+            key={feedbackKey}
+            aria-live="polite"
+            className="wq-search__feedback"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {hasUserLocation && (
+              <span data-testid="active-location-banner" className="wq-search__badge">
+                <LocateFixed className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Showing Spaces near your location (10 km radius)</span>
               </span>
-            </span>
-          )}
-          {!hasUserLocation && matchedCampus && (
-            <span
-              data-testid="active-campus-banner"
-              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/80 bg-secondary/80 px-3 py-1 font-medium whitespace-normal text-secondary-foreground"
-            >
-              <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span>
-                Campus match: {matchedCampus.name} (within {matchedCampus.radiusKm} km)
+            )}
+            {!hasUserLocation && matchedCampus && (
+              <span data-testid="active-campus-banner" className="wq-search__badge">
+                <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  Campus match: {matchedCampus.name} (within {matchedCampus.radiusKm} km)
+                </span>
               </span>
-            </span>
-          )}
-          {geoError && (
-            <span
-              role="status"
-              data-testid="geolocation-error"
-              className="font-medium text-destructive"
-            >
-              {geoError}
-            </span>
-          )}
-        </div>
-      )}
+            )}
+            {geoError && (
+              <span
+                role="status"
+                data-testid="geolocation-error"
+                className="wq-search__error"
+              >
+                {geoError}
+              </span>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
