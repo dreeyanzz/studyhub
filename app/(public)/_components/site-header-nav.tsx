@@ -108,12 +108,25 @@ export async function fetchHeaderViewer(
 
 function PublicMainNav({ pathname }: { pathname: string | null }) {
   const isLanding = pathname === '/'
+  const isSpaces = pathname === '/spaces' || Boolean(pathname?.startsWith('/spaces/'))
 
   return (
     <nav
       aria-label="Main"
       className="flex flex-wrap items-center gap-0.5 rounded-xl bg-surface-subtle/90 p-1 sm:gap-1"
     >
+      <Link
+        href="/spaces"
+        aria-current={isSpaces ? 'page' : undefined}
+        className={cn(
+          buttonVariants({ variant: 'ghost' }),
+          headerFocus,
+          'h-auto min-h-12 rounded-lg px-2.5 py-2 text-sm whitespace-normal hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4 sm:py-2.5',
+          isSpaces ? activePillClass : 'font-medium text-muted-foreground',
+        )}
+      >
+        Find a Space
+      </Link>
       <Link
         href="/#how-it-works"
         className={cn(
@@ -126,26 +139,6 @@ function PublicMainNav({ pathname }: { pathname: string | null }) {
         )}
       >
         How it Works
-      </Link>
-      <Link
-        href="/#for-seekers"
-        className={cn(
-          buttonVariants({ variant: 'ghost' }),
-          headerFocus,
-          'h-auto min-h-12 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4 sm:py-2.5',
-        )}
-      >
-        For Seekers
-      </Link>
-      <Link
-        href="/#for-hosts"
-        className={cn(
-          buttonVariants({ variant: 'ghost' }),
-          headerFocus,
-          'h-auto min-h-12 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-normal text-muted-foreground hover:bg-card hover:text-foreground hover:shadow-2xs sm:px-4 sm:py-2.5',
-        )}
-      >
-        For Hosts
       </Link>
     </nav>
   )
