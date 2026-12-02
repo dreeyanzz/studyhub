@@ -306,12 +306,12 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
             : 'pointer-events-none -translate-y-2 grid-rows-[0fr] opacity-0',
         )}
       >
-        <div className="overflow-hidden">
+        <div className={expanded ? 'min-w-0' : 'overflow-hidden'}>
           <div className="grid grid-cols-1 gap-5 pb-1 lg:grid-cols-12">
             {/* Card 1: Single Focused Chart Panel — Circle Graph by default, switchable to Line Graph */}
-            <article className="flex flex-col justify-between space-y-5 rounded-3xl border border-border/90 bg-card p-5 shadow-card sm:p-6 lg:col-span-7">
+            <article className="flex min-w-0 flex-col justify-between space-y-5 rounded-3xl border border-border/90 bg-card p-5 shadow-card sm:p-6 lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-heading text-lg font-bold text-foreground">
                     {primaryView === 'composition'
                       ? 'User Composition'
@@ -328,7 +328,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                 <div
                   role="group"
                   aria-label="Analytics chart view"
-                  className="inline-flex rounded-full border border-border bg-surface-subtle p-1"
+                  className="inline-flex max-w-full flex-wrap rounded-2xl border border-border bg-surface-subtle p-1 sm:rounded-full"
                 >
                   <button
                     type="button"
@@ -336,13 +336,13 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                     aria-pressed={primaryView === 'composition'}
                     data-testid="view-mode-composition"
                     className={cn(
-                      'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all',
+                      'inline-flex min-h-12 min-w-12 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all',
                       primaryView === 'composition'
                         ? 'bg-primary text-primary-foreground shadow-2xs'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    <PieChart className="size-3.5" aria-hidden="true" />
+                    <PieChart className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>Circle</span>
                   </button>
                   <button
@@ -351,13 +351,13 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                     aria-pressed={primaryView === 'trend'}
                     data-testid="view-mode-trend"
                     className={cn(
-                      'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all',
+                      'inline-flex min-h-12 min-w-12 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all',
                       primaryView === 'trend'
                         ? 'bg-primary text-primary-foreground shadow-2xs'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    <LineChart className="size-3.5" aria-hidden="true" />
+                    <LineChart className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>Line Graph</span>
                   </button>
                 </div>
@@ -390,7 +390,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
 
                   <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
                     <div className="flex justify-center sm:col-span-5">
-                      <div className="relative size-44 shrink-0">
+                      <div className="relative aspect-square w-44 max-w-full shrink-0">
                         <svg
                           viewBox="0 0 120 120"
                           role="img"
