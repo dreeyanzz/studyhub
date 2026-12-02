@@ -34,8 +34,8 @@ export default async function EditSpacePage({
   const spaceId = spaceIdSchema.safeParse((await params).spaceId)
   if (!spaceId.success) notFound()
 
-  // Owner-scoped as well as by RLS, so an Administrator (D-032) cannot open another
-  // Host's Space here either.
+  // Owner-scoped as well as by RLS, so one Host cannot open another Host's Space
+  // here either.
   const { data: space } = await supabase
     .from('spaces')
     .select(

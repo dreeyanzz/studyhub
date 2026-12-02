@@ -271,7 +271,7 @@ test.describe('Space verification portal (STORY-15)', () => {
     await expect(page).toHaveURL(/\/login\?returnUrl=%2Fadmin$/)
   })
 
-  test('Authenticated Seeker is redirected away from /admin to /seeker (D-032)', async ({
+  test('Authenticated Seeker is redirected away from /admin to /seeker (D-099)', async ({
     page,
   }) => {
     await page.goto('/login')
@@ -284,7 +284,7 @@ test.describe('Space verification portal (STORY-15)', () => {
     await expect(page).toHaveURL(/\/seeker$/)
   })
 
-  test('Authenticated Host is redirected away from /admin to /host (D-032)', async ({
+  test('Authenticated Host is redirected away from /admin to /host (D-099)', async ({
     page,
   }) => {
     await page.goto('/login')

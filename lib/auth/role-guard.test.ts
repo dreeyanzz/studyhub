@@ -65,10 +65,14 @@ describe('evaluateRouteAccess: host', () => {
 })
 
 describe('evaluateRouteAccess: admin', () => {
-  it.each(['/admin', '/seeker', '/host', '/host/spaces'])(
-    'may open %s (D-032)',
+  it.each(['/admin', '/admin/moderation'])('may open %s', (path) => {
+    expect(evaluateRouteAccess(path, 'admin')).toEqual(allow)
+  })
+
+  it.each(['/seeker', '/seeker/reservations', '/host', '/host/spaces'])(
+    'is sent from %s to /admin (D-099)',
     (path) => {
-      expect(evaluateRouteAccess(path, 'admin')).toEqual(allow)
+      expect(evaluateRouteAccess(path, 'admin')).toEqual(redirectTo('/admin'))
     },
   )
 })
@@ -177,8 +181,9 @@ describe('landingPathFor', () => {
     expect(landingPathFor('host', '/admin')).toBe('/host')
   })
 
-  it('lets an admin return to any portal (D-032)', () => {
-    expect(landingPathFor('admin', '/host/spaces')).toBe('/host/spaces')
+  it('sends an admin from another portal back to /admin (D-099)', () => {
+    expect(landingPathFor('admin', '/host/spaces')).toBe('/admin')
+    expect(landingPathFor('admin', '/admin/payments')).toBe('/admin/payments')
   })
 
   it('never returns to /login or /register', () => {

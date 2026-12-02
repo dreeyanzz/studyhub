@@ -37,7 +37,7 @@ export async function SeekerHeader() {
     user.user_metadata.avatar_url.length > 0
       ? user.user_metadata.avatar_url
       : null
-  const notifications = await getSeekerNotifications(supabase, user.id)
+  const notifications = await getSeekerNotifications(supabase)
 
   return (
     <header className="z-40 px-3 pt-3 pb-1 sm:px-6 lg:sticky lg:top-0 lg:px-8">

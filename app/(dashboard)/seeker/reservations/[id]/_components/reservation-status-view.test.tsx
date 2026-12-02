@@ -13,6 +13,7 @@ import { POLL_DELAYS_MS } from './confirmation-poller'
 import {
   BookingToken,
   CancelConfirmation,
+  CheckPaymentStatusLink,
   EndedView,
   HoldStatusBadge,
   PaymentActions,
@@ -179,6 +180,29 @@ describe('ReservedView', () => {
       'Your ₱50.00 fee will be forfeited, and S4 will be released at once.',
     )
     expect(html).toContain('Keep my reservation')
+  })
+})
+
+describe('CheckPaymentStatusLink (#486)', () => {
+  it('shows nothing before a checkout session exists', () => {
+    expect(renderToStaticMarkup(<CheckPaymentStatusLink reservation={base} />)).toBe('')
+  })
+
+  it('links to the return page once checkout has started, with a 48 px target', () => {
+    const html = renderToStaticMarkup(
+      <CheckPaymentStatusLink
+        reservation={{
+          ...base,
+          checkoutSessionId: 'cs_test_1',
+          checkoutUrl: 'https://x',
+        }}
+      />,
+    )
+    expect(text(html)).toBe(
+      'Paid in another tab or on another device? Check payment status',
+    )
+    expect(html).toContain(`href="/seeker/reservations/${base.id}/confirmation"`)
+    expect(html).toContain('min-h-12 min-w-12')
   })
 })
 

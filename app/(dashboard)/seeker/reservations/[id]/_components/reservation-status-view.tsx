@@ -128,6 +128,27 @@ export function PaymentActions({ reservation }: { reservation: MyReservation }) 
 }
 
 /**
+ * "Check payment status", on the hold page once Stripe's checkout has started (#486).
+ * The return page polls for the webhook (W9), but only Stripe's redirect led there,
+ * so a Seeker who paid in another tab or on another device, or closed the tab before
+ * it returned, had no way to reach it. Nothing shows before a checkout exists.
+ */
+export function CheckPaymentStatusLink({ reservation }: { reservation: MyReservation }) {
+  if (!reservation.checkoutSessionId) return null
+  return (
+    <p className="text-sm text-muted-foreground">
+      Paid in another tab or on another device?{' '}
+      <Link
+        href={`${holdPath(reservation)}/confirmation`}
+        className="inline-flex min-h-12 min-w-12 items-center rounded-sm font-semibold text-primary underline underline-offset-4 hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+      >
+        Check payment status
+      </Link>
+    </p>
+  )
+}
+
+/**
  * The confirmation step at `?cancel=1`, which works by keyboard and without
  * JavaScript (design §3, seeker-cancel-pending-hold).
  */

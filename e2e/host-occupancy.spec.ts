@@ -228,7 +228,7 @@ test.describe('Host live occupancy control journeys (STORY-12, TSK-12.7)', () =>
     await expect(page).toHaveURL(/\/login\?returnUrl=%2Fhost%2Fspaces%2F.*%2Foccupancy/i)
   })
 
-  test('Authenticated Seeker is redirected away to /seeker (D-032)', async ({ page }) => {
+  test('Authenticated Seeker is redirected away to /seeker (D-099)', async ({ page }) => {
     await logInAs(page, 'seeker@example.test')
     await expect(page).toHaveURL(/\/seeker$/)
 
@@ -719,16 +719,14 @@ test.describe('Host live occupancy control journeys (STORY-12, TSK-12.7)', () =>
     await expect(page.getByRole('main')).not.toContainText(forbidden)
   })
 
-  // An Administrator may open the Host portal (D-032), but a Space's occupancy page is
-  // its Host's alone, like the edit page (STORY-05 §1.3).
-  test('Administrator gets the same not-found page', async ({ page }) => {
+  // A Space's occupancy page is its Host's alone (STORY-05 §1.3), and an Administrator
+  // never reaches the Host portal at all: another role's portal redirects (D-099).
+  test('Administrator is sent to /admin', async ({ page }) => {
     await logInAs(page, 'admin@example.test', '/host')
-    await expect(page).toHaveURL(/\/host$/)
+    await expect(page).toHaveURL(/\/admin$/)
 
     await page.goto(`/host/spaces/${SPACE_ID}/occupancy`)
-    await expect(
-      page.getByRole('heading', { name: 'This page could not be found.' }),
-    ).toBeVisible()
+    await expect(page).toHaveURL(/\/admin$/)
     await expect(page.getByText('Kapihan Study Hall Occupancy')).toHaveCount(0)
   })
 

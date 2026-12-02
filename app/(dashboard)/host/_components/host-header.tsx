@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { HostNav } from './host-nav'
 import { HostProfileMenu } from './host-profile-menu'
 
-// An Administrator may open this portal too (D-032), so the badge shows the real role.
+// Only Hosts reach this portal (D-099); the badge still reads the role from profiles.
 const roleLabels = { seeker: 'Seeker', host: 'Host', admin: 'Administrator' } as const
 
 /**

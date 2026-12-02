@@ -28,7 +28,7 @@ Verified must not become publicly readable.
 
 - A protected Host portal shell at `/host`, with:
   - the signed-in person's current `profiles.full_name`;
-  - their actual role as a badge (an Administrator may open `/host`, D-032);
+  - their actual role as a badge (an Administrator could open `/host` under D-032; since D-099 only Hosts do);
   - a Spaces navigation item; and
   - a Log out button wired to STORY-03's existing `signOut` Server Action.
 - A server-rendered list of Spaces owned by the signed-in person, newest-updated first.
@@ -398,7 +398,8 @@ The page is ordered for a useful mobile and keyboard flow:
 3. An allow-listed success `Alert` with `role="status"`, when applicable.
 4. A `Create a Space` section containing the create form. Only Hosts may insert a
    Space, so anyone else who may open `/host`, in practice an Administrator (D-032),
-   sees the note "Only Hosts create Spaces" in its place (#145).
+   sees the note "Only Hosts create Spaces" in its place (#145). Since D-099 nobody but
+   a Host reaches `/host`, and the note is gone.
 5. A `Your Spaces` section with the count and list.
 6. An empty-state `Card` when the list has no rows. For anyone but a Host it reads "You
    have no Spaces" and doesn't point to the create section (#145).
@@ -487,8 +488,8 @@ components. `HostHeader` is a Server Component that:
 - includes an `aria-current="page"` Spaces navigation link; and
 - submits the existing `signOut` action.
 
-An Administrator may render this shell (D-032), so neither the badge nor name is
-hard-coded to Host. The page remains an owner portal, not the Administrator queue.
+An Administrator could render this shell under D-032, so neither the badge nor name is
+hard-coded to Host. Since D-099 only Hosts reach it. The page remains an owner portal, not the Administrator queue.
 
 ### 3.6 Responsive behavior
 
@@ -783,7 +784,7 @@ None. The story's apparent choices are already settled:
 - fields and time meaning by D-027 and STORY-01;
 - reads versus mutations by D-010;
 - RLS as the security boundary by D-007;
-- route access for Administrators by D-032;
+- route access for Administrators by D-032, superseded by D-099 (Hosts only);
 - available primitives and light-mode token use by D-031; and
 - the owner split by the Sprint 1 brief.
 
