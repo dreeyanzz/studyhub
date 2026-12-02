@@ -19,6 +19,8 @@ Read the linked design doc first, then the diff. Check:
   - 48×48 px targets, a keyboard path, visible focus, enough contrast
   - works at 360, 768 and 1024 px
   - a list view for anything shown on a map
+  - before/after screenshots in the PR body, each marking where to look (D-098); request
+    changes if they are missing
 - **Words:** glossary terms in code and UI.
 - **Docs:** anything the change makes stale is updated in the same PR.
 - **PR body:** Why, Key Changes and Verification are filled in honestly, and AI use is
@@ -116,7 +118,9 @@ In plain English, in this order:
    page and outcome. Write "not run", and why, for anything skipped. Never report a check
    you did not run.
 6. **Security, accessibility and docs.** Each row of the checklist in
-   [Reviewing a pull request](#reviewing-a-pull-request), answered.
+   [Reviewing a pull request](#reviewing-a-pull-request), answered. For a UI change, say
+   whether the PR's before/after screenshots match what you saw on the local stack
+   (D-098).
 7. **Commits you pushed.** When your person asked you to fix problems on the author's
    branch: each commit and what it changed. The author reviews those commits, so they can
    explain every line in the Final phase.

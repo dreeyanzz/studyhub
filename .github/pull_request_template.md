@@ -6,6 +6,10 @@ Closes #
 
 -
 
+## Before and after
+
+Any UI change (D-098). Before = `main`, after = this branch, desktop and phone, with a ring or arrow and a short label on where to look, and a caption per pair. Delete this section if nothing a user sees changed.
+
 ## Verification
 
 - [ ] `npm run check`
