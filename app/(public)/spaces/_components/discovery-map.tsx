@@ -3,10 +3,7 @@
 import type * as LeafletType from 'leaflet'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { PRICE_TIER_LABELS } from '@/components/discovery/price-tier-badge'
-import { formatReviewRating } from '@/components/review/review-rating'
-import { isSpaceOpen24h, type VerifiedSpaceSearchResult } from '@/lib/data/spaces'
-import { formatHostFreshness } from '@/lib/space/freshness'
+import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 import type { PriceTier } from '@/lib/validation/search'
 
 export interface UnverifiedFocusSpace {
@@ -94,37 +91,48 @@ export function getPinColor(tier: PriceTier): string {
 }
 
 /**
- * Creates a crisp architectural Worq SVG map pin DivIcon with clean active/hover
- * emphasis (zero overlapping floating text banners across dense pins).
+ * Creates a refined Worq signature badge-pin DivIcon with a minimalist desk-lamp
+ * glyph, clean hover lift, and deep-pine/lamp-brass active selection state.
  */
 function createSvgPin(
   L: typeof LeafletType,
-  space: Pick<VerifiedSpaceSearchResult, 'price_tier'>,
+  _space: Pick<VerifiedSpaceSearchResult, 'price_tier'>,
   isActive: boolean,
   isHovered: boolean,
 ) {
-  const color = isActive ? '#b79248' : getPinColor(space.price_tier)
-  const isElevated = isActive || isHovered
-  const scale = isActive ? 1.18 : isHovered ? 1.08 : 1.0
   const zIndex = isActive ? 1000 : isHovered ? 900 : 500
-  const stroke = isActive ? '#173c2d' : '#f8f9f3'
+  const fill = isActive || isHovered ? '#173c2d' : '#215c3f'
+  const ring = isActive ? '#e7cb83' : '#f8f9f3'
+  const lampFill = isActive ? '#e7cb83' : '#f8f9f3'
+  const scale = isActive ? 1.18 : isHovered ? 1.09 : 1.0
+  const translateY = isActive ? -3 : isHovered ? -2 : 0
+  const shadow = isActive
+    ? 'drop-shadow(0 6px 10px rgba(16, 43, 32, 0.42))'
+    : isHovered
+      ? 'drop-shadow(0 4px 8px rgba(16, 43, 32, 0.34))'
+      : 'drop-shadow(0 2px 5px rgba(16, 43, 32, 0.28))'
 
-  const svg = `
-    <div style="position: relative; width: 44px; height: 44px; transform: scale(${scale}); transform-origin: 22px 42px; transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: ${zIndex}; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-      <svg width="30" height="40" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 3px 5px rgba(23,60,45,0.34));">
-        <path d="M17 0C7.611 0 0 7.611 0 17C0 28.5 17 44 17 44C17 44 34 28.5 34 17C34 7.611 26.389 0 17 0Z" fill="${color}" stroke="${stroke}" stroke-width="${isElevated ? '2.6' : '1.8'}"/>
-        <circle cx="17" cy="16" r="7.5" fill="#f8f9f3"/>
-        <circle cx="17" cy="16" r="4" fill="${isActive ? '#173c2d' : color}"/>
+  const html = `
+    <div style="width: 40px; height: 46px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; z-index: ${zIndex}; transform: translateY(${translateY}px) scale(${scale}); transform-origin: 20px 44px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);">
+      <svg width="34" height="42" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: ${shadow}; overflow: visible;">
+        ${
+          isActive
+            ? '<ellipse cx="17" cy="40" rx="8" ry="2.6" fill="rgba(23, 60, 45, 0.28)" />'
+            : ''
+        }
+        <path d="M17 2C9.268 2 3 8.268 3 16C3 25.1 14.3 36.2 16.35 38.15C16.72 38.5 17.28 38.5 17.65 38.15C19.7 36.2 31 25.1 31 16C31 8.268 24.732 2 17 2Z" fill="${fill}" stroke="${ring}" stroke-width="${isActive ? '2.4' : '2'}"/>
+        <path d="M12.5 16.5H21.5L20 11.5H14L12.5 16.5Z" fill="${lampFill}"/>
+        <path d="M17 16.5V21M14.5 21H19.5" stroke="${lampFill}" stroke-width="1.7" stroke-linecap="round"/>
       </svg>
     </div>
   `
 
   return L.divIcon({
     className: 'custom-discovery-pin',
-    html: svg,
-    iconSize: [44, 44],
-    iconAnchor: [22, 42],
-    popupAnchor: [0, -40],
+    html,
+    iconSize: [40, 46],
+    iconAnchor: [20, 42],
+    popupAnchor: [0, -38],
   })
 }
 
@@ -141,74 +149,14 @@ export function escapeHtml(text: string): string {
 }
 
 export function buildPopupHtml(
-  space: Pick<
-    VerifiedSpaceSearchResult,
-    | 'id'
-    | 'name'
-    | 'address'
-    | 'price_tier'
-    | 'distance_km'
-    | 'curated_tags'
-    | 'review_count'
-    | 'avg_overall'
-    | 'available_units'
-    | 'total_units'
-    | 'host_updated_at'
-  > & { opens_at?: string; closes_at?: string },
+  space: Pick<VerifiedSpaceSearchResult, 'id' | 'name' | 'address'>,
 ): string {
-  const rating = formatReviewRating(space.avg_overall, space.review_count)
-  const ratingHtml = `<div style="font-size: 13px; color: #173c2d; font-weight: ${rating.hasReviews ? '500' : '400'}; margin-top: 6px;">${escapeHtml(rating.text)}</div>`
-
-  const availabilityHtml =
-    typeof space.total_units === 'number' &&
-    space.total_units > 0 &&
-    typeof space.available_units === 'number'
-      ? `<div style="font-size: 13px; color: #173c2d; font-weight: 500; margin-top: 4px;">${escapeHtml(`${space.available_units} of ${space.total_units} units available`)}${
-          space.host_updated_at
-            ? ` · ${escapeHtml(formatHostFreshness(space.host_updated_at))}`
-            : ''
-        }</div>`
-      : ''
-
-  const distance =
-    space.distance_km !== null
-      ? `<div style="font-size: 13px; color: #215c3f; font-weight: 500; margin-top: 3px;">${escapeHtml(String(space.distance_km))} km away</div>`
-      : ''
-
-  const hours =
-    space.opens_at && space.closes_at
-      ? `<div style="font-size: 13px; font-family: var(--font-mono, monospace); color: #173c2d; margin-top: 4px;">${escapeHtml(
-          isSpaceOpen24h(space.opens_at, space.closes_at)
-            ? 'Open 24 Hours'
-            : `${space.opens_at.slice(0, 5)} – ${space.closes_at.slice(0, 5)}`,
-        )}</div>`
-      : ''
-
-  const tags =
-    space.curated_tags.length > 0
-      ? `<div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;">${space.curated_tags
-          .slice(0, 4)
-          .map(
-            (tag) =>
-              `<span style="font-size: 13px; font-weight: 400; padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(23,60,45,0.14); background: #e5eddc; color: #173c2d;">${escapeHtml(tag.label)}</span>`,
-          )
-          .join('')}</div>`
-      : ''
-
   return `
-    <div style="font-family: var(--font-text, var(--font-outfit, system-ui, sans-serif)); min-width: 230px; padding: 2px;">
-      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
-        <h3 style="margin: 0; font-family: var(--font-display, var(--font-outfit, system-ui, sans-serif)); font-size: 17px; font-weight: 500; color: #173c2d; line-height: 1.25; letter-spacing: -0.02em;">${escapeHtml(space.name)}</h3>
-        <span style="font-size: 13px; font-weight: 500; padding: 2px 8px; border-radius: 6px; background: #e5eddc; color: #173c2d; white-space: nowrap;">${escapeHtml(PRICE_TIER_LABELS[space.price_tier])}</span>
-      </div>
-      <div style="font-size: 13px; color: #173c2d; margin-top: 4px; line-height: 1.4;">${escapeHtml(space.address)}</div>
-      ${availabilityHtml}
-      ${hours}
-      ${ratingHtml}
-      ${distance}
-      ${tags}
-      <div style="margin-top: 12px; padding-top: 8px;">
-        <a href="/spaces/${encodeURIComponent(space.id)}" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; text-align: center; background: #215c3f; color: #f8f9f3; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; text-decoration: none;">Inspect seats</a>
+    <div style="font-family: var(--font-text, var(--font-outfit, system-ui, sans-serif)); min-width: 200px; max-width: 240px; padding: 2px;">
+      <h3 style="margin: 0; font-family: var(--font-display, var(--font-outfit, system-ui, sans-serif)); font-size: 16px; font-weight: 500; color: #173c2d; line-height: 1.25; letter-spacing: -0.02em;">${escapeHtml(space.name)}</h3>
+      <div style="font-size: 13px; color: #536356; margin-top: 3px; line-height: 1.35;">${escapeHtml(space.address)}</div>
+      <div style="margin-top: 10px;">
+        <a href="/spaces/${encodeURIComponent(space.id)}" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; text-align: center; background: #215c3f; color: #f8f9f3; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; text-decoration: none;">Inspect seats</a>
       </div>
     </div>
   `

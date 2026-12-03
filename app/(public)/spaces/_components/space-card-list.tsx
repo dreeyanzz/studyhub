@@ -66,18 +66,23 @@ export function SpaceCardList({
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map())
   const listRef = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(0)
+  const [prevActiveSpaceId, setPrevActiveSpaceId] = useState(activeSpaceId)
 
   const totalPages = Math.max(1, Math.ceil(spaces.length / PAGE_SIZE))
 
-  // When a Seeker selects a Space on the map that lives on another page, jump to that page.
-  const activeSpacePage = useMemo(() => {
-    if (!activeSpaceId) return null
-    const idx = spaces.findIndex((s) => s.id === activeSpaceId)
-    return idx >= 0 ? Math.floor(idx / PAGE_SIZE) : null
-  }, [activeSpaceId, spaces])
+  // Jump to a Space's page only when activeSpaceId changes (e.g. clicking a pin on the map),
+  // so subsequent Previous/Next clicks can paginate freely even while a card is selected.
+  if (activeSpaceId !== prevActiveSpaceId) {
+    setPrevActiveSpaceId(activeSpaceId)
+    if (activeSpaceId) {
+      const idx = spaces.findIndex((s) => s.id === activeSpaceId)
+      if (idx >= 0) {
+        setPage(Math.floor(idx / PAGE_SIZE))
+      }
+    }
+  }
 
-  const currentPage =
-    activeSpacePage !== null ? activeSpacePage : Math.min(page, totalPages - 1)
+  const currentPage = Math.min(page, totalPages - 1)
 
   const pageSpaces = useMemo(
     () => spaces.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE),
