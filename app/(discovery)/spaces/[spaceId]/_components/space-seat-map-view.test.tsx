@@ -56,6 +56,12 @@ const mockZones: SeatMapZone[] = [
   },
 ]
 
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
 describe('SpaceSeatMapView (STORY-11, TSK-11.5)', () => {
   it('renders view switcher with role="group" and ?view=grid / ?view=list links supporting non-JS navigation (SRS §3.2.2)', () => {
     const html = renderToStaticMarkup(
@@ -106,7 +112,8 @@ describe('SpaceSeatMapView (STORY-11, TSK-11.5)', () => {
     expect(html).toContain(
       `S2, Seat, Occupied, ${formatDateTime('2026-11-11T09:00:00Z')}`,
     )
-    expect(html).not.toContain('Host-updated')
+    // no relative time on the server, so the first render matches the browser's
+    expect(html).not.toMatch(/ ago/)
   })
 
   it('renders list view when initialView is list', () => {
@@ -135,7 +142,7 @@ describe('SpaceSeatMapView (STORY-11, TSK-11.5)', () => {
     )
 
     expect(html).toContain('data-testid="selected-unit-panel"')
-    expect(html).toContain('Selected Unit: S1')
+    expect(text(html)).toContain('Selected Unit: S1')
     expect(html).toContain('Quiet desks')
     expect(html).toContain('data-testid="mock-hold-btn"')
     expect(html).toContain('Hold S1 for 15 min')
@@ -197,7 +204,7 @@ describe('SpaceSeatMapView (STORY-11, TSK-11.5)', () => {
     )
 
     expect(html).toContain('data-testid="selected-unit-panel"')
-    expect(html).toContain('Selected Unit: S1')
+    expect(text(html)).toContain('Selected Unit: S1')
 
     // Hold slots suppressed
     expect(html).not.toContain('data-testid="mock-hold-btn"')
@@ -223,10 +230,10 @@ describe('SpaceSeatMapView (STORY-11, TSK-11.5)', () => {
     )
 
     expect(html).toContain('data-testid="selected-unit-panel"')
-    expect(html).toContain('Selected Unit: S2')
-    expect(html).toContain('This unit is currently')
-    expect(html).toContain('Occupied')
-    expect(html).toContain('It is not available to hold right now.')
+    expect(text(html)).toContain('Selected Unit: S2')
+    expect(text(html)).toContain(
+      'S2 is Occupied right now, so it can&#x27;t be held. Pick an Available unit.',
+    )
 
     // Hold slots suppressed
     expect(html).not.toContain('Hold')
@@ -279,6 +286,6 @@ describe('SpaceSeatMapView (STORY-11, TSK-11.5)', () => {
 
     expect(html).toContain('Hold S1')
     expect(html).toContain('Hold this unit')
-    expect(html).toContain('Reservation fee: ₱50.00.')
+    expect(text(html)).toContain('Reservation fee ₱50.00')
   })
 })

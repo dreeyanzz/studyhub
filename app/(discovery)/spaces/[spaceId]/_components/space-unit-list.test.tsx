@@ -93,9 +93,10 @@ describe('SpaceUnitList (STORY-11, TSK-11.5)', () => {
     expect(html).not.toContain('overflow-hidden')
     expect(html).not.toContain('truncate')
 
-    // Touch targets meet 48x48 px minimum (D-031)
-    const touchMatches = [...html.matchAll(/min-h-12\s+min-w-12/g)]
-    expect(touchMatches.length).toBeGreaterThanOrEqual(3)
+    // Every unit gets a select button, the selected one filled; .sp-list__row > .btn makes them
+    // 48 x 48 px (SRS §3.2.2), which e2e/accessibility.spec.ts measures.
+    expect(html.match(/class="btn btn--primary"/g)).toHaveLength(1)
+    expect(html.match(/class="btn btn--secondary"/g)?.length).toBeGreaterThanOrEqual(2)
   })
 
   it('renders empty message when zones list is empty', () => {

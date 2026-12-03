@@ -13,40 +13,40 @@ describe('SpaceTags (STORY-11, TSK-11.6)', () => {
 
   const customTags = ['espresso-bar', 'ergonomic-chairs', 'quiet-corner']
 
-  it('renders curated amenity tags with h2 heading, solid primary styling, and category icons', () => {
+  it("renders curated amenity tags as a spec sheet under an h2, in the first screen's side panel", () => {
     const html = renderToStaticMarkup(
       <SpaceTags curatedTags={curatedTags} customTags={[]} />,
     )
 
     expect(html).toContain('data-testid="curated-tags"')
+    // The panel sits straight under the first screen's h1, so its blocks are h2s (STORY-17).
     expect(html).toContain('<h2')
     expect(html).not.toContain('<h3')
-    expect(html).toContain('Curated Amenities')
+    expect(html).toContain('Wi-Fi, power and noise specs')
+    expect(html).toContain('class="rows rows--spec"')
 
-    // Solid primary styling per D-006 and issue #270
-    expect(html).toContain('text-primary')
-    expect(html).toContain('bg-primary/10')
-    expect(html).toContain('border-primary/20')
-
-    // Each of the 4 curated tags renders an SVG icon
-    const svgMatches = [...html.matchAll(/<svg\b/g)]
-    expect(svgMatches).toHaveLength(curatedTags.length)
-
-    // Labels
-    expect(html).toContain('Wi-Fi: Fast (50+ Mbps)')
-    expect(html).toContain('Outlets: Every Seat')
-    expect(html).toContain('Noise: Silent Study')
-    expect(html).toContain('Air Conditioning')
+    // "Wi-Fi: Fast (50+ Mbps)" reads as the row "Wi-Fi" with the value "Fast (50+ Mbps)"
+    expect(html).toContain(
+      '<span class="rows__name">Wi-Fi</span><span class="rows__value">Fast (50+ Mbps)</span>',
+    )
+    expect(html).toContain(
+      '<span class="rows__name">Outlets</span><span class="rows__value">Every Seat</span>',
+    )
+    expect(html).toContain(
+      '<span class="rows__name">Noise</span><span class="rows__value">Silent Study</span>',
+    )
+    expect(html.match(/<li>/g)).toHaveLength(curatedTags.length)
 
     // No custom tags section
     expect(html).not.toContain('data-testid="custom-tags"')
     expect(html).not.toContain('Host custom tags')
   })
 
-  it('renders fallback Tag icon when category is unknown or omitted', () => {
+  it('names a label with no colon by its category, or "Amenity" when the category is unknown', () => {
     const html = renderToStaticMarkup(
       <SpaceTags
         curatedTags={[
+          { id: 'ac_full', label: 'Air Conditioning', category: 'ac' },
           { id: 'unknown_cat', label: 'Lockers', category: 'other' },
           { id: 'no_cat', label: 'Standing Mat' },
         ]}
@@ -54,13 +54,18 @@ describe('SpaceTags (STORY-11, TSK-11.6)', () => {
       />,
     )
 
-    const svgMatches = [...html.matchAll(/<svg\b/g)]
-    expect(svgMatches).toHaveLength(2)
-    expect(html).toContain('Lockers')
-    expect(html).toContain('Standing Mat')
+    expect(html).toContain(
+      '<span class="rows__name">Air</span><span class="rows__value">Air Conditioning</span>',
+    )
+    expect(html).toContain(
+      '<span class="rows__name">Amenity</span><span class="rows__value">Lockers</span>',
+    )
+    expect(html).toContain(
+      '<span class="rows__name">Amenity</span><span class="rows__value">Standing Mat</span>',
+    )
   })
 
-  it('renders host custom tags with distinct outline styling and overflow wrapping under a separate "Host custom tags" h2 label (D-006)', () => {
+  it('renders host custom tags apart from the curated ones, under their own label (D-006)', () => {
     const longCustomTag = 'superlongcustomtagwithoutspace' // 30 chars
     const html = renderToStaticMarkup(
       <SpaceTags curatedTags={[]} customTags={[...customTags, longCustomTag]} />,
@@ -68,20 +73,9 @@ describe('SpaceTags (STORY-11, TSK-11.6)', () => {
 
     expect(html).toContain('data-testid="custom-tags"')
     expect(html).toContain('<h2')
-    expect(html).not.toContain('<h3')
-    expect(html).toContain('Host custom tags')
-
-    // Distinct outline styling and overflow wrapping specifically on the custom tag listitem pills (D-006)
-    const pillMatches = [...html.matchAll(/<span role="listitem" class="([^"]+)"/g)]
-    expect(pillMatches).toHaveLength(4)
-    for (const [, pillClass] of pillMatches) {
-      expect(pillClass).toContain('text-muted-foreground')
-      expect(pillClass).toContain('bg-muted/40')
-      expect(pillClass).toContain('border-muted-foreground/30')
-      expect(pillClass).toContain('max-w-full')
-      expect(pillClass).toContain('min-w-0')
-      expect(pillClass).toContain('wrap-anywhere')
-    }
+    expect(html).toContain('Features the Host tagged')
+    expect(html).toContain('aria-label="Host custom tags"')
+    expect(html.match(/class="sp-tags__chip"/g)).toHaveLength(4)
 
     // Tags with a visual # prefix that screen readers skip
     const hash = '<span aria-hidden="true">#</span>'

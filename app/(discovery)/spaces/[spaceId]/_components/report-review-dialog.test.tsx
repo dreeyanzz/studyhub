@@ -11,7 +11,7 @@ const SPACE_ID = 'e0000000-0000-4000-8000-000000000001'
 const REVIEW_ID = 'a1000000-0000-4000-8000-000000000001'
 
 describe('ReportReviewDialog and ReportReviewForm (STORY-13, TSK-13.5, FR-4.2, D-080)', () => {
-  it('renders a 48px Report button and polite live region when not yet reported', () => {
+  it('renders a Report button (48px from .sp-text-btn) and polite live region when not yet reported', () => {
     const html = renderToStaticMarkup(
       <ReportReviewDialog
         spaceId={SPACE_ID}
@@ -23,7 +23,7 @@ describe('ReportReviewDialog and ReportReviewForm (STORY-13, TSK-13.5, FR-4.2, D
     expect(html).toContain('role="status"')
     expect(html).toContain('aria-live="polite"')
     expect(html).toContain(`data-testid="report-review-trigger-${REVIEW_ID}"`)
-    expect(html).toContain('min-h-12')
+    expect(html).toContain('class="sp-text-btn"')
     expect(html).toContain('Report')
     expect(html).not.toContain('You reported this')
   })

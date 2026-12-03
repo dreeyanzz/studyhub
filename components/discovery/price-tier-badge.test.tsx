@@ -3,26 +3,35 @@ import { describe, expect, it } from 'vitest'
 import { PriceTierBadge } from './price-tier-badge'
 
 describe('PriceTierBadge (STORY-08, D-027)', () => {
-  it('renders standard labels for all price tiers', () => {
+  it('renders standard labels for all price tiers, each tagged with its tier', () => {
     const freeHtml = renderToStaticMarkup(<PriceTierBadge tier="free" />)
     expect(freeHtml).toContain('Free')
     expect(freeHtml).toContain('price-tier-badge-free')
-    expect(freeHtml).toContain('bg-emerald-100')
+    expect(freeHtml).toContain('data-tier="free"')
 
     const budgetHtml = renderToStaticMarkup(<PriceTierBadge tier="budget" />)
     expect(budgetHtml).toContain('Budget')
     expect(budgetHtml).toContain('price-tier-badge-budget')
-    expect(budgetHtml).toContain('bg-sky-100')
+    expect(budgetHtml).toContain('data-tier="budget"')
 
     const standardHtml = renderToStaticMarkup(<PriceTierBadge tier="standard" />)
     expect(standardHtml).toContain('Standard')
     expect(standardHtml).toContain('price-tier-badge-standard')
-    expect(standardHtml).toContain('bg-amber-100')
+    expect(standardHtml).toContain('data-tier="standard"')
 
     const premiumHtml = renderToStaticMarkup(<PriceTierBadge tier="premium" />)
     expect(premiumHtml).toContain('Premium')
     expect(premiumHtml).toContain('price-tier-badge-premium')
-    expect(premiumHtml).toContain('bg-purple-100')
+    expect(premiumHtml).toContain('data-tier="premium"')
+  })
+
+  it('gives every tier its own colours, none of them violet (D-031)', () => {
+    const classes = (['free', 'budget', 'standard', 'premium'] as const).map(
+      (tier) =>
+        /class="([^"]*)"/.exec(renderToStaticMarkup(<PriceTierBadge tier={tier} />))?.[1],
+    )
+    expect(new Set(classes).size).toBe(4)
+    for (const c of classes) expect(c).not.toMatch(/purple|violet/)
   })
 
   it('renders currency symbols when showSymbol is true', () => {

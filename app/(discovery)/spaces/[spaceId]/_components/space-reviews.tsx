@@ -94,9 +94,10 @@ export function SpaceReviews({
         id="reviews"
         className={className ? `sp-reviews-compact ${className}` : 'sp-reviews-compact'}
       >
-        <h3 id="reviews-heading" className="sp-tags__head">
+        {/* In the first screen's side panel, straight under its h1 (STORY-17). */}
+        <h2 id="reviews-heading" className="sp-tags__head">
           Reviews
-        </h3>
+        </h2>
         <div className="sp-empty" data-testid="reviews-empty-state">
           <p className="sp-empty__title">No reviews yet</p>
           <p className="muted">Be the first to review after checking in.</p>

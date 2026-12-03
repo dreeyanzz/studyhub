@@ -57,24 +57,34 @@ describe('DiscoveryShell component and filter helpers (STORY-08, FR-1.1, FR-1.2,
   ]
 
   it('renders search bar, desktop filter panel, mobile filter drawer, and split-screen list/map', () => {
-    const html = renderToStaticMarkup(<DiscoveryShell spaces={mockSpaces} />)
+    const html = renderToStaticMarkup(
+      <DiscoveryShell spaces={mockSpaces} initialAuthenticated />,
+    )
 
     expect(html).toContain('discovery-shell')
     expect(html).toContain('discovery-search-bar')
     expect(html).toContain('filter-panel')
     expect(html).toContain('filter-drawer-trigger')
-    expect(html).toContain('aria-label="Study spaces list"')
-    expect(html).toContain('aria-label="Discovery map"')
+    expect(html).toContain('aria-label="Study Spaces list"')
+    expect(html).toContain('aria-label="Interactive discovery map"')
     expect(html).toContain('Talamban Study Haven')
     expect(html).toContain('IT Park 24/7 Pod')
   })
 
-  it('renders floating mobile view toggle button with 48px touch target (D-031)', () => {
+  it('renders the floating mobile view toggle button (its 48px is measured in e2e, D-031)', () => {
     const html = renderToStaticMarkup(<DiscoveryShell spaces={mockSpaces} />)
 
-    expect(html).toContain('mobile-view-toggle')
+    expect(html).toContain('data-testid="mobile-view-toggle" aria-label="Show map view"')
     expect(html).toContain('Map view')
-    expect(html).toContain('min-h-12 min-w-12')
+  })
+
+  it('offers a signed-out visitor search, and sign-in for the filters and seat maps', () => {
+    const html = renderToStaticMarkup(<DiscoveryShell spaces={mockSpaces} />)
+
+    expect(html).toContain('discovery-search-bar')
+    expect(html).toContain('Log in for full access')
+    expect(html).not.toContain('data-testid="filter-panel"')
+    expect(html).not.toContain('data-testid="filter-drawer-trigger"')
   })
 
   it('combines multi-criteria curated filters with strict AND logic', () => {
@@ -147,14 +157,7 @@ describe('DiscoveryShell component and filter helpers (STORY-08, FR-1.1, FR-1.2,
     expect(gpsCenter.zoom).toBe(15)
   })
 
-  it('renders an accessible 48px sort control and sorts by open_now, rating, and nearest (STORY-17)', () => {
-    const html = renderToStaticMarkup(<DiscoveryShell spaces={mockSpaces} />)
-    expect(html).toContain('data-testid="discovery-sort"')
-    expect(html).toContain('min-h-12')
-    expect(html).toContain('Open now first')
-    expect(html).toContain('Highest rated')
-    expect(html).toContain('Nearest')
-
+  it('sorts by open_now, rating, and nearest (STORY-17)', () => {
     // 15:30 UTC = 23:30 Asia/Manila (space-1 closes at 23:00, space-2 is 24h)
     const nowManila2330 = new Date('2026-11-11T15:30:00Z')
     const openFirst = sortSpacesClientSide(mockSpaces, 'open_now', nowManila2330)

@@ -36,9 +36,7 @@ describe('HoldUnitPanel (design §3)', () => {
   it('offers a Seeker the fee, the fitting wait windows (shortest chosen) and "Hold this unit"', () => {
     const html = render({})
     expect(text(html)).toContain('Hold S4')
-    expect(text(html)).toContain(
-      "Reservation fee: ₱50.00. You'll have 10 minutes to pay.",
-    )
+    expect(text(html)).toContain('Reservation fee ₱50.00 Time to pay 10 minutes')
     expect(text(html)).toContain('How long should we keep it after you pay?')
     expect(html.match(/type="radio"/g)).toHaveLength(4)
     // Only the shortest is checked, whatever order React writes the attributes in.
@@ -68,15 +66,14 @@ describe('HoldUnitPanel (design §3)', () => {
       }),
       'no wait window fits': render({ terms: { ...terms, waitWindowMinutes: [] } }),
     }
+    // .sp-hold .btn in space-profile.css makes them wrap at 48px or taller; the 200% text
+    // check in e2e/accessibility.spec.ts measures it.
     for (const [state, html] of Object.entries(states)) {
-      const buttons = [...html.matchAll(/class="([^"]*group\/button[^"]*)"/g)].map(
-        (match) => match[1] ?? '',
-      )
+      expect(html, state).toMatch(/^<(div|form) class="sp-hold"/)
+      const buttons = [...html.matchAll(/class="(btn [^"]*)"/g)].map((m) => m[1] ?? '')
       expect(buttons.length, state).toBeGreaterThan(0)
       for (const classes of buttons) {
-        expect(classes, state).toContain('h-auto min-h-12 max-w-full')
-        expect(classes, state).toContain('whitespace-normal')
-        expect(classes, state).not.toContain('whitespace-nowrap')
+        expect(classes, state).toMatch(/^btn btn--(primary|secondary)/)
       }
     }
   })
@@ -120,9 +117,7 @@ describe('HoldUnitPanel (design §3)', () => {
   it('offers a signed-out visitor sign-in and a Seeker account, both back to this profile (D-058)', () => {
     const html = render({ viewerRole: null })
     const back = encodeURIComponent(`/spaces/${spaceId}`)
-    expect(text(html)).toContain(
-      "Reservation fee: ₱50.00. You'll have 10 minutes to pay.",
-    )
+    expect(text(html)).toContain('Reservation fee ₱50.00 Time to pay 10 minutes')
     expect(text(html)).toContain('Sign in as a Seeker to hold this unit.')
     expect(html).toContain(`href="/login?returnUrl=${back}"`)
     expect(html).toContain(`href="/register?returnUrl=${back}&amp;role=seeker"`)

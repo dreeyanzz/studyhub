@@ -148,6 +148,8 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch)
 }
 
+/** The pin popup (D-003): the Space's name and address and the way into its seats, its one control
+ *  at the 48 px minimum (D-031). Host-written text is escaped. */
 export function buildPopupHtml(
   space: Pick<VerifiedSpaceSearchResult, 'id' | 'name' | 'address'>,
 ): string {
@@ -156,7 +158,7 @@ export function buildPopupHtml(
       <h3 style="margin: 0; font-family: var(--font-display, var(--font-outfit, system-ui, sans-serif)); font-size: 16px; font-weight: 500; color: #173c2d; line-height: 1.25; letter-spacing: -0.02em;">${escapeHtml(space.name)}</h3>
       <div style="font-size: 13px; color: #536356; margin-top: 3px; line-height: 1.35;">${escapeHtml(space.address)}</div>
       <div style="margin-top: 10px;">
-        <a href="/spaces/${encodeURIComponent(space.id)}" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; text-align: center; background: #215c3f; color: #f8f9f3; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; text-decoration: none;">Inspect seats</a>
+        <a href="/spaces/${encodeURIComponent(space.id)}" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-align: center; background: #215c3f; color: #f8f9f3; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; text-decoration: none;">Inspect seats</a>
       </div>
     </div>
   `

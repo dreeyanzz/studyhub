@@ -54,7 +54,7 @@ export function SpaceTags({ curatedTags, customTags, className }: SpaceTagsProps
     >
       {hasCurated && (
         <div data-testid="curated-tags" className="sp-tags__block">
-          <h3 className="sp-tags__head">Wi-Fi, power and noise specs</h3>
+          <h2 className="sp-tags__head">Wi-Fi, power and noise specs</h2>
           <ul className="rows rows--spec" aria-label="Curated amenity tags">
             {curatedTags.map((tag) => {
               const { name, value } = splitLabel(tag)
@@ -71,7 +71,7 @@ export function SpaceTags({ curatedTags, customTags, className }: SpaceTagsProps
 
       {hasCustom && (
         <div data-testid="custom-tags" className="sp-tags__block">
-          <h3 className="sp-tags__head">Features the Host tagged</h3>
+          <h2 className="sp-tags__head">Features the Host tagged</h2>
           <ul className="sp-tags__custom" aria-label="Host custom tags">
             {customTags.map((tag) => (
               <li key={tag} className="sp-tags__chip">

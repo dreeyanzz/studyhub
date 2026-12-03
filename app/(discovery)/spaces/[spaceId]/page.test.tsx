@@ -258,13 +258,11 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     expect(html).toContain('Kapihan Study Hall')
     expect(html).toContain('123 Colon Street, Cebu City')
     expect(html).toContain('A quiet study haven with premium coffee.')
-    expect(html).toContain('Back to search')
-    // Every link back goes to discovery search, which lives at /spaces (STORY-08)
-    expect(html).toContain('href="/spaces"')
+    // The way back to discovery search is the nav's Spaces link (STORY-17), outside the page.
     expect(html).not.toContain('href="/"')
     expect(html).toContain('Open 24 hours')
-    expect(html).toContain('data-testid="price-tier-badge-budget"')
-    expect(html).toContain('Budget (₱)')
+    expect(html).toContain('Budget tier')
+    expect(html).toContain('href="#seats"')
     // No closed or empty notice
     expect(html).not.toContain('This Space is closed now')
     expect(html).not.toContain('No units are currently Available')
@@ -378,9 +376,10 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     })
     const html = renderToStaticMarkup(page)
 
-    expect(html).toContain('No units available')
-    expect(html).toContain('No units are currently available. Check back later or')
+    expect(html).toContain('No units available.')
+    expect(html).toContain('Check back later or')
     expect(html).toContain('explore other spaces')
+    expect(html).toContain('href="/spaces"')
     expect(html).toContain('data-testid="seeker-profile-no-available-unit"')
     expect(html).not.toContain('href="/"')
   })
@@ -392,8 +391,10 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     })
     const html = renderToStaticMarkup(page)
 
-    expect(html).toContain('data-testid="space-photos-empty"')
-    expect(html).toContain('No Space photos uploaded yet')
+    // The Space's own artwork stands in behind the first screen (STORY-17).
+    expect(html).toContain('data-backdrop="ambient"')
+    expect(html).toContain('class="space-art"')
+    expect(html).not.toContain('See all')
   })
 
   it('renders photo gallery carousel with cover image when storage photos exist', async () => {
@@ -406,11 +407,12 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     })
     const html = renderToStaticMarkup(page)
 
-    expect(html).toContain('role="region"')
-    expect(html).toContain('aria-roledescription="carousel"')
-    expect(html).toContain(`alt="Photo of ${mockSpace!.name} (1 of 2)"`)
-    expect(html).toContain('1 / 2')
-    expect(html).toContain('aria-label="Photo thumbnails"')
+    // The photos crossfade behind the first screen, with a viewer and one dot each (STORY-17).
+    expect(html).toContain('data-backdrop="photos"')
+    expect(html.match(/class="sp-backdrop__slide"/g)).toHaveLength(2)
+    expect(html).toContain('See all 2 photos')
+    expect(html).toContain('aria-label="Show photo 1 of 2" aria-pressed="true"')
+    expect(html).toContain(`aria-label="Photos of ${mockSpace!.name}"`)
   })
 
   it('renders curated and custom tags on space profile in deterministic category and display_order sequence (TSK-11.6)', async () => {
@@ -452,16 +454,14 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
 
     expect(html).toContain('data-testid="space-tags"')
     expect(html).toContain('data-testid="curated-tags"')
-    expect(html).toContain('Wi-Fi: Basic')
-    expect(html).toContain('Wi-Fi: Fast (50+ Mbps)')
-    expect(html).toContain('Air Conditioning')
+    // Each curated tag reads as a spec row: "Wi-Fi: Basic" is Wi-Fi, Basic.
+    const basic = html.indexOf('<span class="rows__value">Basic</span>')
+    const fast = html.indexOf('<span class="rows__value">Fast (50+ Mbps)</span>')
+    const air = html.indexOf('<span class="rows__value">Air Conditioning</span>')
+    expect(basic).toBeGreaterThan(-1)
     // Deterministic order: wifi (display_order 1 -> 2) before ac
-    expect(html.indexOf('Wi-Fi: Basic')).toBeLessThan(
-      html.indexOf('Wi-Fi: Fast (50+ Mbps)'),
-    )
-    expect(html.indexOf('Wi-Fi: Fast (50+ Mbps)')).toBeLessThan(
-      html.indexOf('Air Conditioning'),
-    )
+    expect(basic).toBeLessThan(fast)
+    expect(fast).toBeLessThan(air)
     expect(html).toContain('data-testid="custom-tags"')
     expect(html).toContain('<span aria-hidden="true">#</span>coffee-available')
 
@@ -479,12 +479,11 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     })
     const html = renderToStaticMarkup(page)
 
-    expect(html).toContain('Current Availability')
-    expect(html).toContain('Main Hall:')
-    expect(html).toContain('1 available')
-    expect(html).toContain('1 total')
+    // The seat section's heading carries the Space-wide count; each zone's plan its own.
+    expect(html).toContain('id="seat-selection-heading"')
+    expect(html).toContain('1 of 1 free now.')
+    expect(html).toContain('Main Hall')
     expect(html).toContain('data-testid="space-seat-map-view"')
-    expect(html).toContain('Seat Selection')
     expect(html).toContain('Seat map')
     expect(html).toContain('Accessible list')
   })
@@ -509,7 +508,7 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     const html = renderToStaticMarkup(page)
 
     expect(html).toContain('data-testid="selected-unit-panel"')
-    expect(html).toContain('Selected Unit: D1')
+    expect(html).toContain('Selected Unit: </span>D1')
     expect(html).toContain('Main Hall')
   })
 
@@ -528,7 +527,7 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     })
     const html = renderToStaticMarkup(page)
 
-    expect(html).toContain('Reservation fee: ₱50.00.')
+    expect(html).toContain('<span class="rows__value">₱50.00</span>')
     expect(html).toContain('Sign in as a Seeker to hold this unit.')
     expect(html).toContain(`href="/login?returnUrl=%2Fspaces%2F${VALID_SPACE_ID}"`)
   })
@@ -586,7 +585,7 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     it('shows no notice and opens the hold panel when the unit is Available', async () => {
       const html = await renderFromHistory({ unit: 'u1' })
       expect(html).not.toContain('data-testid="hold-again-notice"')
-      expect(html).toContain('Selected Unit: D1')
+      expect(html).toContain('Selected Unit: </span>D1')
     })
 
     it('says the unit is taken, with its state in words, when it is not Available', async () => {
@@ -616,7 +615,7 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     it('announces the notice as a status', async () => {
       const html = await renderFromHistory({ unit_removed: '1' })
       expect(html).toMatch(
-        /<div[^>]*role="status"[^>]*data-testid="hold-again-notice"|<div[^>]*data-testid="hold-again-notice"[^>]*role="status"/,
+        /<p[^>]*role="status"[^>]*data-testid="hold-again-notice"|<p[^>]*data-testid="hold-again-notice"[^>]*role="status"/,
       )
     })
 
@@ -731,7 +730,12 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
       const meta = await generateMetadata({
         params: Promise.resolve({ spaceId: VALID_SPACE_ID }),
       })
-      expect(meta).toEqual({ title: 'Kapihan Study Hall' })
+      expect(meta).toEqual({
+        title:
+          'Kapihan Study Hall: study and co-working seats in 123 Colon Street, Cebu City',
+        description:
+          'Pick an open unit on Kapihan Study Hall’s seat map and hold it before you travel.',
+      })
     })
   })
 })

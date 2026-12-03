@@ -128,10 +128,13 @@ export function SpaceCardList({
           <div className="wq-list__empty-icon">
             <SearchX className="size-6" aria-hidden="true" />
           </div>
-          <h3 className="wq-list__empty-title">No study Spaces match these filters</h3>
+          {/* The copy is STORY-08 design §4's (seeker-search-no-results); e2e/seeker-journey.spec.ts
+              reads it. */}
+          <h2 className="wq-list__empty-title">
+            No study spaces found matching your criteria.
+          </h2>
           <p className="wq-list__empty-body">
-            Widen the search radius or clear one of your active filters to see more
-            Spaces.
+            Try expanding your search area or clearing some filters.
           </p>
           <div className="wq-list__empty-act">
             {onClearFilters ? (

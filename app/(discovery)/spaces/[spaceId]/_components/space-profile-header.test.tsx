@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { SpaceProfileHeader } from './space-profile-header'
 
-describe('SpaceProfileHeader (STORY-11, TSK-11.3)', () => {
+describe('SpaceProfileHeader (STORY-11, TSK-11.3, STORY-17)', () => {
   const baseSpace = {
     id: 'e0000000-0000-4000-8000-000000000001',
     name: 'Kapihan Study Hall',
@@ -31,10 +31,13 @@ describe('SpaceProfileHeader (STORY-11, TSK-11.3)', () => {
     expect(html).toContain('Kapihan Study Hall')
     expect(html).toContain('<h1')
     expect(html).toContain('123 Colon Street, Cebu City')
-    expect(html).toContain('Hours: 08:00 to 22:00')
+    expect(html).toContain('08:00 to 22:00 · ')
     expect(html).toContain('Open now · Closes at 22:00')
-    expect(html).toContain('data-testid="price-tier-badge-budget"')
-    expect(html).toContain('Budget (₱)')
+    expect(html).toContain('data-open="true"')
+    expect(html).toContain('Budget tier')
+    // the one main action goes to the seat map
+    expect(html).toContain('href="#seats"')
+    expect(html).toContain('Hold a seat')
     expect(html).toContain('A cozy corner for deep focus and espresso.')
   })
 
@@ -53,7 +56,7 @@ describe('SpaceProfileHeader (STORY-11, TSK-11.3)', () => {
     )
 
     expect(html).toContain('Closed · Opens at 08:00')
-    expect(html).toContain('text-muted-foreground')
+    expect(html).toContain('data-open="false"')
   })
 
   it('renders 24 hours badge when space is open 24 hours', () => {
@@ -76,8 +79,9 @@ describe('SpaceProfileHeader (STORY-11, TSK-11.3)', () => {
       />,
     )
 
-    expect(html).toContain('Hours: Open 24 hours')
-    expect(html).toContain('Open 24 hours')
+    // the status line says it once; the address line drops the hours
+    expect(html.match(/Open 24 hours/g)).toHaveLength(1)
+    expect(html).toContain('Budget tier')
   })
 
   it('omits description paragraph when description is null', () => {
@@ -95,6 +99,7 @@ describe('SpaceProfileHeader (STORY-11, TSK-11.3)', () => {
     )
 
     expect(html).not.toContain('A cozy corner')
+    expect(html).toContain('Study and co-working seats at 123 Colon Street, Cebu City.')
   })
 
   it('shows the upfront hold fee when holdFeeAmount is provided', () => {
@@ -109,9 +114,11 @@ describe('SpaceProfileHeader (STORY-11, TSK-11.3)', () => {
           is24Hours: false,
         }}
         holdFeeAmount={5000}
+        paymentWindowMinutes={10}
       />,
     )
 
-    expect(html).toContain('Hold fee: ₱50.00')
+    expect(html).toContain('<b>₱50.00</b> reservation fee')
+    expect(html).toContain('10 minutes to pay')
   })
 })
