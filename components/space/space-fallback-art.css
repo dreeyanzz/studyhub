@@ -1,0 +1,109 @@
+/* A Space's artwork while it has no photographs (STORY-17, components/space/space-fallback-art). */
+.space-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(
+    var(--sa-angle, 135deg),
+    var(--sa-base, #0f2a1e) 0%,
+    color-mix(in oklab, var(--sa-tint, #1d4a36) 45%, var(--sa-base, #0f2a1e)) 100%
+  );
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.space-art__blob {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  filter: blur(18px);
+  opacity: 1;
+  mix-blend-mode: screen;
+}
+
+.space-art__pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0.2;
+  mix-blend-mode: soft-light;
+  color: #ffffff;
+}
+.space-art[data-pattern='dots'] .space-art__pattern {
+  background-image: radial-gradient(currentColor 1.2px, transparent 1.6px);
+  background-size: 16px 16px;
+}
+/* seat rows: short dashes in rows, like desks along a wall */
+.space-art[data-pattern='rows'] .space-art__pattern {
+  background-image: repeating-linear-gradient(
+    90deg,
+    currentColor 0 18px,
+    transparent 18px 26px
+  );
+  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 3px, transparent 3px 22px);
+  mask-image: repeating-linear-gradient(180deg, #000 0 3px, transparent 3px 22px);
+}
+.space-art[data-pattern='arcs'] .space-art__pattern {
+  background-image: repeating-radial-gradient(
+    circle at 100% 100%,
+    transparent 0 22px,
+    currentColor 22px 23.5px
+  );
+}
+
+/* the Space's initials, set large and sunk into the ground */
+.space-art__initials {
+  position: absolute;
+  right: 6%;
+  bottom: -0.12em;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(64px, 30cqi, 160px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: #ffffff;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  user-select: none;
+}
+.space-art[data-variant='card'] {
+  container-type: inline-size;
+}
+
+/* the profile's first screen: wider blur, and a slow drift */
+.space-art[data-variant='backdrop'] .space-art__blob {
+  filter: blur(80px);
+  will-change: transform;
+}
+.space-art[data-variant='backdrop'] .space-art__pattern {
+  opacity: 0.1;
+}
+.space-art[data-variant='backdrop'] [data-blob='1'] {
+  animation: space-art-drift-1 34s ease-in-out infinite alternate;
+}
+.space-art[data-variant='backdrop'] [data-blob='2'] {
+  animation: space-art-drift-2 41s ease-in-out infinite alternate;
+}
+.space-art[data-variant='backdrop'] [data-blob='3'] {
+  animation: space-art-drift-3 29s ease-in-out infinite alternate;
+}
+@keyframes space-art-drift-1 {
+  to {
+    transform: translate3d(14%, 10%, 0) scale(1.15);
+  }
+}
+@keyframes space-art-drift-2 {
+  to {
+    transform: translate3d(-12%, -10%, 0) scale(1.1);
+  }
+}
+@keyframes space-art-drift-3 {
+  to {
+    transform: translate3d(-20%, 8%, 0) scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .space-art__blob {
+    animation: none !important;
+  }
+}

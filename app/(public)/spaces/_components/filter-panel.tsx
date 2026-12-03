@@ -473,41 +473,30 @@ export function FilterPanel({
               )}
             </AnimatePresence>
 
-            <div className="wq-filter-popover__foot">
-              <AnimatePresence>
-                {activeCount > 0 ? (
+            {/* Only while there is something to reset: the popover closes on an outside click, on
+                Escape, from its toggle and from its close button. */}
+            <AnimatePresence initial={false}>
+              {activeCount > 0 ? (
+                <motion.div
+                  key="filter-foot"
+                  className="wq-filter-popover__foot"
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                >
                   <motion.button
-                    key="reset-filters"
                     type="button"
                     onClick={onClearAll}
                     data-testid="clear-all-filters"
                     className="wq-filter-bar__clear"
-                    initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={
-                      shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92 }
-                    }
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
                   >
                     <RotateCcw className="size-3.5" aria-hidden="true" />
                     <span>Reset ({activeCount})</span>
                   </motion.button>
-                ) : (
-                  <span className="wq-filter-popover__hint">
-                    Spaces match every selected filter
-                  </span>
-                )}
-              </AnimatePresence>
-
-              <motion.button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="btn btn--primary wq-filter-popover__done"
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
-              >
-                Done
-              </motion.button>
-            </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

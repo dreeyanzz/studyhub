@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react'
 import Image from 'next/image'
+
+import { SpaceFallbackArt } from '@/components/space/space-fallback-art'
 import {
   AnimatePresence,
   MotionConfig,
@@ -32,7 +34,9 @@ const FADE_S = 1.2
 const DRIFT_S = 7.5
 
 interface SpacePhotosState {
+  spaceId: string
   spaceName: string
+  tagIds: readonly string[]
   photos: SpacePhoto[]
   backdrop: SpacePhoto[]
   index: number
@@ -62,11 +66,16 @@ const PHOTO_VARIANTS: Variants = {
  * keys step through). The provider holds the state the backdrop, the controls and the viewer share.
  */
 export function SpacePhotosProvider({
+  spaceId,
   spaceName,
+  tagIds = [],
   photos,
   children,
 }: {
+  spaceId: string
   spaceName: string
+  /** Curated tag ids; with no photographs they help pick the Space's artwork. */
+  tagIds?: readonly string[]
   photos: SpacePhoto[]
   children: ReactNode
 }) {
@@ -105,7 +114,7 @@ export function SpacePhotosProvider({
 
   return (
     <SpacePhotosContext.Provider
-      value={{ spaceName, photos, backdrop, index, show, openViewer }}
+      value={{ spaceId, spaceName, tagIds, photos, backdrop, index, show, openViewer }}
     >
       <MotionConfig reducedMotion="user">
         {children}
@@ -195,12 +204,12 @@ export function SpacePhotosProvider({
 }
 
 /**
- * The photographs behind the section, edge to edge (a slow gradient while there are none): the current one fades in and drifts slowly in,
+ * The photographs behind the section, edge to edge (the Space's own artwork while there are none): the current one fades in and drifts slowly in,
  * and the next takes over every few seconds. It waits while the section is off screen or the tab is
  * hidden, and holds still for reduced motion. Decorative: the words and the viewer carry the names.
  */
 export function SpacePhotoBackdrop() {
-  const { backdrop, index, show } = useSpacePhotos()
+  const { backdrop, index, show, spaceId, spaceName, tagIds } = useSpacePhotos()
   const layerRef = useRef<HTMLDivElement>(null)
   const inView = useInView(layerRef, { amount: 0.25 })
   const reduced = useReducedMotion()
@@ -214,14 +223,16 @@ export function SpacePhotoBackdrop() {
     return () => window.clearTimeout(timer)
   }, [count, inView, reduced, index, show])
 
-  // No photographs yet: a calm gradient in the Worq greens drifts behind the words instead (pure CSS,
-  // transform only; it holds still for reduced motion).
+  // No photographs yet: the Space's own artwork (its palette and layout, the same as on its card)
+  // drifts behind the words instead (CSS, transform only; still for reduced motion).
   if (count === 0) {
     return (
       <div className="sp-backdrop sp-backdrop--ambient" aria-hidden="true">
-        <span className="sp-ambient sp-ambient--a" />
-        <span className="sp-ambient sp-ambient--b" />
-        <span className="sp-ambient sp-ambient--c" />
+        <SpaceFallbackArt
+          space={{ id: spaceId, name: spaceName }}
+          tagIds={tagIds}
+          variant="backdrop"
+        />
         <div className="sp-backdrop__scrim" />
       </div>
     )

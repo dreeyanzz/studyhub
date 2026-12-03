@@ -654,66 +654,12 @@
 
 /* no photographs yet: three soft blobs in the Worq greens (and one of lamp brass) drift slowly
    across the dark ground, blurred into one calm gradient; transform only, so it stays cheap */
-.sp-backdrop--ambient {
-  background: #0f2219;
-}
-.sp-ambient {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.9;
-  will-change: transform;
-}
-.sp-ambient--a {
-  width: 70vmax;
-  height: 70vmax;
-  left: -18vmax;
-  top: -26vmax;
-  background: radial-gradient(circle, #2f7a55 0%, transparent 68%);
-  animation: sp-ambient-a 34s ease-in-out infinite alternate;
-}
-.sp-ambient--b {
-  width: 62vmax;
-  height: 62vmax;
-  right: -20vmax;
-  bottom: -30vmax;
-  background: radial-gradient(circle, #1f5c4a 0%, transparent 70%);
-  animation: sp-ambient-b 41s ease-in-out infinite alternate;
-}
-.sp-ambient--c {
-  width: 38vmax;
-  height: 38vmax;
-  left: 42%;
-  top: 30%;
-  background: radial-gradient(circle, rgb(165 128 44 / 0.35) 0%, transparent 70%);
-  animation: sp-ambient-c 29s ease-in-out infinite alternate;
-}
-@keyframes sp-ambient-a {
-  to {
-    transform: translate3d(22vmax, 14vmax, 0) scale(1.15);
-  }
-}
-@keyframes sp-ambient-b {
-  to {
-    transform: translate3d(-18vmax, -16vmax, 0) scale(1.1);
-  }
-}
-@keyframes sp-ambient-c {
-  to {
-    transform: translate3d(-24vmax, -10vmax, 0) scale(0.85);
-  }
-}
 .sp-backdrop--ambient .sp-backdrop__scrim {
   background: linear-gradient(
     90deg,
     color-mix(in oklab, #0b1510 55%, transparent) 0%,
     transparent 60%
   );
-}
-@media (prefers-reduced-motion: reduce) {
-  .sp-ambient {
-    animation: none;
-  }
 }
 .sp-backdrop__scrim {
   position: absolute;

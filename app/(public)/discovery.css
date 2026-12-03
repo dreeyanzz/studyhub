@@ -822,18 +822,6 @@ main > section.wq-disc-section {
   border-top: 1px solid var(--disc-line);
 }
 
-.wq-filter-popover__hint {
-  font-size: 12px;
-  color: var(--disc-muted);
-}
-
-.wq-filter-popover__done {
-  min-height: 34px;
-  height: 34px;
-  padding: 0 14px;
-  font-size: 13px;
-}
-
 .wq-filter-trigger {
   min-height: 48px;
   padding: 0 16px;
@@ -1405,39 +1393,9 @@ main > section.wq-disc-section {
   background: var(--disc-surface);
 }
 
-.wq-card__media--units {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background:
-    radial-gradient(80% 70% at 15% 15%, rgba(255, 255, 255, 0.72), transparent 70%),
-    var(--disc-surface);
-}
-
-.wq-unit-preview {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
-  max-width: 320px;
-  padding: 14px;
-  border-radius: var(--disc-r-md);
-  border: 1px solid var(--disc-line);
-  background: #ffffff;
-}
-
-.wq-unit-preview__cell {
-  display: block;
-  height: 28px;
-  border-radius: 6px;
-  background: #e3efd6;
-  box-shadow: inset 0 0 0 1px #4f8a5f;
-}
-
-.wq-unit-preview__cell[data-st='occupied'] {
-  background: #173c2d;
-  box-shadow: inset 0 0 0 1px #173c2d;
+/* no photographs yet: the Space's own artwork fills the frame (components/space/space-fallback-art) */
+.wq-card__media--art {
+  background: #0f2a1e;
 }
 
 .wq-card__img {
@@ -2084,16 +2042,6 @@ main > section.wq-disc-section {
   .wq-card__media {
     height: 96px;
     max-height: 96px;
-  }
-  .wq-card__media--units {
-    padding: 10px;
-  }
-  .wq-unit-preview {
-    padding: 8px;
-    gap: 5px;
-  }
-  .wq-unit-preview__cell {
-    height: 18px;
   }
   .wq-card__tags {
     display: none;

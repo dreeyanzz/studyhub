@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { ReviewRating } from '@/components/review/review-rating'
+import { SpaceFallbackArt } from '@/components/space/space-fallback-art'
 import { PriceTierBadge } from './price-tier-badge'
 import {
   ViewSpaceLinkContent,
@@ -126,36 +127,13 @@ export function SpaceCard({
           />
         </div>
       ) : (
-        <div
-          className="wq-card__media wq-card__media--units"
-          role="img"
-          aria-label={`${space.name} unit availability overview: ${
-            hasUnitCounts
-              ? `${availableCount} of ${totalCount} units available`
-              : 'Study Space'
-          }`}
-        >
-          <div className="wq-unit-preview" aria-hidden="true">
-            {Array.from({ length: Math.min(12, Math.max(6, totalCount ?? 8)) }).map(
-              (_, idx) => {
-                const isOpenUnit =
-                  hasUnitCounts && availableCount !== null
-                    ? idx <
-                      Math.round(
-                        (availableCount / (totalCount || 1)) *
-                          Math.min(12, Math.max(6, totalCount ?? 8)),
-                      )
-                    : idx % 3 !== 0
-                return (
-                  <span
-                    key={idx}
-                    className="wq-unit-preview__cell"
-                    data-st={isOpenUnit ? 'available' : 'occupied'}
-                  />
-                )
-              },
-            )}
-          </div>
+        // No photographs yet: the Space's own artwork, dealt from its id (STORY-17), the same one its
+        // profile shows behind its first screen.
+        <div className="wq-card__media wq-card__media--art">
+          <SpaceFallbackArt
+            space={space}
+            tagIds={space.curated_tags.map((tag) => tag.id)}
+          />
         </div>
       )}
 

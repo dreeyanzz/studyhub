@@ -38,6 +38,8 @@ export interface SpaceProfileHeaderProps {
   /** The panel on the right: the checked amenities and the Host's tags (D-006), and the reviews
    *  block while there are none to read. Nothing renders there when it is empty. */
   side?: ReactNode
+  /** Curated tag ids; with no photographs they help pick the Space's artwork. */
+  tagIds?: readonly string[]
 }
 
 /**
@@ -53,6 +55,7 @@ export function SpaceProfileHeader({
   paymentWindowMinutes = null,
   photos = [],
   side,
+  tagIds = [],
 }: SpaceProfileHeaderProps) {
   const hoursText = formatOpeningHours(space.opens_at, space.closes_at)
   const lead =
@@ -67,7 +70,12 @@ export function SpaceProfileHeader({
       aria-labelledby="hero-h"
       data-testid="space-profile-header"
     >
-      <SpacePhotosProvider spaceName={space.name} photos={photos}>
+      <SpacePhotosProvider
+        spaceId={space.id}
+        spaceName={space.name}
+        tagIds={tagIds}
+        photos={photos}
+      >
         <SpacePhotoBackdrop />
         <div className="wrap">
           <div className="sp-hero__grid grid">

@@ -330,6 +330,7 @@ export default async function SpaceProfilePage({
         holdFeeAmount={holdTerms?.feeAmount ?? null}
         paymentWindowMinutes={holdTerms?.paymentWindowMinutes ?? null}
         photos={photos}
+        tagIds={curatedTags.map((tag) => tag.id)}
         side={
           hasTags || reviewsEmpty ? (
             <>
