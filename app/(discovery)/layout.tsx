@@ -3,7 +3,6 @@ import 'leaflet/dist/leaflet.css'
 
 import '@/app/(public)/spaces/leaflet-overrides.css'
 import '@/app/(public)/discovery.css'
-import '@/app/(public)/space-profile.css'
 import { DiscoveryFooter } from './_components/discovery-footer'
 import { DiscoveryKit } from './_components/discovery-kit'
 import { DiscoveryNav } from './_components/discovery-nav'

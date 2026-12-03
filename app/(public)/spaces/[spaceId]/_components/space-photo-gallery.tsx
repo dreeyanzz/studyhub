@@ -1,201 +1,214 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import Image from 'next/image'
+import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react'
 
-export interface SpacePhotoItem {
+import { cn } from '@/lib/utils'
+
+export interface SpacePhoto {
   name: string
   url: string
 }
 
-export type SpacePhoto = SpacePhotoItem
-
-export interface SpacePhotoGalleryProps {
+interface SpacePhotoGalleryProps {
   spaceName: string
-  photos: SpacePhotoItem[]
+  photos: SpacePhoto[]
+  className?: string
 }
 
 /**
- * Editorial multi-photo gallery for /spaces/[spaceId] (STORY-11 + STORY-17).
- * Renders a crisp bento grid with zero captions under images and an accessible
- * full-screen lightbox with keyboard navigation.
+ * Responsive Space Photo Gallery & Carousel (STORY-11, TSK-11.4, FR-1.3, D-031).
+ *
+ * Implements:
+ * - Chronological listing with the first uploaded photo acting as the cover photo.
+ * - Next.js Image optimization with domain configuration in next.config.ts.
+ * - Desktop hero view with slide counter, next/prev controls, and thumbnail strip.
+ * - Mobile/tablet touch-friendly swipeable carousel with 48x48 px touch targets.
+ * - Full keyboard navigation (Left/Right arrows on controls & thumbnails).
+ * - Declared role="region" and aria-roledescription="carousel" for accessibility.
+ * - Graceful fallback card when the space has no uploaded photos.
  */
-export function SpacePhotoGallery({ spaceName, photos }: SpacePhotoGalleryProps) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+export function SpacePhotoGallery({
+  spaceName,
+  photos,
+  className,
+}: SpacePhotoGalleryProps) {
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const totalPhotos = photos.length
+  const touchStartX = useRef<number | null>(null)
+  const touchStartY = useRef<number | null>(null)
 
-  const closeLightbox = useCallback(() => setActiveIndex(null), [])
-  const showPrev = useCallback(() => {
-    setActiveIndex((prev) =>
-      prev === null ? null : (prev - 1 + photos.length) % photos.length,
-    )
-  }, [photos.length])
-  const showNext = useCallback(() => {
-    setActiveIndex((prev) => (prev === null ? null : (prev + 1) % photos.length))
-  }, [photos.length])
+  const goToNext = useCallback(() => {
+    if (totalPhotos <= 1) return
+    setCurrentIndex((prev) => (prev + 1) % totalPhotos)
+  }, [totalPhotos])
 
-  useEffect(() => {
-    if (activeIndex === null) return
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        closeLightbox()
-      } else if (event.key === 'ArrowLeft') {
-        showPrev()
-      } else if (event.key === 'ArrowRight') {
-        showNext()
+  const goToPrev = useCallback(() => {
+    if (totalPhotos <= 1) return
+    setCurrentIndex((prev) => (prev - 1 + totalPhotos) % totalPhotos)
+  }, [totalPhotos])
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (totalPhotos <= 1) return
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        goToPrev()
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        goToNext()
       }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeIndex, closeLightbox, showPrev, showNext])
+    },
+    [goToNext, goToPrev, totalPhotos],
+  )
 
-  if (photos.length === 0) {
+  // Empty state fallback when no photos exist
+  if (totalPhotos === 0) {
     return (
-      <div className="wq-sp-gallery">
-        <div className="wq-sp-gallery__empty" role="status">
-          <ImageOff className="size-5 text-[#215c3f]" aria-hidden="true" />
-          <p>No photos uploaded yet for {spaceName}.</p>
+      <div
+        data-testid="space-photos-empty"
+        className={cn(
+          'flex h-full min-h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface-subtle/75 p-8 text-center sm:p-10',
+          className,
+        )}
+      >
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-card text-primary shadow-2xs">
+          <ImageOff className="h-6 w-6" aria-hidden="true" />
         </div>
+        {/* A paragraph, not a heading: an h3 here came straight after the page's h1 */}
+        <p className="font-heading text-base font-semibold text-foreground">
+          No Space photos uploaded yet.
+        </p>
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground">No photos yet.</p>
       </div>
     )
   }
 
-  const lead = photos[0]
-  const rest = photos.slice(1, 5)
-  const gridVariant =
-    photos.length === 1
-      ? 'wq-sp-gallery__grid--single'
-      : photos.length === 2
-        ? 'wq-sp-gallery__grid--duo'
-        : 'wq-sp-gallery__grid--bento'
+  const safeIndex = currentIndex >= totalPhotos ? 0 : currentIndex
+  const currentPhoto = photos[safeIndex] ?? photos[0]
+  if (!currentPhoto) {
+    return null
+  }
 
   return (
-    <div className="wq-sp-gallery" aria-label={`Photos of ${spaceName}`}>
-      <div className={`wq-sp-gallery__grid ${gridVariant}`}>
-        <button
-          type="button"
-          className="wq-sp-gallery__btn wq-sp-gallery__btn--lead"
-          onClick={() => setActiveIndex(0)}
-          aria-label={`View photo 1 of ${photos.length} for ${spaceName}`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={lead.url}
-            alt={`${spaceName} interior view 1`}
-            width={640}
-            height={400}
-            className="wq-sp-gallery__img"
-            loading="eager"
-          />
-        </button>
+    <div
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={`Photos of ${spaceName}`}
+      className={cn('relative flex h-full min-w-0 flex-col gap-3', className)}
+    >
+      {/* Hero Image Container with Touch Navigation */}
+      <div
+        className="relative aspect-video w-full flex-1 overflow-hidden rounded-2xl bg-muted shadow-xs sm:aspect-2/1 md:max-h-[440px]"
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0]?.clientX ?? null
+          touchStartY.current = e.touches[0]?.clientY ?? null
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartX.current === null || touchStartY.current === null) return
+          const endX = e.changedTouches[0]?.clientX ?? touchStartX.current
+          const endY = e.changedTouches[0]?.clientY ?? touchStartY.current
+          const diffX = touchStartX.current - endX
+          const diffY = touchStartY.current - endY
 
-        {photos.length === 2 ? (
-          <button
-            type="button"
-            className="wq-sp-gallery__btn wq-sp-gallery__btn--lead"
-            onClick={() => setActiveIndex(1)}
-            aria-label={`View photo 2 of ${photos.length} for ${spaceName}`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={rest[0].url}
-              alt={`${spaceName} interior view 2`}
-              width={640}
-              height={400}
-              className="wq-sp-gallery__img"
-              loading="eager"
-            />
-          </button>
-        ) : rest.length > 0 ? (
-          <div
-            className={`wq-sp-gallery__subgrid ${
-              rest.length === 1 ? 'wq-sp-gallery__subgrid--single' : ''
-            }`}
-          >
-            {rest.map((photo, idx) => {
-              const photoNumber = idx + 2
-              return (
-                <button
-                  key={photo.name}
-                  type="button"
-                  className="wq-sp-gallery__btn"
-                  onClick={() => setActiveIndex(idx + 1)}
-                  aria-label={`View photo ${photoNumber} of ${photos.length} for ${spaceName}`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={photo.url}
-                    alt={`${spaceName} interior view ${photoNumber}`}
-                    width={640}
-                    height={400}
-                    className="wq-sp-gallery__img"
-                    loading="lazy"
-                  />
-                </button>
-              )
-            })}
+          // Only trigger if horizontal swipe is dominant and exceeds 40 px threshold
+          if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+            if (diffX > 0) {
+              goToNext()
+            } else {
+              goToPrev()
+            }
+          }
+          touchStartX.current = null
+          touchStartY.current = null
+        }}
+      >
+        <Image
+          src={currentPhoto.url}
+          alt={`Photo of ${spaceName} (${safeIndex + 1} of ${totalPhotos})`}
+          fill
+          preload={safeIndex === 0}
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 60vw, 760px"
+          className="object-cover"
+        />
+
+        {/* Slide Counter Overlay */}
+        <div
+          data-testid="carousel-counter"
+          aria-live="polite"
+          className="absolute top-3.5 right-3.5 rounded-full border border-white/25 bg-forest-deep/80 px-3 py-1 text-xs font-medium text-white shadow-xs backdrop-blur-md"
+        >
+          {/* Screen readers hear only "Slide 1 of 3", not the visible "1 / 3" as well */}
+          <span aria-hidden="true">
+            {safeIndex + 1} / {totalPhotos}
+          </span>
+          <span className="sr-only">
+            Slide {safeIndex + 1} of {totalPhotos}
+          </span>
+        </div>
+
+        {/* Navigation Controls (D-031: 48x48 px touch targets) */}
+        {totalPhotos > 1 && (
+          <div className="pointer-events-none absolute inset-x-3 inset-y-0 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={goToPrev}
+              onKeyDown={handleKeyDown}
+              aria-label="Previous slide"
+              className="pointer-events-auto inline-flex h-12 min-h-12 w-12 min-w-12 items-center justify-center rounded-full border border-white/85 bg-white/80 text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+            >
+              <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={goToNext}
+              onKeyDown={handleKeyDown}
+              aria-label="Next slide"
+              className="pointer-events-auto inline-flex h-12 min-h-12 w-12 min-w-12 items-center justify-center rounded-full border border-white/85 bg-white/80 text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+            >
+              <ChevronRight className="h-6 w-6" aria-hidden="true" />
+            </button>
           </div>
-        ) : null}
+        )}
       </div>
 
-      {activeIndex !== null && photos[activeIndex] ? (
+      {/* Thumbnail Preview Strip for Desktop & Tablet */}
+      {totalPhotos > 1 && (
         <div
-          className="wq-sp-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${spaceName} photo ${activeIndex + 1} of ${photos.length}`}
+          role="group"
+          aria-label="Photo thumbnails"
+          className="flex min-w-0 gap-2.5 overflow-x-auto py-0.5"
         >
-          <button
-            type="button"
-            className="wq-sp-lightbox__backdrop"
-            onClick={closeLightbox}
-            aria-label="Close photo viewer"
-            tabIndex={-1}
-          />
-          <div className="wq-sp-lightbox__panel">
-            <div className="wq-sp-lightbox__bar">
-              <span className="font-mono text-sm">
-                {activeIndex + 1} / {photos.length}
-              </span>
+          {photos.map((photo, index) => {
+            const isSelected = index === safeIndex
+            return (
               <button
+                key={photo.name}
                 type="button"
-                className="wq-sp-lightbox__btn"
-                onClick={closeLightbox}
-                aria-label="Close photo viewer"
+                onClick={() => setCurrentIndex(index)}
+                onKeyDown={handleKeyDown}
+                aria-label={`Show photo ${index + 1} of ${totalPhotos}`}
+                aria-current={isSelected ? 'true' : undefined}
+                className={cn(
+                  'relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl border-2 transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
+                  isSelected
+                    ? 'border-primary shadow-sm ring-2 ring-primary ring-offset-2'
+                    : 'border-transparent opacity-75 hover:opacity-100',
+                )}
               >
-                <X className="size-4" aria-hidden="true" />
+                <Image
+                  src={photo.url}
+                  alt=""
+                  fill
+                  sizes="96px"
+                  className="object-cover"
+                />
               </button>
-            </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photos[activeIndex].url}
-              alt={`${spaceName} interior view ${activeIndex + 1}`}
-              className="wq-sp-lightbox__img"
-            />
-            {photos.length > 1 ? (
-              <div className="wq-sp-lightbox__bar">
-                <button
-                  type="button"
-                  className="wq-sp-lightbox__btn"
-                  onClick={showPrev}
-                  aria-label="Previous photo"
-                >
-                  <ChevronLeft className="size-4" aria-hidden="true" />
-                  <span>Previous</span>
-                </button>
-                <button
-                  type="button"
-                  className="wq-sp-lightbox__btn"
-                  onClick={showNext}
-                  aria-label="Next photo"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="size-4" aria-hidden="true" />
-                </button>
-              </div>
-            ) : null}
-          </div>
+            )
+          })}
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

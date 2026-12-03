@@ -39,22 +39,22 @@ const STATE_CONFIG: Record<
   available: {
     label: 'Available',
     icon: CheckCircle,
-    badgeClassName: 'border-[#215c3f]/35 bg-[#e8f4ec] text-[#123524]',
+    badgeClassName: 'border-emerald-600/40 bg-emerald-50 text-emerald-900',
   },
   pending_payment: {
     label: 'Pending Payment',
     icon: Hourglass,
-    badgeClassName: 'border-[#b79248]/45 bg-[#faf3de] text-[#4a340c]',
+    badgeClassName: 'border-purple-600/40 bg-purple-50 text-purple-900',
   },
   reserved: {
     label: 'Reserved',
     icon: Clock,
-    badgeClassName: 'border-[#2b5e8f]/35 bg-[#e7f0f8] text-[#153454]',
+    badgeClassName: 'border-blue-600/40 bg-blue-50 text-blue-900',
   },
   occupied: {
     label: 'Occupied',
     icon: User,
-    badgeClassName: 'border-[#9a988b]/45 bg-[#ecebe3] text-[#2e2f28]',
+    badgeClassName: 'border-amber-600/40 bg-amber-50 text-amber-900',
   },
 }
 
@@ -66,7 +66,9 @@ export interface SpaceUnitListProps {
 
 /**
  * Accessible list view alternative for Seat Map (SRS §3.2.2, STORY-11 TSK-11.5).
- * Grouped by Zone with hairline rows, Worq state colors (no purple), and keyboard links.
+ *
+ * Grouped by Zone, displaying Label, Type, Capacity, State, individual freshness timestamp,
+ * and Select action. Fully operable by keyboard before JavaScript loads via standard links.
  */
 export function SpaceUnitList({
   zones,
@@ -74,7 +76,9 @@ export function SpaceUnitList({
   onSelectUnit,
 }: SpaceUnitListProps) {
   if (zones.length === 0) {
-    return <p className="text-sm text-[#173c2d]">No units available in this Space.</p>
+    return (
+      <p className="text-sm text-muted-foreground">No units available in this Space.</p>
+    )
   }
 
   return (
@@ -83,18 +87,18 @@ export function SpaceUnitList({
         <section
           key={zone.id}
           aria-labelledby={`unit-list-zone-${zone.id}`}
-          className="min-w-0 space-y-2.5"
+          className="min-w-0 space-y-3"
         >
           <h3
             id={`unit-list-zone-${zone.id}`}
-            className="min-w-0 font-heading text-base font-semibold tracking-tight wrap-anywhere text-[#173c2d]"
+            className="min-w-0 font-heading text-base font-semibold tracking-tight wrap-anywhere text-foreground"
           >
             {zone.name}
           </h3>
 
-          <div className="divide-y divide-[#173c2d]/12 border-y border-[#173c2d]/14">
+          <div className="divide-y divide-border/70 rounded-2xl border border-border/80 bg-card shadow-card">
             {zone.units.length === 0 ? (
-              <p className="py-4 text-sm text-[#173c2d]">No units in this zone.</p>
+              <p className="p-4 text-sm text-muted-foreground">No units in this zone.</p>
             ) : (
               zone.units.map((unit) => {
                 const typeInfo = TYPE_CONFIG[unit.unitType] ?? {
@@ -104,7 +108,7 @@ export function SpaceUnitList({
                 const stateInfo = STATE_CONFIG[unit.seatState] ?? {
                   label: unit.seatState,
                   icon: CheckCircle,
-                  badgeClassName: 'border-[#173c2d]/20 bg-[#f8f9f3] text-[#173c2d]',
+                  badgeClassName: 'border-border bg-muted text-foreground',
                 }
                 const TypeIcon = typeInfo.icon
                 const StateIcon = stateInfo.icon
@@ -115,28 +119,30 @@ export function SpaceUnitList({
                   <div
                     key={unit.id}
                     className={cn(
-                      'flex flex-col gap-3 px-3 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between',
-                      isSelected ? 'bg-[#e5eddc]/75' : 'hover:bg-[#e5eddc]/35',
+                      'flex flex-col gap-3 p-4 transition-colors first:rounded-t-3xl last:rounded-b-3xl sm:flex-row sm:items-center sm:justify-between',
+                      isSelected
+                        ? 'bg-secondary/60 ring-1 ring-primary/40 ring-inset'
+                        : 'hover:bg-muted/35',
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e5eddc] text-[#215c3f]">
-                        <TypeIcon className="size-4" aria-hidden="true" />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                        <TypeIcon className="size-5" aria-hidden="true" />
                       </div>
 
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <span className="min-w-0 font-semibold wrap-anywhere text-[#173c2d]">
+                          <span className="min-w-0 font-semibold wrap-anywhere text-foreground">
                             {unit.label}
                           </span>
                           {unit.unitType === 'room' && unit.capacity && (
-                            <span className="font-mono text-xs text-[#173c2d]/80">
+                            <span className="text-xs text-muted-foreground">
                               ({unit.capacity} {unit.capacity === 1 ? 'person' : 'people'}
                               )
                             </span>
                           )}
                         </div>
-                        <p className="min-w-0 text-xs wrap-anywhere text-[#173c2d]/85">
+                        <p className="min-w-0 text-xs wrap-anywhere text-muted-foreground">
                           {typeInfo.label} · <FreshnessBadge date={unit.hostUpdatedAt} />
                         </p>
                       </div>
@@ -163,10 +169,10 @@ export function SpaceUnitList({
                             : undefined
                         }
                         className={cn(
-                          'inline-flex min-h-11 min-w-12 items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:ring-offset-2 focus-visible:outline-none',
+                          'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
                           isSelected
-                            ? 'bg-[#215c3f] text-[#f8f9f3]'
-                            : 'bg-[#e5eddc] text-[#173c2d] hover:bg-[#ddebcc]',
+                            ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                            : 'bg-secondary text-secondary-foreground hover:bg-accent',
                         )}
                         aria-current={isSelected ? 'true' : undefined}
                       >

@@ -9,9 +9,11 @@ import { Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useFormStatus } from 'react-dom'
 
+import { Button, buttonVariants } from '@/components/ui/button'
 import type { HoldTerms, ViewerRole } from '@/lib/data/reservations'
 import { ONLY_SEEKERS } from '@/lib/payments/refusals'
 import { formatManilaTime, formatPeso } from '@/lib/reservations/format'
+import { cn } from '@/lib/utils'
 import { formatWaitWindow } from '@/lib/validation/reservation'
 
 import { holdUnit } from '../actions'
@@ -31,34 +33,42 @@ export interface HoldUnitPanelProps {
 
 const DISCOVERY_HREF = '/spaces'
 
+/**
+ * Lets a button's label wrap, so 200% text never cuts it off inside the profile's Card
+ * on a 360 px screen (design §3, Accessibility). The hold page's WRAPPING_BUTTON and
+ * the Host's photos page use the same classes; cn() lets them win over the button's
+ * h-12, shrink-0 and whitespace-nowrap.
+ */
+const WRAPPING_BUTTON =
+  'h-auto min-h-12 max-w-full shrink rounded-xl px-5 py-2 text-center font-semibold whitespace-normal'
+
+function linkClass(variant: 'default' | 'outline' = 'default'): string {
+  return cn(buttonVariants({ variant }), WRAPPING_BUTTON)
+}
+
 /** Disabled with a spinner while the hold is being made, so a second tap waits (W2 covers one anyway). */
 function HoldButton() {
   const { pending } = useFormStatus()
   return (
-    <button
+    <Button
       type="submit"
+      variant="brass"
       disabled={pending}
       aria-busy={pending}
-      className="btn btn--primary wq-sp-hold__cta"
+      className={cn(WRAPPING_BUTTON, 'gap-2 px-6')}
     >
       {pending && <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />}
       <span>{pending ? 'Holding unit…' : 'Hold this unit'}</span>
-    </button>
+    </Button>
   )
 }
 
-function FeeTerms({ terms }: { terms: HoldTerms }) {
+function FeeLine({ terms }: { terms: HoldTerms }) {
   return (
-    <div className="wq-sp-hold__terms">
-      <div>
-        <span className="wq-sp-hold__term-label">Reservation fee</span>
-        <span className="wq-sp-hold__term-val">{formatPeso(terms.feeAmount)}</span>
-      </div>
-      <div>
-        <span className="wq-sp-hold__term-label">Payment window</span>
-        <span className="wq-sp-hold__term-val">{terms.paymentWindowMinutes} min</span>
-      </div>
-    </div>
+    <p className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm font-medium text-foreground">
+      Reservation fee: {formatPeso(terms.feeAmount)}. You&apos;ll have{' '}
+      {terms.paymentWindowMinutes} minutes to pay.
+    </p>
   )
 }
 
@@ -75,30 +85,25 @@ export function HoldUnitPanel({
 
   if (!terms) {
     return (
-      <p className="wq-sp-hold__note">Holds aren&apos;t open for this Space right now.</p>
+      <p className="text-sm text-muted-foreground">
+        Holds aren&apos;t open for this Space right now.
+      </p>
     )
   }
 
   if (viewerRole === null) {
     // seeker-signed-out-hold
     return (
-      <div className="space-y-4">
-        <FeeTerms terms={terms} />
-        <p className="wq-sp-hold__note">
-          Sign in as a Seeker to hold this unit. Reservation fee:{' '}
-          {formatPeso(terms.feeAmount)}. You&apos;ll have {terms.paymentWindowMinutes}{' '}
-          minutes to pay.
-        </p>
-        <div className="flex flex-col gap-2.5">
-          <Link
-            href={`/login?returnUrl=${returnUrl}`}
-            className="btn btn--primary wq-sp-hold__cta"
-          >
+      <div className="space-y-3">
+        <FeeLine terms={terms} />
+        <p className="text-sm">Sign in as a Seeker to hold this unit.</p>
+        <div className="flex flex-wrap gap-3">
+          <Link href={`/login?returnUrl=${returnUrl}`} className={linkClass()}>
             Sign in
           </Link>
           <Link
             href={`/register?returnUrl=${returnUrl}&role=seeker`}
-            className="btn btn--ghost wq-sp-hold__cta"
+            className={linkClass('outline')}
           >
             Create a Seeker account
           </Link>
@@ -109,21 +114,18 @@ export function HoldUnitPanel({
 
   if (viewerRole !== 'seeker') {
     // seeker-non-seeker-role-cannot-hold: no sign-in link.
-    return <p className="wq-sp-hold__note">{ONLY_SEEKERS}</p>
+    return <p className="text-sm">{ONLY_SEEKERS}</p>
   }
 
   if (currentHold) {
     // seeker-existing-hold-opens-dashboard
     return (
-      <div className="space-y-4">
-        <p className="wq-sp-hold__note">
+      <div className="space-y-3">
+        <p className="text-sm">
           You&apos;re already holding {currentHold.unitLabel} at {currentHold.spaceName}.
           You can hold one unit at a time.
         </p>
-        <Link
-          href={`/seeker/reservations/${currentHold.id}`}
-          className="btn btn--primary wq-sp-hold__cta"
-        >
+        <Link href={`/seeker/reservations/${currentHold.id}`} className={linkClass()}>
           View your hold
         </Link>
       </div>
@@ -133,8 +135,8 @@ export function HoldUnitPanel({
   if (terms.waitWindowMinutes.length === 0) {
     // seeker-no-wait-window-fits
     return (
-      <div className="space-y-4">
-        <p className="wq-sp-hold__note">
+      <div className="space-y-3">
+        <p className="text-sm">
           No wait window fits before this Space closes
           {terms.nextClosingAt ? (
             <>
@@ -146,7 +148,7 @@ export function HoldUnitPanel({
           ) : null}
           .
         </p>
-        <Link href={DISCOVERY_HREF} className="btn btn--ghost wq-sp-hold__cta">
+        <Link href={DISCOVERY_HREF} className={linkClass('outline')}>
           Back to results
         </Link>
       </div>
@@ -157,39 +159,37 @@ export function HoldUnitPanel({
   const shortest = terms.waitWindowMinutes[0]
   return (
     <form action={holdUnit} className="space-y-4">
-      <h3 className="wq-sp-hold__title">Hold {unit.label}</h3>
-      <FeeTerms terms={terms} />
-      <p className="sr-only">
-        Reservation fee: {formatPeso(terms.feeAmount)}. You&apos;ll have{' '}
-        {terms.paymentWindowMinutes} minutes to pay.
-      </p>
+      <h3 className="font-heading text-base font-semibold text-foreground">
+        Hold {unit.label}
+      </h3>
+      <FeeLine terms={terms} />
       <input type="hidden" name="spaceId" value={spaceId} />
       <input type="hidden" name="unitId" value={unit.id} />
       <input type="hidden" name="unitLabel" value={unit.label} />
       {view === 'list' && <input type="hidden" name="view" value="list" />}
-      <fieldset className="space-y-2.5 border-0 p-0">
-        <legend className="mb-2 text-sm font-medium text-[#173c2d]">
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-medium">
           How long should we keep it after you pay?
         </legend>
         <div className="flex flex-wrap gap-2">
           {terms.waitWindowMinutes.map((minutes) => (
             <label
               key={minutes}
-              className="flex min-h-11 min-w-12 cursor-pointer items-center gap-2 rounded-full border border-[#173c2d]/20 bg-[#f8f9f3] px-3.5 font-mono text-xs font-medium text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#e5eddc] has-checked:border-[#215c3f] has-checked:bg-[#215c3f] has-checked:text-[#f8f9f3] has-focus-visible:ring-3 has-focus-visible:ring-[#215c3f]/35"
+              className="flex min-h-12 min-w-12 cursor-pointer items-center gap-2 rounded-full bg-muted/75 px-4 font-medium text-foreground transition-colors hover:bg-secondary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring"
             >
               <input
                 type="radio"
                 name="waitWindowMinutes"
                 value={minutes}
                 defaultChecked={minutes === shortest}
-                className="size-3.5 accent-[#f8f9f3]"
+                className="size-4 accent-primary-foreground"
               />
               {formatWaitWindow(minutes)}
             </label>
           ))}
         </div>
       </fieldset>
-      <div className="pt-1">
+      <div className="flex justify-end pt-1">
         <HoldButton />
       </div>
     </form>

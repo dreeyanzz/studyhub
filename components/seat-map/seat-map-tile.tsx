@@ -38,26 +38,26 @@ const STATE_CONFIG: Record<
   available: {
     label: 'Available',
     icon: CheckCircle,
-    tileClassName: 'border-[#215c3f]/45 bg-[#e8f4ec] text-[#123524]',
-    iconClassName: 'text-[#215c3f]',
+    tileClassName: 'border-emerald-600/40 bg-emerald-50 text-emerald-950',
+    iconClassName: 'text-emerald-700',
   },
   pending_payment: {
     label: 'Pending Payment',
     icon: Hourglass,
-    tileClassName: 'border-[#b79248]/55 bg-[#faf3de] text-[#4a340c]',
-    iconClassName: 'text-[#8b6914]',
+    tileClassName: 'border-purple-600/40 bg-purple-50 text-purple-950',
+    iconClassName: 'text-purple-700',
   },
   reserved: {
     label: 'Reserved',
     icon: Clock,
-    tileClassName: 'border-[#2b5e8f]/45 bg-[#e7f0f8] text-[#153454]',
-    iconClassName: 'text-[#2b5e8f]',
+    tileClassName: 'border-blue-600/40 bg-blue-50 text-blue-950',
+    iconClassName: 'text-blue-700',
   },
   occupied: {
     label: 'Occupied',
     icon: User,
-    tileClassName: 'border-[#9a988b]/50 bg-[#ecebe3] text-[#2e2f28]',
-    iconClassName: 'text-[#5c5c52]',
+    tileClassName: 'border-amber-600/40 bg-amber-50 text-amber-950',
+    iconClassName: 'text-amber-700',
   },
 }
 
