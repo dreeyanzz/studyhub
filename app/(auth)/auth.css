@@ -642,3 +642,34 @@
     padding-top: 12px;
   }
 }
+
+/* ------------------------------------------------------------- Closing footer */
+/* The close's heading carries the liquid-type moment, whose own size (up to 150px) in the
+   section-head's narrow column ran to three lines on a wide screen: the close then overflowed the
+   kit's one-screen footer, the big button was squeezed to a sliver and the link columns lay over it.
+   Here the heading keeps to two lines, the button never shrinks, and the footer grows past one
+   screen rather than overlap when its content needs more room. */
+footer.closing.wq-auth-closing {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+/* the .wrap fills the footer, the close at its top and the links at its foot, as in the kit */
+footer.closing.wq-auth-closing > .wrap {
+  flex: 1 0 auto;
+  height: auto;
+  grid-template-rows: auto auto;
+  align-content: space-between;
+}
+
+footer.closing.wq-auth-closing .mo-lt__type {
+  font-size: clamp(48px, 7vw, 112px);
+  max-width: 12ch;
+}
+
+footer.closing.wq-auth-closing .closing__cta > .btn--xl {
+  flex-shrink: 0;
+}
