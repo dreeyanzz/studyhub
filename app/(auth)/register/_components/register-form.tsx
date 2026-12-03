@@ -99,11 +99,14 @@ export function RegisterForm({
             </label>
           ))}
         </div>
-        {roleError && (
-          <p id="role-error" className="wq-field__error">
-            {roleError}
-          </p>
-        )}
+        {/* a reserved line, as under each field, so the error never moves the form */}
+        <div className="wq-field__msg">
+          {roleError && (
+            <p id="role-error" className="wq-field__error">
+              {roleError}
+            </p>
+          )}
+        </div>
       </fieldset>
 
       <div className="wq-auth-row2">

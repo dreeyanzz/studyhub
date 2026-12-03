@@ -31,9 +31,10 @@ export function FormField({
   const effectiveType = isPassword && showPassword ? 'text' : type
   const toggleTarget = id === 'confirmPassword' ? 'confirmation characters' : 'characters'
   const error = errors?.[0]
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`]
-    .filter(Boolean)
-    .join(' ')
+  // One message line under the input: the error when there is one, otherwise the hint. It is
+  // always there and holds one line's height, so an error appearing never pushes the form down.
+  const showHint = Boolean(hint) && !error
+  const describedBy = error ? `${id}-error` : showHint ? `${id}-hint` : ''
 
   return (
     <div className="wq-field">
@@ -72,16 +73,17 @@ export function FormField({
           </button>
         )}
       </div>
-      {hint && (
-        <p id={`${id}-hint`} className="wq-field__hint">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={`${id}-error`} className="wq-field__error">
-          {error}
-        </p>
-      )}
+      <div className="wq-field__msg">
+        {error ? (
+          <p id={`${id}-error`} className="wq-field__error">
+            {error}
+          </p>
+        ) : showHint ? (
+          <p id={`${id}-hint`} className="wq-field__hint">
+            {hint}
+          </p>
+        ) : null}
+      </div>
     </div>
   )
 }

@@ -271,13 +271,24 @@
   padding-right: 46px;
 }
 
+/* an invalid field: a thin red edge and a faint wash, no solid ring (the shared Input's
+   aria-invalid ring-3 is too heavy for a form where every field can be flagged at once). This file
+   is unlayered, so it wins over Tailwind's utilities layer. */
 .wq-field__input--error {
-  border-color: #b42318;
+  border-color: rgba(180, 35, 24, 0.55);
+  background: #fffafa;
+  box-shadow: none;
+}
+
+.wq-field__input--error:hover:not(:disabled) {
+  border-color: rgba(180, 35, 24, 0.75);
 }
 
 .wq-field__input--error:focus-visible {
-  outline-color: #b42318;
-  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.14);
+  outline: 2px solid rgba(180, 35, 24, 0.7);
+  outline-offset: 2px;
+  border-color: #b42318;
+  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.1);
 }
 
 .wq-field__pw-toggle {
@@ -310,6 +321,12 @@
 .wq-field__pw-icon {
   width: 17px;
   height: 17px;
+}
+
+/* holds one line of hint or error text (13px x 1.35) whether or not anything is in it, so the form
+   keeps its height when errors appear */
+.wq-field__msg {
+  min-height: calc(13px * 1.35);
 }
 
 .wq-field__hint {
@@ -578,7 +595,8 @@
     display: none;
   }
 
-  .wq-field__hint {
+  .wq-field__hint,
+  .wq-field__error {
     font-size: 12px;
   }
 
