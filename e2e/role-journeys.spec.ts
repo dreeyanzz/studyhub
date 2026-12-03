@@ -255,7 +255,10 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
       'href',
       `/login?returnUrl=${encodeURIComponent(`/spaces/${SEEDED_VERIFIED_SPACE_ID}`)}`,
     )
-    await page.getByRole('button', { name: 'Close login prompt' }).click()
+    await page
+      .getByTestId('discovery-login-prompt')
+      .getByRole('button', { name: 'Close login prompt' })
+      .click()
 
     // Opening the profile directly sends them to log in too.
     await page.goto(`/spaces/${SEEDED_VERIFIED_SPACE_ID}`)
@@ -391,7 +394,8 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
       'Reported by mistake; review accurately describes the Space.',
     )
 
-    const visitorSession = await openContextPage(browser)
+    // A Space profile needs an account (D-101); another Host reads it as any visitor would.
+    const visitorSession = await openContextPage(browser, 'host2@example.test', '/host')
     const adminSession = await openContextPage(
       browser,
       'admin@example.test',

@@ -257,7 +257,8 @@ test.describe('Administration console (STORY-14)', () => {
     await report(reported, SEEKER_1)
 
     // Before: both reviews count, (5 + 1) / 2.
-    const visitor = await newPage(browser)
+    // A Space profile needs an account (D-101); another Host reads it as any visitor would.
+    const visitor = await newPage(browser, 'host2@example.test', '/host')
     await visitor.goto(`/spaces/${space.id}`)
     const reviews = visitor.getByTestId('space-reviews-section')
     await expect(reviews.getByTestId('reviews-overall-rating')).toContainText(

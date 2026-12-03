@@ -348,7 +348,10 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
       await other.goto(`/spaces/${space.id}?unit=${space.units.P1}`)
       await expect(other.getByText('Only Seeker accounts can hold units.')).toBeVisible()
       await expect(holdButton(other)).toHaveCount(0)
-      await expect(other.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
+      // the hold panel offers no sign-in link (the footer keeps its Account links)
+      await expect(
+        other.getByRole('main').getByRole('link', { name: 'Sign in' }),
+      ).toHaveCount(0)
     }
   })
 

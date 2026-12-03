@@ -692,3 +692,19 @@ footer.closing.wq-auth-closing .mo-lt__type {
 footer.closing.wq-auth-closing .closing__cta > .btn--xl {
   flex-shrink: 0;
 }
+
+/* The sign-in and sign-up screen is one screen tall when it fits and grows when it does not: with a
+   form error or a tall form on a short window, a fixed one-screen hero let the closing footer lie
+   over the submit button (e2e/form-values.spec.ts). The footer above does the same. */
+main > section.hero.wq-auth-hero {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+main > section.hero.wq-auth-hero > .wrap {
+  flex: 1 0 auto;
+  height: auto;
+}
