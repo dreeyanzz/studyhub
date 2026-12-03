@@ -14,7 +14,6 @@ import type {
   SpaceReviewsPage,
   SpaceReviewSummary,
 } from '@/lib/data/reviews'
-import { cn } from '@/lib/utils'
 import {
   REVIEW_RATING_CATEGORIES,
   type ReviewShowCount,
@@ -51,12 +50,13 @@ export function buildReviewsHref(
 
 export interface SpaceReviewsProps {
   spaceId: string
+  spaceName?: string
+  previewPhotoUrl?: string | null
   summary: SpaceReviewSummary | null
   reviewsPage: SpaceReviewsPage | null
   myReviews: AuthorReview[] | null
   reviewableVisit: ReviewableVisit | null
   viewerShortName: string
-  /** True when the viewer is signed in with a confirmed role and may report others' reviews (RP1, D-095). */
   canReport?: boolean
   sort: ReviewSort
   shown: ReviewShowCount
@@ -65,11 +65,14 @@ export interface SpaceReviewsProps {
 }
 
 /**
- * Community reviews section rendered below SpaceSeatMapView on `/spaces/[spaceId]`
- * (STORY-13 design §3 Screen 1, TSK-13.4, FR-4.1, D-076, D-080, D-081, D-087, SRS §3.5.2).
+ * Community reviews section rendered on `/spaces/[spaceId]`
+ * (STORY-13 + STORY-17). Editorial k=6 split aligned to .wrap .grid,
+ * capped inside 1 screen height with clean hairline dividers.
  */
 export function SpaceReviews({
   spaceId,
+  spaceName,
+  previewPhotoUrl,
   summary,
   reviewsPage,
   myReviews,
@@ -95,222 +98,224 @@ export function SpaceReviews({
   const nextShown = Math.min(shown + REVIEWS_PAGE_STEP, MAX_REVIEWS_SHOWN)
 
   return (
-    <section
+    <div
       aria-labelledby="reviews-heading"
       data-testid="space-reviews-section"
-      className="space-y-6 rounded-3xl border border-border/80 bg-surface-subtle/80 p-5 text-card-foreground shadow-card sm:p-8"
+      className="wq-sp-reviews__grid"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <p className="inline-block rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-foreground">
-            Community Feedback
-          </p>
-          <h2
-            id="reviews-heading"
-            className="font-heading text-2xl font-bold tracking-[-0.025em] text-foreground sm:text-3xl"
-          >
-            Reviews
+      {/* Left column (wq-sp-col-left): Overall score, amenity breakdown panel, and Seeker authoring */}
+      <div className="wq-sp-col-left space-y-5">
+        <div>
+          <h2 id="reviews-heading" className="wq-sp-reviews__title">
+            Community reviews
           </h2>
-        </div>
+          <p className="mt-2 mb-0 text-sm text-[#173c2d]">
+            Ratings come only from Seekers who held a seat and checked in at the desk.
+          </p>
 
-        {!loadError && summary.reviewCount > 0 && (
-          <ReviewRating
-            average={summary.avgOverall}
-            count={summary.reviewCount}
-            className="rounded-full border border-border bg-card px-4 py-1.5 text-sm font-semibold shadow-2xs"
-            data-testid="reviews-overall-rating"
-          />
-        )}
-      </div>
-
-      {loadError ? (
-        <Alert
-          variant="destructive"
-          role="alert"
-          data-testid="reviews-load-error"
-          className="rounded-2xl border-destructive/30 bg-card"
-        >
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          <AlertDescription>
-            We couldn&apos;t load reviews right now. Refresh the page to try again.
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <div className="space-y-6">
-          {/* Averages scorecard strip (solid white divided bar with solid stars + numeric scores) or Empty State */}
-          {summary.reviewCount > 0 ? (
-            <div data-testid="reviews-summary">
-              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] divide-y divide-border/70 rounded-2xl border border-border/80 bg-card shadow-card sm:divide-x sm:divide-y-0">
-                {categoryAverages.map((category) => (
-                  <div
-                    key={category.label}
-                    className="min-w-0 space-y-1.5 px-3 py-3 break-words sm:px-5 sm:py-4"
-                  >
-                    <dt className="text-xs font-medium text-muted-foreground">
-                      {category.label}
-                    </dt>
-                    <dd className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
-                      <SolidStars value={category.value} size="sm" />
-                      <span>{formatReviewScore(category.value)} / 5</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ) : (
-            <div
-              className="space-y-1 rounded-2xl bg-card p-4 sm:p-6"
-              data-testid="reviews-empty-state"
-            >
-              <p className="text-base font-medium text-foreground">No reviews yet</p>
-              <p className="text-sm text-muted-foreground">
-                Be the first to review after checking in.
+          {!loadError && summary.reviewCount > 0 ? (
+            <div className="wq-sp-reviews__score" data-testid="reviews-overall-rating">
+              <span className="wq-sp-reviews__big-num">
+                {formatReviewScore(summary.avgOverall)}
+              </span>
+              <ReviewRating
+                average={summary.avgOverall}
+                count={summary.reviewCount}
+                className="text-sm font-medium text-[#173c2d]"
+              />
+              <p className="m-0 text-sm text-[#173c2d]">
+                From verified checked-in visits
               </p>
             </div>
-          )}
+          ) : null}
+        </div>
 
-          {/* Write a review + Seeker's own reviews (pinned above others' reviews) */}
+        {!loadError && summary.reviewCount > 0 ? (
+          <div className="panel wq-sp-reviews__visual" data-testid="reviews-summary">
+            <dl className="divide-y divide-[#173c2d]/14">
+              {categoryAverages.map((category) => (
+                <div
+                  key={category.label}
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
+                  <dt className="text-sm font-medium text-[#173c2d]">{category.label}</dt>
+                  <dd className="flex items-center gap-2 font-mono text-sm font-medium text-[#173c2d]">
+                    <SolidStars value={category.value} size="sm" />
+                    <span>{formatReviewScore(category.value)} / 5</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : !loadError ? (
+          <div className="panel wq-sp-reviews__visual">
+            <p className="m-0 text-sm font-medium text-[#173c2d]">
+              Every review rates four study essentials from 1 to 5:
+            </p>
+            <dl className="divide-y divide-[#173c2d]/14">
+              {['Quietness', 'Wi-Fi reliability', 'Cleanliness', 'Comfort'].map(
+                (label) => (
+                  <div
+                    key={label}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <dt className="text-sm font-medium text-[#173c2d]">{label}</dt>
+                    <dd className="font-mono text-xs text-[#173c2d]">
+                      Awaiting first visit
+                    </dd>
+                  </div>
+                ),
+              )}
+            </dl>
+          </div>
+        ) : null}
+
+        {!loadError ? (
           <AuthorReviewsSection
             spaceId={spaceId}
             viewerShortName={viewerShortName}
             reviewableVisit={reviewableVisit}
             myReviews={myReviews}
           />
+        ) : null}
+      </div>
 
-          {/* Sort links + Others' visible reviews in side-by-side solid cards */}
-          {(summary.reviewCount > 0 || reviewsPage.reviews.length > 0) && (
-            <div className="space-y-4">
-              <nav
-                aria-label="Sort reviews"
-                className="flex flex-wrap items-center gap-2"
+      {/* Right column (wq-sp-col-right): Sort controls + scrollable review stream */}
+      <div className="wq-sp-col-right space-y-4">
+        {loadError ? (
+          <Alert
+            variant="destructive"
+            role="alert"
+            data-testid="reviews-load-error"
+            className="rounded-xl border-destructive/30 bg-[#f8f9f3]"
+          >
+            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+            <AlertDescription>
+              We couldn&apos;t load reviews right now. Refresh the page to try again.
+            </AlertDescription>
+          </Alert>
+        ) : summary.reviewCount === 0 && reviewsPage.reviews.length === 0 ? (
+          <div className="panel wq-sp-reviews__visual" data-testid="reviews-empty-state">
+            {previewPhotoUrl ? (
+              <div className="wq-sp-reviews__thumb">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewPhotoUrl}
+                  alt={spaceName ? `${spaceName} study workspace` : 'Study workspace'}
+                  width={640}
+                  height={360}
+                  loading="lazy"
+                />
+              </div>
+            ) : null}
+            <div className="space-y-2">
+              <p className="m-0 text-lg font-medium text-[#173c2d]">No reviews yet</p>
+              <p className="m-0 text-sm text-[#173c2d]">
+                Be the first to review after checking in. Only Seekers who complete a QR
+                check-in at this Space can post a rating.
+              </p>
+            </div>
+            <ol className="m-0 list-decimal space-y-2.5 pl-5 text-sm text-[#173c2d]">
+              <li>Select an available unit on the seat map and hold it for ₱50.</li>
+              <li>Scan your booking QR code with the Host when you arrive.</li>
+              <li>Rate quietness, Wi-Fi reliability, cleanliness, and comfort.</li>
+            </ol>
+          </div>
+        ) : (
+          <>
+            <nav aria-label="Sort reviews" className="flex flex-wrap items-center gap-2">
+              {SORT_OPTIONS.map((option) => {
+                const isCurrent = sort === option.value
+                return (
+                  <Link
+                    key={option.value}
+                    href={buildReviewsHref(spaceId, {
+                      sort: option.value,
+                      reviews: shown,
+                      view,
+                      unit,
+                    })}
+                    scroll={false}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    className={`btn ${isCurrent ? 'btn--primary' : 'btn--ghost'}`}
+                  >
+                    {option.label}
+                  </Link>
+                )
+              })}
+            </nav>
+
+            {reviewsPage.reviews.length === 0 ? (
+              <p
+                data-testid="no-other-reviews"
+                className="border-t border-[#173c2d]/16 py-6 text-sm text-[#173c2d]"
               >
-                {SORT_OPTIONS.map((option) => {
-                  const isCurrent = sort === option.value
-                  return (
-                    <Link
-                      key={option.value}
-                      href={buildReviewsHref(spaceId, {
-                        sort: option.value,
-                        reviews: shown,
-                        view,
-                        unit,
-                      })}
-                      scroll={false}
-                      aria-current={isCurrent ? 'page' : undefined}
-                      className={cn(
-                        'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border px-4 py-2 text-center text-sm font-semibold transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-                        isCurrent
-                          ? 'border-foreground bg-foreground text-background shadow-xs'
-                          : 'border-border bg-card text-foreground hover:border-foreground/40 hover:bg-background',
-                      )}
-                    >
-                      {option.label}
-                    </Link>
-                  )
-                })}
-              </nav>
-
-              {reviewsPage.reviews.length === 0 ? (
-                <p
-                  data-testid="no-other-reviews"
-                  className="text-sm text-muted-foreground"
-                >
-                  No other reviews yet.
-                </p>
-              ) : (
-                <ul
-                  className="grid grid-cols-1 gap-4 md:grid-cols-2"
-                  data-testid="space-reviews-list"
-                >
+                No other reviews yet.
+              </p>
+            ) : (
+              <div className="wq-sp-reviews__scroll">
+                <ul className="wq-sp-reviews__list" data-testid="space-reviews-list">
                   {reviewsPage.reviews.map((review) => {
                     const postedDate = formatReviewDate(review.createdAt)
-                    const initial =
-                      review.reviewerName.trim().charAt(0).toUpperCase() || 'S'
                     return (
-                      <li key={review.id} className="min-w-0">
+                      <li key={review.id} className="wq-sp-review-item">
                         <article
                           data-testid={`review-card-${review.id}`}
-                          className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-border/80 bg-card p-4 shadow-card sm:p-6"
+                          className="space-y-2.5"
                         >
-                          <div className="space-y-3.5">
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div className="flex min-w-0 flex-wrap items-start gap-3">
-                                <span
-                                  aria-hidden="true"
-                                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground font-mono text-xs font-semibold text-background"
-                                >
-                                  {initial}
+                          <div className="wq-sp-review-item__head">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="wq-sp-review-item__author">
+                                {review.reviewerName}
+                              </span>
+                              <span className="wq-sp-review-item__badge">
+                                Checked-in visit
+                              </span>
+                              {review.edited && (
+                                <span className="wq-sp-review-item__badge">Edited</span>
+                              )}
+                              {postedDate && (
+                                <span className="wq-sp-review-item__date">
+                                  <time dateTime={review.createdAt}>{postedDate}</time>
                                 </span>
-                                <div className="min-w-0 space-y-1">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <p className="font-semibold wrap-anywhere text-foreground">
-                                      {review.reviewerName}
-                                    </p>
-                                    <span className="inline-flex max-w-full items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium wrap-anywhere text-secondary-foreground">
-                                      Checked-in visit
-                                    </span>
-                                    {review.edited && (
-                                      <span className="inline-flex max-w-full items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium wrap-anywhere text-foreground">
-                                        Edited
-                                      </span>
-                                    )}
-                                  </div>
-                                  {postedDate && (
-                                    <p className="text-xs text-muted-foreground">
-                                      Reviewed{' '}
-                                      <time dateTime={review.createdAt}>
-                                        {postedDate}
-                                      </time>
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-
-                              <p className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-border/70 bg-surface-subtle px-3 py-1 text-sm font-semibold text-foreground">
-                                <Star
-                                  className="size-3.5 shrink-0 fill-star text-star-stroke"
-                                  aria-hidden="true"
-                                />
-                                <span className="wrap-anywhere">
-                                  Overall {formatReviewScore(review.overall)} / 5
-                                </span>
-                              </p>
+                              )}
                             </div>
 
-                            {/* Plain React text node only — never rendered as HTML (SRS §3.5.2). */}
-                            {review.comment && (
-                              <p className="rounded-xl border-l-2 border-l-primary/40 bg-background/85 px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-wrap text-foreground">
-                                {review.comment}
-                              </p>
-                            )}
+                            <span className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-[#173c2d]">
+                              <Star
+                                className="size-3.5 shrink-0 fill-[#d4a437] text-[#9c7834]"
+                                aria-hidden="true"
+                              />
+                              Overall {formatReviewScore(review.overall)} / 5
+                            </span>
                           </div>
 
-                          <div className="space-y-3">
-                            <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                          {/* Plain React text node only — never rendered as HTML (SRS §3.5.2). */}
+                          {review.comment && (
+                            <p className="wq-sp-review-item__body">{review.comment}</p>
+                          )}
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+                            <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[#173c2d]">
                               {REVIEW_RATING_CATEGORIES.map((category) => (
                                 <div
                                   key={category.key}
-                                  className="min-w-0 space-y-1 rounded-xl bg-muted/65 px-2.5 py-2 break-words sm:px-3"
+                                  className="inline-flex items-center gap-1"
                                 >
-                                  <dt className="text-muted-foreground">
-                                    {category.label}
-                                  </dt>
-                                  <dd className="flex flex-wrap items-center gap-1.5 font-semibold text-foreground">
-                                    <SolidStars value={review[category.key]} size="xs" />
-                                    <span>{review[category.key]} / 5</span>
+                                  <dt>{category.label}:</dt>
+                                  <dd className="font-medium">
+                                    {review[category.key]}/5
                                   </dd>
                                 </div>
                               ))}
                             </dl>
 
                             {canReport && (
-                              <div>
-                                <ReportReviewDialog
-                                  spaceId={spaceId}
-                                  reviewId={review.id}
-                                  reportedByCaller={review.reportedByCaller}
-                                />
-                              </div>
+                              <ReportReviewDialog
+                                spaceId={spaceId}
+                                reviewId={review.id}
+                                reportedByCaller={review.reportedByCaller}
+                              />
                             )}
                           </div>
                         </article>
@@ -318,37 +323,34 @@ export function SpaceReviews({
                     )
                   })}
                 </ul>
-              )}
+              </div>
+            )}
 
-              {reviewsPage.hasMore && shown < MAX_REVIEWS_SHOWN && (
-                <div>
-                  <Link
-                    href={buildReviewsHref(spaceId, {
-                      sort,
-                      reviews: nextShown,
-                      view,
-                      unit,
-                    })}
-                    scroll={false}
-                    className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full bg-card px-5 py-2 text-center text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                  >
-                    Show more reviews
-                  </Link>
-                </div>
-              )}
-
-              {reviewsPage.hasMore && shown >= MAX_REVIEWS_SHOWN && (
-                <p
-                  data-testid="reviews-cap-notice"
-                  className="text-sm text-muted-foreground"
+            {reviewsPage.hasMore && shown < MAX_REVIEWS_SHOWN && (
+              <div className="pt-1">
+                <Link
+                  href={buildReviewsHref(spaceId, {
+                    sort,
+                    reviews: nextShown,
+                    view,
+                    unit,
+                  })}
+                  scroll={false}
+                  className="btn btn--ghost"
                 >
-                  Showing the first 50 reviews in this order.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </section>
+                  Show more reviews
+                </Link>
+              </div>
+            )}
+
+            {reviewsPage.hasMore && shown >= MAX_REVIEWS_SHOWN && (
+              <p data-testid="reviews-cap-notice" className="text-sm text-[#173c2d]">
+                Showing the first 50 reviews in this order.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   )
 }

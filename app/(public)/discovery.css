@@ -441,8 +441,10 @@ main > section.wq-disc-section {
   color: var(--disc-muted);
 }
 
-.wq-search__input:focus {
-  outline: none;
+.wq-search__input:focus-visible {
+  outline: 2px solid var(--action, #215c3f);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .wq-search__input::-webkit-search-cancel-button {

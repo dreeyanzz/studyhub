@@ -1,4 +1,7 @@
+'use client'
+
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 import { WorqMark } from '@/components/brand/worq-mark'
 
@@ -14,6 +17,11 @@ const arrow = (
  * matching LandingFooter verbatim in layout, proportions, and Worq visual system.
  */
 export function DiscoveryFooter() {
+  const pathname = usePathname()
+  const isSpaceDetail =
+    pathname.startsWith('/spaces/') && pathname.length > '/spaces/'.length
+  const primaryAnchor = isSpaceDetail ? '#seat-map' : '#directory'
+
   return (
     <footer className="footer closing" id="contact" aria-labelledby="close-h">
       <div className="wrap">
@@ -22,7 +30,7 @@ export function DiscoveryFooter() {
             <h2 id="close-h">Hold an open study seat</h2>
             <p>Browse every verified Space without an account.</p>
           </div>
-          <a className="btn btn--primary btn--xl btn--wide" href="#directory">
+          <a className="btn btn--primary btn--xl btn--wide" href={primaryAnchor}>
             Inspect seats{arrow}
           </a>
         </div>
@@ -39,7 +47,9 @@ export function DiscoveryFooter() {
               <h3>Find</h3>
               <ul>
                 <li>
-                  <a href="#directory">All Spaces</a>
+                  <Link prefetch={false} href="/spaces">
+                    All Spaces
+                  </Link>
                 </li>
                 <li>
                   <Link prefetch={false} href="/spaces?tags=noise_silent">
