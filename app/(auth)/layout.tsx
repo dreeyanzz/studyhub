@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { DM_Mono } from 'next/font/google'
 
+import { KitStylesheets } from '@/components/kit/kit-stylesheets'
+
 import { AuthFooter } from './_components/auth-footer'
 import { AuthKit } from './_components/auth-kit'
 import { AuthNav } from './_components/auth-nav'
@@ -28,17 +30,6 @@ export const metadata: Metadata = {
   },
 }
 
-const KIT_STYLESHEETS = [
-  '/assets/system.css',
-  '/assets/ui/cards.css',
-  '/assets/motion/motion.css',
-  '/assets/backgrounds/backgrounds.css',
-  '/assets/layout/layout.css',
-  '/assets/icons/icon.css',
-  '/assets/ui/base.css',
-  '/assets/ui/window/fragment.css',
-]
-
 const PALETTE = `:root {
   --p-bg: #f8f9f3; --p-surface: #e5eddc; --p-ink: #173c2d; --p-muted: #536356;
   --p-accent: #215c3f; --p-accent-ink: #f8f9f3; --p-action: #215c3f; --p-action-ink: #f8f9f3;
@@ -56,9 +47,7 @@ const PALETTE = `:root {
 export default function AuthLayout({ children }: LayoutProps<'/'>) {
   return (
     <>
-      {KIT_STYLESHEETS.map((href) => (
-        <link key={href} rel="stylesheet" href={href} />
-      ))}
+      <KitStylesheets withWindow />
       <style>{PALETTE}</style>
       <AuthKit />
       <AuthNav />

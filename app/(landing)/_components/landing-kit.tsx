@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 // The landing page is built on the taste-skill kit in public/assets (STORY-17): its CSS and
 // scripts read these attributes on <html>. The root layout's <html> is shared with every
 // other route, so the landing page sets them while it is mounted and removes them when the
-// visitor moves on, and the kit's stylesheets unmount with it (see layout.tsx).
+// visitor moves on; KitStylesheets turns the kit's stylesheets off the same way.
 const HTML_ATTRIBUTES: Record<string, string> = {
   'data-type': 'software',
   'data-radius': 'soft',

@@ -1,4 +1,6 @@
 import { DM_Mono } from 'next/font/google'
+
+import { KitStylesheets } from '@/components/kit/kit-stylesheets'
 import 'leaflet/dist/leaflet.css'
 
 import '@/app/(public)/spaces/leaflet-overrides.css'
@@ -11,17 +13,7 @@ const dmMono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'] })
 
 // Carries the exact taste-skill kit stylesheets and Worq brand palette from
 // app/(landing)/layout.tsx onto /spaces so discovery feels like a seamless
-// continuation of the landing page. Plain <link>s without `precedence` unmount
-// cleanly when leaving /spaces.
-const KIT_STYLESHEETS = [
-  '/assets/system.css',
-  '/assets/ui/cards.css',
-  '/assets/motion/motion.css',
-  '/assets/backgrounds/backgrounds.css',
-  '/assets/layout/layout.css',
-  '/assets/icons/icon.css',
-  '/assets/ui/base.css',
-]
+// continuation of the landing page (KitStylesheets keeps one copy across them).
 
 const PALETTE = `:root {
   --p-bg: #f8f9f3; --p-surface: #e5eddc; --p-ink: #173c2d; --p-muted: #536356;
@@ -39,9 +31,7 @@ const PALETTE = `:root {
 export default function DiscoveryLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      {KIT_STYLESHEETS.map((href) => (
-        <link key={href} rel="stylesheet" href={href} />
-      ))}
+      <KitStylesheets />
       <style>{PALETTE}</style>
       <DiscoveryKit />
       <DiscoveryNav />
