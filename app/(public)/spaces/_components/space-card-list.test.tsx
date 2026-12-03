@@ -68,7 +68,7 @@ describe('SpaceCardList component (STORY-08, FR-1.1, D-003)', () => {
       />,
     )
 
-    expect(html).toContain('0 study spaces found')
+    expect(html).toContain('0 study Spaces found')
     expect(html).toContain('aria-live="polite"')
     expect(html).toContain('<h2')
     expect(html).toContain('No study spaces found matching your criteria.')
@@ -76,6 +76,5 @@ describe('SpaceCardList component (STORY-08, FR-1.1, D-003)', () => {
     expect(html).toContain('Reset all filters')
     expect(html).toContain('data-testid="seeker-search-no-results"')
     expect(html).toContain('reset-all-filters-button')
-    expect(html).toContain('min-h-12 min-w-12')
   })
 })

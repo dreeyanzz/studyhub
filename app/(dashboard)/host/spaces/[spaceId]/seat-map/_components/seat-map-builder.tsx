@@ -411,7 +411,7 @@ export function SeatMapBuilder({
         )}
         {count === 0 && (
           <p className="basis-full text-sm text-muted-foreground">
-            This zone has no units. Pick a unit type above, then tap an empty cell.
+            No units yet. Pick a type above, then tap a cell.
           </p>
         )}
       </>
@@ -499,8 +499,7 @@ export function SeatMapBuilder({
 
         {zones.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            Start with a zone, such as &ldquo;Quiet desks&rdquo;. Zones group your units
-            on the map.
+            Start with a zone, like &ldquo;Quiet desks&rdquo;.
           </p>
         )}
 

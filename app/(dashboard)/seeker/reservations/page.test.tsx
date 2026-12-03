@@ -16,7 +16,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 // HistoryRow's ReviewDialog (TSK-16.4) imports STORY-13's Server Actions.
-vi.mock('@/app/(public)/spaces/[spaceId]/actions', () => ({
+vi.mock('@/app/(discovery)/spaces/[spaceId]/actions', () => ({
   postReviewAction: vi.fn(),
   editReviewAction: vi.fn(),
 }))

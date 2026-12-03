@@ -184,8 +184,7 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
             Payment Records
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Inspect paid, forfeited, and refunded sandbox fees, and refund a fee whose
-            hold ended without a check-in.
+            Review fees and issue refunds.
           </p>
         </div>
         <Badge
@@ -224,10 +223,9 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
           <CreditCard className="size-4" aria-hidden="true" />
         </div>
         <div className="text-sm leading-relaxed text-foreground">
-          <strong className="font-bold text-foreground">Refund Guide:</strong> Paid
-          sandbox fees whose hold ended without a check-in can be refunded here. Select{' '}
-          <strong className="font-semibold">Refundable</strong> to filter directly to
-          eligible records.
+          <strong className="font-bold text-foreground">Refund Guide:</strong> Holds that
+          ended without a check-in can be refunded. Use{' '}
+          <strong className="font-semibold">Refundable</strong> to find them.
         </div>
       </div>
 
@@ -257,8 +255,7 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
             No payments match this filter.
           </h2>
           <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-muted-foreground sm:max-w-md">
-            Paid, forfeited, and refunded sandbox fees will appear here once Seekers
-            complete checkout.
+            Payments will appear here.
           </p>
         </Card>
       ) : filteredItems.length === 0 ? (

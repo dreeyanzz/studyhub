@@ -78,8 +78,8 @@ export function FeaturedSpacesCard({
           </h2>
           <p className="text-sm text-muted-foreground">
             {totalCount === 0
-              ? 'Administrator-verified study Spaces will appear here as soon as they publish.'
-              : `${openNowCount} of ${totalCount} verified ${totalCount === 1 ? 'Space is' : 'Spaces are'} open right now across Metro Cebu — inspect open seats and hold instantly.`}
+              ? 'Verified Spaces will appear here.'
+              : `${openNowCount} of ${totalCount} verified ${totalCount === 1 ? 'Space is' : 'Spaces are'} open now.`}
           </p>
         </div>
 
@@ -101,7 +101,7 @@ export function FeaturedSpacesCard({
             No verified Spaces on the map yet
           </p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            Check the discovery map anytime to see newly verified cafés and study halls.
+            New Spaces show up on the map.
           </p>
         </div>
       ) : (

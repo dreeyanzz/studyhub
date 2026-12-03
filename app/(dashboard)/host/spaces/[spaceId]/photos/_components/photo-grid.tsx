@@ -40,8 +40,7 @@ export function PhotoGrid({ spaceId, spaceName, photos }: PhotoGridProps) {
             No Space photos uploaded yet
           </h2>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            Add photos to showcase your study spots, amenities, and seating options to
-            Seekers.
+            Add photos so Seekers know what to expect.
           </p>
         </CardContent>
       </Card>

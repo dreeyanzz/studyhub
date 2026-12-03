@@ -25,7 +25,7 @@ export default function ReservationHistoryLoading() {
             Reservation history
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Every reservation you paid for after it ended, newest first.
+            Your past reservations, newest first.
           </p>
         </div>
       </div>

@@ -751,8 +751,7 @@ export function CreateSpaceWizardDialog({
       >
         <DialogTitle className="sr-only">Create and verify a new Study Space</DialogTitle>
         <DialogDescription className="sr-only">
-          Complete all five steps — Space details, schedule and pricing, Seat Map, Photos,
-          and Amenity Tags — before submitting for Administrator verification.
+          Complete all five steps to submit for review.
         </DialogDescription>
 
         {/* Deep Night Pine Sticky Top Navigation Bar with Back to Dashboard */}
@@ -882,7 +881,7 @@ export function CreateSpaceWizardDialog({
                   1. Space Details &amp; Map Location
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Start with how your Space appears on Metro Cebu&apos;s discovery map.
+                  How your Space appears on the map.
                 </p>
               </div>
 
@@ -968,7 +967,7 @@ export function CreateSpaceWizardDialog({
                   2. Operating Hours, Wait Limit &amp; Price Tier
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Tell Seekers when you open and how long you hold a paid reservation.
+                  Your hours and how long you hold a seat.
                 </p>
               </div>
 
@@ -1030,7 +1029,7 @@ export function CreateSpaceWizardDialog({
                   ))}
                 </select>
                 <p className="text-xs text-muted-foreground">
-                  Seekers pick up to this window when holding a seat online.
+                  The longest a Seeker can hold a seat.
                 </p>
               </div>
 
@@ -1076,9 +1075,8 @@ export function CreateSpaceWizardDialog({
                     3. Build Your Seat Map
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Pick a unit type below, then tap any dashed cell on the 6-column grid
-                    to place it. Tap any placed tile to remove it. At least 1 unit is
-                    required.
+                    Pick a unit type, then tap a cell to place it. Tap it again to remove
+                    it. Add at least one.
                   </p>
                 </div>
                 <Badge
@@ -1241,8 +1239,7 @@ export function CreateSpaceWizardDialog({
                           </div>
                         </div>
                         <p className="text-[11px] text-muted-foreground">
-                          Each row on the seat map has 6 columns — choose how many columns
-                          this private room/pod spans.
+                          How many columns this room spans.
                         </p>
                       </div>
                     )}
@@ -1294,8 +1291,7 @@ export function CreateSpaceWizardDialog({
                     4. Upload Space Photos
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Add 1 to 5 JPEG, PNG, or WebP photos (max 5 MB each). Seekers see your
-                    first photo on the discovery map.
+                    Add 1 to 5 photos (JPEG, PNG or WebP, up to 5 MB each).
                   </p>
                 </div>
                 <Badge
@@ -1502,7 +1498,7 @@ export function CreateSpaceWizardDialog({
 
                   {curatedTags.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      Add custom amenity tags on the right to describe your Space.
+                      Add your own tags on the right.
                     </p>
                   ) : (
                     <div className="space-y-4">

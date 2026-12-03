@@ -11,7 +11,7 @@ export default function AdminModerationLoading() {
           Review Moderation
         </h1>
         <p className="mt-1 text-sm font-medium text-muted-foreground">
-          Review reported content, restore hidden reviews, or remove them permanently.
+          Review reports and manage hidden reviews.
         </p>
       </div>
 

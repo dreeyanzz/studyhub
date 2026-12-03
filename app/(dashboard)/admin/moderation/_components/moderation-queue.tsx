@@ -300,7 +300,7 @@ export function ModerationQueue({
             Review Moderation
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Review reported content, restore hidden reviews, or remove them permanently.
+            Review reports and manage hidden reviews.
           </p>
         </div>
         <Badge
@@ -339,10 +339,8 @@ export function ModerationQueue({
           <ShieldCheck className="size-4" aria-hidden="true" />
         </div>
         <div className="text-sm leading-relaxed text-foreground">
-          <strong className="font-bold text-foreground">Moderation Guide:</strong> Hide
-          takes a review off the Space&apos;s profile and out of its averages, and Restore
-          brings it back. Remove does the same for good: it can&apos;t be restored.
-          Dismiss reports closes the open reports and leaves the review up.
+          <strong className="font-bold text-foreground">Moderation Guide:</strong> Hide or
+          Restore a review, Remove it for good, or Dismiss its reports.
         </div>
       </div>
 

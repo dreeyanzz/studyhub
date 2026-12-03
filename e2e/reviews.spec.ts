@@ -261,15 +261,22 @@ test.describe('Community reviews and ratings journey (STORY-13, TSK-13.5)', () =
     }
   })
 
-  test('Signed-out visitor reads the reviews, averages, and Space card rating (FR-4.1, N17)', async ({
+  test('A visitor reads the reviews and averages, and a signed-out visitor sees the Space card rating (FR-4.1, N17, D-101)', async ({
     browser,
   }) => {
     const { context, page } = await openContext(browser)
+    // A Space profile needs an account (D-101): another Host, who never visited, reads it.
+    const reader = await openContext(browser, 'host2@example.test', '/host')
 
     try {
+      // Signed out, the profile sends the visitor to log in and back.
       await page.goto(`/spaces/${fixture.spaceId}`)
+      await expect(page).toHaveURL(
+        `/login?returnUrl=${encodeURIComponent(`/spaces/${fixture.spaceId}`)}`,
+      )
 
-      const reviewsSection = page.getByTestId('space-reviews-section')
+      await reader.page.goto(`/spaces/${fixture.spaceId}`)
+      const reviewsSection = reader.page.getByTestId('space-reviews-section')
       await expect(reviewsSection.getByTestId('reviews-overall-rating')).toContainText(
         '4.3 · 1 review',
       )
@@ -283,9 +290,8 @@ test.describe('Community reviews and ratings journey (STORY-13, TSK-13.5)', () =
       await expect(reviewList).toContainText('Sam C.')
       await expect(reviewList).not.toContainText('Sam Dela Cruz')
       await expect(reviewList).toContainText('Great outlets and cool AC.')
-      // Signed-out visitors never see Write a review or Report controls
+      // Without a checked-in visit there is no Write a review panel (D-087)
       await expect(reviewsSection.getByTestId('write-review-panel')).toHaveCount(0)
-      await expect(reviewsSection.getByRole('button', { name: 'Report' })).toHaveCount(0)
 
       // Discovery Space card shows the same overall average and count
       await page.goto(`/spaces?q=${encodeURIComponent(fixture.spaceName)}`)
@@ -299,6 +305,7 @@ test.describe('Community reviews and ratings journey (STORY-13, TSK-13.5)', () =
       ).toBeVisible()
     } finally {
       await context.close().catch(() => undefined)
+      await reader.context.close().catch(() => undefined)
     }
   })
 

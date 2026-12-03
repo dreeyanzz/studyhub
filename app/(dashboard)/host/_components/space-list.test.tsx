@@ -112,7 +112,7 @@ describe('SpaceList component (STORY-05, STORY-11 TSK-11.2)', () => {
   it('renders empty state when spaces array is empty and canCreate is true', () => {
     const html = renderToStaticMarkup(<SpaceList spaces={[]} canCreate={true} />)
     expect(html).toContain('You have no Spaces yet')
-    expect(html).toContain('Use Create a Space above to add your first one.')
+    expect(html).toContain('Use Create a Space to add your first one.')
   })
 
   it('renders empty state when spaces array is empty and canCreate is false', () => {

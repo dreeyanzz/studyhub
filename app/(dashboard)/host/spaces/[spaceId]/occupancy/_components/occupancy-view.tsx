@@ -135,7 +135,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
       <Card className="p-8 text-center">
         <CardContent className="space-y-4 pt-6">
           <p className="text-base text-muted-foreground">
-            No units found. Set up your seat map first to manage occupancy.
+            No units yet. Set up your seat map first.
           </p>
           <div>
             <Link
@@ -274,7 +274,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
               />
             ) : (
               <Card className="p-6 text-center text-sm text-muted-foreground">
-                Select a unit on the seat map to view details and set its occupancy.
+                Select a unit to set its occupancy.
               </Card>
             )}
           </aside>

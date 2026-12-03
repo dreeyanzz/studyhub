@@ -101,8 +101,7 @@ export default async function AdminDiscoveryMapPage({
         </div>
         <div className="flex max-w-sm min-w-0 flex-col items-start gap-3">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Inspect live verified Spaces on the Metro Cebu map without leaving the
-            Administrator Console.
+            Browse verified Spaces on the map.
           </p>
           <Link
             href="/spaces"
@@ -153,6 +152,7 @@ export default async function AdminDiscoveryMapPage({
         spaces={spaces}
         initialFocusSpaceId={initialFocusSpaceId}
         unverifiedFocusSpace={unverifiedFocusSpace}
+        initialAuthenticated
       />
     </div>
   )

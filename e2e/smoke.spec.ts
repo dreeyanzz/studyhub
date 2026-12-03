@@ -25,7 +25,7 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     // send a signed-in Seeker to the dashboard instead of the section.
     await page.goto('/spaces')
     const footer = page.getByRole('contentinfo')
-    await expect(footer.getByRole('link', { name: 'Find a Space' })).toBeVisible()
+    await expect(footer.getByRole('link', { name: 'All Spaces' })).toBeVisible()
     await expect(footer.getByRole('link', { name: 'How it works' })).toHaveCount(0)
   })
 

@@ -18,7 +18,7 @@ describe('/for-hosts public Host page (STORY-17)', () => {
 
     expect(html).toContain('data-testid="host-desk-preview"')
     expect(html).toContain('Host-updated · 4 min ago')
-    expect(html).toContain('Sample desk only · no live Space data is changed.')
+    expect(html).not.toContain('Sample desk only')
     expect(html).toContain('Verify check-in')
     expect(html).toContain('Reviewed by an Administrator before going public.')
     expect(html).not.toContain(

@@ -92,9 +92,7 @@ describe('TagForm (STORY-08, TSK-08.5)', () => {
   it('says custom tags never power search filters (D-006, FR-1.3)', () => {
     const html = render()
 
-    expect(html).toContain(
-      'Custom tags are displayed on your space profile for context, but do not power seeker search filters.',
-    )
+    expect(html).toContain('Custom tags show on your profile but aren&#x27;t searchable.')
     expect(html).toContain('No custom tags yet.')
   })
 

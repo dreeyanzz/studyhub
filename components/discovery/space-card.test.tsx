@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { isCardBodyClick, SpaceCard } from './space-card'
 import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 
-describe('SpaceCard component (STORY-08, FR-1.1, D-003)', () => {
+describe('SpaceCard component (STORY-08, FR-1.1, D-003, STORY-17)', () => {
   const mockSpace: VerifiedSpaceSearchResult = {
     id: '11111111-1111-4111-8111-111111111111',
     name: 'Quiet Nook Cafe',
@@ -24,23 +24,20 @@ describe('SpaceCard component (STORY-08, FR-1.1, D-003)', () => {
     avg_overall: 4.25,
   }
 
-  it('renders space details, rating summary, price tier badge, distance, and tags', () => {
-    const html = renderToStaticMarkup(<SpaceCard space={mockSpace} />)
+  it('renders the name, price tier, rating, address, distance, hours and the seat link', () => {
+    const html = renderToStaticMarkup(<SpaceCard space={mockSpace} isOpen />)
 
-    expect(html).toContain('<h2')
+    // The card's heading sits under the results list's own heading (STORY-17).
+    expect(html).toContain('<h3')
     expect(html).toContain('Quiet Nook Cafe')
     expect(html).toContain('123 Gorordo Ave, Cebu City')
-    expect(html).toContain('0.8 km away')
+    expect(html).toContain('0.8 km')
     expect(html).toContain('Budget')
-    expect(html).toContain('08:00 - 22:00')
+    expect(html).toContain('Open · 08:00–22:00')
     expect(html).toContain('4.3 · 2 reviews')
     expect(html).toContain('aria-label="Overall 4.3 out of 5, from 2 reviews"')
-    expect(html).toContain('Wi-Fi: Fast (50+ Mbps)')
-    expect(html).toContain('Outlets: Every Seat')
-    expect(html).toContain('#Espresso')
-    expect(html).toContain('#Silent Area')
-    expect(html).toContain('/spaces/11111111-1111-4111-8111-111111111111')
-    expect(html).toContain('View Space')
+    expect(html).toContain('href="/spaces/11111111-1111-4111-8111-111111111111"')
+    expect(html).toContain('Inspect seats')
   })
 
   it('renders "No reviews yet" when review_count is 0 (STORY-13, TSK-13.4)', () => {
@@ -51,22 +48,27 @@ describe('SpaceCard component (STORY-08, FR-1.1, D-003)', () => {
     expect(html).not.toContain('Overall')
   })
 
-  it('renders active ring style when isActive is true', () => {
-    const html = renderToStaticMarkup(<SpaceCard space={mockSpace} isActive />)
-    expect(html).toContain('ring-primary')
-    expect(html).toContain('border-primary')
+  it('marks the active card for its accent outline', () => {
+    expect(renderToStaticMarkup(<SpaceCard space={mockSpace} isActive />)).toContain(
+      'data-active="true"',
+    )
+    expect(renderToStaticMarkup(<SpaceCard space={mockSpace} />)).not.toContain(
+      'data-active',
+    )
   })
 
-  it('shortens a long description by characters and clamps no lines (#372)', () => {
-    const description = `${'Quiet tables with strong wifi. '.repeat(10)}Last words.`
-    const html = renderToStaticMarkup(<SpaceCard space={{ ...mockSpace, description }} />)
+  it('shows the count of open units when the search returns it', () => {
+    const open = renderToStaticMarkup(
+      <SpaceCard space={{ ...mockSpace, total_units: 8, available_units: 5 }} />,
+    )
+    expect(open).toContain('5/8 open')
+    expect(open).toContain('data-tone="open"')
 
-    expect(html).toContain('Quiet tables with strong wifi. Quiet tables')
-    expect(html).toContain('…</p>')
-    expect(html).not.toContain('Last words.')
-    // A line clamp hides more of the text as it grows, which the 200% text check
-    // in e2e/accessibility.spec.ts reports as clipping.
-    expect(html).not.toContain('line-clamp')
+    const full = renderToStaticMarkup(
+      <SpaceCard space={{ ...mockSpace, total_units: 8, available_units: 0 }} />,
+    )
+    expect(full).toContain('Full')
+    expect(full).toContain('data-tone="full"')
   })
 
   it('handles 24 hours format properly', () => {
@@ -76,24 +78,24 @@ describe('SpaceCard component (STORY-08, FR-1.1, D-003)', () => {
       closes_at: '00:00:00',
       distance_km: null,
     }
-    const html = renderToStaticMarkup(<SpaceCard space={space24h} />)
-    expect(html).toContain('Open 24 Hours')
-    expect(html).not.toContain('km away')
+    const html = renderToStaticMarkup(<SpaceCard space={space24h} isOpen />)
+    expect(html).toContain('Open · 24h')
+    expect(html).not.toContain('distance-')
   })
 
-  it('shows Open now or Closed status on the card (STORY-17)', () => {
+  it('shows Open or Closed status on the card (STORY-17)', () => {
     const openHtml = renderToStaticMarkup(<SpaceCard space={mockSpace} isOpen={true} />)
-    expect(openHtml).toContain('Open now')
-    expect(openHtml).not.toContain('>Closed<')
+    expect(openHtml).toContain('data-open="true"')
+    expect(openHtml).not.toContain('Closed')
 
     const closedHtml = renderToStaticMarkup(
       <SpaceCard space={mockSpace} isOpen={false} />,
     )
-    expect(closedHtml).toContain('Closed')
-    expect(closedHtml).not.toContain('Open now')
+    expect(closedHtml).toContain('Closed · 08:00–22:00')
+    expect(closedHtml).toContain('data-open="false"')
   })
 
-  it('clips the decorative cover-photo frame inside its rounded aria-hidden wrapper', () => {
+  it('shows the cover photo inside the media frame', () => {
     const html = renderToStaticMarkup(
       <SpaceCard
         space={{
@@ -103,9 +105,18 @@ describe('SpaceCard component (STORY-08, FR-1.1, D-003)', () => {
         }}
       />,
     )
-    expect(html).toContain(
-      'pointer-events-none absolute inset-0 overflow-hidden rounded-2xl',
-    )
+    expect(html).toContain('class="wq-card__media"')
+    expect(html).toContain('alt="Quiet Nook Cafe study room"')
+    expect(html).not.toContain('space-art')
+  })
+
+  it("shows the Space's own artwork, with its initials, while it has no photos (STORY-17)", () => {
+    const html = renderToStaticMarkup(<SpaceCard space={mockSpace} />)
+    expect(html).toContain('wq-card__media--art')
+    expect(html).toContain('class="space-art"')
+    expect(html).toContain('data-variant="card"')
+    expect(html).toContain('>QN<')
+    expect(html).not.toContain('<img')
   })
 })
 
@@ -147,9 +158,9 @@ describe('SpaceCard selection affordance (FR-1.1)', () => {
   it('shows a pointer only when the card can select a Space', () => {
     expect(
       renderToStaticMarkup(<SpaceCard space={space} onSelect={() => {}} />),
-    ).toContain('cursor-pointer')
+    ).toContain('wq-card--selectable')
     expect(renderToStaticMarkup(<SpaceCard space={space} />)).not.toContain(
-      'cursor-pointer',
+      'wq-card--selectable',
     )
   })
 })

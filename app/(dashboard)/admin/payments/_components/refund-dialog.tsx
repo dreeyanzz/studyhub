@@ -141,7 +141,7 @@ export function RefundForm({
             reasonError ? `${reasonCountId} ${reasonErrorId}` : reasonCountId
           }
           aria-invalid={reasonError ? 'true' : undefined}
-          placeholder="Explain why this sandbox fee is being refunded."
+          placeholder="Explain why this reservation fee is being refunded."
           className="min-h-24 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:opacity-50"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -209,10 +209,7 @@ export function RefundDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Refund reservation fee</DialogTitle>
-          <DialogDescription>
-            Issue a full sandbox refund through Stripe and record the reason for
-            Administrators.
-          </DialogDescription>
+          <DialogDescription>Refund the full fee and note why.</DialogDescription>
         </DialogHeader>
 
         {open && payment && (

@@ -1,0 +1,52 @@
+/*
+ * Worq's changes to the taste-skill kit (public/assets stays as the kit ships it, D-100).
+ *
+ * The kit's buttons are 44px tall; the SRS binds every control to 48 x 48 px (SRS §3.2.2, D-031),
+ * so the kit's button height is 48px wherever it is loaded. :root:root outranks the kit's :root.
+ */
+:root:root {
+  --btn-h: 48px;
+}
+
+/*
+ * The kit gives its nav, footer and text links a 44px tap area on phones only, and its menu
+ * button 44px. Every width gets 48px here (SRS §3.2.2), the same rows the kit lists for phones.
+ * :root:root outranks the kit's own selectors without !important.
+ */
+:root:root .nav__logo,
+:root:root .footer__mark,
+:root:root .link {
+  min-height: 48px;
+}
+:root:root .nav__links a,
+:root:root .nav__actions a:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}
+:root:root .nav__toggle {
+  width: 48px;
+  height: 48px;
+}
+:root:root .nav:not(.is-open) .nav__actions .btn {
+  height: 48px;
+}
+:root:root .footer ul:has(> li > a) {
+  gap: 0;
+}
+:root:root :is(.footer ul, .footer__legal, .footer__nav) a:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  min-width: 48px;
+}
+
+/*
+ * The skip link is hidden with clip-path but keeps its real 48px size, so it is never a 1px
+ * control (the kit draws it 1 x 1 until focus); it shows as before on focus.
+ */
+:root:root .skip-link:not(:focus) {
+  width: auto;
+  height: 48px;
+  padding: 0 var(--s-5);
+}

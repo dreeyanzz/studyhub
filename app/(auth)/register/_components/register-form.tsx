@@ -3,20 +3,26 @@
 import { useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { registerSchema } from '@/lib/validation/auth'
 
 import { register } from '../../actions'
 import { FormField } from '../../_components/form-field'
 import { useAuthForm } from '../../_components/use-auth-form'
 
+const arrow = (
+  <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+    <path className="m-arrow__stem" d="M1 6h8" />
+    <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+  </svg>
+)
+
 // The only roles anyone can sign up as; an Administrator is never self-registered (D-013).
 const roles = [
-  { value: 'seeker', label: 'Seeker', text: 'Find a Space and hold a seat.' },
+  { value: 'seeker', label: 'Seeker', text: 'Find a Space and hold a unit.' },
   {
     value: 'host',
     label: 'Host',
-    text: 'List your Space and keep its seats up to date.',
+    text: 'List your Space and update seats.',
   },
 ] as const
 
@@ -40,14 +46,14 @@ export function RegisterForm({
   const [email, setEmail] = useState(state.values?.email ?? '')
 
   return (
-    <form {...formProps} className="flex flex-col gap-2.5">
+    <form {...formProps} className="wq-auth-form wq-auth-form--compact">
       {showServerMessage && state.formError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="wq-auth-alert wq-auth-alert--error">
           <AlertDescription>{state.formError}</AlertDescription>
         </Alert>
       )}
       {showServerMessage && state.notice && (
-        <Alert role="status">
+        <Alert role="status" className="wq-auth-alert">
           <AlertDescription>{state.notice}</AlertDescription>
         </Alert>
       )}
@@ -62,17 +68,17 @@ export function RegisterForm({
         aria-required
         aria-invalid={roleError ? true : undefined}
         aria-describedby={roleError ? 'role-error' : undefined}
-        className="flex flex-col gap-1.5"
+        className="wq-roles"
       >
-        <legend id="role-legend" className="mb-1 text-[13px] font-medium text-foreground">
+        <legend id="role-legend" className="wq-field__label">
           I want to join as
         </legend>
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="wq-roles__grid">
           {roles.map((role) => (
             <label
               key={role.value}
               htmlFor={`role-${role.value}`}
-              className="grid min-h-12 cursor-pointer grid-cols-[auto_1fr] items-start gap-x-2.5 gap-y-0.5 rounded-xl border border-input bg-card p-2.5 shadow-2xs transition-all hover:border-primary/45 has-checked:border-primary has-checked:bg-accent/70 has-focus-visible:ring-3 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background"
+              className="wq-role-card"
             >
               <input
                 id={`role-${role.value}`}
@@ -82,71 +88,88 @@ export function RegisterForm({
                 defaultChecked={(state.values?.role ?? defaultRole) === role.value}
                 aria-labelledby={`role-${role.value}-label`}
                 aria-describedby={`role-${role.value}-text`}
-                className="row-span-2 mt-0.5 size-5 accent-primary focus-visible:outline-none"
+                className="wq-role-card__input"
               />
-              <span id={`role-${role.value}-label`} className="font-medium">
+              <span id={`role-${role.value}-label`} className="wq-role-card__title">
                 {role.label}
               </span>
-              <span
-                id={`role-${role.value}-text`}
-                className="text-xs text-muted-foreground"
-              >
+              <span id={`role-${role.value}-text`} className="wq-role-card__text">
                 {role.text}
               </span>
             </label>
           ))}
         </div>
-        {roleError && (
-          <p id="role-error" className="px-1 text-sm text-destructive">
-            {roleError}
-          </p>
-        )}
+        {/* a reserved line, as under each field, so the error never moves the form */}
+        <div className="wq-field__msg">
+          {roleError && (
+            <p id="role-error" className="wq-field__error">
+              {roleError}
+            </p>
+          )}
+        </div>
       </fieldset>
 
-      <FormField
-        id="fullName"
-        label="Full name"
-        autoComplete="name"
-        required
-        value={fullName}
-        onChange={(event) => setFullName(event.target.value)}
-        errors={errors.fullName}
-      />
-      <FormField
-        id="email"
-        label="Email"
-        type="email"
-        autoComplete="email"
-        required
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        errors={errors.email}
-      />
-      <FormField
-        id="password"
-        label="Password"
-        type="password"
-        autoComplete="new-password"
-        required
-        hint="At least 8 characters, with a number and a symbol."
-        errors={errors.password}
-      />
-      <FormField
-        id="confirmPassword"
-        label="Confirm password"
-        type="password"
-        autoComplete="new-password"
-        required
-        errors={errors.confirmPassword}
-      />
-      <Button
+      <div className="wq-auth-row2">
+        <FormField
+          id="fullName"
+          label="Full name"
+          autoComplete="name"
+          placeholder="Your full name"
+          required
+          value={fullName}
+          onChange={(event) => setFullName(event.target.value)}
+          errors={errors.fullName}
+        />
+        <FormField
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@worq.ph"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          errors={errors.email}
+        />
+      </div>
+
+      <div className="wq-auth-row2">
+        <FormField
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="8+ chars, number, symbol"
+          required
+          hint="8+ chars, a number and a symbol."
+          errors={errors.password}
+        />
+        <FormField
+          id="confirmPassword"
+          label="Confirm password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Repeat password"
+          required
+          errors={errors.confirmPassword}
+        />
+      </div>
+
+      <button
         type="submit"
         disabled={pending}
-        focusableWhenDisabled
-        className="mt-1 h-auto min-h-12 w-full rounded-xl bg-gradient-to-r from-primary to-forest-mid font-semibold whitespace-normal text-white shadow-sm transition-all duration-200 hover:from-primary-hover hover:to-forest-deep hover:shadow-card"
+        className="btn btn--primary wq-auth-submit"
       >
-        {pending ? 'Creating your account…' : 'Create account'}
-      </Button>
+        <span>{pending ? 'Creating your account…' : 'Create account'}</span>
+        {!pending && arrow}
+      </button>
+      <p role="status" aria-live="polite" className="sr-only">
+        {pending
+          ? 'Creating your account…'
+          : showServerMessage && (state.formError || state.notice)
+            ? (state.formError ?? state.notice)
+            : ''}
+      </p>
     </form>
   )
 }

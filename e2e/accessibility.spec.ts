@@ -199,6 +199,22 @@ async function openRoute(
     await expect(page.locator(route.waitForSelector)).toBeVisible()
   }
   await page.waitForLoadState('networkidle').catch(() => undefined)
+  // The kit's pages fade in on load (STORY-17, D-100): axe would read the text's colour halfway
+  // through the fade. Wait until the entrance has finished; endless card loops are left running.
+  await page
+    .waitForFunction(
+      () =>
+        !document.documentElement.classList.contains('m-enter') &&
+        document
+          .getAnimations()
+          .every(
+            (a) =>
+              a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity,
+          ),
+      null,
+      { timeout: 5_000 },
+    )
+    .catch(() => undefined)
 }
 
 async function findSmallTargets(page: Page, routeId: string): Promise<string[]> {
@@ -273,6 +289,17 @@ async function findOverflowAndClipping(
           el instanceof HTMLSelectElement
         ) {
           continue
+        }
+        // A role="img" is one picture with its description in aria-label (the landing page's
+        // product mock-ups, STORY-17): its text is drawn, not read, so it scales like an image.
+        // The frame that only holds such a picture (and aria-hidden decoration) is skipped too.
+        if (el.closest('[role="img"], [aria-hidden="true"]')) continue
+        if (el.querySelector('[role="img"]')) {
+          const copy = el.cloneNode(true) as Element
+          copy
+            .querySelectorAll('[role="img"], [aria-hidden="true"]')
+            .forEach((n) => n.remove())
+          if (!copy.textContent?.trim()) continue
         }
         const style = window.getComputedStyle(el)
         if (style.display === 'none' || style.visibility === 'hidden') continue

@@ -234,10 +234,7 @@ export function PhotoUploadForm({ spaceId }: PhotoUploadFormProps) {
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>JavaScript required</AlertTitle>
-          <AlertDescription>
-            Uploading photos requires JavaScript enabled to transfer files directly and
-            securely to storage.
-          </AlertDescription>
+          <AlertDescription>Turn on JavaScript to upload photos.</AlertDescription>
         </Alert>
       </noscript>
 
@@ -285,8 +282,7 @@ export function PhotoUploadForm({ spaceId }: PhotoUploadFormProps) {
           Upload Space Photos
         </h2>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          Drag and drop images here, or browse files from your device. Up to 5 MB per
-          photo (JPEG, PNG, WebP). Maximum 10 photos per upload.
+          Drop photos here or browse. JPEG, PNG or WebP, up to 5 MB each, 10 at a time.
         </p>
 
         {/* "Browse photos" is the control; the input itself stays out of the tab

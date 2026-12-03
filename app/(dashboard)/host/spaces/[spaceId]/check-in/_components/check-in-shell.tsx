@@ -84,10 +84,7 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
           <CardTitle className="font-heading text-xl">
             Verify booking at {spaceName}
           </CardTitle>
-          <CardDescription>
-            Scan a Seeker&apos;s QR code or enter their 12-character booking code to check
-            them in.
-          </CardDescription>
+          <CardDescription>Scan the QR code or enter the booking code.</CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-5">

@@ -138,7 +138,7 @@ export function TagForm({
             Amenities
           </h2>
           <p className="text-sm text-muted-foreground">
-            Seekers filter by these, so tick only what every visitor can count on.
+            Seekers filter by these, so tick only what&apos;s always true.
           </p>
           {fieldErrors.curatedTagIds?.[0] && (
             <p className="text-sm text-destructive">{fieldErrors.curatedTagIds[0]}</p>
@@ -198,8 +198,7 @@ export function TagForm({
           </h2>
           {/* D-006, FR-1.3: custom tags are shown, never filtered on. */}
           <p className="text-sm text-muted-foreground">
-            Custom tags are displayed on your space profile for context, but do not power
-            seeker search filters.
+            Custom tags show on your profile but aren&apos;t searchable.
           </p>
         </div>
 

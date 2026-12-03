@@ -7,7 +7,7 @@ import { PencilLine, Star } from 'lucide-react'
 import {
   editReviewAction,
   postReviewAction,
-} from '@/app/(public)/spaces/[spaceId]/actions'
+} from '@/app/(discovery)/spaces/[spaceId]/actions'
 import { ReviewForm, type ReviewFormValues } from '@/components/review/review-form'
 import { Button } from '@/components/ui/button'
 import {

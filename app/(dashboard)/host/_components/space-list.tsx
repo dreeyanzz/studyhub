@@ -635,10 +635,7 @@ export function SpaceList({
       <Card className="rounded-3xl border-border/80 bg-card shadow-card">
         <CardHeader>
           <CardTitle className="font-heading text-lg">You have no Spaces yet</CardTitle>
-          <CardDescription>
-            Use Create a Space above to add your first one. Walk through details, seat
-            map, photos, and tags before sending it for Administrator verification.
-          </CardDescription>
+          <CardDescription>Use Create a Space to add your first one.</CardDescription>
         </CardHeader>
       </Card>
     )
@@ -677,8 +674,7 @@ export function SpaceList({
                     Verified Study Hubs
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Live on the Metro Cebu Discovery Map — select a card to manage
-                    occupancy and check-ins.
+                    Select a Space to manage occupancy and check-ins.
                   </p>
                 </div>
               </div>
@@ -738,8 +734,7 @@ export function SpaceList({
                     Pending Verification
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Submitted drafts waiting for Administrator review — select a card to
-                    edit or inspect setup.
+                    Waiting for review. Select one to edit it.
                   </p>
                 </div>
               </div>
@@ -805,8 +800,7 @@ export function SpaceList({
                     Needs Action (Rejected / Taken Down)
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Review the Administrator note, update the Space, and resubmit for
-                    verification.
+                    Read the note, fix the Space, and resubmit.
                   </p>
                 </div>
               </div>

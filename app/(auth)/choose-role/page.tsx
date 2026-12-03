@@ -9,7 +9,11 @@ import { parseRegistrationRole, sanitizeReturnUrl } from '@/lib/validation/auth'
 import { AuthShell } from '../_components/auth-shell'
 import { ChooseRoleForm } from './_components/choose-role-form'
 
-export const metadata: Metadata = { title: 'Finish setting up your account' }
+export const metadata: Metadata = {
+  title: { absolute: 'Finish setting up your account · Worq' },
+  description:
+    'Confirm your full name and choose whether to use Worq as a Seeker or a Host.',
+}
 
 const first = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value
@@ -43,18 +47,17 @@ export default async function ChooseRolePage({
 
   return (
     <AuthShell
+      variant="onboarding"
       title="Finish setting up your account"
       subtitle={
         <>
           Signed in as{' '}
-          <span className="font-medium break-all text-foreground">
-            {user.email ?? 'your Google account'}
-          </span>
-          . Confirm your name and choose how you will use Worq.
+          <span className="wq-auth-email">{user.email ?? 'your Google account'}</span>.
+          Confirm your name and choose how you will use Worq.
         </>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="wq-auth-stack">
         <ChooseRoleForm
           defaultFullName={profile.full_name ?? ''}
           defaultRole={defaultRole}
@@ -62,7 +65,7 @@ export default async function ChooseRolePage({
         />
         <LogoutButton
           variant="ghost"
-          className="h-auto min-h-12 w-full py-3 whitespace-normal"
+          className="wq-auth-logout"
           dialogDescription="You will be signed out of this account so you can log in with a different one."
         >
           Log out and use a different account

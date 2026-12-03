@@ -1,0 +1,1341 @@
+/*
+  Worq Space profile (/spaces/[spaceId], STORY-17): the taste-skill kit's tokens, grid and buttons
+  from app/(discovery)/layout.tsx, plus the few page parts the kit has no class for: the first
+  screen's photo backdrop and amenities panel, the seat map, the hold ticket and the review list. Every selector
+  is scoped to .sp-* so nothing leaks to /spaces or the portals.
+
+  Seat states differ by fill, edge and mark, never by colour alone (FR-3.1, D-031), and none is
+  violet: Available is the Worq emerald, Pending Payment lamp brass with hatching, Reserved a cool
+  slate with a dashed edge, Occupied a flat grey with a cross.
+*/
+
+.sp-page {
+  --st-av-bg: #215c3f;
+  --st-av-ink: #f8f9f3;
+  --st-pp-bg: #f2e2ad;
+  --st-pp-ink: #45360b;
+  --st-pp-line: #a5802c;
+  --st-rs-bg: #dde6ee;
+  --st-rs-ink: #1b3753;
+  --st-rs-line: #4a6d90;
+  --st-oc-bg: #e2e5df;
+  --st-oc-ink: #4d5650;
+  --st-oc-line: #aeb5ab;
+  --sp-cell: 52px;
+}
+
+/* ------------------------------------------------------------------ the hero (triptych) */
+.sp-hero .sp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-4);
+  font-size: var(--t-small);
+  color: var(--ink);
+}
+.sp-status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-oc-line);
+  flex: none;
+}
+.sp-status[data-open='true'] .sp-status__dot {
+  background: var(--st-av-bg);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--st-av-bg) 22%, transparent);
+}
+.sp-hero h1 {
+  overflow-wrap: anywhere;
+}
+/* "Study seats at" as a small line over the Space's name, which carries the heading's full size */
+.sp-hero__kicker {
+  display: block;
+  margin-bottom: var(--s-3);
+  font-family: var(--font-text);
+  font-size: var(--t-lead, 20px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.sp-hero__name {
+  display: block;
+  color: var(--ink);
+}
+.sp-hero__where {
+  margin: var(--s-4) 0 0;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  max-width: 30ch;
+}
+
+.sp-hero__fee {
+  margin-top: var(--s-3);
+  font-size: var(--t-small);
+}
+.sp-hero__fee b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* the four states, shared by the tiles, the legend and the ticket */
+:is(.sp-tile, .sp-legend__swatch, .sp-ticket__state)[data-state='available'] {
+  background: var(--st-av-bg);
+  color: var(--st-av-ink);
+  border-color: transparent;
+}
+:is(.sp-tile, .sp-legend__swatch, .sp-ticket__state)[data-state='pending_payment'] {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 6px,
+      color-mix(in oklab, var(--st-pp-line) 30%, transparent) 6px 8px
+    ),
+    var(--st-pp-bg);
+  color: var(--st-pp-ink);
+  border-color: var(--st-pp-line);
+}
+:is(.sp-tile, .sp-legend__swatch, .sp-ticket__state)[data-state='reserved'] {
+  background: var(--st-rs-bg);
+  color: var(--st-rs-ink);
+  border-color: var(--st-rs-line);
+  border-style: dashed;
+}
+:is(.sp-tile, .sp-legend__swatch, .sp-ticket__state)[data-state='occupied'] {
+  background: var(--st-oc-bg);
+  color: var(--st-oc-ink);
+  border-color: var(--st-oc-line);
+}
+
+/* each state's mark: a dot, a half-filled ring, a square, a cross */
+.sp-mark {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  color: inherit;
+}
+.sp-mark[data-state='available'] {
+  border-radius: 50%;
+  background: currentColor;
+}
+.sp-mark[data-state='pending_payment'] {
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: conic-gradient(currentColor 0 50%, transparent 0);
+}
+.sp-mark[data-state='reserved'] {
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+.sp-mark[data-state='occupied'] {
+  background:
+    linear-gradient(45deg, transparent 42%, currentColor 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, currentColor 42% 58%, transparent 58%);
+}
+
+/* ------------------------------------------------------------------ the seat section */
+.sp-seats__head {
+  align-items: end;
+}
+.sp-refresh {
+  display: flex;
+  margin-left: auto;
+}
+.sp-refresh__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+.sp-refresh__btn:hover {
+  background: color-mix(in oklab, var(--ink) 7%, var(--bg));
+  color: var(--ink);
+}
+.sp-refresh__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sp-refresh__icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.sp-refresh__icon[data-spin='true'] {
+  animation: sp-spin 0.9s linear infinite;
+}
+@keyframes sp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sp-note {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-5);
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--t-body);
+  line-height: 1.5;
+}
+.sp-note > p {
+  margin: 0;
+}
+.sp-note b {
+  font-weight: 500;
+}
+.sp-note--error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  border-color: color-mix(in oklab, #b42318 40%, transparent);
+  color: #7a1a12;
+  background: color-mix(in oklab, #b42318 6%, var(--bg));
+}
+.sp-inline-link {
+  min-height: 48px;
+}
+
+/* the booking surface: the map left, the ticket right from 1024 */
+.sp-booking {
+  row-gap: var(--s-6);
+  align-items: start;
+}
+.sp-booking__map {
+  grid-column: 6 / span 7;
+  grid-row: 1;
+  min-width: 0;
+}
+.sp-booking__panel {
+  grid-column: 1 / span 4;
+  grid-row: 1;
+  min-width: 0;
+  position: sticky;
+  top: calc(var(--nav) + var(--s-5));
+}
+.sp-booking__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-5);
+}
+
+.sp-switch {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: calc(var(--r-btn, 8px) + 4px);
+  background: color-mix(in oklab, var(--ink) 7%, var(--bg));
+}
+.sp-switch__opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-btn, 8px);
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+.sp-switch__opt:hover {
+  color: var(--ink);
+}
+.sp-switch__opt[aria-current='page'] {
+  color: var(--ink);
+}
+/* the current option's frame, one element that slides between the options (framer-motion layoutId) */
+.sp-switch__pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  pointer-events: none;
+}
+.sp-switch__text {
+  position: relative;
+}
+
+.sp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-label);
+  font-weight: 500;
+}
+.sp-legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.sp-legend__swatch {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid;
+}
+
+.sp-canvas {
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in oklab, var(--ink) 13%, transparent) 1px,
+        transparent 1.4px
+      )
+      0 0 / 16px 16px,
+    var(--card, #fff);
+  border: 1px solid var(--line);
+  max-height: 1120px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.sp-canvas[data-view='list'] {
+  background: var(--card, #fff);
+}
+.sp-canvas > * + * {
+  margin-top: var(--s-6);
+}
+.sp-zone-plan {
+  display: grid;
+  gap: var(--s-3);
+}
+.sp-zone-plan__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+.sp-zone-plan__count {
+  font-size: var(--t-small);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.sp-zone-plan__name {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--t-body);
+  font-weight: 500;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.sp-plan {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 8px;
+}
+.sp-plan__cell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.sp-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 9px;
+  border-radius: var(--r-sm, 8px);
+  border: 1.5px solid;
+  text-decoration: none;
+  transition:
+    transform var(--dur, 160ms) var(--ease),
+    box-shadow var(--dur, 160ms) var(--ease);
+}
+.sp-tile__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.sp-tile__glyph {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+.sp-tile__label {
+  font-size: var(--t-small);
+  font-weight: 500;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sp-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px -8px color-mix(in oklab, var(--ink) 55%, transparent);
+  }
+}
+.sp-tile:active {
+  transform: translateY(0) scale(0.97);
+}
+/* the selected unit's ring: one element that glides to each unit picked (framer-motion layoutId) */
+.sp-ring {
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--ink);
+  border-radius: calc(var(--r-sm, 8px) + 4px);
+  pointer-events: none;
+}
+
+/* the ticket: the selected unit and its hold */
+.sp-ticket {
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-6);
+  border-radius: var(--r-lg);
+  background: var(--card, #fff);
+  border: 1px solid var(--line);
+}
+.sp-ticket__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-1) var(--s-4);
+  align-items: end;
+  padding-bottom: var(--s-5);
+  border-bottom: 1px dashed var(--line-strong);
+}
+.sp-ticket__zone {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--t-label);
+  font-weight: 500;
+  color: var(--muted);
+}
+.sp-ticket__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight, 400);
+  font-size: var(--t-h3, 28px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.sp-ticket__state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 32px;
+  padding: 0 var(--s-3);
+  border-radius: 999px;
+  border: 1.5px solid;
+  font-size: var(--t-label);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sp-ticket__specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin: 0;
+}
+.sp-ticket__specs dt {
+  font-size: var(--t-label);
+  color: var(--muted);
+}
+.sp-ticket__specs dd {
+  margin: var(--s-1) 0 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sp-ticket__action {
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+.sp-ticket--empty {
+  gap: var(--s-3);
+}
+.sp-ticket__hint {
+  margin: 0;
+  color: var(--muted);
+}
+.sp-ticket .sp-note {
+  margin: 0;
+}
+
+/* the hold form */
+.sp-hold {
+  display: grid;
+  gap: var(--s-5);
+}
+.sp-hold > p {
+  margin: 0;
+}
+.sp-hold__title {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--t-card);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.sp-hold__terms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-hold__terms > li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.sp-wait {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.sp-wait__legend {
+  padding: 0;
+  margin-bottom: var(--s-3);
+  font-weight: 500;
+}
+.sp-wait__opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--s-2);
+}
+.sp-wait__opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-sm, 8px);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+.sp-wait__opt > input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.sp-wait__opt:hover {
+  border-color: var(--ink);
+}
+.sp-wait__opt:active {
+  transform: scale(0.97);
+}
+.sp-wait__opt:has(input:checked) {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
+}
+.sp-wait__opt:has(input:focus-visible) {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+/* The kit's buttons are one 44px line. In the hold panel they are 48px (SRS §3.2.2) and wrap, so
+   200% text never runs out of the panel at 360px (the PR #297 review measured "Create a Seeker
+   account" clipped there). */
+.sp-hold .btn {
+  height: auto;
+  min-height: 48px;
+  max-width: 100%;
+  padding-block: var(--s-2);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+.sp-hold__submit {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--t-lead, 18px);
+}
+.sp-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: sp-spin 0.8s linear infinite;
+}
+
+/* the list view */
+.sp-list {
+  display: grid;
+  gap: var(--s-6);
+}
+.sp-list__zone {
+  display: grid;
+  gap: var(--s-3);
+}
+.sp-list__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-list__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+/* 48px select buttons (SRS §3.2.2), over the kit's 44px button height. */
+.sp-list__row > .btn {
+  height: auto;
+  min-height: 48px;
+  min-width: 48px;
+}
+.sp-list__row[data-selected='true'] .sp-list__label {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sp-list__unit {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sp-list__label {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sp-list__meta {
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ the first screen's photographs */
+/* the Space's photographs behind the whole first screen, edge to edge, under a scrim that keeps the
+   words and the amenities panel readable (SpacePhotoBackdrop) */
+.sp-hero {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+.sp-hero > .wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.sp-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sp-backdrop__slide {
+  position: absolute;
+  inset: 0;
+  transform-origin: 60% 50%;
+}
+.sp-backdrop__img {
+  object-fit: cover;
+}
+
+/* no photographs yet: three soft blobs in the Worq greens (and one of lamp brass) drift slowly
+   across the dark ground, blurred into one calm gradient; transform only, so it stays cheap */
+.sp-backdrop--ambient .sp-backdrop__scrim {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, #0b1510 55%, transparent) 0%,
+    transparent 60%
+  );
+}
+.sp-backdrop__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, #0b1510 88%, transparent) 0%,
+      color-mix(in oklab, #0b1510 62%, transparent) 48%,
+      color-mix(in oklab, #0b1510 40%, transparent) 100%
+    ),
+    linear-gradient(0deg, color-mix(in oklab, #0b1510 55%, transparent), transparent 45%);
+}
+
+.sp-hero__grid {
+  align-items: center;
+  row-gap: var(--s-7);
+}
+.sp-hero__text {
+  min-width: 0;
+}
+.sp-hero__text > .hero__lead {
+  margin-top: var(--s-5);
+}
+.sp-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-5);
+  margin-top: var(--s-6);
+}
+.sp-hero__amenities {
+  min-width: 0;
+}
+
+/* the controls: the way into the full-size viewer, and one dot per photograph behind the section */
+.sp-photo-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-5);
+}
+.sp-photo-ctl__dots {
+  display: flex;
+  gap: 2px;
+}
+.sp-photo-ctl__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sp-photo-ctl__dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 40%, transparent);
+  transition: background-color var(--dur, 160ms) var(--ease);
+}
+.sp-photo-ctl__dot:hover::before {
+  background: color-mix(in oklab, currentColor 75%, transparent);
+}
+.sp-photo-ctl__dot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -6px;
+  border-radius: 8px;
+}
+.sp-photo-ctl__dot-on {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 8px;
+  margin: -4px 0 0 -10px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.sp-photo-ctl__empty {
+  margin: 0;
+}
+
+/* with photographs behind it, the amenities stand on a dark glass panel on the right */
+.sp-hero .sp-hero__side {
+  padding: var(--s-6);
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, #0b1510 70%, transparent);
+  border: 1px solid color-mix(in oklab, #ffffff 10%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.sp-viewer {
+  width: min(100vw - 32px, 1280px);
+  max-width: none;
+  height: min(100svh - 32px, 900px);
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: #0f1d16;
+  color: #f8f9f3;
+}
+.sp-viewer::backdrop {
+  background: color-mix(in oklab, #0b1510 82%, transparent);
+}
+.sp-viewer__body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+}
+.sp-viewer__frame {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.sp-viewer__slide {
+  position: absolute;
+  inset: 0;
+}
+.sp-viewer__img {
+  object-fit: contain;
+}
+.sp-viewer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  --bg: #0f1d16;
+  --ink: #f8f9f3;
+  --action: #f8f9f3;
+  --action-ink: #173c2d;
+  --line-strong: color-mix(in oklab, #f8f9f3 30%, transparent);
+}
+.sp-viewer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.sp-tags {
+  display: grid;
+  gap: var(--s-7);
+  min-width: 0;
+}
+.sp-tags__block {
+  display: grid;
+  gap: var(--s-4);
+}
+.sp-tags__head {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--t-label);
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+.sp-tags .rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-tags .rows__value {
+  white-space: normal;
+  max-width: 20ch;
+}
+.sp-tags__custom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-tags__chip {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--s-3);
+  border-radius: 999px;
+  border: 1px dashed var(--line-strong);
+  font-size: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.sp-tags__chip > span {
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ reviews */
+.sp-reviews__overall {
+  font-size: var(--t-lead);
+  font-weight: 500;
+}
+.sp-reviews__grid {
+  align-items: start;
+}
+.sp-reviews__side {
+  display: grid;
+  gap: var(--s-6);
+  min-width: 0;
+}
+.sp-scorecard {
+  display: grid;
+  margin: 0;
+}
+.sp-scorecard > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-1) var(--s-4);
+  align-items: center;
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.sp-scorecard > div:first-child {
+  padding-top: 0;
+}
+.sp-scorecard dt {
+  font-weight: 500;
+}
+.sp-scorecard dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.sp-empty {
+  display: grid;
+  gap: var(--s-2);
+  padding-bottom: var(--s-5);
+  border-bottom: 1px solid var(--line);
+}
+.sp-empty__title,
+.sp-sub-h {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--t-card);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.sp-empty > p,
+.sp-write__head > p {
+  margin: 0;
+}
+.sp-sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.sp-sort__opt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-btn, 8px);
+  border: 1px solid var(--line-strong);
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.sp-sort__opt:hover {
+  border-color: var(--ink);
+}
+.sp-sort__opt[aria-current='page'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.sp-reviews__main {
+  display: grid;
+  gap: var(--s-6);
+  min-width: 0;
+}
+.sp-author,
+.sp-author__group,
+.sp-author__list,
+.sp-write,
+.sp-write__head {
+  display: grid;
+  gap: var(--s-4);
+}
+.sp-write {
+  padding-bottom: var(--s-6);
+  border-bottom: 1px solid var(--line);
+}
+.sp-review-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-review {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-6) 0;
+  border-bottom: 1px solid var(--line);
+}
+.sp-review-list > li:first-child .sp-review {
+  padding-top: 0;
+}
+.sp-review--own {
+  padding: var(--s-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+}
+.sp-review__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-4);
+}
+.sp-review__avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 500;
+}
+.sp-review__who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sp-review__name {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sp-review__meta,
+.sp-review__flag {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.sp-review__flag {
+  color: #6b4a00;
+  font-weight: 500;
+}
+.sp-review__score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sp-review__comment {
+  margin: 0;
+  max-width: 62ch;
+  font-size: var(--t-lead);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sp-review__scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-6);
+  margin: 0;
+  font-size: var(--t-small);
+}
+.sp-review__scores > div {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.sp-review__scores dt {
+  color: var(--muted);
+}
+.sp-review__scores dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.sp-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  justify-self: start;
+  transition:
+    color var(--dur) var(--ease),
+    text-decoration-color var(--dur) var(--ease);
+}
+.sp-text-btn:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+.sp-text-btn--done {
+  text-decoration: none;
+  cursor: default;
+}
+.sp-btn-danger {
+  color: #8a1c12;
+}
+.sp-dialog {
+  border-radius: var(--r-lg, 20px);
+  border: 1px solid var(--line, rgba(23, 60, 45, 0.14));
+  background: #fff;
+}
+
+/* ------------------------------------------------------------------ loading */
+.sp-sk {
+  display: block;
+  border-radius: var(--r-sm, 8px);
+  background: color-mix(in oklab, var(--ink, #173c2d) 8%, transparent);
+  animation: sp-sk 1.6s var(--ease, ease) infinite;
+}
+.sp-sk--pill {
+  width: 140px;
+  height: 20px;
+  border-radius: 999px;
+  margin-bottom: var(--s-4);
+}
+.sp-sk--h1 {
+  width: 100%;
+  height: 48px;
+  margin-bottom: var(--s-2);
+}
+.sp-sk--h2 {
+  width: min(560px, 100%);
+  height: 48px;
+  margin-bottom: var(--s-7);
+}
+.sp-sk--line {
+  width: 90%;
+  height: 16px;
+  margin-top: var(--s-3);
+}
+.sp-sk--short {
+  width: 60%;
+}
+.sp-sk--panel {
+  display: block;
+  height: min(520px, 60svh);
+  border-radius: var(--r-lg);
+}
+.sp-sk--btn {
+  width: 148px;
+  height: 44px;
+  margin-top: var(--s-6);
+  border-radius: var(--r-btn, 8px);
+}
+.sp-sk-plan {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+}
+.sp-sk--tile {
+  height: var(--sp-cell);
+}
+.sp-sk--ticket {
+  height: 420px;
+  border-radius: var(--r-lg);
+}
+@keyframes sp-sk {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ------------------------------------------------------------------ widths */
+@media (max-width: 1023px) {
+  .sp-booking > .sp-booking__map,
+  .sp-booking > .sp-booking__panel {
+    grid-column: 1 / -1;
+  }
+  .sp-booking__map,
+  .sp-booking__panel {
+    grid-row: auto;
+  }
+  .sp-booking__panel {
+    position: static;
+  }
+  .sp-canvas {
+    max-height: 760px;
+  }
+  .sp-hero__grid > * {
+    grid-column: 1 / -1;
+  }
+  .sp-backdrop__scrim {
+    background: color-mix(in oklab, #0b1510 74%, transparent);
+  }
+  .sp-reviews__grid > * {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 639px) {
+  .sp-page {
+    --sp-cell: 56px;
+  }
+  /* the Host's grid keeps its 6 columns; each unit stays 48 px wide (SRS §3.2.2), and a phone
+     narrower than the grid scrolls it sideways rather than shrinking the units */
+  .sp-canvas {
+    padding: var(--s-2);
+    max-height: none;
+    overflow-x: auto;
+  }
+  .sp-plan {
+    gap: 4px;
+    grid-template-columns: repeat(6, minmax(48px, 1fr));
+  }
+  .sp-tile {
+    padding: 6px;
+  }
+  .sp-tile__glyph {
+    display: none;
+  }
+  .sp-tile__top {
+    justify-content: flex-end;
+  }
+  .sp-ticket {
+    padding: var(--s-5);
+  }
+  .sp-ticket__specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sp-hero .sp-hero__side {
+    padding: var(--s-5);
+  }
+  .sp-list__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sp-list__row > .btn {
+    grid-column: 1 / -1;
+  }
+  .sp-review__head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sp-review__score {
+    grid-column: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-sk,
+  .sp-refresh__icon[data-spin='true'],
+  .sp-spinner {
+    animation: none;
+  }
+  .sp-tile {
+    transition: none;
+  }
+}
+
+/* the first screen's side panel: amenities, then the reviews block while there are none */
+.sp-hero__side {
+  display: grid;
+  gap: var(--s-7);
+  min-width: 0;
+}
+.sp-reviews-compact {
+  display: grid;
+  gap: var(--s-4);
+}
+.sp-reviews-compact .sp-empty {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* stacked (below 1024): the ticket runs under the map, and it grows once a unit is picked (the hold
+   form), so the section fits what it holds, never less than one screen, rather than a fixed count of
+   screens that leaves an empty band above a short map */
+@media (max-width: 1023px) {
+  .sp-page > .sp-seats {
+    height: auto;
+    min-height: 100svh;
+  }
+}
+
+/* stacked: with no unit picked, the ticket's three steps sit on the section's own ground (a dashed
+   edge, no card of its own), and on a phone the view switch runs the container's width */
+@media (max-width: 1023px) {
+  .sp-ticket--empty {
+    background: transparent;
+    border-style: dashed;
+  }
+}
+@media (max-width: 639px) {
+  .sp-switch {
+    display: flex;
+    width: 100%;
+  }
+  .sp-switch__opt {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+
+/* a tall tablet: the close is set in type (close--type), so its line takes the screen's air
+   instead of an empty band over the links (the Space profile's close only) */
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
+  html:has(main.sp-page) footer.closing .close--type h2 {
+    font-size: clamp(56px, 10vw, 96px);
+    line-height: 1;
+  }
+}
+
+/* a Space's own data sets how much each section holds (zones, units, reviews), so on a wide screen a
+   section keeps at least its screens and grows past them rather than run under the next one, as the
+   kit already lets it from 640 to 1279 */
+/* the first screen starts under the fixed nav and is exactly the screen less the nav, so the whole
+   photograph shows and fills it edge to edge; it grows only when its panel needs more room (a phone,
+   a short window). The nav's share of the kit's top padding (--padt) is taken off with it. */
+.sp-page > .sp-hero {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--nav, 72px);
+  height: auto;
+  min-height: calc(100vh - var(--nav, 72px));
+  min-height: calc(100svh - var(--nav, 72px));
+  padding-top: calc(var(--padt) - var(--nav, 72px));
+}
+.sp-page > .sp-hero > .wrap {
+  flex: 1 0 auto;
+  height: auto;
+}
+@media (min-width: 1280px) {
+  .sp-page > :is(section, .section):not(.hero) {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: calc(var(--h, 1) * 100vh);
+    min-height: calc(var(--h, 1) * 100svh);
+  }
+  .sp-page > :is(section, .section):not(.hero) > .wrap {
+    flex: 1 0 auto;
+    height: auto;
+  }
+}

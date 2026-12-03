@@ -41,8 +41,7 @@ export function FindSpaceCard() {
             Ready for your next study day?
           </h2>
           <p className="max-w-xl text-sm leading-relaxed text-white/88">
-            Search verified study and co-working Spaces on the map, inspect Host-updated
-            seat layouts, and hold an open unit before you commute.
+            Find a seat near you and hold it before you go.
           </p>
         </div>
 

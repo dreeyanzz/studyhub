@@ -1,10 +1,12 @@
 'use client'
 
-import { ArrowRight, List, Map as MapIcon, MapPin } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { List, Lock, Map as MapIcon, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
 import { FilterDrawer } from './filter-drawer'
 import { FilterPanel, toggleFilterValue } from './filter-panel'
 import { SearchBar } from './search-bar'
@@ -27,6 +29,7 @@ import {
   type PriceTier,
   type UnitTypeFilter,
 } from '@/lib/validation/search'
+import '../../discovery.css'
 
 /**
  * The next card-click focus request for the discovery map: always a new `seq`, so the
@@ -39,18 +42,12 @@ export function nextMapFocus(
   return { spaceId, seq: (prev?.seq ?? 0) + 1 }
 }
 
-// Dynamic import for Leaflet map with SSR disabled to prevent `window is not defined` errors (D-012)
 const DiscoveryMap = dynamic(() => import('./discovery-map'), {
   ssr: false,
   loading: () => (
-    <div
-      data-testid="discovery-map-loading"
-      className="flex h-full w-full animate-pulse items-center justify-center rounded-2xl bg-muted/40 text-muted-foreground"
-    >
-      <div className="flex flex-col items-center gap-2">
-        <MapIcon className="size-8 text-muted-foreground/50" />
-        <span className="text-sm font-medium">Loading discovery map...</span>
-      </div>
+    <div data-testid="discovery-map-loading" className="wq-map__loading">
+      <MapIcon className="size-7" aria-hidden="true" />
+      <span>Loading interactive map…</span>
     </div>
   ),
 })
@@ -74,9 +71,6 @@ export function normalizeDiscoveryQuery(
   }
 }
 
-/**
- * Serializes a DiscoverySearchQuery into a URL query string for `/spaces`.
- */
 export function buildDiscoveryQueryString(query: DiscoverySearchQuery): string {
   const params = new URLSearchParams()
 
@@ -112,10 +106,6 @@ export function buildDiscoveryQueryString(query: DiscoverySearchQuery): string {
   return params.toString()
 }
 
-/**
- * Parses URLSearchParams into a normalized DiscoverySearchQuery, supporting both
- * repeated keys (`?tags=a&tags=b`) and comma-separated values (`?tags=a,b`).
- */
 export function parseDiscoverySearchParams(
   searchParams: Pick<URLSearchParams, 'keys' | 'getAll'>,
 ): DiscoverySearchQuery {
@@ -129,9 +119,6 @@ export function parseDiscoverySearchParams(
   return parsed.success ? normalizeDiscoveryQuery(parsed.data) : normalizeDiscoveryQuery()
 }
 
-/**
- * Resolves the target map center and zoom level from active geolocation or campus search.
- */
 export function resolveDiscoveryMapCenter(query: DiscoverySearchQuery): {
   center: [number, number]
   zoom: number
@@ -159,11 +146,6 @@ export function resolveDiscoveryMapCenter(query: DiscoverySearchQuery): {
   }
 }
 
-/**
- * Evaluates multi-criteria filters with strict AND logic against a list of verified spaces
- * (STORY-08, FR-1.1, FR-1.2, D-048). Enables instant filter application and restoration
- * without a full page reload.
- */
 export function filterSpacesClientSide(
   spaces: VerifiedSpaceSearchResult[],
   query: DiscoverySearchQuery,
@@ -190,26 +172,22 @@ export function filterSpacesClientSide(
   const results: VerifiedSpaceSearchResult[] = []
 
   for (const space of spaces) {
-    // 1. Strict AND curated amenity tags
     if (query.tags.length > 0) {
       const spaceTagIds = new Set(space.curated_tags.map((t) => t.id))
       const matchesAllTags = query.tags.every((tagId) => spaceTagIds.has(tagId))
       if (!matchesAllTags) continue
     }
 
-    // 2. Price tier filter
     if (query.price.length > 0 && !query.price.includes(space.price_tier)) {
       continue
     }
 
-    // 2b. Unit / room type inventory filter (FR-1.2)
     if (query.unitType.length > 0) {
       const spaceUnitTypes = space.unit_types ?? []
       const matchesUnitType = query.unitType.some((ut) => spaceUnitTypes.includes(ut))
       if (!matchesUnitType) continue
     }
 
-    // 3. Dynamic operating hours filter (Asia/Manila UTC+8, D-048)
     if (query.hours.length > 0) {
       let matchesAllHours = true
       for (const hourCrit of query.hours) {
@@ -235,7 +213,6 @@ export function filterSpacesClientSide(
       if (!matchesAllHours) continue
     }
 
-    // 4. Text fallback on name or address when not a recognized campus
     if (textFilter) {
       const needle = textFilter.toLowerCase()
       const matchesName = space.name.toLowerCase().includes(needle)
@@ -243,7 +220,6 @@ export function filterSpacesClientSide(
       if (!matchesName && !matchesAddress) continue
     }
 
-    // 5. Haversine distance & radius filtering
     let distanceKm = space.distance_km
     if (centerLat !== undefined && centerLng !== undefined) {
       if (space.latitude === null || space.longitude === null) {
@@ -281,10 +257,6 @@ export function filterSpacesClientSide(
 
 export type DiscoverySortOption = 'default' | 'open_now' | 'rating' | 'nearest'
 
-/**
- * Sorts already-filtered Spaces according to the Seeker's chosen sort order (STORY-17).
- * Preserves relative order on ties.
- */
 export function sortSpacesClientSide(
   spaces: VerifiedSpaceSearchResult[],
   sortBy: DiscoverySortOption,
@@ -316,7 +288,6 @@ export function sortSpacesClientSide(
     return sorted
   }
 
-  // sortBy === 'nearest'
   sorted.sort((a, b) => {
     const aDist = a.distance_km ?? Number.POSITIVE_INFINITY
     const bDist = b.distance_km ?? Number.POSITIVE_INFINITY
@@ -325,14 +296,6 @@ export function sortSpacesClientSide(
   return sorted
 }
 
-/**
- * Synchronizes URL query parameters with DiscoveryShell state on the client without
- * triggering server round-trips on every filter click (STORY-08, Next.js 16 History API).
- *
- * Mounted inside its own `<Suspense fallback={null}>` boundary so `useSearchParams()`
- * never opts the surrounding `DiscoveryShell` out of static/ISR prerendering, and
- * skipped during isolated `renderToStaticMarkup` unit tests where AppRouterContext is absent.
- */
 function DiscoveryUrlSync({
   pathname,
   lastWrittenQsRef,
@@ -359,12 +322,10 @@ function DiscoveryUrlSync({
   }, [pathname, navigateRef, lastWrittenQsRef])
 
   useEffect(() => {
-    // First mount with no query string: initial state is already empty, nothing to sync.
     if (lastWrittenQsRef.current === null && currentQs === '') {
       lastWrittenQsRef.current = ''
       return
     }
-    // Ignore updates triggered by our own `window.history.replaceState`.
     if (lastWrittenQsRef.current === currentQs) {
       return
     }
@@ -375,31 +336,114 @@ function DiscoveryUrlSync({
   return null
 }
 
+const arrow = (
+  <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+    <path className="m-arrow__stem" d="M1 6h8" />
+    <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+  </svg>
+)
+
 export interface DiscoveryShellProps {
   spaces: VerifiedSpaceSearchResult[]
   initialQuery?: Partial<DiscoverySearchQuery>
   initialFocusSpaceId?: string
   unverifiedFocusSpace?: UnverifiedFocusSpace | null
+  initialAuthenticated?: boolean
   onQueryChange?: (nextQuery: DiscoverySearchQuery, queryString: string) => void
   className?: string
 }
 
+interface AuthPromptState {
+  title: string
+  description: string
+  returnUrl: string
+}
+
 /**
  * DiscoveryShell coordinates the search bar, multi-criteria curated filter panel,
- * mobile filter drawer, and responsive split-screen layout between the space card list
- * and interactive Leaflet map (STORY-08, FR-1.1, FR-1.2, D-003, D-012, D-031).
+ * mobile filter drawer, and disciplined 12-column split layout between the scrollable
+ * Space card feed and interactive Leaflet map (STORY-08, FR-1.1, FR-1.2, D-003, D-012, STORY-17).
+ *
+ * Signed-out visitors can search Spaces by campus, street, or name; logging in unlocks
+ * curated filters, location search, sorting, and inspecting Space seat maps.
  */
 export function DiscoveryShell({
   spaces,
   initialQuery,
   initialFocusSpaceId,
   unverifiedFocusSpace = null,
+  initialAuthenticated = false,
   onQueryChange,
   className,
 }: DiscoveryShellProps) {
   const pathname = usePathname()
+  const shouldReduceMotion = useReducedMotion()
   const navigateRef = useRef<((queryString: string) => void) | null>(null)
   const lastWrittenQsRef = useRef<string | null>(null)
+  const [isAuthenticated, setIsAuthenticated] = useState(initialAuthenticated)
+  const [authPrompt, setAuthPrompt] = useState<AuthPromptState | null>(null)
+
+  useEffect(() => {
+    if (initialAuthenticated) return
+    let active = true
+    let unsubscribe: (() => void) | undefined
+
+    async function initAuth() {
+      try {
+        const supabase = createClient()
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
+        if (active) setIsAuthenticated(Boolean(session))
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+          if (active) setIsAuthenticated(Boolean(nextSession))
+        })
+        if (!active) {
+          subscription.unsubscribe()
+          return
+        }
+        unsubscribe = () => subscription.unsubscribe()
+      } catch {
+        if (active) setIsAuthenticated(false)
+      }
+    }
+
+    void initAuth()
+    return () => {
+      active = false
+      unsubscribe?.()
+    }
+  }, [initialAuthenticated])
+
+  useEffect(() => {
+    if (!authPrompt) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAuthPrompt(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [authPrompt])
+
+  const promptForSpaceInspect = useCallback(
+    (space: Pick<VerifiedSpaceSearchResult, 'id' | 'name'>) => {
+      setAuthPrompt({
+        title: `Log in to inspect seats`,
+        description: `Sign in to view ${space.name}'s Host-updated seat map and hold an exact unit for ₱50.`,
+        returnUrl: `/spaces/${space.id}`,
+      })
+    },
+    [],
+  )
+
+  const promptForFeature = useCallback((featureLabel: string) => {
+    setAuthPrompt({
+      title: 'Log in for full access',
+      description: `Sign in to use ${featureLabel}, filter by Wi-Fi, outlets and hours, and inspect Host-updated seat maps.`,
+      returnUrl: '/spaces',
+    })
+  }, [])
 
   const [query, setQuery] = useState<DiscoverySearchQuery>(() =>
     normalizeDiscoveryQuery(initialQuery),
@@ -421,7 +465,6 @@ export function DiscoveryShell({
   const [mobileView, setMobileView] = useState<'list' | 'map'>(
     resolvedInitialFocusId ? 'map' : 'list',
   )
-  const [sortBy, setSortBy] = useState<DiscoverySortOption>('default')
 
   const applyNextQuery = (nextQuery: DiscoverySearchQuery) => {
     setInitialTargetActive(false)
@@ -435,7 +478,6 @@ export function DiscoveryShell({
     applyNextQuery({
       ...query,
       q: q.trim() || undefined,
-      // When user explicitly searches by campus/text, clear GPS coordinate override
       lat: undefined,
       lng: undefined,
     })
@@ -446,6 +488,7 @@ export function DiscoveryShell({
       ...query,
       lat,
       lng,
+      radiusKm: 2,
     })
   }
 
@@ -454,6 +497,7 @@ export function DiscoveryShell({
       ...query,
       lat: undefined,
       lng: undefined,
+      radiusKm: 10,
     })
   }
 
@@ -498,10 +542,24 @@ export function DiscoveryShell({
     })
   }
 
-  const displayedSpaces = useMemo(
-    () => sortSpacesClientSide(filterSpacesClientSide(spaces, query), sortBy),
-    [spaces, query, sortBy],
-  )
+  const displayedSpaces = useMemo(() => {
+    const filtered = filterSpacesClientSide(spaces, query)
+    const [refLat, refLng] = resolveDiscoveryMapCenter(query).center
+
+    return [...filtered].sort((a, b) => {
+      const aDist =
+        a.distance_km ??
+        (a.latitude !== null && a.longitude !== null
+          ? haversineDistance(refLat, refLng, a.latitude, a.longitude)
+          : Number.POSITIVE_INFINITY)
+      const bDist =
+        b.distance_km ??
+        (b.latitude !== null && b.longitude !== null
+          ? haversineDistance(refLat, refLng, b.latitude, b.longitude)
+          : Number.POSITIVE_INFINITY)
+      return aDist - bDist
+    })
+  }, [spaces, query])
 
   const { center: mapCenter, zoom: mapZoom } = useMemo(() => {
     if (initialTargetActive) {
@@ -546,8 +604,6 @@ export function DiscoveryShell({
     setActiveSpaceId(id)
   }
 
-  // A card click selects the Space and asks the map to fly to its pin and zoom in.
-  // A new seq each time re-centres even when the same card is clicked twice (FR-1.1).
   const handleSelectSpaceFromCard = (id: string) => {
     setActiveSpaceId(id)
     setMapFocus((prev) => nextMapFocus(prev, id))
@@ -561,11 +617,39 @@ export function DiscoveryShell({
     setMobileView((prev) => (prev === 'list' ? 'map' : 'list'))
   }
 
+  const mobileToggleControl = (
+    <div className="wq-mobile-toggle-wrap">
+      <div aria-live="polite" className="sr-only">
+        {mobileView === 'list'
+          ? 'Showing list view'
+          : `Showing map view, ${displayedSpaces.length} study ${
+              displayedSpaces.length === 1 ? 'Space' : 'Spaces'
+            } found`}
+      </div>
+      <button
+        type="button"
+        onClick={toggleMobileView}
+        data-testid="mobile-view-toggle"
+        aria-label={mobileView === 'list' ? 'Show map view' : 'Show list view'}
+        className="btn btn--secondary wq-mobile-toggle"
+      >
+        {mobileView === 'list' ? (
+          <>
+            <MapIcon className="wq-filter-trigger__icon" aria-hidden="true" />
+            <span>Map view</span>
+          </>
+        ) : (
+          <>
+            <List className="wq-filter-trigger__icon" aria-hidden="true" />
+            <span>List view</span>
+          </>
+        )}
+      </button>
+    </div>
+  )
+
   return (
-    <div
-      className={cn('relative w-full pb-24 lg:pb-0', className)}
-      data-testid="discovery-shell"
-    >
+    <div className={cn('wq-disc', className)} data-testid="discovery-shell">
       {pathname !== null && (
         <Suspense fallback={null}>
           <DiscoveryUrlSync
@@ -577,50 +661,75 @@ export function DiscoveryShell({
         </Suspense>
       )}
 
-      {/* Search Header: Text Search & Geolocation Trigger */}
-      <SearchBar
-        key={query.q ?? ''}
-        query={query.q ?? ''}
-        lat={query.lat}
-        lng={query.lng}
-        onSearchChange={handleSearchChange}
-        onLocationSelect={handleLocationSelect}
-        onClearLocation={handleClearLocation}
-        className="mb-4"
-      />
+      {/* 12-column split workspace: controls + list left (5 cols), map right (7 cols, full height) */}
+      <div className="wq-disc__split">
+        <div className="wq-disc__controls">
+          <SearchBar
+            key={query.q ?? ''}
+            query={query.q ?? ''}
+            lat={query.lat}
+            lng={query.lng}
+            onSearchChange={handleSearchChange}
+            onLocationSelect={handleLocationSelect}
+            onClearLocation={handleClearLocation}
+            canUseLocation={isAuthenticated}
+            onRequireLocationAuth={() => promptForFeature('location search')}
+            trailingSlot={
+              isAuthenticated ? (
+                <div className="wq-disc__desktop-filters">
+                  <FilterPanel
+                    filters={activeFilters}
+                    onToggleTag={handleToggleTag}
+                    onTogglePrice={handleTogglePrice}
+                    onToggleHours={handleToggleHours}
+                    onToggleUnitType={handleToggleUnitType}
+                    onClearAll={handleClearAllFilters}
+                  />
+                </div>
+              ) : undefined
+            }
+          />
 
-      {/* Desktop Filter Panel (>= 1024px) */}
-      <div className="mb-5 hidden lg:block">
-        <FilterPanel
-          filters={activeFilters}
-          onToggleTag={handleToggleTag}
-          onTogglePrice={handleTogglePrice}
-          onToggleHours={handleToggleHours}
-          onToggleUnitType={handleToggleUnitType}
-          onClearAll={handleClearAllFilters}
-        />
-      </div>
+          {isAuthenticated ? (
+            <FilterDrawer
+              filters={activeFilters}
+              resultCount={displayedSpaces.length}
+              onToggleTag={handleToggleTag}
+              onTogglePrice={handleTogglePrice}
+              onToggleHours={handleToggleHours}
+              onToggleUnitType={handleToggleUnitType}
+              onClearAll={handleClearAllFilters}
+              trailingControl={mobileToggleControl}
+            />
+          ) : (
+            <div className="wq-auth-gate-bar" role="region" aria-label="Member features">
+              <div className="wq-auth-gate-bar__text">
+                <Lock className="size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  You can search Spaces as a guest. Log in to filter by amenities and
+                  inspect seats.
+                </span>
+              </div>
+              <div className="wq-auth-gate-bar__actions">
+                <button
+                  type="button"
+                  onClick={() => promptForFeature('filters and seat maps')}
+                  className="btn btn--secondary wq-auth-gate-bar__btn"
+                >
+                  Log in for full access
+                </button>
+                <div className="wq-drawer-wrap">{mobileToggleControl}</div>
+              </div>
+            </div>
+          )}
+        </div>
 
-      {/* Mobile Filter Drawer Trigger & Bottom Sheet (< 1024px) */}
-      <FilterDrawer
-        filters={activeFilters}
-        resultCount={displayedSpaces.length}
-        onToggleTag={handleToggleTag}
-        onTogglePrice={handleTogglePrice}
-        onToggleHours={handleToggleHours}
-        onToggleUnitType={handleToggleUnitType}
-        onClearAll={handleClearAllFilters}
-        className="mb-4"
-      />
-
-      {/* Main Split-Screen Container (Desktop >= 1024px) / Toggled Container (Mobile < 1024px) */}
-      <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
-        {/* Left Pane: Synchronized Space Card List */}
-        <section
-          aria-label="Study spaces list"
+        <div
+          role="region"
+          aria-label="Study Spaces list"
           className={cn(
-            'w-full lg:w-[48%] xl:w-[45%]',
-            mobileView === 'map' ? 'hidden lg:block' : 'block',
+            'wq-disc__pane wq-disc__pane--list',
+            mobileView === 'map' && 'wq-disc__pane--hidden-mobile',
           )}
         >
           <SpaceCardList
@@ -630,196 +739,106 @@ export function DiscoveryShell({
             onSelectSpace={handleSelectSpaceFromCard}
             onHoverSpace={handleHoverSpace}
             onClearFilters={handleClearAllFilters}
-            headerAction={
-              <div className="flex flex-wrap items-center gap-2">
-                <label
-                  htmlFor="discovery-sort"
-                  className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-                >
-                  Sort by
-                </label>
-                <select
-                  id="discovery-sort"
-                  data-testid="discovery-sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as DiscoverySortOption)}
-                  className="min-h-12 max-w-full min-w-12 cursor-pointer rounded-full border border-border/80 bg-card px-4 py-2 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                >
-                  <option value="default">Recommended</option>
-                  <option value="open_now">Open now first</option>
-                  <option value="rating">Highest rated</option>
-                  <option value="nearest">Nearest</option>
-                </select>
-              </div>
-            }
+            canInspectSeats={isAuthenticated}
+            onRequireAuth={promptForSpaceInspect}
           />
-        </section>
+        </div>
 
-        {/* Right Pane: Sticky Leaflet Map + Quick-Glance Panel */}
-        <section
-          aria-label="Discovery map"
+        <div
+          role="region"
+          aria-label="Interactive discovery map"
           className={cn(
-            'w-full lg:sticky lg:top-20 lg:w-[52%] xl:w-[55%]',
-            mobileView === 'list' ? 'hidden lg:block' : 'block',
+            'wq-disc__pane wq-disc__pane--map',
+            mobileView === 'list' && 'wq-disc__pane--hidden-mobile',
           )}
         >
-          <div className="relative isolate z-0 h-[calc(100vh-15.5rem)] min-h-[380px] w-full overflow-hidden rounded-3xl border border-border/80 bg-card shadow-float">
+          <div className="wq-disc__map-frame">
             <DiscoveryMap
               spaces={displayedSpaces}
               activeSpaceId={activeSpaceId}
               hoveredSpaceId={hoveredSpaceId}
               onSelectSpace={handleSelectSpace}
               onHoverSpace={handleHoverSpace}
+              canInspectSeats={isAuthenticated}
+              onRequireAuth={promptForSpaceInspect}
               focusRequest={mapFocus}
               unverifiedPin={unverifiedFocusSpace}
               center={mapCenter}
               zoom={mapZoom}
             />
           </div>
-
-          {(() => {
-            const focusedId = hoveredSpaceId ?? activeSpaceId
-            const focusedVerified = focusedId
-              ? displayedSpaces.find((s) => s.id === focusedId)
-              : null
-            const focusedUnverified =
-              !focusedVerified &&
-              unverifiedFocusSpace &&
-              focusedId === unverifiedFocusSpace.id
-                ? unverifiedFocusSpace
-                : null
-            const openCount = displayedSpaces.filter((s) =>
-              isSpaceOpenNow(
-                s.opens_at,
-                s.closes_at,
-                getManilaMinutesFromDate(new Date()),
-              ),
-            ).length
-
-            return (
-              <div className="mt-3 rounded-2xl border border-border/80 bg-card/95 p-4 shadow-card">
-                {focusedUnverified ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="font-mono text-[10px] font-semibold tracking-wider text-amber-800 uppercase">
-                        {focusedUnverified.statusLabel} · Not public
-                      </p>
-                      <p className="truncate font-heading text-base font-bold text-foreground">
-                        {focusedUnverified.name}
-                      </p>
-                      <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                        <MapPin
-                          aria-hidden="true"
-                          className="size-3.5 shrink-0 text-amber-700"
-                        />
-                        <span className="truncate">{focusedUnverified.address}</span>
-                      </p>
-                    </div>
-                    <Link
-                      href={`/admin/verification?tab=${focusedUnverified.status}`}
-                      className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-950 shadow-2xs transition-colors hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      <span>Back to queue</span>
-                      <ArrowRight aria-hidden="true" className="size-3.5" />
-                    </Link>
-                  </div>
-                ) : focusedVerified ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="font-mono text-[10px] font-semibold tracking-wider text-primary uppercase">
-                        {hoveredSpaceId === focusedVerified.id
-                          ? 'Previewing on map'
-                          : 'Selected space'}
-                      </p>
-                      <p className="truncate font-heading text-base font-bold text-foreground">
-                        {focusedVerified.name}
-                      </p>
-                      <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                        <MapPin
-                          aria-hidden="true"
-                          className="size-3.5 shrink-0 text-primary"
-                        />
-                        <span className="truncate">{focusedVerified.address}</span>
-                      </p>
-                    </div>
-                    <Link
-                      href={`/spaces/${focusedVerified.id}`}
-                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      <span>Open space</span>
-                      <ArrowRight aria-hidden="true" className="size-3.5" />
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <p className="font-heading text-sm font-bold text-foreground">
-                        {displayedSpaces.length} verified{' '}
-                        {displayedSpaces.length === 1 ? 'space' : 'spaces'} ·{' '}
-                        <span className="text-primary">{openCount} open now</span>
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Hover a card to preview its photos, or click to focus its pin on
-                        the map.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          aria-hidden="true"
-                          className="size-2.5 rounded-full bg-primary"
-                        />
-                        Verified pin
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          aria-hidden="true"
-                          className="size-2.5 rounded-full bg-brass"
-                        />
-                        Focused
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )
-          })()}
-        </section>
-      </div>
-
-      {/* Floating Mobile Toggle Button (Visible only on < 1024px, D-031 48px touch target) */}
-      <div className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 lg:hidden">
-        {/* Screen reader polite announcement for mobile view mode (§3 Accessibility).
-            In map view the list, and its own result count, are hidden, so this one says
-            the count, and announces it again when a filter changes it. */}
-        <div aria-live="polite" className="sr-only">
-          {mobileView === 'list'
-            ? 'Showing list view'
-            : `Showing map view, ${displayedSpaces.length} study ${
-                displayedSpaces.length === 1 ? 'space' : 'spaces'
-              } found`}
         </div>
-
-        <button
-          type="button"
-          onClick={toggleMobileView}
-          data-testid="mobile-view-toggle"
-          aria-label={mobileView === 'list' ? 'Show map view' : 'Show list view'}
-          className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-forest-deep px-6 py-3 text-sm font-semibold text-white shadow-hero transition-all outline-none hover:bg-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
-        >
-          {mobileView === 'list' ? (
-            <>
-              <MapIcon className="size-4" aria-hidden="true" />
-              <span>Map view</span>
-            </>
-          ) : (
-            <>
-              <List className="size-4" aria-hidden="true" />
-              <span>List view</span>
-            </>
-          )}
-        </button>
       </div>
+
+      <AnimatePresence>
+        {authPrompt && (
+          <div className="wq-auth-modal-portal">
+            <motion.button
+              type="button"
+              tabIndex={-1}
+              aria-label="Close login prompt"
+              onClick={() => setAuthPrompt(null)}
+              className="wq-drawer-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="wq-auth-modal-title"
+              data-testid="discovery-login-prompt"
+              className="wq-auth-modal"
+              initial={
+                shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 16 }
+              }
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={
+                shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }
+              }
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0.12 }
+                  : { type: 'spring', stiffness: 380, damping: 28 }
+              }
+            >
+              <div className="wq-auth-modal__head">
+                <div className="wq-auth-modal__badge">
+                  <Lock className="size-4" aria-hidden="true" />
+                  <span>Account required</span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close login prompt"
+                  onClick={() => setAuthPrompt(null)}
+                  className="wq-drawer-sheet__close"
+                >
+                  <X className="size-5" aria-hidden="true" />
+                </button>
+              </div>
+              <h3 id="wq-auth-modal-title" className="wq-auth-modal__title">
+                {authPrompt.title}
+              </h3>
+              <p className="wq-auth-modal__body">{authPrompt.description}</p>
+              <div className="wq-auth-modal__actions">
+                <Link
+                  href={`/login?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
+                  className="btn btn--primary"
+                >
+                  Log in{arrow}
+                </Link>
+                <Link
+                  href={`/register?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
+                  className="btn btn--secondary"
+                >
+                  Create an account
+                </Link>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

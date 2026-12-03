@@ -3,12 +3,18 @@
 import { useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { loginSchema } from '@/lib/validation/auth'
 
 import { login } from '../../actions'
 import { FormField } from '../../_components/form-field'
 import { useAuthForm } from '../../_components/use-auth-form'
+
+const arrow = (
+  <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+    <path className="m-arrow__stem" d="M1 6h8" />
+    <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+  </svg>
+)
 
 export function LoginForm({ returnUrl }: { returnUrl: string }) {
   const { formProps, state, pending, errors, showServerMessage } = useAuthForm(
@@ -21,9 +27,9 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
   const [email, setEmail] = useState(state.values?.email ?? '')
 
   return (
-    <form {...formProps} className="flex flex-col gap-4">
+    <form {...formProps} className="wq-auth-form">
       {showServerMessage && state.formError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="wq-auth-alert wq-auth-alert--error">
           <AlertDescription>{state.formError}</AlertDescription>
         </Alert>
       )}
@@ -33,6 +39,7 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
         label="Email"
         type="email"
         autoComplete="email"
+        placeholder="you@worq.ph"
         required
         value={email}
         onChange={(event) => setEmail(event.target.value)}
@@ -43,17 +50,23 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
         label="Password"
         type="password"
         autoComplete="current-password"
+        placeholder="Enter your password"
         required
         errors={errors.password}
       />
-      <Button
+      <button
         type="submit"
-        className="mt-1 h-auto min-h-12 w-full rounded-xl bg-gradient-to-r from-primary to-forest-mid py-3 font-semibold whitespace-normal text-white shadow-sm transition-all duration-200 hover:from-primary-hover hover:to-forest-deep hover:shadow-card"
+        className="btn btn--primary wq-auth-submit"
         disabled={pending}
-        focusableWhenDisabled
       >
-        {pending ? 'Logging in…' : 'Log in'}
-      </Button>
+        <span>{pending ? 'Logging in…' : 'Log in'}</span>
+        {!pending && arrow}
+      </button>
+      {/* The error is announced by the Alert above (role="alert"); repeating it here made screen
+          readers read it twice. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {pending ? 'Logging in…' : ''}
+      </p>
     </form>
   )
 }

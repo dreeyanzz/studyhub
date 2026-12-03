@@ -81,7 +81,7 @@ describe('SeatMapListView (STORY-07 TSK-07.7)', () => {
       <SeatMapListView spaceId={spaceId} zones={[]} confirm={null} baseHref={baseHref} />,
     )
 
-    expect(html).toContain('This Space has no zones yet')
+    expect(html).toContain('No zones yet')
     expect(html).toContain('Quiet desks')
     expect(html).toContain('Add zone')
   })

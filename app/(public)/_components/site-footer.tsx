@@ -26,8 +26,7 @@ export function SiteFooter() {
               <span>Worq</span>
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Discover verified study and co-working Spaces across Metro Cebu, inspect
-              Host-updated seat maps, and hold an open seat before you commute.
+              Find a study seat near you and hold it before you go.
             </p>
           </div>
 
@@ -108,8 +107,7 @@ export function SiteFooter() {
                 </li>
               </ul>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Every listed Space is reviewed and verified by an Administrator before it
-                appears on the map.
+                Every Space is verified before it goes live.
               </p>
             </div>
           </nav>

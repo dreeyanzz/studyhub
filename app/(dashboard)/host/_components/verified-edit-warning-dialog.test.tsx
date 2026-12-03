@@ -42,7 +42,7 @@ describe('VerifiedEditWarningDialog (STORY-20 design §3, V6, D-079)', () => {
     const html = renderToStaticMarkup(<VerifiedEditWarningDialog open {...props} />)
     expect(text(html)).toContain('Send Space back to Pending verification?')
     expect(text(html)).toContain(
-      "Changing a Verified Space's name, address, or map pin hides it from Seekers until an Administrator approves it again. Holds already made here will keep running.",
+      "Changing the name, address or pin hides this Space until it's verified again. Existing holds keep running.",
     )
     expect(html).toContain('<button type="button" data-slot="alert-dialog-cancel">Cancel')
     expect(html).toContain('data-slot="alert-dialog-action">Save and send for review')

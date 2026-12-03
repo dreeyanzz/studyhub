@@ -7,20 +7,16 @@ import { SearchBar } from './search-bar'
 import { SpaceCardList } from './space-card-list'
 import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 
-// These tests read server-rendered markup: classes, live regions and copy. Markup can't
-// show a size, an overflow or where focus goes, so e2e/discovery-a11y.spec.ts measures
-// those in a browser at 360, 768 and 1024 px (TSK-08.6).
+// These tests read server-rendered markup: names, roles, live regions and copy. Markup can't
+// show a size (the 48 px targets of D-031 now come from discovery.css, not utility classes), an
+// overflow or where focus goes, so e2e/discovery-a11y.spec.ts measures those in a browser at
+// 360, 768 and 1024 px (TSK-08.6).
 
 /** The opening tag of the element with this data-testid. */
 function tagOf(html: string, testId: string): string {
   const tag = new RegExp(`<[^>]*data-testid="${testId}"[^>]*>`).exec(html)?.[0]
   if (!tag) throw new Error(`no element with data-testid="${testId}"`)
   return tag
-}
-
-/** The class attribute of the element with this data-testid. */
-function classOf(html: string, testId: string): string {
-  return /class="([^"]*)"/.exec(tagOf(html, testId))?.[1] ?? ''
 }
 
 /** Every data-testid in the markup that starts with this prefix. */
@@ -30,11 +26,16 @@ function testIdsStartingWith(html: string, prefix: string): string[] {
   )
 }
 
-/** The element carries both 48 px minimums (D-031). */
-function expect48pxClasses(html: string, testId: string) {
-  const classes = classOf(html, testId).split(/\s+/)
-  expect(classes, testId).toContain('min-h-12')
-  expect(classes, testId).toContain('min-w-12')
+/** The element is a real button or link with a name a screen reader can read. */
+function expectNamedControl(html: string, testId: string) {
+  const tag = tagOf(html, testId)
+  expect(tag, testId).toMatch(/^<(button|a)\b/)
+  const label = /aria-label="([^"]+)"/.exec(tag)?.[1]
+  const text = new RegExp(`data-testid="${testId}"[^>]*>([\\s\\S]*?)</(button|a)>`)
+    .exec(html)?.[1]
+    ?.replace(/<[^>]+>/g, '')
+    .trim()
+  expect(label || text, testId).toBeTruthy()
 }
 
 describe('Discovery accessibility markup (TSK-08.6, D-003, D-031)', () => {
@@ -83,44 +84,49 @@ describe('Discovery accessibility markup (TSK-08.6, D-003, D-031)', () => {
     },
   ]
 
-  describe('1. Layout classes for one pane below 1024 px and two from 1024 px', () => {
-    it('renders the stacked layout below 1024 px and the split layout from 1024 px', () => {
+  describe('1. One pane below 1024 px and two from 1024 px', () => {
+    it('renders the list and map panes, the map hidden on phones until the toggle shows it', () => {
       const html = renderToStaticMarkup(<DiscoveryShell spaces={sampleSpaces} />)
 
-      // Main container: a column on mobile and tablet, a row from 1024 px
-      expect(html).toContain('flex flex-col lg:flex-row')
-      expect(html).toContain('lg:items-start lg:gap-8')
+      // discovery.css stacks the panes below 1024 px and splits them from 1024 px
+      expect(html).toContain('class="wq-disc__pane wq-disc__pane--list"')
+      expect(html).toContain(
+        'class="wq-disc__pane wq-disc__pane--map wq-disc__pane--hidden-mobile"',
+      )
+      // The drawer is the phone and tablet filter; signed out, the gate bar offers sign-in
+      expect(html).toContain('class="wq-drawer-wrap"')
+      expect(html).toContain('aria-label="Member features"')
+    })
 
-      // List section: full width on mobile/tablet, 48% / 45% on desktop
-      expect(html).toContain('w-full lg:w-[48%] xl:w-[45%]')
-
-      // Map section: full width on mobile/tablet, sticky 52% / 55% on desktop
-      expect(html).toContain('w-full lg:sticky lg:top-20 lg:w-[52%] xl:w-[55%]')
-
-      // Desktop filter panel hidden below 1024 px, the mobile drawer from 1024 px
-      expect(html).toContain('hidden lg:block')
-      expect(classOf(html, 'filter-drawer-wrapper')).toContain('lg:hidden')
+    it('gives a signed-in Seeker the desktop filter panel and the phone filter drawer', () => {
+      const html = renderToStaticMarkup(
+        <DiscoveryShell spaces={sampleSpaces} initialAuthenticated />,
+      )
+      expect(html).toContain('data-testid="filter-panel"')
+      expect(html).toContain('data-testid="filter-drawer-wrapper"')
+      expect(html).not.toContain('aria-label="Member features"')
     })
   })
 
   describe('2. Mobile Map/List toggle', () => {
-    it('keeps both views mounted, and gives the toggle the 48 px classes', () => {
+    it('keeps both views mounted, and names the toggle', () => {
       const html = renderToStaticMarkup(<DiscoveryShell spaces={sampleSpaces} />)
 
-      expect48pxClasses(html, 'mobile-view-toggle')
+      expectNamedControl(html, 'mobile-view-toggle')
+      expect(tagOf(html, 'mobile-view-toggle')).toContain('aria-label="Show map view"')
       expect(html).toContain('Map view')
 
       // Both sections exist in the DOM simultaneously so state is never lost on view switch
-      expect(html).toContain('aria-label="Study spaces list"')
-      expect(html).toContain('aria-label="Discovery map"')
+      expect(html).toContain('aria-label="Study Spaces list"')
+      expect(html).toContain('aria-label="Interactive discovery map"')
 
       // Mode announcement for screen readers
       expect(html).toContain('Showing list view')
     })
   })
 
-  describe('3. 48 px classes on every control (D-031)', () => {
-    it('gives each search bar control the 48 px classes', () => {
+  describe('3. Every control is a named button (D-031 sizes are measured in e2e)', () => {
+    it('names each search bar control', () => {
       const html = renderToStaticMarkup(
         <SearchBar
           query="USC TC"
@@ -132,14 +138,17 @@ describe('Discovery accessibility markup (TSK-08.6, D-003, D-031)', () => {
         />,
       )
 
-      expect(classOf(html, 'discovery-search-input')).toContain('min-h-12')
-      expect48pxClasses(html, 'search-submit-button')
-      expect48pxClasses(html, 'clear-search-button')
-      expect48pxClasses(html, 'use-my-location-button')
+      expect(html).toContain('<label for="discovery-search-input" class="sr-only">')
+      expect(tagOf(html, 'discovery-search-input')).toContain('type="search"')
+      expect(html).toContain('role="search"')
+      expectNamedControl(html, 'search-submit-button')
+      expectNamedControl(html, 'clear-search-button')
+      expectNamedControl(html, 'use-my-location-button')
+      expect(tagOf(html, 'use-my-location-button')).toContain('aria-pressed="true"')
       expect(testIdsStartingWith(html, 'campus-chip-')).toEqual([])
     })
 
-    it('gives each filter panel control the 48 px classes', () => {
+    it('names the filter panel trigger and says how many filters are on', () => {
       const html = renderToStaticMarkup(
         <FilterPanel
           filters={{ tags: ['wifi_fast'], price: ['budget'], hours: [], unitType: [] }}
@@ -151,13 +160,13 @@ describe('Discovery accessibility markup (TSK-08.6, D-003, D-031)', () => {
         />,
       )
 
-      expect48pxClasses(html, 'clear-all-filters')
-      for (const id of testIdsStartingWith(html, 'filter-(?:tag|hours|price|unit)-')) {
-        expect48pxClasses(html, id)
-      }
+      expect(html).toContain('aria-controls="desktop-filter-popover"')
+      expect(html).toContain('aria-expanded="false"')
+      expect(html).toContain('<span>Filters</span>')
+      expect(html).toContain('data-testid="active-filter-count"')
     })
 
-    it('gives each filter drawer control the 48 px classes', () => {
+    it('names each filter drawer control, every option a toggle button', () => {
       const html = renderToStaticMarkup(
         <FilterDrawer
           filters={{ tags: ['wifi_fast'], price: [], hours: [], unitType: [] }}
@@ -178,11 +187,15 @@ describe('Discovery accessibility markup (TSK-08.6, D-003, D-031)', () => {
         'drawer-clear-all',
         'drawer-apply-button',
       ]) {
-        expect48pxClasses(html, id)
+        expectNamedControl(html, id)
       }
       const options = testIdsStartingWith(html, 'drawer-filter-')
       expect(options.length).toBeGreaterThan(0)
-      for (const id of options) expect48pxClasses(html, id)
+      for (const id of options) {
+        expectNamedControl(html, id)
+        expect(tagOf(html, id)).toMatch(/aria-pressed="(true|false)"/)
+      }
+      expect(tagOf(html, 'drawer-filter-tag-wifi_fast')).toContain('aria-pressed="true"')
     })
   })
 
@@ -199,7 +212,7 @@ describe('Discovery accessibility markup (TSK-08.6, D-003, D-031)', () => {
       )
 
       expect(html).toContain('aria-live="polite"')
-      expect(html).toContain('2 study spaces found')
+      expect(html).toContain('2 study Spaces found')
     })
 
     it('announces active filter count in desktop FilterPanel and mobile FilterDrawer', () => {
@@ -259,9 +272,9 @@ describe('Discovery accessibility markup (TSK-08.6, D-003, D-031)', () => {
       expect(html).toContain('No study spaces found matching your criteria.')
       expect(html).toContain('Try expanding your search area or clearing some filters.')
       expect(html).toContain('Reset all filters')
-      expect48pxClasses(html, 'reset-all-filters-button')
+      expectNamedControl(html, 'reset-all-filters-button')
       expect(html).toContain('aria-live="polite"')
-      expect(html).toContain('0 study spaces found')
+      expect(html).toContain('0 study Spaces found')
       // The list can take focus once the reset button is gone (TSK-08.6)
       expect(tagOf(html, 'space-card-list')).toContain('tabindex="-1"')
     })

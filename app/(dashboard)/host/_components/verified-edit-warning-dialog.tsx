@@ -39,9 +39,8 @@ export function VerifiedEditWarningDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Send Space back to Pending verification?</AlertDialogTitle>
           <AlertDialogDescription>
-            Changing a Verified Space&apos;s name, address, or map pin hides it from
-            Seekers until an Administrator approves it again. Holds already made here will
-            keep running.
+            Changing the name, address or pin hides this Space until it&apos;s verified
+            again. Existing holds keep running.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -52,8 +52,7 @@ export default async function AdminPage() {
             Administrator Dashboard
           </h1>
           <p className="text-sm leading-relaxed text-white/80 sm:text-base">
-            Real-time platform health across Seeker &amp; Host accounts, Space
-            verification pipeline, sandbox payments, and community moderation.
+            Accounts, verification, payments and moderation at a glance.
           </p>
         </div>
       </header>

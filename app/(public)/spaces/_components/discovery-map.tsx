@@ -1,12 +1,9 @@
 'use client'
 
 import type * as LeafletType from 'leaflet'
-import { LocateFixed } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { PRICE_TIER_LABELS } from '@/components/discovery/price-tier-badge'
-import { formatReviewRating } from '@/components/review/review-rating'
-import { isSpaceOpen24h, type VerifiedSpaceSearchResult } from '@/lib/data/spaces'
+import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 import type { PriceTier } from '@/lib/validation/search'
 
 export interface UnverifiedFocusSpace {
@@ -25,11 +22,8 @@ interface DiscoveryMapProps {
   hoveredSpaceId: string | null
   onSelectSpace: (id: string) => void
   onHoverSpace: (id: string | null) => void
-  /**
-   * Set when a Seeker clicks a Space card. Each new `seq` flies the map to that
-   * Space's pin and zooms in, even when the same card is clicked again after the
-   * map was moved away (FR-1.1).
-   */
+  canInspectSeats?: boolean
+  onRequireAuth?: (space: Pick<VerifiedSpaceSearchResult, 'id' | 'name'>) => void
   focusRequest?: MapFocusRequest | null
   unverifiedPin?: UnverifiedFocusSpace | null
   center?: [number, number]
@@ -42,20 +36,13 @@ export interface MapFocusRequest {
   seq: number
 }
 
-const DEFAULT_CENTER: [number, number] = [10.3157, 123.8854] // Cebu City center (D-012)
+const DEFAULT_CENTER: [number, number] = [10.3157, 123.8854]
 const DEFAULT_ZOOM = 13
-/** Street level: close enough to pick out the pin and its popup on a card click. */
 export const CARD_FOCUS_ZOOM = 16
 
 export type MapMove =
   { kind: 'none' } | { kind: 'pan' } | { kind: 'fly'; zoom: number; focusSeq: number }
 
-/**
- * Decides how the map follows the selected Space (FR-1.1). A new selection from a pin
- * pans; a card click (a `focusRequest` with an unseen `seq`) flies to the pin and zooms
- * in to at least `CARD_FOCUS_ZOOM`, never out. The same selection with no new request
- * leaves the map where the Seeker moved it.
- */
 export function planMapMove({
   activeSpaceId,
   prevActiveSpaceId,
@@ -85,66 +72,68 @@ export function planMapMove({
   return { kind: 'pan' }
 }
 
-function getPinColor(tier: PriceTier): string {
+/**
+ * Worq palette pin colours by price tier — Botanical Emerald, Coastal Slate,
+ * Lamp Brass, and Deep Pine (zero violet/purple).
+ */
+export function getPinColor(tier: PriceTier): string {
   switch (tier) {
     case 'free':
-      return '#059669' // emerald-600
-    case 'premium':
-      return '#7c3aed' // purple-600
-    case 'standard':
-      return '#d97706' // amber-600
+      return '#215c3f'
     case 'budget':
+      return '#2b5d7c'
+    case 'standard':
+      return '#9a7428'
+    case 'premium':
     default:
-      return '#0284c7' // sky-600
+      return '#173c2d'
   }
 }
 
 /**
- * Creates an SVG map pin DivIcon with a floating dark-green name + rating pill
- * beside the pin (STORY-17).
+ * Creates a refined Worq signature badge-pin DivIcon with a minimalist desk-lamp
+ * glyph, clean hover lift, and deep-pine/lamp-brass active selection state.
  */
 function createSvgPin(
   L: typeof LeafletType,
-  space: Pick<
-    VerifiedSpaceSearchResult,
-    'name' | 'price_tier' | 'avg_overall' | 'review_count'
-  >,
+  _space: Pick<VerifiedSpaceSearchResult, 'price_tier'>,
   isActive: boolean,
   isHovered: boolean,
 ) {
-  const color = getPinColor(space.price_tier)
-  const isElevated = isActive || isHovered
-  const scale = isActive ? 1.15 : isHovered ? 1.08 : 1.0
   const zIndex = isActive ? 1000 : isHovered ? 900 : 500
-  const ratingText =
-    space.review_count > 0 && space.avg_overall !== null
-      ? `${space.avg_overall.toFixed(1)} ★`
-      : 'New'
-  const pillBg = isActive ? 'var(--brass)' : 'var(--forest-deep)'
-  const pillText = isActive ? 'var(--brass-foreground)' : '#ffffff'
-  const pillStarColor = isActive ? 'var(--brass-foreground)' : 'var(--brass)'
-  const pillBorder = isElevated ? '#ffffff' : 'rgba(255,255,255,0.22)'
+  const fill = isActive || isHovered ? '#173c2d' : '#215c3f'
+  const ring = isActive ? '#e7cb83' : '#f8f9f3'
+  const lampFill = isActive ? '#e7cb83' : '#f8f9f3'
+  const scale = isActive ? 1.18 : isHovered ? 1.09 : 1.0
+  const translateY = isActive ? -3 : isHovered ? -2 : 0
+  const shadow = isActive
+    ? 'drop-shadow(0 6px 10px rgba(16, 43, 32, 0.42))'
+    : isHovered
+      ? 'drop-shadow(0 4px 8px rgba(16, 43, 32, 0.34))'
+      : 'drop-shadow(0 2px 5px rgba(16, 43, 32, 0.28))'
 
-  const svg = `
-    <div style="position: relative; width: 48px; height: 48px; transform: scale(${scale}); transform-origin: 24px 46px; transition: transform 0.15s ease-out; z-index: ${zIndex}; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-      <svg width="34" height="44" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 3px 4px rgba(0,0,0,0.35));">
-        <path d="M17 0C7.611 0 0 7.611 0 17C0 28.5 17 44 17 44C17 44 34 28.5 34 17C34 7.611 26.389 0 17 0Z" fill="${color}" stroke="${isElevated ? '#ffffff' : 'rgba(255,255,255,0.7)'}" stroke-width="${isElevated ? '2.5' : '1.5'}"/>
-        <circle cx="17" cy="16" r="8" fill="#ffffff"/>
-        <circle cx="17" cy="16" r="5" fill="${color}"/>
+  const html = `
+    <div style="width: 48px; height: 48px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; z-index: ${zIndex}; transform: translateY(${translateY}px) scale(${scale}); transform-origin: 24px 46px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);">
+      <svg width="34" height="42" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: ${shadow}; overflow: visible;">
+        ${
+          isActive
+            ? '<ellipse cx="17" cy="40" rx="8" ry="2.6" fill="rgba(23, 60, 45, 0.28)" />'
+            : ''
+        }
+        <path d="M17 2C9.268 2 3 8.268 3 16C3 25.1 14.3 36.2 16.35 38.15C16.72 38.5 17.28 38.5 17.65 38.15C19.7 36.2 31 25.1 31 16C31 8.268 24.732 2 17 2Z" fill="${fill}" stroke="${ring}" stroke-width="${isActive ? '2.4' : '2'}"/>
+        <path d="M12.5 16.5H21.5L20 11.5H14L12.5 16.5Z" fill="${lampFill}"/>
+        <path d="M17 16.5V21M14.5 21H19.5" stroke="${lampFill}" stroke-width="1.7" stroke-linecap="round"/>
       </svg>
-      <div style="position: absolute; left: 42px; top: 4px; display: inline-flex; flex-direction: column; gap: 1px; max-width: 160px; padding: 4px 9px; border-radius: 10px; background: ${pillBg}; color: ${pillText}; border: 1.5px solid ${pillBorder}; box-shadow: 0 4px 12px rgba(0,0,0,0.28); backdrop-filter: blur(6px); pointer-events: auto;">
-        <span style="font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(space.name)}</span>
-        <span style="font-size: 10px; font-weight: 600; line-height: 1.2; color: ${pillStarColor}; white-space: nowrap;">${escapeHtml(ratingText)}</span>
-      </div>
     </div>
   `
 
   return L.divIcon({
     className: 'custom-discovery-pin',
-    html: svg,
+    html,
+    // a 48 x 48 px tap target around the pin (SRS §3.2.2, D-031)
     iconSize: [48, 48],
-    iconAnchor: [24, 46],
-    popupAnchor: [0, -44],
+    iconAnchor: [24, 44],
+    popupAnchor: [0, -38],
   })
 }
 
@@ -156,85 +145,39 @@ const HTML_ESCAPES: Record<string, string> = {
   "'": '&#39;',
 }
 
-/** Escapes text for HTML, so a Host's name or address can never become markup. */
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch)
 }
 
-/**
- * The pin popup's HTML. Leaflet inserts it as markup, so every value from the database
- * is escaped: Hosts write a Space's name and address. Colors are the app's tokens, so the
- * text meets 4.5:1 (D-031).
- */
+/** The pin popup (D-003): the Space's name and address and the way into its seats, its one control
+ *  at the 48 px minimum (D-031). Host-written text is escaped. */
 export function buildPopupHtml(
-  space: Pick<
-    VerifiedSpaceSearchResult,
-    | 'id'
-    | 'name'
-    | 'address'
-    | 'price_tier'
-    | 'distance_km'
-    | 'curated_tags'
-    | 'review_count'
-    | 'avg_overall'
-  > & { opens_at?: string; closes_at?: string },
+  space: Pick<VerifiedSpaceSearchResult, 'id' | 'name' | 'address'>,
 ): string {
-  const rating = formatReviewRating(space.avg_overall, space.review_count)
-  const ratingHtml = `<div style="font-size: 12px; color: ${rating.hasReviews ? 'var(--foreground)' : 'var(--muted-foreground)'}; font-weight: ${rating.hasReviews ? '600' : '400'}; margin-top: 4px;">${escapeHtml(rating.text)}</div>`
-  const distance =
-    space.distance_km !== null
-      ? `<div style="font-size: 12px; color: var(--primary); font-weight: 600; margin-top: 2px;">${escapeHtml(String(space.distance_km))} km away</div>`
-      : ''
-  const hours =
-    space.opens_at && space.closes_at
-      ? `<div style="font-size: 11px; color: var(--muted-foreground); margin-top: 2px;">Hours: ${escapeHtml(
-          isSpaceOpen24h(space.opens_at, space.closes_at)
-            ? 'Open 24 Hours'
-            : `${space.opens_at.slice(0, 5)} - ${space.closes_at.slice(0, 5)}`,
-        )}</div>`
-      : ''
-  const tags =
-    space.curated_tags.length > 0
-      ? `<div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">${space.curated_tags
-          .map(
-            (tag) =>
-              `<span style="font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 9999px; border: 1px solid var(--border); background: var(--secondary); color: var(--secondary-foreground);">${escapeHtml(tag.label)}</span>`,
-          )
-          .join('')}</div>`
-      : ''
   return `
-    <div style="font-family: inherit; min-width: 210px; padding: 2px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-        <h3 style="margin: 0; font-family: var(--font-heading); font-size: 15px; font-weight: 700; color: var(--foreground); line-height: 1.25;">${escapeHtml(space.name)}</h3>
-        <span style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; background: var(--secondary); color: var(--secondary-foreground); white-space: nowrap;">${escapeHtml(PRICE_TIER_LABELS[space.price_tier])}</span>
-      </div>
-      <div style="font-size: 12px; color: var(--muted-foreground); margin-top: 4px; line-height: 1.35;">${escapeHtml(space.address)}</div>
-      ${hours}
-      ${ratingHtml}
-      ${distance}
-      ${tags}
-      <div style="margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px;">
-        <a href="/spaces/${encodeURIComponent(space.id)}" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-align: center; background: var(--brass); color: var(--brass-foreground); padding: 6px 14px; border-radius: 9999px; font-size: 13px; font-weight: 600; text-decoration: none;">View Space</a>
+    <div style="font-family: var(--font-text, var(--font-outfit, system-ui, sans-serif)); min-width: 200px; max-width: 240px; padding: 2px;">
+      <h3 style="margin: 0; font-family: var(--font-display, var(--font-outfit, system-ui, sans-serif)); font-size: 16px; font-weight: 500; color: #173c2d; line-height: 1.25; letter-spacing: -0.02em;">${escapeHtml(space.name)}</h3>
+      <div style="font-size: 13px; color: #536356; margin-top: 3px; line-height: 1.35;">${escapeHtml(space.address)}</div>
+      <div style="margin-top: 10px;">
+        <a href="/spaces/${encodeURIComponent(space.id)}" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-align: center; background: #215c3f; color: #f8f9f3; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; text-decoration: none;">Inspect seats</a>
       </div>
     </div>
   `
 }
 
-/**
- * DiscoveryMap provides the interactive Leaflet discovery map view (STORY-08, FR-1.1, D-012).
- * Rendered exclusively on the client with dynamic import (ssr: false).
- */
 export default function DiscoveryMap({
   spaces,
   activeSpaceId,
   hoveredSpaceId,
   onSelectSpace,
   onHoverSpace,
+  canInspectSeats = true,
+  onRequireAuth,
   focusRequest = null,
   unverifiedPin = null,
   center = DEFAULT_CENTER,
   zoom = DEFAULT_ZOOM,
-  className = 'h-full w-full',
+  className = 'wq-map__canvas',
 }: DiscoveryMapProps) {
   const router = useRouter()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -248,11 +191,8 @@ export default function DiscoveryMap({
     lng: center[1],
     zoom,
   })
-  // Leaflet loads asynchronously, after the first render. Setting this once the map
-  // exists re-runs the marker and pan effects, which return early until then.
   const [mapReady, setMapReady] = useState(false)
 
-  // Initialize Leaflet Map once
   useEffect(() => {
     let isMounted = true
     let resizeObserver: ResizeObserver | null = null
@@ -269,16 +209,29 @@ export default function DiscoveryMap({
         center,
         zoom,
         zoomControl: true,
+        attributionControl: false,
+        fadeAnimation: false,
+        zoomAnimation: false,
       })
 
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+      class LazyTileLayer extends L.TileLayer {
+        override createTile(
+          coords: LeafletType.Coords,
+          done: LeafletType.DoneCallback,
+        ): HTMLElement {
+          const tile = super.createTile(coords, done) as HTMLImageElement
+          tile.width = 256
+          tile.height = 256
+          tile.loading = 'lazy'
+          return tile
+        }
+      }
+
+      new LazyTileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
+        keepBuffer: 0,
       }).addTo(map)
 
-      // On a phone the map starts hidden behind the list (0 × 0), and Leaflet only
-      // measures its container when told to. Re-measure whenever the box changes size.
       resizeObserver = new ResizeObserver(() => map.invalidateSize())
       resizeObserver.observe(containerRef.current)
 
@@ -302,7 +255,6 @@ export default function DiscoveryMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Sync Markers and Popups when spaces, activeSpaceId, or hoveredSpaceId changes
   useEffect(() => {
     const map = mapRef.current
     const L = leafletModuleRef.current
@@ -310,7 +262,6 @@ export default function DiscoveryMap({
 
     const currentMarkers = markersRef.current
 
-    // Remove obsolete markers
     const newSpaceIds = new Set(spaces.map((s) => s.id))
     if (
       unverifiedPin &&
@@ -326,7 +277,6 @@ export default function DiscoveryMap({
       }
     }
 
-    // Add or update markers for spaces with coordinates
     for (const space of spaces) {
       if (space.latitude === null || space.longitude === null) continue
 
@@ -364,15 +314,24 @@ export default function DiscoveryMap({
 
         currentMarkers.set(space.id, marker)
       } else {
-        // Update marker icon, z-index, coordinates, and popup content if changed
         marker.setIcon(icon)
         marker.setZIndexOffset(zIndexOffset)
-        marker.setLatLng([space.latitude, space.longitude])
-        marker.setPopupContent(buildPopupHtml(space))
+        const currentPos = marker.getLatLng()
+        if (currentPos.lat !== space.latitude || currentPos.lng !== space.longitude) {
+          marker.setLatLng([space.latitude, space.longitude])
+        }
+        const nextPopupHtml = buildPopupHtml(space)
+        const existingPopup = marker.getPopup()
+        if (
+          existingPopup &&
+          existingPopup.getContent() !== nextPopupHtml &&
+          map.hasLayer(marker)
+        ) {
+          marker.setPopupContent(nextPopupHtml)
+        }
       }
     }
 
-    // Add or update dedicated high-priority pin for an Admin-inspected unverified Space
     if (
       unverifiedPin &&
       unverifiedPin.latitude !== null &&
@@ -380,15 +339,11 @@ export default function DiscoveryMap({
     ) {
       const pinSvg = `
         <div style="position: relative; width: 48px; height: 48px; transform: scale(1.16); transform-origin: 24px 46px; z-index: 2000; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-          <svg width="34" height="44" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 3px 6px rgba(0,0,0,0.42));">
-            <path d="M17 0C7.611 0 0 7.611 0 17C0 28.5 17 44 17 44C17 44 34 28.5 34 17C34 7.611 26.389 0 17 0Z" fill="#b45309" stroke="#ffffff" stroke-width="2.5"/>
-            <circle cx="17" cy="16" r="8" fill="#ffffff"/>
-            <circle cx="17" cy="16" r="5" fill="#b45309"/>
+          <svg width="30" height="40" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 3px 6px rgba(23,60,45,0.38));">
+            <path d="M17 0C7.611 0 0 7.611 0 17C0 28.5 17 44 17 44C17 44 34 28.5 34 17C34 7.611 26.389 0 17 0Z" fill="#9a7428" stroke="#173c2d" stroke-width="2.6"/>
+            <circle cx="17" cy="16" r="7.5" fill="#f8f9f3"/>
+            <circle cx="17" cy="16" r="4" fill="#9a7428"/>
           </svg>
-          <div style="position: absolute; left: 42px; top: 4px; display: inline-flex; flex-direction: column; gap: 1px; max-width: 180px; padding: 4px 9px; border-radius: 10px; background: #78350f; color: #ffffff; border: 1.5px solid #fbbf24; box-shadow: 0 4px 12px rgba(0,0,0,0.32); pointer-events: auto;">
-            <span style="font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(unverifiedPin.name)}</span>
-            <span style="font-size: 10px; font-weight: 600; line-height: 1.2; color: #fde68a; white-space: nowrap;">${escapeHtml(unverifiedPin.statusLabel)}</span>
-          </div>
         </div>
       `
       const icon = L.divIcon({
@@ -396,13 +351,13 @@ export default function DiscoveryMap({
         html: pinSvg,
         iconSize: [48, 48],
         iconAnchor: [24, 46],
-        popupAnchor: [0, -44],
+        popupAnchor: [0, -40],
       })
       const popupHtml = `
-        <div style="min-width: 220px; max-width: 260px; font-family: inherit;">
-          <span style="display: inline-block; padding: 2px 8px; border-radius: 9999px; background: #fef3c7; color: #78350f; font-size: 11px; font-weight: 700; margin-bottom: 6px;">${escapeHtml(unverifiedPin.statusLabel)}</span>
-          <h3 style="margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--foreground);">${escapeHtml(unverifiedPin.name)}</h3>
-          <p style="margin: 0; font-size: 12px; color: var(--muted-foreground);">${escapeHtml(unverifiedPin.address)}</p>
+        <div style="min-width: 220px; max-width: 260px; font-family: var(--font-text, system-ui, sans-serif);">
+          <span style="display: inline-block; padding: 2px 8px; border-radius: 6px; background: #faf3de; color: #523c10; font-size: 13px; font-weight: 500; margin-bottom: 6px;">${escapeHtml(unverifiedPin.statusLabel)}</span>
+          <h3 style="margin: 0 0 4px; font-size: 16px; font-weight: 500; color: #173c2d;">${escapeHtml(unverifiedPin.name)}</h3>
+          <p style="margin: 0; font-size: 13px; color: #173c2d;">${escapeHtml(unverifiedPin.address)}</p>
         </div>
       `
       let marker = currentMarkers.get(unverifiedPin.id)
@@ -433,8 +388,6 @@ export default function DiscoveryMap({
     onHoverSpace,
   ])
 
-  // Open the popup and move the map when the selection changes (a pin click pans),
-  // or when a card click asks for focus (flies to the pin and zooms in, FR-1.1).
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
@@ -466,32 +419,24 @@ export default function DiscoveryMap({
 
     if (move.kind === 'pan') {
       openPopup()
-      map.panTo(target, { animate: true, duration: 0.5 })
+      map.panTo(target, { animate: true, duration: 0.45 })
       return
     }
 
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    // On a phone the map is hidden (0 × 0) behind the list; flyTo needs a real size,
-    // so jump straight there and let the map be in place when the Seeker opens it.
     const hidden = map.getSize().x === 0
     if (reduceMotion || hidden) {
       map.setView(target, move.zoom, { animate: false })
       openPopup()
       return
     }
-    // Open the popup once the flight lands: an open popup auto-pans the map to fit,
-    // and that pan cancels a flight still in progress. Listen only after flyTo starts,
-    // since flyTo stopping an earlier pan fires that pan's moveend straight away.
-    map.flyTo(target, move.zoom, { duration: 0.6 })
+    map.flyTo(target, move.zoom, { duration: 0.55 })
     map.once('moveend', openPopup)
     return () => {
       map.off('moveend', openPopup)
     }
   }, [mapReady, activeSpaceId, spaces, unverifiedPin, focusRequest])
 
-  // Intercept normal left-clicks on Leaflet popup "View Space" links so they use
-  // Next.js client navigation (triggering /spaces/[spaceId]/loading.tsx instantly)
-  // instead of a full browser page reload, with immediate "Opening…" feedback.
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
@@ -514,6 +459,14 @@ export default function DiscoveryMap({
       if (!href) return
 
       event.preventDefault()
+      if (!canInspectSeats && onRequireAuth) {
+        const spaceId = decodeURIComponent(
+          href.replace(/^\/spaces\//, '').split(/[?#]/)[0] ?? '',
+        )
+        const matched = spaces.find((s) => s.id === spaceId)
+        onRequireAuth({ id: spaceId, name: matched?.name ?? 'this Space' })
+        return
+      }
       anchor.setAttribute('aria-busy', 'true')
       anchor.style.opacity = '0.8'
       anchor.textContent = 'Opening…'
@@ -524,9 +477,8 @@ export default function DiscoveryMap({
     return () => {
       container.removeEventListener('click', handlePopupLinkClick)
     }
-  }, [router])
+  }, [router, canInspectSeats, onRequireAuth, spaces])
 
-  // Re-center map when search center or geolocation coordinates change (STORY-08, FR-1.1)
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
@@ -539,79 +491,13 @@ export default function DiscoveryMap({
     map.setView([lat, lng], zoom, { animate: true })
   }, [mapReady, center, zoom])
 
-  const spacesWithCoords = spaces.filter(
-    (s): s is VerifiedSpaceSearchResult & { latitude: number; longitude: number } =>
-      s.latitude !== null && s.longitude !== null,
-  )
-
-  function handleFitAll() {
-    const map = mapRef.current
-    const L = leafletModuleRef.current
-    if (!map || !L || spacesWithCoords.length === 0) return
-    const first = spacesWithCoords[0]
-    if (spacesWithCoords.length === 1 && first) {
-      map.setView([first.latitude, first.longitude], 15, {
-        animate: true,
-      })
-      return
-    }
-    const bounds = L.latLngBounds(
-      spacesWithCoords.map((s) => [s.latitude, s.longitude] as [number, number]),
-    )
-    map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15, animate: true })
-  }
-
   return (
-    <div className="relative h-full w-full">
+    <div className="wq-map">
       <div
         data-testid="discovery-map-container"
         className={className}
         ref={containerRef}
-        style={{ minHeight: '360px' }}
       />
-
-      {spacesWithCoords.length > 0 ? (
-        <button
-          type="button"
-          onClick={handleFitAll}
-          className="absolute top-3 right-3 z-[400] inline-flex min-h-12 min-w-12 items-center gap-1.5 rounded-full border border-border/80 bg-card/95 px-4 py-2 text-xs font-semibold text-foreground shadow-md backdrop-blur-md transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-        >
-          <LocateFixed className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span>Fit all spaces</span>
-        </button>
-      ) : (
-        spaces.length > 0 && (
-          <div
-            role="status"
-            className="pointer-events-none absolute top-3 right-3 z-[400] max-w-[calc(100%-4.5rem)] rounded-2xl border border-border/80 bg-card/95 px-3.5 py-2 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-md"
-          >
-            No map coordinates set for these spaces yet
-          </div>
-        )
-      )}
-
-      <div
-        aria-label="Map pin price tiers"
-        className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-border/70 bg-card/92 px-3.5 py-1.5 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-md"
-      >
-        {(
-          [
-            ['free', 'Free'],
-            ['budget', 'Budget'],
-            ['standard', 'Standard'],
-            ['premium', 'Premium'],
-          ] as const
-        ).map(([tier, label]) => (
-          <span key={tier} className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="size-2.5 shrink-0 rounded-full border border-white shadow-2xs"
-              style={{ backgroundColor: getPinColor(tier) }}
-            />
-            <span>{label}</span>
-          </span>
-        ))}
-      </div>
     </div>
   )
 }

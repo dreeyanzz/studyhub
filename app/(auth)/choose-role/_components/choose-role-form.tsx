@@ -3,20 +3,26 @@
 import { useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { chooseRoleSchema, type RegistrationRole } from '@/lib/validation/auth'
 
 import { completeOAuthRole } from '../../actions'
 import { FormField } from '../../_components/form-field'
 import { useAuthForm } from '../../_components/use-auth-form'
 
+const arrow = (
+  <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+    <path className="m-arrow__stem" d="M1 6h8" />
+    <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+  </svg>
+)
+
 // Only Seeker and Host can be chosen; Administrator is never self-registered (D-013, D-095).
 const roles = [
-  { value: 'seeker', label: 'Seeker', text: 'Find a Space and hold a seat.' },
+  { value: 'seeker', label: 'Seeker', text: 'Find a Space and hold a unit.' },
   {
     value: 'host',
     label: 'Host',
-    text: 'List your Space and keep its seats up to date.',
+    text: 'List your Space and update seats.',
   },
 ] as const
 
@@ -37,9 +43,9 @@ export function ChooseRoleForm({
   const [fullName, setFullName] = useState(state.values?.fullName ?? defaultFullName)
 
   return (
-    <form {...formProps} className="flex flex-col gap-5">
+    <form {...formProps} className="wq-auth-form">
       {showServerMessage && state.formError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="wq-auth-alert wq-auth-alert--error">
           <AlertDescription>{state.formError}</AlertDescription>
         </Alert>
       )}
@@ -50,6 +56,7 @@ export function ChooseRoleForm({
         id="fullName"
         label="Full name"
         autoComplete="name"
+        placeholder="Your full name"
         required
         value={fullName}
         onChange={(event) => setFullName(event.target.value)}
@@ -62,17 +69,17 @@ export function ChooseRoleForm({
         aria-required
         aria-invalid={roleError ? true : undefined}
         aria-describedby={roleError ? 'role-error' : undefined}
-        className="flex flex-col gap-2"
+        className="wq-roles"
       >
-        <legend id="role-legend" className="mb-1.5 px-1 text-sm font-medium">
+        <legend id="role-legend" className="wq-field__label">
           I want to join as
         </legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="wq-roles__grid">
           {roles.map((role) => (
             <label
               key={role.value}
               htmlFor={`role-${role.value}`}
-              className="grid min-h-12 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-0.5 rounded-2xl border border-input bg-surface-subtle/60 p-3 shadow-2xs transition-all hover:border-primary/40 has-checked:border-primary has-checked:bg-accent/70 has-checked:shadow-card has-focus-visible:ring-3 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background"
+              className="wq-role-card"
             >
               <input
                 id={`role-${role.value}`}
@@ -82,35 +89,32 @@ export function ChooseRoleForm({
                 defaultChecked={(state.values?.role ?? defaultRole) === role.value}
                 aria-labelledby={`role-${role.value}-label`}
                 aria-describedby={`role-${role.value}-text`}
-                className="row-span-2 mt-0.5 size-5 accent-primary focus-visible:outline-none"
+                className="wq-role-card__input"
               />
-              <span id={`role-${role.value}-label`} className="font-medium">
+              <span id={`role-${role.value}-label`} className="wq-role-card__title">
                 {role.label}
               </span>
-              <span
-                id={`role-${role.value}-text`}
-                className="text-xs text-muted-foreground"
-              >
+              <span id={`role-${role.value}-text`} className="wq-role-card__text">
                 {role.text}
               </span>
             </label>
           ))}
         </div>
         {roleError && (
-          <p id="role-error" className="px-1 text-sm text-destructive">
+          <p id="role-error" className="wq-field__error">
             {roleError}
           </p>
         )}
       </fieldset>
 
-      <Button
+      <button
         type="submit"
         disabled={pending}
-        focusableWhenDisabled
-        className="mt-1 h-auto min-h-12 w-full rounded-full py-3 font-semibold whitespace-normal transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
+        className="btn btn--primary wq-auth-submit"
       >
-        {pending ? 'Saving your account…' : 'Continue to Worq'}
-      </Button>
+        <span>{pending ? 'Saving your account…' : 'Continue to Worq'}</span>
+        {!pending && arrow}
+      </button>
     </form>
   )
 }

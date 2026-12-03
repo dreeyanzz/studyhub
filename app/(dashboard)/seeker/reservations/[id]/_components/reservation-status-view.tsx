@@ -234,7 +234,7 @@ export function ReservedQrCard({ token }: { token: string }) {
         <CopyTokenButton token={token} />
       </div>
       <p className="text-sm text-muted-foreground">
-        Present this QR code to the host or recite your code upon arrival.
+        Show this QR or say your code when you arrive.
       </p>
     </div>
   )

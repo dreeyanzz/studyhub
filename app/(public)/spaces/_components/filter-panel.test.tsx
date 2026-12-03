@@ -11,7 +11,7 @@ import {
 } from './filter-panel'
 
 describe('FilterPanel component and helpers (STORY-08, FR-1.2, D-006, D-031)', () => {
-  it('renders all 7 curated filter groups with 48px minimum touch targets', () => {
+  it('renders a closed Filters trigger with a polite count of the active filters', () => {
     const html = renderToStaticMarkup(
       <FilterPanel
         filters={{ tags: [], price: [], hours: [], unitType: [] }}
@@ -23,38 +23,14 @@ describe('FilterPanel component and helpers (STORY-08, FR-1.2, D-006, D-031)', (
       />,
     )
 
-    expect(html).toContain('filter-panel')
-    expect(html).toContain('rounded-2xl')
-    expect(html).toContain('px-3')
-    expect(html).not.toContain('border-y ')
+    expect(html).toContain('data-testid="filter-panel"')
+    expect(html).toContain('aria-label="Curated Space filters"')
     expect(html).toContain('aria-live="polite"')
     expect(html).toContain('0 active filters applied')
-    expect(html).toContain('min-h-12 min-w-12')
-
-    // 1-4: Wi-Fi, Power Outlets, Noise, AC
-    for (const group of CURATED_TAG_GROUPS) {
-      expect(html).toContain(group.title)
-      for (const opt of group.options) {
-        expect(html).toContain(`filter-tag-${opt.id}`)
-      }
-    }
-
-    // 5: Operating Hours
-    for (const opt of HOURS_FILTER_OPTIONS) {
-      expect(html).toContain(`filter-hours-${opt.id}`)
-    }
-
-    // 6: Price Tier
-    for (const opt of PRICE_TIER_FILTER_OPTIONS) {
-      expect(html).toContain(`filter-price-${opt.id}`)
-    }
-
-    // 7: Unit Type
-    for (const opt of UNIT_TYPE_FILTER_OPTIONS) {
-      expect(html).toContain(`filter-unit-${opt.id}`)
-    }
-
-    // Clear all is hidden when 0 filters active
+    // The options open in a popover on click (STORY-17); e2e/discovery-a11y.spec.ts opens it
+    expect(html).toContain('aria-controls="desktop-filter-popover"')
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('filter-tag-')
     expect(html).not.toContain('clear-all-filters')
   })
 
@@ -75,10 +51,38 @@ describe('FilterPanel component and helpers (STORY-08, FR-1.2, D-006, D-031)', (
       />,
     )
 
-    expect(html).toContain('active-filter-count')
-    expect(html).toContain('5 active')
+    expect(html).toContain('data-testid="active-filter-count"')
+    expect(html).toContain('>5</span>')
     expect(html).toContain('5 active filters applied')
-    expect(html).toContain('clear-all-filters')
+    expect(html).toContain('wq-filter-inline-trigger--active')
+  })
+
+  it('offers all 7 curated criteria: Wi-Fi, outlets, noise, cooling, hours, price and unit type', () => {
+    expect(CURATED_TAG_GROUPS.map((group) => group.category)).toEqual([
+      'wifi',
+      'power',
+      'noise',
+      'ac',
+    ])
+    for (const group of CURATED_TAG_GROUPS) {
+      expect(group.options.length, group.title).toBeGreaterThan(0)
+    }
+    expect(HOURS_FILTER_OPTIONS.map((option) => option.id)).toEqual([
+      'open_now',
+      'open_late',
+      'open_24h',
+    ])
+    expect(PRICE_TIER_FILTER_OPTIONS.map((option) => option.id)).toEqual([
+      'free',
+      'budget',
+      'standard',
+      'premium',
+    ])
+    expect(UNIT_TYPE_FILTER_OPTIONS.map((option) => option.id)).toEqual([
+      'seat',
+      'standing_desk',
+      'room',
+    ])
   })
 
   it('computes countActiveFilters and toggleFilterValue accurately', () => {

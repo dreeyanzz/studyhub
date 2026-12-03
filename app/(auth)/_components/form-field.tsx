@@ -31,16 +31,17 @@ export function FormField({
   const effectiveType = isPassword && showPassword ? 'text' : type
   const toggleTarget = id === 'confirmPassword' ? 'confirmation characters' : 'characters'
   const error = errors?.[0]
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`]
-    .filter(Boolean)
-    .join(' ')
+  // One message line under the input: the error when there is one, otherwise the hint. It is
+  // always there and holds one line's height, so an error appearing never pushes the form down.
+  const showHint = Boolean(hint) && !error
+  const describedBy = error ? `${id}-error` : showHint ? `${id}-hint` : ''
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-[13px] font-medium text-foreground">
+    <div className="wq-field">
+      <Label htmlFor={id} className="wq-field__label">
         {label}
       </Label>
-      <div className="relative">
+      <div className="wq-field__control">
         <Input
           id={id}
           name={id}
@@ -48,8 +49,9 @@ export function FormField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
           className={cn(
-            'rounded-xl border-input bg-card px-4 text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground hover:border-primary/45 focus-visible:border-primary focus-visible:bg-card',
-            isPassword && 'pr-12',
+            'wq-field__input border-input',
+            isPassword && 'wq-field__input--pw',
+            error && 'wq-field__input--error',
             className,
           )}
           {...inputProps}
@@ -61,26 +63,27 @@ export function FormField({
             aria-controls={id}
             aria-label={showPassword ? `Hide ${toggleTarget}` : `Show ${toggleTarget}`}
             aria-pressed={showPassword}
-            className="absolute top-0 right-0 flex size-12 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+            className="wq-field__pw-toggle size-12"
           >
             {showPassword ? (
-              <EyeOff aria-hidden="true" className="size-4" />
+              <EyeOff aria-hidden="true" className="wq-field__pw-icon" />
             ) : (
-              <Eye aria-hidden="true" className="size-4" />
+              <Eye aria-hidden="true" className="wq-field__pw-icon" />
             )}
           </button>
         )}
       </div>
-      {hint && (
-        <p id={`${id}-hint`} className="px-1 text-xs text-muted-foreground">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={`${id}-error`} className="px-1 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <div className="wq-field__msg">
+        {error ? (
+          <p id={`${id}-error`} className="wq-field__error">
+            {error}
+          </p>
+        ) : showHint ? (
+          <p id={`${id}-hint`} className="wq-field__hint">
+            {hint}
+          </p>
+        ) : null}
+      </div>
     </div>
   )
 }

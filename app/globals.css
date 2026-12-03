@@ -3,6 +3,12 @@
 @import 'shadcn/tailwind.css';
 @import 'leaflet/dist/leaflet.css';
 
+/* The landing and discovery routes are styled by the taste-skill kit (public/assets), whose class
+   names (start-7, start-10) are also Tailwind utilities; scanning them would add Tailwind's meaning. */
+@source not './(landing)';
+@source not './(discovery)';
+@source not './(auth)';
+
 /* D-031: light theme only, so every token stays readable (at least 4.5:1 for text,
    3:1 for controls) without a second palette to keep in sync. */
 

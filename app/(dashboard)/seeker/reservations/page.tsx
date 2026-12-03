@@ -77,7 +77,7 @@ export default async function ReservationHistoryPage({
             Reservation history
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Every reservation you paid for after it ended, newest first.
+            Your past reservations, newest first.
           </p>
         </div>
       </div>
@@ -216,7 +216,7 @@ export default async function ReservationHistoryPage({
 
             <div className="space-y-2.5 pt-4">
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Completed visits can be reviewed once from any row on the left.
+                Review a completed visit from the list.
               </p>
               <Link
                 href="/spaces"

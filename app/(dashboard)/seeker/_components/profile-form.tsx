@@ -239,9 +239,7 @@ export function ProfileForm({ profile, email = null }: ProfileFormProps) {
             Profile Details
           </h2>
         </CardTitle>
-        <CardDescription>
-          Hosts see your name on check-in passes. Keep your contact info current.
-        </CardDescription>
+        <CardDescription>Hosts see your name when you check in.</CardDescription>
       </CardHeader>
 
       <form ref={formRef} action={formAction} onSubmit={handleSubmit}>
