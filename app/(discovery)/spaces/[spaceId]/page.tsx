@@ -23,7 +23,7 @@ import { reviewListSchema } from '@/lib/validation/review'
 import { spaceIdSchema } from '@/lib/validation/space'
 import { AvailabilitySummary } from './_components/availability-summary'
 import { SeatMapRefresh } from './_components/seat-map-refresh'
-import { SpacePhotoGallery, type SpacePhoto } from './_components/space-photo-gallery'
+import type { SpacePhoto } from './_components/space-photo-gallery'
 import { SpaceProfileHeader } from './_components/space-profile-header'
 import { SpaceReviews } from './_components/space-reviews'
 import { SpaceTags, type CuratedTagData } from './_components/space-tags'
@@ -296,7 +296,7 @@ export default async function SpaceProfilePage({
   // One screen holds about five grid rows beside the ticket; a bigger map gets two (layout-v4 §2).
   const mapRows = zones.reduce((sum, zone) => sum + getZoneRowCount(zone.units) + 1, 0)
   const seatScreens = mapRows <= 6 ? 1 : 2
-  // With nothing to read yet, the reviews block joins the photos section instead of an empty screen.
+  // With nothing to read yet, the reviews block joins the first screen's panel instead of an empty screen.
   const reviewsEmpty =
     reviewSummary !== null &&
     reviewsPage !== null &&
@@ -330,10 +330,21 @@ export default async function SpaceProfilePage({
         holdFeeAmount={holdTerms?.feeAmount ?? null}
         paymentWindowMinutes={holdTerms?.paymentWindowMinutes ?? null}
         photos={photos}
-        availability={{
-          availableUnits: availability.availableUnits,
-          totalUnits: availability.totalUnits,
-        }}
+        side={
+          hasTags || reviewsEmpty ? (
+            <>
+              {hasTags ? (
+                <div className="sp-hero__amenities">
+                  <h2 className="sp-hero__panel-title">
+                    Amenities an Administrator checked
+                  </h2>
+                  <SpaceTags curatedTags={curatedTags} customTags={customTags} />
+                </div>
+              ) : null}
+              {reviewsEmpty ? reviews : null}
+            </>
+          ) : null
+        }
       />
 
       {/* The seat map is the profile's working surface (TSK-11.5, STORY-09 hold, D-051). */}
@@ -404,43 +415,6 @@ export default async function SpaceProfilePage({
             holdPanelConfig={holdPanelConfig}
             refreshControl={<SeatMapRefresh />}
           />
-        </div>
-      </section>
-
-      {/* Photos and checked amenities (TSK-11.4, TSK-11.6, D-006), on the inverse ground. */}
-      <section
-        className="section ground-inverse sp-inside"
-        id="inside"
-        style={{ '--h': 1, '--hm': 2, '--sp-ht': 2 } as CSSProperties}
-        aria-labelledby="space-photos-heading"
-        data-moment="iris-opens"
-      >
-        <div className="wrap">
-          <div className="section-head">
-            <h2 id="space-photos-heading">
-              Inside {space.name}.{' '}
-              <span className="muted">
-                {hasTags
-                  ? 'Amenities an Administrator checked.'
-                  : 'Photos from the Host.'}
-              </span>
-            </h2>
-          </div>
-          <div className="sp-inside__grid grid">
-            {(hasTags || reviewsEmpty) && (
-              <div className="span-4 sp-inside__side">
-                {hasTags && (
-                  <SpaceTags curatedTags={curatedTags} customTags={customTags} />
-                )}
-                {reviewsEmpty && reviews}
-              </div>
-            )}
-            <SpacePhotoGallery
-              spaceName={space.name}
-              photos={photos}
-              className={hasTags || reviewsEmpty ? 'span-7 start-6' : 'span-12'}
-            />
-          </div>
         </div>
       </section>
 

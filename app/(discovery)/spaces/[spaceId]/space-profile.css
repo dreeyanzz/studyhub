@@ -1,7 +1,7 @@
 /*
   Worq Space profile (/spaces/[spaceId], STORY-17): the taste-skill kit's tokens, grid and buttons
-  from app/(discovery)/layout.tsx, plus the few page parts the kit has no class for: the hero's
-  collage pieces, the seat map, the hold ticket, the photo wall and the review list. Every selector
+  from app/(discovery)/layout.tsx, plus the few page parts the kit has no class for: the first
+  screen's photo backdrop and amenities panel, the seat map, the hold ticket and the review list. Every selector
   is scoped to .sp-* so nothing leaks to /spaces or the portals.
 
   Seat states differ by fill, edge and mark, never by colour alone (FR-3.1, D-031), and none is
@@ -47,6 +47,21 @@
 .sp-hero h1 {
   overflow-wrap: anywhere;
 }
+/* "Study seats at" as a small line over the Space's name, which carries the heading's full size */
+.sp-hero__kicker {
+  display: block;
+  margin-bottom: var(--s-3);
+  font-family: var(--font-text);
+  font-size: var(--t-lead, 20px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.sp-hero__name {
+  display: block;
+  color: var(--ink);
+}
 .sp-hero__where {
   margin: var(--s-4) 0 0;
   font-size: var(--t-small);
@@ -62,45 +77,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.sp-hero__collage {
-  container-type: size;
-}
-.sp-hero__collage .ly-piece > img {
-  transition: transform 600ms var(--ease);
-}
-.sp-pc {
-  display: grid;
-  gap: var(--s-2);
-  align-content: start;
-  padding: var(--s-5);
-  background: var(--card, #fff);
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-.sp-pc__label {
-  font-size: var(--t-label);
-  font-weight: 500;
-  color: var(--muted);
-}
-.sp-pc__figure {
-  font-family: var(--font-display);
-  font-weight: var(--display-weight, 400);
-  font-size: clamp(28px, 1.2vw + 16px, 38px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.sp-pc__figure small {
-  font-family: var(--font-text);
-  font-size: var(--t-small);
-  letter-spacing: 0;
-  color: var(--muted);
-}
-.sp-pc__line {
-  font-size: var(--t-small);
-  color: var(--ink);
-}
-.sp-pc__meter,
 .sp-zone__meter {
   display: block;
   height: 6px;
@@ -108,57 +84,19 @@
   background: color-mix(in oklab, var(--ink) 10%, transparent);
   overflow: hidden;
 }
-.sp-pc__meter > i,
 .sp-zone__meter > i {
   display: block;
   height: 100%;
   border-radius: inherit;
   background: var(--st-av-bg);
 }
-.sp-mini {
-  display: grid;
-  gap: var(--s-2);
-}
-.sp-mini__title {
-  margin: 0;
-  font-size: var(--t-label);
-  font-weight: 500;
-  color: var(--muted);
-}
-.sp-mini__grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-}
-.sp-mini__unit {
-  display: grid;
-  place-items: center;
-  min-height: 28px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-/* the four states, shared by the mini plan, the tiles, the legend and the ticket */
-:is(
-  .sp-mini__unit,
-  .sp-tile,
-  .sp-legend__swatch,
-  .sp-ticket__state
-)[data-state='available'] {
+/* the four states, shared by the tiles, the legend and the ticket */
+:is(.sp-tile, .sp-legend__swatch, .sp-ticket__state)[data-state='available'] {
   background: var(--st-av-bg);
   color: var(--st-av-ink);
   border-color: transparent;
 }
-:is(
-  .sp-mini__unit,
-  .sp-tile,
-  .sp-legend__swatch,
-  .sp-ticket__state
-)[data-state='pending_payment'] {
+:is(.sp-tile, .sp-legend__swatch, .sp-ticket__state)[data-state='pending_payment'] {
   background:
     repeating-linear-gradient(
       135deg,
@@ -169,23 +107,13 @@
   color: var(--st-pp-ink);
   border-color: var(--st-pp-line);
 }
-:is(
-  .sp-mini__unit,
-  .sp-tile,
-  .sp-legend__swatch,
-  .sp-ticket__state
-)[data-state='reserved'] {
+:is(.sp-tile, .sp-legend__swatch, .sp-ticket__state)[data-state='reserved'] {
   background: var(--st-rs-bg);
   color: var(--st-rs-ink);
   border-color: var(--st-rs-line);
   border-style: dashed;
 }
-:is(
-  .sp-mini__unit,
-  .sp-tile,
-  .sp-legend__swatch,
-  .sp-ticket__state
-)[data-state='occupied'] {
+:is(.sp-tile, .sp-legend__swatch, .sp-ticket__state)[data-state='occupied'] {
   background: var(--st-oc-bg);
   color: var(--st-oc-ink);
   border-color: var(--st-oc-line);
@@ -765,81 +693,203 @@
   color: var(--muted);
 }
 
-/* ------------------------------------------------------------------ inside: photos and amenities */
-.sp-inside__grid {
-  align-items: start;
-}
-.sp-wall-box {
-  min-width: 0;
-}
-.sp-wall {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 2px;
-  height: min(540px, calc(100svh - 360px));
-  min-height: 320px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-.sp-wall[data-count='1'] {
-  grid-template-columns: 1fr;
-}
-.sp-wall[data-count='3'] > :first-child,
-.sp-wall[data-count='5'] > :first-child {
-  grid-row: span 2;
-}
-.sp-wall[data-count='5'] {
-  grid-template-columns: 2fr 1fr 1fr;
-}
-.sp-wall__item {
+/* ------------------------------------------------------------------ the first screen's photographs */
+/* the Space's photographs behind the whole first screen, edge to edge, under a scrim that keeps the
+   words and the amenities panel readable (SpacePhotoBackdrop) */
+.sp-hero {
   position: relative;
-  min-height: 0;
+  overflow: clip;
+  isolation: isolate;
+}
+.sp-hero > .wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.sp-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   overflow: hidden;
+  pointer-events: none;
 }
-.sp-wall__btn {
+.sp-backdrop__slide {
   position: absolute;
   inset: 0;
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: var(--surface);
-  cursor: zoom-in;
+  transform-origin: 60% 50%;
 }
-.sp-wall__img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.sp-backdrop__img {
   object-fit: cover;
-  transition: transform 600ms var(--ease);
 }
-@media (hover: hover) and (pointer: fine) {
-  .sp-wall__btn:hover .sp-wall__img {
-    transform: scale(1.03);
+
+/* no photographs yet: three soft blobs in the Worq greens (and one of lamp brass) drift slowly
+   across the dark ground, blurred into one calm gradient; transform only, so it stays cheap */
+.sp-backdrop--ambient {
+  background: #0f2219;
+}
+.sp-ambient {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.9;
+  will-change: transform;
+}
+.sp-ambient--a {
+  width: 70vmax;
+  height: 70vmax;
+  left: -18vmax;
+  top: -26vmax;
+  background: radial-gradient(circle, #2f7a55 0%, transparent 68%);
+  animation: sp-ambient-a 34s ease-in-out infinite alternate;
+}
+.sp-ambient--b {
+  width: 62vmax;
+  height: 62vmax;
+  right: -20vmax;
+  bottom: -30vmax;
+  background: radial-gradient(circle, #1f5c4a 0%, transparent 70%);
+  animation: sp-ambient-b 41s ease-in-out infinite alternate;
+}
+.sp-ambient--c {
+  width: 38vmax;
+  height: 38vmax;
+  left: 42%;
+  top: 30%;
+  background: radial-gradient(circle, rgb(165 128 44 / 0.35) 0%, transparent 70%);
+  animation: sp-ambient-c 29s ease-in-out infinite alternate;
+}
+@keyframes sp-ambient-a {
+  to {
+    transform: translate3d(22vmax, 14vmax, 0) scale(1.15);
   }
 }
-.sp-wall__btn:focus-visible {
-  outline: 2px solid var(--action);
-  outline-offset: -4px;
+@keyframes sp-ambient-b {
+  to {
+    transform: translate3d(-18vmax, -16vmax, 0) scale(1.1);
+  }
 }
-.sp-wall-empty {
-  display: grid;
-  align-content: center;
-  gap: var(--s-2);
-  min-height: 320px;
-  padding: var(--s-7);
-  border-radius: var(--r-lg);
-  border: 1px dashed var(--line-strong);
+@keyframes sp-ambient-c {
+  to {
+    transform: translate3d(-24vmax, -10vmax, 0) scale(0.85);
+  }
 }
-.sp-wall-empty__title {
-  margin: 0;
-  font-size: var(--t-card);
+.sp-backdrop--ambient .sp-backdrop__scrim {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, #0b1510 55%, transparent) 0%,
+    transparent 60%
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-ambient {
+    animation: none;
+  }
+}
+.sp-backdrop__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, #0b1510 88%, transparent) 0%,
+      color-mix(in oklab, #0b1510 62%, transparent) 48%,
+      color-mix(in oklab, #0b1510 40%, transparent) 100%
+    ),
+    linear-gradient(0deg, color-mix(in oklab, #0b1510 55%, transparent), transparent 45%);
+}
+
+.sp-hero__grid {
+  align-items: center;
+  row-gap: var(--s-7);
+}
+.sp-hero__text {
+  min-width: 0;
+}
+.sp-hero__text > .hero__lead {
+  margin-top: var(--s-5);
+}
+.sp-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-5);
+  margin-top: var(--s-6);
+}
+.sp-hero__panel-title {
+  margin: 0 0 var(--s-4);
+  font-family: var(--font-text);
+  font-size: var(--t-small);
   font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.sp-hero__amenities {
+  min-width: 0;
+}
+
+/* the controls: the way into the full-size viewer, and one dot per photograph behind the section */
+.sp-photo-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-5);
+}
+.sp-photo-ctl__dots {
+  display: flex;
+  gap: 2px;
+}
+.sp-photo-ctl__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sp-photo-ctl__dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 40%, transparent);
+  transition: background-color var(--dur, 160ms) var(--ease);
+}
+.sp-photo-ctl__dot:hover::before {
+  background: color-mix(in oklab, currentColor 75%, transparent);
+}
+.sp-photo-ctl__dot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -6px;
+  border-radius: 8px;
+}
+.sp-photo-ctl__dot-on {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 8px;
+  margin: -4px 0 0 -10px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.sp-photo-ctl__empty {
+  margin: 0;
+}
+
+/* with photographs behind it, the amenities stand on a dark glass panel on the right */
+.sp-hero .sp-hero__side {
+  padding: var(--s-6);
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, #0b1510 70%, transparent);
+  border: 1px solid color-mix(in oklab, #ffffff 10%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .sp-viewer {
@@ -1205,30 +1255,15 @@
 .sp-sk--short {
   width: 60%;
 }
-.sp-sk-collage {
-  position: relative;
-  height: 100%;
-  min-height: 300px;
-}
-.sp-sk--photo {
-  position: absolute;
-  left: 28%;
-  top: 4%;
-  width: 68%;
-  height: 60%;
-  border-radius: var(--r-md);
-}
-.sp-sk--card {
-  position: absolute;
-  left: 4%;
-  top: 64%;
-  width: 42%;
-  height: 28%;
-  border-radius: var(--r-md);
+.sp-sk--panel {
+  display: block;
+  height: min(520px, 60svh);
+  border-radius: var(--r-lg);
 }
 .sp-sk--btn {
-  width: 200px;
-  height: 64px;
+  width: 148px;
+  height: 44px;
+  margin-top: var(--s-6);
   border-radius: var(--r-btn, 8px);
 }
 .sp-sk-plan {
@@ -1268,11 +1303,11 @@
   .sp-canvas {
     max-height: 760px;
   }
-  .sp-inside__grid > * {
+  .sp-hero__grid > * {
     grid-column: 1 / -1;
   }
-  .sp-wall {
-    height: 420px;
+  .sp-backdrop__scrim {
+    background: color-mix(in oklab, #0b1510 74%, transparent);
   }
   .sp-reviews__grid > * {
     grid-column: 1 / -1;
@@ -1305,15 +1340,8 @@
   .sp-ticket__specs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .sp-wall,
-  .sp-wall[data-count] {
-    grid-template-columns: 1fr;
-    grid-auto-rows: 220px;
-    height: auto;
-    min-height: 0;
-  }
-  .sp-wall > :first-child {
-    grid-row: auto;
+  .sp-hero .sp-hero__side {
+    padding: var(--s-5);
   }
   .sp-list__row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1341,14 +1369,13 @@
   .sp-spinner {
     animation: none;
   }
-  .sp-tile,
-  .sp-wall__img {
+  .sp-tile {
     transition: none;
   }
 }
 
-/* the photos section's side column: amenities, then the reviews block while there are none */
-.sp-inside__side {
+/* the first screen's side panel: amenities, then the reviews block while there are none */
+.sp-hero__side {
   display: grid;
   gap: var(--s-7);
   min-width: 0;
@@ -1365,16 +1392,14 @@
 /* stacked (640-1023): the booking and the photographs run one under the other, so the two sections
    take the screens they need there (--sp-ht), exactly, as the kit's rhythm asks */
 @media (min-width: 640px) and (max-width: 1023px) {
-  .sp-page > .sp-seats,
-  .sp-page > .sp-inside {
+  .sp-page > .sp-seats {
     --h: var(--sp-ht, 2) !important;
   }
 }
 /* on a phone and a stacked tablet the content stands in the middle of its screens, so the air above
    and below it matches the sections beside it */
 @media (max-width: 1023px) {
-  .sp-page > .sp-seats > .wrap,
-  .sp-page > .sp-inside > .wrap {
+  .sp-page > .sp-seats > .wrap {
     justify-content: center;
   }
 }
@@ -1385,9 +1410,6 @@
   .sp-refresh,
   .sp-refresh__btn {
     width: 100%;
-  }
-  .sp-hero__collage .ly-piece {
-    max-width: 49%;
   }
 }
 
@@ -1419,12 +1441,6 @@
   }
 }
 
-/* the iris-opens panel keeps a clear gutter inside the photographs' ground (its own --mo-gap, set
-   wider here), so its edge never sits on the line where the ground changes */
-.sp-page > .sp-inside.mo-io {
-  --mo-gap: clamp(20px, 2vw, 28px);
-}
-
 /* the refresh control heads the map column it refreshes */
 .sp-booking__map > .sp-refresh {
   justify-content: space-between;
@@ -1434,6 +1450,22 @@
 /* a Space's own data sets how much each section holds (zones, units, reviews), so on a wide screen a
    section keeps at least its screens and grows past them rather than run under the next one, as the
    kit already lets it from 640 to 1279 */
+/* the first screen starts under the fixed nav and is exactly the screen less the nav, so the whole
+   photograph shows and fills it edge to edge; it grows only when its panel needs more room (a phone,
+   a short window). The nav's share of the kit's top padding (--padt) is taken off with it. */
+.sp-page > .sp-hero {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--nav, 72px);
+  height: auto;
+  min-height: calc(100vh - var(--nav, 72px));
+  min-height: calc(100svh - var(--nav, 72px));
+  padding-top: calc(var(--padt) - var(--nav, 72px));
+}
+.sp-page > .sp-hero > .wrap {
+  flex: 1 0 auto;
+  height: auto;
+}
 @media (min-width: 1280px) {
   .sp-page > :is(section, .section):not(.hero) {
     display: flex;

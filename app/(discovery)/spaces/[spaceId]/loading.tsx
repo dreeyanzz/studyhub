@@ -18,22 +18,19 @@ export default function SpaceProfileLoading() {
     >
       <span className="sr-only">Loading space details…</span>
 
-      <section className="hero hero--triptych sp-hero" aria-hidden="true">
+      <section className="hero ground-inverse sp-hero" aria-hidden="true">
         <div className="wrap">
-          <div className="hero-text hero__grid grid">
-            <div className="span-3 sp-hero__text">
+          <div className="sp-hero__grid grid">
+            <div className="span-6 sp-hero__text">
               <span className="sp-sk sp-sk--pill" />
               <span className="sp-sk sp-sk--h1" />
               <span className="sp-sk sp-sk--h1 sp-sk--short" />
               <span className="sp-sk sp-sk--line" />
               <span className="sp-sk sp-sk--line sp-sk--short" />
-            </div>
-            <div className="span-6 sp-sk-collage start-4">
-              <span className="sp-sk sp-sk--photo" />
-              <span className="sp-sk sp-sk--card" />
-            </div>
-            <div className="span-3 hero__cta start-10">
               <span className="sp-sk sp-sk--btn" />
+            </div>
+            <div className="span-5 start-8">
+              <span className="sp-sk sp-sk--panel" />
             </div>
           </div>
         </div>

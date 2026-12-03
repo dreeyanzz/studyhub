@@ -1,37 +1,51 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import Image from 'next/image'
 import {
   AnimatePresence,
   MotionConfig,
   motion,
   useInView,
+  useReducedMotion,
   type Variants,
 } from 'framer-motion'
-
-import { cn } from '@/lib/utils'
-import { useHydrated } from './use-hydrated'
 
 export interface SpacePhoto {
   name: string
   url: string
 }
 
-interface SpacePhotoGalleryProps {
+/** The backdrop cycles through at most this many photographs; the viewer shows them all. */
+const BACKDROP_LIMIT = 6
+/** How long each photograph stands behind the section before the next fades in. */
+const BACKDROP_INTERVAL_MS = 6000
+const FADE_S = 1.2
+const DRIFT_S = 7.5
+
+interface SpacePhotosState {
   spaceName: string
   photos: SpacePhoto[]
-  className?: string
+  backdrop: SpacePhoto[]
+  index: number
+  show: (index: number) => void
+  openViewer: (index?: number) => void
 }
 
-/** Wall photographs settle in one after another when the wall scrolls into view (STORY-17). */
-const WALL_VARIANTS: Variants = {
-  hidden: { opacity: 0, y: 16, transition: { duration: 0 } },
-  shown: (index: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { type: 'spring', stiffness: 260, damping: 30, delay: index * 0.07 },
-  }),
+const SpacePhotosContext = createContext<SpacePhotosState | null>(null)
+
+function useSpacePhotos(): SpacePhotosState {
+  const value = useContext(SpacePhotosContext)
+  if (!value) throw new Error('SpacePhotos parts must sit inside <SpacePhotosProvider>.')
+  return value
 }
 
 /** The viewer's photo slides a little in the direction you step and crossfades with the last. */
@@ -42,28 +56,40 @@ const PHOTO_VARIANTS: Variants = {
 }
 
 /**
- * The Space's photographs (STORY-11, TSK-11.4, FR-1.3), oldest first, as a captionless wall on the
- * taste-skill grid (STORY-17). Each photograph opens a full-size viewer in a native <dialog>
- * (Escape and the close button shut it; arrow keys step through), so nothing slides on the page.
+ * The Space's photographs (STORY-11, TSK-11.4, FR-1.3), oldest first, as the photos section's own
+ * background (STORY-17): they crossfade behind the section under a dark scrim, and the controls pick
+ * one or open them all full size in a native <dialog> (Escape and the close button shut it; arrow
+ * keys step through). The provider holds the state the backdrop, the controls and the viewer share.
  */
-export function SpacePhotoGallery({
+export function SpacePhotosProvider({
   spaceName,
   photos,
-  className,
-}: SpacePhotoGalleryProps) {
+  children,
+}: {
+  spaceName: string
+  photos: SpacePhoto[]
+  children: ReactNode
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const wallRef = useRef<HTMLUListElement>(null)
+  const [index, setIndex] = useState(0)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [direction, setDirection] = useState(1)
   const total = photos.length
-  const hydrated = useHydrated()
-  const wallInView = useInView(wallRef, { once: true, amount: 0.2 })
-  const wallState = !hydrated || wallInView ? 'shown' : 'hidden'
+  const backdrop = photos.slice(0, BACKDROP_LIMIT)
+  const backdropCount = backdrop.length
 
+  const show = useCallback(
+    (next: number) => {
+      if (backdropCount === 0) return
+      setIndex(((next % backdropCount) + backdropCount) % backdropCount)
+    },
+    [backdropCount],
+  )
+  const openViewer = useCallback((at?: number) => setOpenIndex(at ?? 0), [])
   const step = useCallback(
     (delta: number) => {
       setDirection(delta < 0 ? -1 : 1)
-      setOpenIndex((index) => (index === null ? index : (index + delta + total) % total))
+      setOpenIndex((i) => (i === null ? i : (i + delta + total) % total))
     },
     [total],
   )
@@ -75,134 +101,206 @@ export function SpacePhotoGallery({
     if (openIndex === null && dialog.open) dialog.close()
   }, [openIndex])
 
-  if (total === 0) {
+  const current = openIndex === null ? null : photos[openIndex]
+
+  return (
+    <SpacePhotosContext.Provider
+      value={{ spaceName, photos, backdrop, index, show, openViewer }}
+    >
+      <MotionConfig reducedMotion="user">
+        {children}
+        {total > 0 ? (
+          <dialog
+            ref={dialogRef}
+            className="sp-viewer"
+            aria-label={`Photos of ${spaceName}`}
+            onClose={() => setOpenIndex(null)}
+            onKeyDown={(event) => {
+              if (total < 2) return
+              if (event.key === 'ArrowRight') step(1)
+              if (event.key === 'ArrowLeft') step(-1)
+            }}
+          >
+            {current ? (
+              <motion.div
+                className="sp-viewer__body"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              >
+                <div className="sp-viewer__frame">
+                  <AnimatePresence initial={false} custom={direction}>
+                    <motion.div
+                      key={current.name}
+                      className="sp-viewer__slide"
+                      custom={direction}
+                      variants={PHOTO_VARIANTS}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{
+                        x: { type: 'spring', stiffness: 340, damping: 34 },
+                        opacity: { duration: 0.2 },
+                      }}
+                    >
+                      <Image
+                        src={current.url}
+                        alt={`${spaceName}, photo ${(openIndex ?? 0) + 1} of ${total}`}
+                        fill
+                        sizes="100vw"
+                        className="sp-viewer__img"
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+                <div className="sp-viewer__bar">
+                  <span className="t-small" aria-live="polite">
+                    {(openIndex ?? 0) + 1} of {total}
+                  </span>
+                  <div className="sp-viewer__actions">
+                    {total > 1 ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn--secondary"
+                          onClick={() => step(-1)}
+                        >
+                          Previous photo
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--secondary"
+                          onClick={() => step(1)}
+                        >
+                          Next photo
+                        </button>
+                      </>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="btn btn--primary"
+                      onClick={() => setOpenIndex(null)}
+                    >
+                      Close photos
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            ) : null}
+          </dialog>
+        ) : null}
+      </MotionConfig>
+    </SpacePhotosContext.Provider>
+  )
+}
+
+/**
+ * The photographs behind the section, edge to edge (a slow gradient while there are none): the current one fades in and drifts slowly in,
+ * and the next takes over every few seconds. It waits while the section is off screen or the tab is
+ * hidden, and holds still for reduced motion. Decorative: the words and the viewer carry the names.
+ */
+export function SpacePhotoBackdrop() {
+  const { backdrop, index, show } = useSpacePhotos()
+  const layerRef = useRef<HTMLDivElement>(null)
+  const inView = useInView(layerRef, { amount: 0.25 })
+  const reduced = useReducedMotion()
+  const count = backdrop.length
+
+  useEffect(() => {
+    if (count < 2 || !inView || reduced) return
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState === 'visible') show(index + 1)
+    }, BACKDROP_INTERVAL_MS)
+    return () => window.clearTimeout(timer)
+  }, [count, inView, reduced, index, show])
+
+  // No photographs yet: a calm gradient in the Worq greens drifts behind the words instead (pure CSS,
+  // transform only; it holds still for reduced motion).
+  if (count === 0) {
     return (
-      <div data-testid="space-photos-empty" className={cn('sp-wall-empty', className)}>
-        <p className="sp-wall-empty__title">No photos of this Space yet.</p>
-        <p className="muted">The Host hasn&apos;t uploaded any.</p>
+      <div className="sp-backdrop sp-backdrop--ambient" aria-hidden="true">
+        <span className="sp-ambient sp-ambient--a" />
+        <span className="sp-ambient sp-ambient--b" />
+        <span className="sp-ambient sp-ambient--c" />
+        <div className="sp-backdrop__scrim" />
       </div>
     )
   }
 
-  const shown = photos.slice(0, 5)
-  const current = openIndex === null ? null : photos[openIndex]
+  return (
+    <div ref={layerRef} className="sp-backdrop" aria-hidden="true">
+      {backdrop.map((photo, i) => {
+        const active = i === index
+        return (
+          <motion.div
+            key={photo.name}
+            className="sp-backdrop__slide"
+            initial={false}
+            animate={{ opacity: active ? 1 : 0, scale: active ? 1 : 1.08 }}
+            transition={{
+              opacity: { duration: FADE_S, ease: 'easeInOut' },
+              scale: active
+                ? { duration: DRIFT_S, ease: 'linear' }
+                : { duration: 0, delay: FADE_S },
+            }}
+          >
+            <Image
+              src={photo.url}
+              alt=""
+              fill
+              sizes="100vw"
+              className="sp-backdrop__img"
+            />
+          </motion.div>
+        )
+      })}
+      <div className="sp-backdrop__scrim" />
+    </div>
+  )
+}
+
+/** Which photograph is behind the section (one dot each), and the way into the full-size viewer. */
+export function SpacePhotoControls() {
+  const { photos, backdrop, index, show, openViewer, spaceName } = useSpacePhotos()
+  const total = photos.length
+
+  if (total === 0) return null
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className={cn('sp-wall-box', className)}>
-        <ul
-          ref={wallRef}
-          className="sp-wall"
-          data-count={shown.length}
-          aria-label={`Photos of ${spaceName}`}
+    <div className="sp-photo-ctl">
+      <button
+        type="button"
+        className="btn btn--secondary sp-photo-ctl__open"
+        onClick={() => openViewer(index)}
+      >
+        {total === 1 ? 'See the photo' : `See all ${total} photos`}
+      </button>
+      {backdrop.length > 1 ? (
+        <div
+          className="sp-photo-ctl__dots"
+          role="group"
+          aria-label={`Photo behind this section of ${spaceName}`}
         >
-          {shown.map((photo, index) => (
-            <motion.li
+          {backdrop.map((photo, i) => (
+            <button
               key={photo.name}
-              className="sp-wall__item"
-              variants={WALL_VARIANTS}
-              custom={index}
-              initial={false}
-              animate={wallState}
+              type="button"
+              className="sp-photo-ctl__dot"
+              aria-label={`Show photo ${i + 1} of ${backdrop.length}`}
+              aria-pressed={i === index}
+              onClick={() => show(i)}
             >
-              <button
-                type="button"
-                className="sp-wall__btn"
-                onClick={() => setOpenIndex(index)}
-                aria-label={`Open photo ${index + 1} of ${total} of ${spaceName}`}
-              >
-                <Image
-                  src={photo.url}
-                  alt={`${spaceName}, photo ${index + 1} of ${total}`}
-                  width={1200}
-                  height={900}
-                  sizes="(max-width: 640px) 100vw, 960px"
-                  className="sp-wall__img"
+              {i === index ? (
+                <motion.span
+                  layoutId="sp-photo-dot"
+                  className="sp-photo-ctl__dot-on"
+                  transition={{ type: 'spring', stiffness: 500, damping: 36 }}
                 />
-              </button>
-            </motion.li>
+              ) : null}
+            </button>
           ))}
-        </ul>
-
-        <dialog
-          ref={dialogRef}
-          className="sp-viewer"
-          aria-label={`Photos of ${spaceName}`}
-          onClose={() => setOpenIndex(null)}
-          onKeyDown={(event) => {
-            if (total < 2) return
-            if (event.key === 'ArrowRight') step(1)
-            if (event.key === 'ArrowLeft') step(-1)
-          }}
-        >
-          {current ? (
-            <motion.div
-              className="sp-viewer__body"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            >
-              <div className="sp-viewer__frame">
-                <AnimatePresence initial={false} custom={direction}>
-                  <motion.div
-                    key={current.name}
-                    className="sp-viewer__slide"
-                    custom={direction}
-                    variants={PHOTO_VARIANTS}
-                    initial="enter"
-                    animate="center"
-                    exit="exit"
-                    transition={{
-                      x: { type: 'spring', stiffness: 340, damping: 34 },
-                      opacity: { duration: 0.2 },
-                    }}
-                  >
-                    <Image
-                      src={current.url}
-                      alt={`${spaceName}, photo ${(openIndex ?? 0) + 1} of ${total}`}
-                      fill
-                      sizes="100vw"
-                      className="sp-viewer__img"
-                    />
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-              <div className="sp-viewer__bar">
-                <span className="t-small" aria-live="polite">
-                  {(openIndex ?? 0) + 1} of {total}
-                </span>
-                <div className="sp-viewer__actions">
-                  {total > 1 ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn--secondary"
-                        onClick={() => step(-1)}
-                      >
-                        Previous photo
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--secondary"
-                        onClick={() => step(1)}
-                      >
-                        Next photo
-                      </button>
-                    </>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="btn btn--primary"
-                    onClick={() => setOpenIndex(null)}
-                  >
-                    Close photos
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          ) : null}
-        </dialog>
-      </div>
-    </MotionConfig>
+        </div>
+      ) : null}
+    </div>
   )
 }
