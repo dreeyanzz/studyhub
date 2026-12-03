@@ -75,11 +75,11 @@ export interface SpaceSeatMapViewProps {
 
 /** Tiles rise into place in reading order once the grid scrolls into view (STORY-17). */
 const CELL_VARIANTS: Variants = {
-  hidden: { opacity: 0, y: 10, scale: 0.94, transition: { duration: 0 } },
+  // no scale in the reveal: a unit is always its full 48 px tap size (SRS §3.2.2)
+  hidden: { opacity: 0, y: 10, transition: { duration: 0 } },
   shown: (order: number) => ({
     opacity: 1,
     y: 0,
-    scale: 1,
     transition: {
       type: 'spring',
       stiffness: 420,

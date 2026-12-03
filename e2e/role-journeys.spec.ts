@@ -225,7 +225,7 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
     await restoreProfile(SEEKER_1_ID, originalSeekerProfile)
   })
 
-  test('Signed-out visitor goes from the landing hero to search, opens a Verified Space profile, and reads the Privacy Policy', async ({
+  test('Signed-out visitor goes from the landing hero to search, is asked to log in before a Space profile (D-101), and reads the Privacy Policy', async ({
     page,
   }) => {
     await page.goto('/')
@@ -245,16 +245,29 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
     // Non-Verified Spaces never appear in public search (D-055).
     await expect(list).not.toContainText('Kapihan Night Desk')
 
+    // A signed-out visitor is asked to log in before the seat map (D-101): the card opens a
+    // prompt whose Log in link comes back to this Space's profile.
     await kapihanCard.getByRole('link', { name: 'Kapihan Study Hall' }).click()
-    await expect(page).toHaveURL(`/spaces/${SEEDED_VERIFIED_SPACE_ID}`)
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Kapihan Study Hall' }),
+      page.getByRole('heading', { name: 'Log in to inspect seats' }),
     ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Log in', exact: true })).toHaveAttribute(
+      'href',
+      `/login?returnUrl=${encodeURIComponent(`/spaces/${SEEDED_VERIFIED_SPACE_ID}`)}`,
+    )
+    await page.getByRole('button', { name: 'Close login prompt' }).click()
+
+    // Opening the profile directly sends them to log in too.
+    await page.goto(`/spaces/${SEEDED_VERIFIED_SPACE_ID}`)
+    await expect(page).toHaveURL(
+      `/login?returnUrl=${encodeURIComponent(`/spaces/${SEEDED_VERIFIED_SPACE_ID}`)}`,
+    )
 
     // Footer Privacy Policy link is accessible from public pages (STORY-21).
+    await page.goto('/spaces')
     await page
-      .getByRole('navigation', { name: 'Footer' })
-      .getByRole('link', { name: 'Privacy policy' })
+      .getByRole('contentinfo')
+      .getByRole('link', { name: 'Privacy', exact: true })
       .click()
     await expect(page).toHaveURL('/privacy')
     await expect(

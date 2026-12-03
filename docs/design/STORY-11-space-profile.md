@@ -14,7 +14,7 @@
 
 **In:**
 
-- **Public Space profile route (`/spaces/[spaceId]`):** a responsive Server Component at `app/(public)/spaces/[spaceId]/page.tsx` accessible to anyone (signed-out visitors, Seekers, Hosts, and Administrators).
+- **Public Space profile route (`/spaces/[spaceId]`):** a responsive Server Component at `app/(public)/spaces/[spaceId]/page.tsx` accessible to anyone (signed-out visitors, Seekers, Hosts, and Administrators). Since D-101 (STORY-17) it lives at `app/(discovery)/spaces/[spaceId]/page.tsx` and sends signed-out visitors to `/login?returnUrl=/spaces/<id>`; signed-in roles open it as before.
 - **Public visibility enforcement (D-055):** only Spaces with `status = 'verified'` render publicly. While STORY-01's RLS policy allows an owning Host or an Administrator to read a Hidden Space (`pending` or `rejected`), the page explicitly checks `status === 'verified'`. A missing id, malformed UUID, or a Hidden Space returns the identical Next.js 404 `notFound()` page, leaking no information about private Spaces (D-055, N19).
 - **Space header and details:** Space title, address, description, daily operating hours (`opens_at` to `closes_at` in Asia/Manila), and a computed open/closed badge ("Open now" vs "Closed · Opens at HH:mm" / "Closed · Opens tomorrow at HH:mm", D-027, D-048). Equal opening and closing times denote a Space open 24 hours (D-027, D-048).
 - **Pricing display (FR-1.3):** pricing information is presented on the profile via its two project mechanisms: the curated price tier tag (e.g. `₱`, `₱₱`, `₱₱₱`) from STORY-08, and the exact sandbox reservation fee in the hold action slot from STORY-09 (D-027, D-049).

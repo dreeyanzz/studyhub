@@ -64,12 +64,9 @@ export function DiscoveryFooter() {
             </div>
             <div className="span-2 footer__col">
               <h3>How it works</h3>
+              {/* No link to /#how-it-works: / sends a signed-in visitor to their dashboard, so it
+                  would not reach the section (e2e/smoke.spec.ts). */}
               <ul>
-                <li>
-                  <Link prefetch={false} href="/#how-it-works">
-                    Holding a unit
-                  </Link>
-                </li>
                 <li>
                   <a href={onDirectory ? '#host-updated' : '/spaces#host-updated'}>
                     Host-updated maps

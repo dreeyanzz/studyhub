@@ -121,11 +121,20 @@ test.describe('card click centres the discovery map (FR-1.1)', () => {
     await expect.poll(() => currentZoom(page)).toBe(CARD_FOCUS_ZOOM)
   })
 
-  test('the View Space link still opens the Space profile', async ({ page }) => {
+  test('the Inspect seats link still opens the Space profile for a Seeker', async ({
+    page,
+  }) => {
+    // Signed out, Inspect seats asks the visitor to sign in instead (D-101).
+    await page.goto('/login?returnUrl=%2Fseeker')
+    await page.getByLabel('Email').fill('seeker@example.test')
+    await page.getByLabel('Password').fill('Worq-demo-2026')
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page).toHaveURL(/\/seeker$/)
+
     await openDiscovery(page)
     await page
       .getByTestId(`space-card-${spaceId}`)
-      .getByRole('link', { name: /View Space/ })
+      .getByRole('link', { name: /Inspect seats/ })
       .click()
     await expect(page).toHaveURL(new RegExp(`/spaces/${spaceId}$`))
   })

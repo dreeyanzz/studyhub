@@ -224,8 +224,9 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
   test.beforeEach(cleanup)
 
   test('seeker-search-no-results, seeker-search-matches, seeker-filters-and-verification: a Seeker revises a search with no results, opens a match, and filters with AND, never by custom tags or into non-Verified Spaces', async ({
-    page,
+    browser,
   }) => {
+    // Filters are for signed-in visitors (D-101), so a Seeker searches here.
     const base = uniqueName('Findable')
     const tags = ['Wi-Fi: Fast (50+ Mbps)', 'Air Conditioning']
     const verified = await makeSpace(`${base} A`, {
@@ -233,6 +234,7 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
       custom: ['Journey nook'],
     })
     await makeSpace(`${base} B`, { status: 'pending', curated: tags })
+    const page = await newPage(browser, 'seeker2@example.test', '/seeker')
 
     await page.goto('/spaces')
     const search = page.getByTestId('discovery-search-input')
@@ -263,12 +265,10 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
     await page
       .locator('article')
       .filter({ hasText: verified.name })
-      .getByRole('link', { name: /View Space/ })
+      .getByRole('link', { name: /Inspect seats/ })
       .click()
     await expect(page).toHaveURL(new RegExp(`/spaces/${verified.id}`))
-    await expect(
-      page.getByRole('heading', { level: 1, name: verified.name }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(verified.name)
   })
 
   test('seeker-space-closed, seeker-wait-window-before-close, seeker-no-wait-window-fits: a closed Space offers no hold, and the wait windows on offer end before closing time', async ({
@@ -313,11 +313,12 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
     const full = await makeSpace(uniqueName('Full'), { occupied: true })
     const seeker = await newPage(browser, 'seeker2@example.test', '/seeker')
     await seeker.goto(`/spaces/${full.id}?unit=${full.units.P1}`)
+    await expect(seeker.getByTestId('seeker-profile-no-available-unit')).toBeVisible()
     await expect(
-      seeker.getByRole('list', { name: 'Zone availability breakdown' }),
-    ).toContainText(/Desks:\s*0 available/)
+      seeker.getByRole('region', { name: 'Desks', exact: true }),
+    ).toContainText(/0 of 2 free/)
     await expect(holdButton(seeker)).toHaveCount(0)
-    await expect(seeker.getByRole('link', { name: 'Back to search' })).toBeVisible()
+    await expect(seeker.getByRole('link', { name: 'explore other spaces' })).toBeVisible()
   })
 
   test('seeker-signed-out-hold, seeker-login-returns-to-profile, seeker-non-seeker-role-cannot-hold: a signed-out visitor is asked to sign in and comes back to pick the unit again; a Host or Administrator is told holds need a Seeker account', async ({
@@ -326,11 +327,10 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
   }) => {
     const space = await makeSpace(uniqueName('Sign in'))
 
+    // A signed-out visitor never sees the profile: it sends them to sign in first (D-101).
     await page.goto(`/spaces/${space.id}?unit=${space.units.P1}`)
-    await expect(page.getByText('Sign in as a Seeker to hold this unit.')).toBeVisible()
-    await expect(holdButton(page)).toHaveCount(0)
-    await page.getByRole('link', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(/\/login\?returnUrl=/)
+    await expect(holdButton(page)).toHaveCount(0)
     await page.getByLabel('Email').fill('seeker2@example.test')
     await page.getByLabel('Password').fill(SEED_PASSWORD)
     await page.getByRole('button', { name: 'Log in' }).click()
@@ -352,14 +352,15 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
     }
   })
 
-  test('seeker-registration-returns-to-profile: registering from the hold panel comes back to the profile to pick the unit again', async ({
+  test('seeker-registration-returns-to-profile: registering from the sign-in page a profile sends you to comes back to the profile to pick the unit again', async ({
     page,
   }) => {
     const space = await makeSpace(uniqueName('Register'))
     await page.goto(`/spaces/${space.id}?unit=${space.units.P1}`)
-    await page.getByRole('link', { name: 'Create a Seeker account' }).click()
+    await expect(page).toHaveURL(/\/login\?returnUrl=/)
+    await page.getByRole('tab', { name: 'Create account' }).click()
     await expect(page).toHaveURL(/\/register\?returnUrl=/)
-    await expect(page.getByRole('radio', { name: 'Seeker', exact: true })).toBeChecked()
+    await page.getByRole('radio', { name: 'Seeker', exact: true }).check()
     await page.getByLabel('Full name').fill('Journey Seeker')
     await page.getByLabel('Email').fill(`${SIGNUP_PREFIX}${Date.now()}@example.test`)
     await page.getByLabel('Password', { exact: true }).fill(SEED_PASSWORD)

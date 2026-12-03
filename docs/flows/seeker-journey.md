@@ -1,7 +1,7 @@
 # Seeker journey
 
 **Status:** implemented 2026-11-15 · **Owner:** @fayeye-09 · **Approved by:** @dreeyanzz, @lukedongque ·
-**Stories:** STORY-08, STORY-09, STORY-10, STORY-11 · **Decisions:** D-001, D-002, D-003, D-006, D-008, D-010, D-012, D-026, D-044, D-048, D-049, D-050, D-055, D-058, D-064, D-070
+**Stories:** STORY-08, STORY-09, STORY-10, STORY-11 · **Decisions:** D-001, D-002, D-003, D-006, D-008, D-010, D-012, D-026, D-044, D-048, D-049, D-050, D-055, D-058, D-064, D-070, D-101
 
 This journey follows a Seeker from discovery to a paid hold and booking token. It says what the Seeker sees, does and is told across search, the Space profile, authentication, the hold, sandbox checkout and dashboard. `e2e/seeker-journey.spec.ts` walks every path below but one, which stays a manual check.
 
@@ -12,7 +12,7 @@ This journey follows a Seeker from discovery to a paid hold and booking token. I
 - Choosing an eligible wait window, authenticating as a Seeker when needed, making or cancelling a hold, and seeing a clear outcome when a unit cannot be held (STORY-09).
 - Stripe hosted sandbox checkout and the return to Worq. The [sandbox payment confirmation flow](sandbox-payment-confirmation.md) (#175) owns callback handling and exact messages for duplicate, late and failed payments.
 - The Reserved unit and booking token on the Seeker dashboard (STORY-10).
-- What signed-out visitors and signed-in non-Seeker roles see when they try to hold a unit.
+- What signed-out visitors can do at `/spaces` and see when they open a Space profile, and what signed-in non-Seeker roles see when they try to hold a unit (D-101).
 
 This flow links, but does not redraw, the merged [reservation lifecycle](reservation-lifecycle.md) or [Space verification flow](space-verification.md). The [sandbox payment confirmation](sandbox-payment-confirmation.md) (#175) and check-in (#176) are separate flows. They own gateway callback details and check-in rules. This journey ends when the Seeker has the booking token. Cancellation of a paid Reserved hold after that point follows R8 in the reservation lifecycle; the fee is forfeited.
 
@@ -23,14 +23,20 @@ flowchart TB
   subgraph seeker[Seeker]
     direction TB
     S0([Start]) --> S1[Open Space discovery]
-    S1 --> S2[Search by place or campus, or use device location]
-    S2 --> S2a[Optionally choose curated filters]
+    S1 --> S2[Search by place or campus, or use device location once signed in]
+    S2 --> S2a[Optionally choose curated filters once signed in]
     S2a -->|seeker-filters-and-verification| S3{Matching Verified Spaces?}
     S3 -->|No: seeker-search-no-results| S4[Revise search or filters]
     S4 --> S2
     S3 -->|Yes: seeker-search-matches| S5[Compare map pins and result list]
     S5 --> S6[Select a Space]
-    S6 --> S7[Review photos, hours, tags and unit availability]
+    S6 --> S6a{Signed in?}
+    S6a -->|No: seeker-signed-out-hold| S21[Ask to sign in or create an account]
+    S21 -->|Sign in: seeker-login-returns-to-profile| S22[Return to the Space profile; refresh availability]
+    S21 -->|Register: seeker-registration-returns-to-profile| S23[Create account; return to the Space profile; refresh availability]
+    S22 --> S7
+    S23 --> S7
+    S6a -->|Yes| S7[Review photos, hours, tags and unit availability]
     S7 --> S8{Space open now?}
     S8 -->|No: seeker-space-closed| S9[Explain closed status; offer another Space]
     S9 --> S5
@@ -46,14 +52,8 @@ flowchart TB
     S15 -->|Yes: seeker-wait-window-before-close| S17[Choose an eligible wait window]
     S17 --> S18{Signed in as a Seeker?}
     S18 -->|Yes: seeker-signed-in-hold| S25[Request the hold]
-    S18 -->|No| S19{Signed in as another role?}
-    S19 -->|Yes: seeker-non-seeker-role-cannot-hold| S20[Explain that holds require a Seeker account; no sign-in link]
+    S18 -->|No: seeker-non-seeker-role-cannot-hold| S20[Explain that holds require a Seeker account; no sign-in link]
     S20 --> S7
-    S19 -->|No: seeker-signed-out-hold| S21[Offer sign in or create a Seeker account]
-    S21 -->|Sign in: seeker-login-returns-to-profile| S22[Return to safe Space profile; refresh availability]
-    S21 -->|Register: seeker-registration-returns-to-profile| S23[Create account; return to safe Space profile; refresh availability]
-    S22 --> S14
-    S23 --> S14
     S25 --> S26{Hold accepted?}
     S26 -->|No: seeker-hold-stale-unit-refresh| S27[Explain stale unit or changed eligibility; refresh availability]
     S27 --> S7
@@ -133,9 +133,9 @@ Every path but `seeker-payment-wins-cancel-race` is walked by `e2e/seeker-journe
 | seeker-no-wait-window-fits                  | If none fit before closing, explain why and do not offer a hold.                                                                                                                                                                                                                    | `e2e/seeker-journey.spec.ts`: "seeker-space-closed, seeker-wait-window-before-close, seeker-no-wait-window-fits: a closed Space offers no hold, and the wait windows on offer end before closing time"                                                                                           |
 | seeker-signed-in-hold                       | A signed-in Seeker can request a hold after choosing a unit and eligible wait window.                                                                                                                                                                                               | `e2e/seeker-journey.spec.ts`: "seeker-select-available-unit, seeker-signed-in-hold, seeker-hold-available-unit, seeker-existing-hold-opens-dashboard, seeker-cancel-pending-hold: a Seeker picks a unit and a wait window, holds it, is pointed to that hold from another Space, and cancels it" |
 | seeker-non-seeker-role-cannot-hold          | A signed-in Host or Administrator is told holds require a Seeker account, without a misleading sign-in link.                                                                                                                                                                        | `e2e/seeker-journey.spec.ts`: "seeker-signed-out-hold, seeker-login-returns-to-profile, seeker-non-seeker-role-cannot-hold: a signed-out visitor is asked to sign in and comes back to pick the unit again; a Host or Administrator is told holds need a Seeker account"                         |
-| seeker-signed-out-hold                      | A signed-out visitor is offered sign-in or Seeker registration before a hold request.                                                                                                                                                                                               | `e2e/seeker-journey.spec.ts`: "seeker-signed-out-hold, seeker-login-returns-to-profile, seeker-non-seeker-role-cannot-hold: a signed-out visitor is asked to sign in and comes back to pick the unit again; a Host or Administrator is told holds need a Seeker account"                         |
+| seeker-signed-out-hold                      | A signed-out visitor can search `/spaces` by text; filters, device location and Inspect seats ask them to sign in, and opening a Space profile sends them to sign in or create an account first (D-101).                                                                            | `e2e/seeker-journey.spec.ts`: "seeker-signed-out-hold, seeker-login-returns-to-profile, seeker-non-seeker-role-cannot-hold: a signed-out visitor is asked to sign in and comes back to pick the unit again; a Host or Administrator is told holds need a Seeker account"                         |
 | seeker-login-returns-to-profile             | Sign-in returns to the safe Space profile, rereads availability and requires a fresh unit selection.                                                                                                                                                                                | `e2e/seeker-journey.spec.ts`: "seeker-signed-out-hold, seeker-login-returns-to-profile, seeker-non-seeker-role-cannot-hold: a signed-out visitor is asked to sign in and comes back to pick the unit again; a Host or Administrator is told holds need a Seeker account"                         |
-| seeker-registration-returns-to-profile      | Registration returns to the safe Space profile (via email confirmation callback if active), rereads availability and requires a fresh unit selection. STORY-09 updates registration to validate and preserve the safe target using `sanitizeReturnUrl` (or exporting `toSafePath`). | `e2e/seeker-journey.spec.ts`: "seeker-registration-returns-to-profile: registering from the hold panel comes back to the profile to pick the unit again"                                                                                                                                         |
+| seeker-registration-returns-to-profile      | Registration returns to the safe Space profile (via email confirmation callback if active), rereads availability and requires a fresh unit selection. STORY-09 updates registration to validate and preserve the safe target using `sanitizeReturnUrl` (or exporting `toSafePath`). | `e2e/seeker-journey.spec.ts`: "seeker-registration-returns-to-profile: registering from the sign-in page a profile sends you to comes back to the profile to pick the unit again"                                                                                                                |
 | seeker-hold-stale-unit-refresh              | If the unit or eligibility changed after the profile read, explain the refusal and refresh availability.                                                                                                                                                                            | `e2e/seeker-journey.spec.ts`: "seeker-hold-stale-unit-refresh: a hold on a unit someone else just took explains why it cannot go ahead"                                                                                                                                                          |
 | seeker-hold-available-unit                  | Show Pending Payment and the payment-window end time; the hold prevents another Seeker from taking the unit.                                                                                                                                                                        | `e2e/seeker-journey.spec.ts`: "seeker-select-available-unit, seeker-signed-in-hold, seeker-hold-available-unit, seeker-existing-hold-opens-dashboard, seeker-cancel-pending-hold: a Seeker picks a unit and a wait window, holds it, is pointed to that hold from another Space, and cancels it" |
 | seeker-cancel-pending-hold                  | A Seeker can cancel before payment without forfeiting a fee; the unit becomes Available again.                                                                                                                                                                                      | `e2e/seeker-journey.spec.ts`: "seeker-select-available-unit, seeker-signed-in-hold, seeker-hold-available-unit, seeker-existing-hold-opens-dashboard, seeker-cancel-pending-hold: a Seeker picks a unit and a wait window, holds it, is pointed to that hold from another Space, and cancels it" |
@@ -157,7 +157,7 @@ The lifecycle’s pgTAP tests prove reservation and payment rules, including the
 - **Keep curated and Host custom tags distinct.** Curated tags are the only filters; custom tags are display-only (D-006).
 - **Use Leaflet with OpenStreetMap tiles.** Map search follows the project map decision (D-012).
 - **Label availability Host-updated, not live or real-time.** The status is Host-maintained and may be stale until refreshed (D-002).
-- **Authenticate at the hold boundary.** Search and profiles remain open to signed-out visitors; authentication happens when they request a hold. This rejects requiring an account before browsing. Only a signed-in Seeker may hold (FR-2.1 and lifecycle N5); D-001 defines the reserve-now model; D-008 covers one-active-hold limits.
+- **Authenticate before the Space profile (D-101).** Signed-out visitors see every Verified Space on the map and list and can search by text; filters, device location and "Inspect seats" ask them to sign in, and opening a Space profile sends them to sign in and back. This replaces authenticating at the hold boundary, which put the sign-in wall after the visitor had already picked a unit, and rejects gating `/spaces` entirely. Only a signed-in Seeker may hold (FR-2.1 and lifecycle N5); D-001 defines the reserve-now model; D-008 covers one-active-hold limits.
 - **Return to the profile after authentication and reselect (D-058).** Availability may change while a visitor authenticates. Login uses a safe return target; STORY-09 adds the same validated, same-site return behavior to registration using `sanitizeReturnUrl` (or exporting `toSafePath`) from `lib/validation/auth.ts` (and carrying it through the email callback if confirmation is required). This rejects carrying a selection forward as if it were still available.
 - **Keep gateway detail in the payment flow.** This journey shows the handoff and return; #175 owns signatures, duplicate/late callbacks and exact failure messages (D-010, D-056).
 - **Link rather than redraw reservation state transitions.** R4, R5, R8, R9, R11, N21 and payment rules remain defined by the [reservation lifecycle](reservation-lifecycle.md), preserving one source of truth (D-044, D-050).

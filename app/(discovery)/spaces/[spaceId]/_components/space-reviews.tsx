@@ -236,7 +236,12 @@ export function SpaceReviews({
                                 <p className="sp-review__name">{review.reviewerName}</p>
                                 <p className="sp-review__meta">
                                   Checked-in visit
-                                  {review.edited ? ' · Edited' : ''}
+                                  {review.edited ? (
+                                    <>
+                                      {' · '}
+                                      <span>Edited</span>
+                                    </>
+                                  ) : null}
                                   {postedDate ? (
                                     <>
                                       {' · Reviewed '}

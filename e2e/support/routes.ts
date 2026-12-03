@@ -51,8 +51,9 @@ export const SWEEP_ROUTES: readonly SweepRoute[] = [
   },
   {
     id: 'public-space-profile',
-    label: 'Verified Space profile',
-    role: 'anon',
+    // Signed-out visitors are sent to /login from a Space profile (D-101), so a Seeker opens it.
+    label: 'Verified Space profile (signed in as a Seeker)',
+    role: 'seeker',
     path: (f) => `/spaces/${f.hostSpaceId}`,
   },
   {

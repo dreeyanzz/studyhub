@@ -113,7 +113,7 @@ function createSvgPin(
       : 'drop-shadow(0 2px 5px rgba(16, 43, 32, 0.28))'
 
   const html = `
-    <div style="width: 40px; height: 46px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; z-index: ${zIndex}; transform: translateY(${translateY}px) scale(${scale}); transform-origin: 20px 44px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);">
+    <div style="width: 48px; height: 48px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; z-index: ${zIndex}; transform: translateY(${translateY}px) scale(${scale}); transform-origin: 24px 46px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);">
       <svg width="34" height="42" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: ${shadow}; overflow: visible;">
         ${
           isActive
@@ -130,8 +130,9 @@ function createSvgPin(
   return L.divIcon({
     className: 'custom-discovery-pin',
     html,
-    iconSize: [40, 46],
-    iconAnchor: [20, 42],
+    // a 48 x 48 px tap target around the pin (SRS §3.2.2, D-031)
+    iconSize: [48, 48],
+    iconAnchor: [24, 44],
     popupAnchor: [0, -38],
   })
 }
@@ -337,7 +338,7 @@ export default function DiscoveryMap({
       unverifiedPin.longitude !== null
     ) {
       const pinSvg = `
-        <div style="position: relative; width: 44px; height: 44px; transform: scale(1.16); transform-origin: 22px 42px; z-index: 2000; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+        <div style="position: relative; width: 48px; height: 48px; transform: scale(1.16); transform-origin: 24px 46px; z-index: 2000; cursor: pointer; display: flex; align-items: center; justify-content: center;">
           <svg width="30" height="40" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 3px 6px rgba(23,60,45,0.38));">
             <path d="M17 0C7.611 0 0 7.611 0 17C0 28.5 17 44 17 44C17 44 34 28.5 34 17C34 7.611 26.389 0 17 0Z" fill="#9a7428" stroke="#173c2d" stroke-width="2.6"/>
             <circle cx="17" cy="16" r="7.5" fill="#f8f9f3"/>
@@ -348,8 +349,8 @@ export default function DiscoveryMap({
       const icon = L.divIcon({
         className: 'custom-discovery-pin',
         html: pinSvg,
-        iconSize: [44, 44],
-        iconAnchor: [22, 42],
+        iconSize: [48, 48],
+        iconAnchor: [24, 46],
         popupAnchor: [0, -40],
       })
       const popupHtml = `

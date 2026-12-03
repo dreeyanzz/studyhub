@@ -205,7 +205,7 @@
   background: color-mix(in oklab, #b42318 6%, var(--bg));
 }
 .sp-inline-link {
-  min-height: 44px;
+  min-height: 48px;
 }
 
 /* the booking surface: the map left, the ticket right from 1024 */
@@ -245,7 +245,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 var(--s-4);
   border-radius: var(--r-btn, 8px);
   font-size: var(--t-small);
@@ -728,8 +728,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -938,7 +938,7 @@
 .sp-sort__opt {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 var(--s-4);
   border-radius: var(--r-btn, 8px);
   border: 1px solid var(--line-strong);
@@ -1201,13 +1201,16 @@
   .sp-page {
     --sp-cell: 56px;
   }
+  /* the Host's grid keeps its 6 columns; each unit stays 48 px wide (SRS §3.2.2), and a phone
+     narrower than the grid scrolls it sideways rather than shrinking the units */
   .sp-canvas {
-    padding: var(--s-3);
+    padding: var(--s-2);
     max-height: none;
+    overflow-x: auto;
   }
   .sp-plan {
     gap: 4px;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(48px, 1fr));
   }
   .sp-tile {
     padding: 6px;

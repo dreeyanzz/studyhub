@@ -100,6 +100,12 @@ test.describe('discovery page accessibility (TSK-08.6)', () => {
   }
 
   test('the filter drawer keeps keyboard focus until it closes', async ({ page }) => {
+    // The filters are for signed-in visitors (D-101), so a Seeker opens the drawer.
+    await page.goto('/login?returnUrl=%2Fseeker')
+    await page.getByLabel('Email').fill('seeker@example.test')
+    await page.getByLabel('Password').fill('Worq-demo-2026')
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page).toHaveURL(/\/seeker$/)
     await openDiscovery(page, 360)
     const trigger = page.getByTestId('filter-drawer-trigger')
     await trigger.focus()

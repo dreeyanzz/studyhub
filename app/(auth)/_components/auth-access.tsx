@@ -78,14 +78,16 @@ export function AuthAccess({
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [slideIndex, setSlideIndex] = useState(0)
   const [paused, setPaused] = useState(false)
+  // Choosing a photo stops the rotation for good: the dots are the pause control (WCAG 2.2.2).
+  const [stopped, setStopped] = useState(false)
 
   useEffect(() => {
-    if (shouldReduceMotion || paused) return
+    if (shouldReduceMotion || paused || stopped) return
     const timer = window.setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % STAGE_SLIDES.length)
     }, 4500)
     return () => window.clearInterval(timer)
-  }, [shouldReduceMotion, paused])
+  }, [shouldReduceMotion, paused, stopped])
 
   const copy = MODE_COPY[mode]
   const slide = STAGE_SLIDES[slideIndex] ?? STAGE_SLIDES[0]
@@ -214,6 +216,8 @@ export function AuthAccess({
             className="hero__media span-6 wq-auth-stage start-7"
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
           >
             {STAGE_SLIDES.map((item, idx) => {
               const isCurrent = idx === slideIndex
@@ -275,7 +279,10 @@ export function AuthAccess({
                         layout={!shouldReduceMotion}
                         aria-selected={idx === slideIndex}
                         aria-label={item.name}
-                        onClick={() => setSlideIndex(idx)}
+                        onClick={() => {
+                          setSlideIndex(idx)
+                          setStopped(true)
+                        }}
                         whileTap={shouldReduceMotion ? undefined : { scale: 0.85 }}
                         transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
                         className={

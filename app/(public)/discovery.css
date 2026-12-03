@@ -446,6 +446,13 @@ main > section.wq-disc-section {
   outline: none;
 }
 
+/* the field draws its own ring on keyboard focus, inside the box that already lights up */
+.wq-search__input:focus-visible {
+  outline: 2px solid var(--disc-accent);
+  outline-offset: -2px;
+  border-radius: calc(var(--disc-r-md) - 4px);
+}
+
 .wq-search__input::-webkit-search-cancel-button {
   appearance: none;
 }
@@ -1372,7 +1379,9 @@ main > section.wq-disc-section {
   border: 1px solid var(--disc-line);
   background: var(--disc-card);
   color: var(--disc-ink);
-  overflow: hidden;
+  /* at 200% text the body scrolls inside the card rather than being cut off (WCAG 1.4.4) */
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .card.wq-card.wq-card--selectable {

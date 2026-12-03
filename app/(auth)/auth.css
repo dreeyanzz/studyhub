@@ -42,8 +42,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  height: 44px;
+  min-height: 48px;
+  height: 48px;
   padding: 0 14px;
   border: 0;
   border-radius: calc(var(--r-sm, 10px) - 2px);
@@ -152,8 +152,8 @@
 
 .wq-google__btn {
   width: 100%;
-  min-height: 46px;
-  height: 46px;
+  min-height: 48px;
+  height: 48px;
   justify-content: center;
   gap: 10px;
   background: #ffffff !important;
@@ -237,8 +237,8 @@
 
 .wq-field__input {
   width: 100%;
-  min-height: 44px;
-  height: 44px;
+  min-height: 48px;
+  height: 48px;
   padding: 0 12px;
   border-radius: var(--r-sm, 10px);
   border: 1px solid var(--line-strong, rgba(23, 60, 45, 0.28));
@@ -268,7 +268,7 @@
 }
 
 .wq-field__input--pw {
-  padding-right: 46px;
+  padding-right: 52px;
 }
 
 /* an invalid field: a thin red edge and a faint wash, no solid ring (the shared Input's
@@ -372,7 +372,7 @@
   align-items: start;
   column-gap: 8px;
   row-gap: 2px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 6px 0 8px;
   border-bottom: 2px solid var(--line, rgba(23, 60, 45, 0.16));
   background: transparent;
@@ -422,8 +422,8 @@
 /* ------------------------------------------------------------- Submit & switch link */
 .wq-auth-submit {
   width: 100%;
-  min-height: 46px;
-  height: 46px;
+  min-height: 48px;
+  height: 48px;
   justify-content: center;
   margin-top: 2px;
   font-size: 15px;
@@ -448,7 +448,7 @@
 .wq-auth-switch__link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
   padding-inline: 2px;
   font-weight: 500;
   color: var(--accent, #215c3f);
@@ -456,18 +456,21 @@
 
 .wq-auth-logout {
   width: 100%;
-  min-height: 46px;
+  min-height: 48px;
 }
 
 /* ------------------------------------------------------------- Right-hand editorial stage */
-.wq-auth-stage {
+.hero__media.wq-auth-stage {
   position: relative;
   height: 100%;
   min-height: 0;
   border-radius: var(--r-lg, 16px);
   border: 1px solid var(--line, rgba(23, 60, 45, 0.14));
   background: var(--surface, #e5eddc);
-  overflow: hidden;
+  /* clip-path, not overflow: the photos zoom 1.03 as they fade, which would make the frame a
+     scroll box (STORY-17) */
+  overflow: visible;
+  clip-path: inset(0 round var(--r-lg, 16px));
 }
 
 .wq-auth-stage__img {
@@ -482,6 +485,7 @@
 .ly-float.wq-auth-float {
   width: auto;
   min-width: 0;
+  max-width: calc(100% - 32px);
   left: 16px;
   bottom: 16px;
   padding: 6px 12px;
@@ -507,38 +511,53 @@
   gap: 12px;
 }
 
+/* not clipped: at 200% text the Space name wraps instead of being cut (WCAG 1.4.4) */
 .wq-auth-float__name-wrap {
   display: inline-flex;
   align-items: center;
-  overflow: hidden;
-  white-space: nowrap;
+  min-width: 0;
 }
 
 .wq-auth-dots {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  margin-block: -12px;
+  margin-inline-end: -14px;
 }
 
+/* each dot is a 48 x 48 px button (SRS §3.2.2) that draws its small pill in the middle */
 .wq-auth-dot {
-  width: 5px;
-  height: 5px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgba(248, 249, 243, 0.36);
+  background: transparent;
   cursor: pointer;
-  transition: background-color 180ms var(--ease, ease);
 }
 
-.wq-auth-dot--active {
-  width: 14px;
-  background: rgba(248, 249, 243, 0.88);
+.wq-auth-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(248, 249, 243, 0.42);
+  transition:
+    width 180ms var(--ease, ease),
+    background-color 180ms var(--ease, ease);
+}
+
+.wq-auth-dot--active::before {
+  width: 16px;
+  background: rgba(248, 249, 243, 0.92);
 }
 
 .wq-auth-dot:focus-visible {
   outline: 2px solid rgba(248, 249, 243, 0.9);
-  outline-offset: 2px;
+  outline-offset: -8px;
 }
 
 /* ------------------------------------------------------------- Mobile ergonomics (fit 390x844 hero) */
@@ -575,8 +594,8 @@
 
   .wq-google__btn,
   .wq-auth-submit {
-    min-height: 44px;
-    height: 44px;
+    min-height: 48px;
+    height: 48px;
   }
 
   .wq-auth-form {

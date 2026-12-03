@@ -91,7 +91,12 @@ export function AuthorReviewCard({
           <p className="sp-review__name">{reviewerShortName}</p>
           <p className="sp-review__meta">
             Checked-in visit
-            {review.edited ? ' · Edited' : ''}
+            {review.edited ? (
+              <>
+                {' · '}
+                <span>Edited</span>
+              </>
+            ) : null}
             {postedDate ? (
               <>
                 {' · Reviewed '}

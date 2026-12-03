@@ -229,12 +229,16 @@ async function takeDownSpace(admin: Page, name: string, reason: string) {
   await expect(dialog).toBeHidden()
 }
 
-/** Search results and the public profile, as a signed-out visitor sees them. */
+/**
+ * Search results and the public profile, as a signed-out visitor sees them. The profile sends a
+ * signed-out visitor to sign in and back (D-101), where a hidden Space is a 404: the redirect is
+ * the proof that the Space can be found.
+ */
 async function expectFoundBySeekers(page: Page, id: string, name: string) {
   await page.goto(`/spaces?q=${encodeURIComponent(name)}`)
   await expect(page.getByText(name).first()).toBeVisible()
   await page.goto(`/spaces/${id}`)
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  await expect(page).toHaveURL(`/login?returnUrl=${encodeURIComponent(`/spaces/${id}`)}`)
 }
 
 /** Search results and the public profile, as a signed-out visitor or a Seeker sees them. */
@@ -525,8 +529,9 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
       hostCard(page, name).getByText('Verified', { exact: true }),
     ).toBeVisible()
 
-    // A Seeker finds it, filters by its curated tag but not its custom tag, and opens it.
-    const seeker = await newPage(browser)
+    // A Seeker finds it, filters by its curated tag but not its custom tag, and opens it. Filters
+    // and profiles are for signed-in visitors (D-101).
+    const seeker = await newPage(browser, 'seeker@example.test', '/seeker')
     await seeker.goto(`/spaces?q=${encodeURIComponent(name)}`)
     await expect(seeker.getByText(name).first()).toBeVisible()
     const fast = await curatedTagId('Wi-Fi: Fast (50+ Mbps)')
@@ -539,7 +544,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await expect(seeker.getByRole('checkbox', { name: /Journey corner/ })).toHaveCount(0)
 
     await seeker.goto(`/spaces/${id}`)
-    await expect(seeker.getByRole('heading', { level: 1, name })).toBeVisible()
+    await expect(seeker.getByRole('heading', { level: 1 })).toContainText(name)
     await expect(seeker.getByText('Journey corner')).toBeVisible()
     // next/image URL-encodes the path, so match on the Space id alone.
     await expect(seeker.locator(`img[src*="${id}"]`).first()).toBeAttached()

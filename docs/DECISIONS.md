@@ -1540,3 +1540,20 @@ Supersedes D-006's "Both exist at space level and unit level". The rest of D-006
 **Rejected:** Restyling `app/(public)/page.tsx` in place (the kit's global classes would reach `/for-hosts` and `/spaces`); keeping the hero search box (it competed with Find a seat, the one main action the brief asked for); keeping the startup lamp alongside the kit's entrance (two intros on one load).
 
 **Revisit if:** Maria or James want the hero search box back on `/` (D-042), or the kit's script weight (taste-skill perf flags about 1.3 MB of parsed JavaScript, mostly the Next.js runtime) shows up in STORY-19's page-speed checks.
+
+## D-101 · Signed-out visitors search by text; opening a Space profile asks them to sign in
+
+**Changes the seeker journey's "Authenticate at the hold boundary" choice (`docs/flows/seeker-journey.md`) and the STORY-11 design's "accessible to anyone" profile route.**
+
+**Decision:**
+
+- A signed-out visitor at `/spaces` sees every Verified Space on the map and in the list and can search by typed place or campus name. The curated filters, device location and "Inspect seats" ask them to sign in or create an account first (a prompt in place, not a redirect).
+- Opening a Space profile (`/spaces/<id>`) signed out redirects to `/login?returnUrl=/spaces/<id>`. After sign-in or registration the visitor lands back on that profile and picks a unit there (D-058 is unchanged).
+- A signed-in Host or Administrator still opens profiles and is still told that holds need a Seeker account.
+- `app/(discovery)/spaces/[spaceId]/page.tsx` does the redirect and `discovery-shell.tsx` hides the gated controls. Neither is a security boundary: the data stays behind RLS (D-007), and Verified Spaces stay readable to anyone.
+
+**Why:** Adrian decided on 4 December 2026, while merging the STORY-17 redesign, to keep the gate its `/spaces` overhaul (785e3f2) added. The seat map, filters and location search are what a Worq account is for, and signing in before the profile makes sure the visitor sees availability they can act on, rather than meeting a sign-in wall only when they press Hold.
+
+**Rejected:** Keeping the flow's open profiles and authenticating only at the hold (the merged behaviour until now; it hands the visitor a sign-in wall after they have already picked a unit); gating `/spaces` entirely (a visitor could not see whether Worq covers their area before making an account).
+
+**Revisit if:** Maria (D-042) or user testing finds signed-out visitors leaving at the sign-in prompt, or the course's Final phase reviewers expect public Space profiles.
