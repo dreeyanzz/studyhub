@@ -52,15 +52,14 @@ export function SeatMapRefresh() {
 
   return (
     <div className="sp-refresh">
-      <p className="sp-refresh__note">
-        <span aria-hidden="true" className="sp-refresh__pulse" data-busy={isPending} />
-        Checks the Host&apos;s map every 30 seconds
-      </p>
+      {/* Icon only: the map refreshes itself every 30 seconds, so this is the quiet fallback. */}
       <button
         type="button"
-        className="btn btn--secondary sp-refresh__btn"
+        className="sp-refresh__btn"
         onClick={handleManualRefresh}
         aria-busy={isPending}
+        aria-label="Refresh availability"
+        title="Refresh availability (updates every 30 seconds)"
       >
         <svg
           viewBox="0 0 16 16"
@@ -77,7 +76,6 @@ export function SeatMapRefresh() {
             strokeLinejoin="round"
           />
         </svg>
-        <span>{isPending ? 'Refreshing…' : 'Refresh availability'}</span>
       </button>
       <span className="sr-only" aria-live="polite">
         {isPending ? 'Refreshing availability' : ''}

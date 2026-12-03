@@ -192,9 +192,17 @@ function ZonePlan({
 
   return (
     <section className="sp-zone-plan" aria-labelledby={`zone-heading-${zone.id}`}>
-      <h3 id={`zone-heading-${zone.id}`} tabIndex={-1} className="sp-zone-plan__name">
-        {zone.name}
-      </h3>
+      <div className="sp-zone-plan__head">
+        <h3 id={`zone-heading-${zone.id}`} tabIndex={-1} className="sp-zone-plan__name">
+          {zone.name}
+        </h3>
+        {placed.length > 0 ? (
+          <span className="sp-zone-plan__count">
+            {placed.filter(({ unit }) => unit.seatState === 'available').length} of{' '}
+            {placed.length} free
+          </span>
+        ) : null}
+      </div>
       {placed.length === 0 ? (
         <p className="muted">No units in this zone.</p>
       ) : (
@@ -341,7 +349,6 @@ export function SpaceSeatMapView({
       <LayoutGroup id="sp-seat-map">
         <div className="sp-booking grid" data-testid="space-seat-map-view">
           <div className="span-7 sp-booking__map start-6" data-ui="">
-            {refreshControl}
             <div className="sp-booking__bar">
               <div role="group" aria-label="View switcher" className="sp-switch">
                 <Link
@@ -393,6 +400,7 @@ export function SpaceSeatMapView({
                   </motion.div>
                 ) : null}
               </AnimatePresence>
+              {refreshControl}
             </div>
 
             <motion.div
@@ -535,11 +543,6 @@ export function SpaceSeatMapView({
                   <p className="sp-ticket__hint">
                     Pick a green Available unit to see its details and hold it.
                   </p>
-                  <ol className="sp-steps">
-                    <li>Pick an Available unit</li>
-                    <li>Choose how long to keep it after you pay</li>
-                    <li>Pay the reservation fee to hold it</li>
-                  </ol>
                 </motion.div>
               )}
             </aside>

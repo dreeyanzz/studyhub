@@ -77,19 +77,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.sp-zone__meter {
-  display: block;
-  height: 6px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--ink) 10%, transparent);
-  overflow: hidden;
-}
-.sp-zone__meter > i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--st-av-bg);
-}
 /* the four states, shared by the tiles, the legend and the ticket */
 :is(.sp-tile, .sp-legend__swatch, .sp-ticket__state)[data-state='available'] {
   background: var(--st-av-bg);
@@ -152,24 +139,30 @@
 }
 .sp-refresh {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s-4);
+  margin-left: auto;
 }
-.sp-refresh__note {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  margin: 0;
-  font-size: var(--t-small);
-  color: var(--muted);
-}
-.sp-refresh__pulse {
-  width: 8px;
-  height: 8px;
+.sp-refresh__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: var(--st-av-bg);
-  animation: sp-pulse 2.5s var(--ease) 2;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+.sp-refresh__btn:hover {
+  background: color-mix(in oklab, var(--ink) 7%, var(--bg));
+  color: var(--ink);
+}
+.sp-refresh__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .sp-refresh__icon {
   width: 16px;
@@ -179,59 +172,10 @@
 .sp-refresh__icon[data-spin='true'] {
   animation: sp-spin 0.9s linear infinite;
 }
-@keyframes sp-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--st-av-bg) 40%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 5px color-mix(in oklab, var(--st-av-bg) 0%, transparent);
-  }
-}
 @keyframes sp-spin {
   to {
     transform: rotate(360deg);
   }
-}
-
-.sp-zones {
-  margin-bottom: var(--s-6);
-}
-.sp-zones__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: var(--s-3) var(--gutter);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sp-zone {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s-2) var(--s-4);
-  font-size: var(--t-small);
-}
-.sp-zone__name {
-  font-weight: 500;
-  font-size: var(--t-body);
-  overflow-wrap: anywhere;
-}
-.sp-zone__count {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.sp-zone__count b {
-  font-weight: 500;
-}
-.sp-zone__meter {
-  grid-column: 1 / -1;
-}
-.sp-zone[data-open='false'] .sp-zone__meter > i {
-  background: var(--st-oc-line);
-}
-.sp-zone__fresh {
-  grid-column: 1 / -1;
-  color: var(--ink);
 }
 
 .sp-note {
@@ -380,6 +324,18 @@
   display: grid;
   gap: var(--s-3);
 }
+.sp-zone-plan__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+.sp-zone-plan__count {
+  font-size: var(--t-small);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .sp-zone-plan__name {
   margin: 0;
   font-family: var(--font-text);
@@ -524,35 +480,7 @@
 }
 .sp-ticket__hint {
   margin: 0;
-  color: var(--ink);
-}
-.sp-steps {
-  display: grid;
-  gap: var(--s-3);
-  margin: var(--s-3) 0 0;
-  padding: var(--s-5) 0 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-  counter-reset: sp-step;
-}
-.sp-steps > li {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  counter-increment: sp-step;
-}
-.sp-steps > li::before {
-  content: counter(sp-step);
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--ink) 7%, var(--bg));
-  font-size: var(--t-label);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }
 .sp-ticket .sp-note {
   margin: 0;
@@ -816,15 +744,6 @@
   align-items: center;
   gap: var(--s-4) var(--s-5);
   margin-top: var(--s-6);
-}
-.sp-hero__panel-title {
-  margin: 0 0 var(--s-4);
-  font-family: var(--font-text);
-  font-size: var(--t-small);
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.4;
-  color: var(--muted);
 }
 .sp-hero__amenities {
   min-width: 0;
@@ -1355,16 +1274,9 @@
   .sp-review__score {
     grid-column: 2;
   }
-  .sp-refresh {
-    width: 100%;
-  }
-  .sp-refresh__btn {
-    width: 100%;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-sk,
-  .sp-refresh__pulse,
   .sp-refresh__icon[data-spin='true'],
   .sp-spinner {
     animation: none;
@@ -1389,27 +1301,13 @@
   padding-bottom: 0;
 }
 
-/* stacked (640-1023): the booking and the photographs run one under the other, so the two sections
-   take the screens they need there (--sp-ht), exactly, as the kit's rhythm asks */
-@media (min-width: 640px) and (max-width: 1023px) {
+/* stacked (below 1024): the ticket runs under the map, and it grows once a unit is picked (the hold
+   form), so the section fits what it holds, never less than one screen, rather than a fixed count of
+   screens that leaves an empty band above a short map */
+@media (max-width: 1023px) {
   .sp-page > .sp-seats {
-    --h: var(--sp-ht, 2) !important;
-  }
-}
-/* on a phone and a stacked tablet the content stands in the middle of its screens, so the air above
-   and below it matches the sections beside it */
-@media (max-width: 1023px) {
-  .sp-page > .sp-seats > .wrap {
-    justify-content: center;
-  }
-}
-
-/* stacked: the refresh control runs the container's width, and no hero photograph takes over half
-   of it, so every wide box keeps to the container's lines */
-@media (max-width: 1023px) {
-  .sp-refresh,
-  .sp-refresh__btn {
-    width: 100%;
+    height: auto;
+    min-height: 100svh;
   }
 }
 
@@ -1439,12 +1337,6 @@
     font-size: clamp(56px, 10vw, 96px);
     line-height: 1;
   }
-}
-
-/* the refresh control heads the map column it refreshes */
-.sp-booking__map > .sp-refresh {
-  justify-content: space-between;
-  margin-bottom: var(--s-4);
 }
 
 /* a Space's own data sets how much each section holds (zones, units, reviews), so on a wide screen a

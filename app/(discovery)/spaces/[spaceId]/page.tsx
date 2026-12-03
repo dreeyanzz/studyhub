@@ -335,9 +335,6 @@ export default async function SpaceProfilePage({
             <>
               {hasTags ? (
                 <div className="sp-hero__amenities">
-                  <h2 className="sp-hero__panel-title">
-                    Amenities an Administrator checked
-                  </h2>
                   <SpaceTags curatedTags={curatedTags} customTags={customTags} />
                 </div>
               ) : null}
@@ -354,8 +351,7 @@ export default async function SpaceProfilePage({
         style={
           {
             '--h': seatScreens,
-            '--hm': seatScreens + 1,
-            '--sp-ht': seatScreens + 1,
+            '--hm': seatScreens,
           } as CSSProperties
         }
         aria-labelledby="seat-selection-heading"
@@ -364,11 +360,11 @@ export default async function SpaceProfilePage({
           <div className="section-head sp-seats__head">
             <div>
               <h2 id="seat-selection-heading">
-                Pick a unit on the seat map.{' '}
+                Pick a seat.{' '}
                 <span className="muted">
                   {availability.totalUnits > 0
-                    ? `${availability.availableUnits} of ${availability.totalUnits} units are Available now.`
-                    : 'The Host hasn’t placed any units yet.'}
+                    ? `${availability.availableUnits} of ${availability.totalUnits} free now.`
+                    : 'No units placed yet.'}
                 </span>
               </h2>
             </div>
