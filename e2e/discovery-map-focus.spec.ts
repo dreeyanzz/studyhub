@@ -102,7 +102,7 @@ test.describe('card click centres the discovery map (FR-1.1)', () => {
     await expect(page).toHaveURL(/\/spaces$/)
     await expect.poll(() => currentZoom(page)).toBe(CARD_FOCUS_ZOOM)
     await expect(page.locator('.leaflet-popup')).toContainText(ADDRESS)
-    await expect(card).toHaveClass(/ring-primary/)
+    await expect(card).toHaveAttribute('data-active', 'true')
   })
 
   test('clicking the same card again re-centres after the map was zoomed out', async ({

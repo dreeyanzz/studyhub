@@ -430,7 +430,7 @@ export function DiscoveryShell({
     (space: Pick<VerifiedSpaceSearchResult, 'id' | 'name'>) => {
       setAuthPrompt({
         title: `Log in to inspect seats`,
-        description: `Sign in to view ${space.name}'s live seat map and hold an exact unit for ₱50.`,
+        description: `Sign in to view ${space.name}'s Host-updated seat map and hold an exact unit for ₱50.`,
         returnUrl: `/spaces/${space.id}`,
       })
     },
@@ -440,7 +440,7 @@ export function DiscoveryShell({
   const promptForFeature = useCallback((featureLabel: string) => {
     setAuthPrompt({
       title: 'Log in for full access',
-      description: `Sign in to use ${featureLabel}, filter by Wi-Fi, outlets and hours, and inspect live seat maps.`,
+      description: `Sign in to use ${featureLabel}, filter by Wi-Fi, outlets and hours, and inspect Host-updated seat maps.`,
       returnUrl: '/spaces',
     })
   }, [])

@@ -27,7 +27,7 @@ import {
 export const metadata: Metadata = {
   title: { absolute: 'Worq: study and co-working seats you can hold' },
   description:
-    'Find a study or co-working Space on a live seat map and hold an exact desk for a ₱50 reservation fee.',
+    'Find a study or co-working Space on a Host-updated seat map and hold an exact desk for a ₱50 reservation fee.',
   openGraph: {
     type: 'website',
     title: 'Worq: study and co-working seats you can hold',
@@ -121,8 +121,8 @@ export default function Home() {
             <div className="hero__text span-5">
               <h1 id="hero-h">Study seats for students and remote workers</h1>
               <p className="hero__lead">
-                Worq shows each Space’s live seat map. Pick an open desk, hold it for a
-                ₱50 reservation fee and arrive within the wait window you set.
+                Worq shows each Space’s Host-updated seat map. Pick an open desk, hold it
+                for a ₱50 reservation fee and arrive within the wait window you set.
               </p>
               <div className="btn-row">
                 <Link className="btn btn--primary" href="/spaces">

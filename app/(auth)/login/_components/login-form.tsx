@@ -59,15 +59,13 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
         className="btn btn--primary wq-auth-submit"
         disabled={pending}
       >
-        <span>{pending ? 'Signing in…' : 'Sign in'}</span>
+        <span>{pending ? 'Logging in…' : 'Log in'}</span>
         {!pending && arrow}
       </button>
+      {/* The error is announced by the Alert above (role="alert"); repeating it here made screen
+          readers read it twice. */}
       <p role="status" aria-live="polite" className="sr-only">
-        {pending
-          ? 'Signing in…'
-          : showServerMessage && state.formError
-            ? state.formError
-            : ''}
+        {pending ? 'Logging in…' : ''}
       </p>
     </form>
   )

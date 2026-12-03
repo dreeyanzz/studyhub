@@ -1,0 +1,9 @@
+/*
+ * Worq's changes to the taste-skill kit (public/assets stays as the kit ships it, D-100).
+ *
+ * The kit's buttons are 44px tall; the SRS binds every control to 48 x 48 px (SRS §3.2.2, D-031),
+ * so the kit's button height is 48px wherever it is loaded. :root:root outranks the kit's :root.
+ */
+:root:root {
+  --btn-h: 48px;
+}

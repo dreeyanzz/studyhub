@@ -1,5 +1,7 @@
 import { KitStylesheetGate, KIT_PRECEDENCE } from './kit-stylesheet-gate'
 
+import './kit-overrides.css'
+
 /** The taste-skill kit's stylesheets in public/assets, in the order the kit expects. */
 export const KIT_STYLESHEETS = [
   '/assets/system.css',
