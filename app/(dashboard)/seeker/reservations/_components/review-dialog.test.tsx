@@ -6,7 +6,7 @@ import { ReviewDialog } from './review-dialog'
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }))
-vi.mock('@/app/(public)/spaces/[spaceId]/actions', () => ({
+vi.mock('@/app/(discovery)/spaces/[spaceId]/actions', () => ({
   postReviewAction: vi.fn(),
   editReviewAction: vi.fn(),
 }))

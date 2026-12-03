@@ -1,10 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { cache } from 'react'
-import { AlertCircle, ArrowLeft, Camera, Clock, Info } from 'lucide-react'
+import { cache, type CSSProperties } from 'react'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { getHoldTerms, getHoldViewer } from '@/lib/data/reservations'
 import {
   getMyReviewableVisit,
@@ -15,6 +13,7 @@ import {
   type SpaceReviewSummary,
 } from '@/lib/data/reviews'
 import { getSeatMap } from '@/lib/data/seat-map'
+import { getZoneRowCount } from '@/lib/seat-map/grid'
 import { holdRefusalMessage, parseHoldRefusalReason } from '@/lib/payments/refusals'
 import type { SeatMapUnit, SeatState } from '@/lib/seat-map/grid'
 import { computeSpaceAvailability } from '@/lib/space/availability'
@@ -29,6 +28,9 @@ import { SpaceProfileHeader } from './_components/space-profile-header'
 import { SpaceReviews } from './_components/space-reviews'
 import { SpaceTags, type CuratedTagData } from './_components/space-tags'
 import { SpaceSeatMapView } from './_components/space-seat-map-view'
+import { KitReady } from '../../_components/kit-ready'
+
+import './space-profile.css'
 
 // Discovery search lives at /spaces (STORY-08 design §1, step S1), so the back
 // link and the closed and no-units notices return there.
@@ -112,7 +114,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { spaceId } = await params
   const space = await getVerifiedSpace(spaceId)
-  return { title: space ? space.name : 'Space Not Found' }
+  if (!space) return { title: 'Space Not Found' }
+  return {
+    title: `${space.name}: study and co-working seats in ${space.address}`,
+    description: `Pick an open unit on ${space.name}’s seat map and hold it before you travel.`,
+  }
 }
 
 /**
@@ -287,60 +293,83 @@ export default async function SpaceProfilePage({
     : null
 
   const hasTags = curatedTags.length > 0 || customTags.length > 0
+  // One screen holds about five grid rows beside the ticket; a bigger map gets two (layout-v4 §2).
+  const mapRows = zones.reduce((sum, zone) => sum + getZoneRowCount(zone.units) + 1, 0)
+  const seatScreens = mapRows <= 6 ? 1 : 2
+  // With nothing to read yet, the reviews block joins the photos section instead of an empty screen.
+  const reviewsEmpty =
+    reviewSummary !== null &&
+    reviewsPage !== null &&
+    myReviews !== null &&
+    reviewSummary.reviewCount === 0 &&
+    reviewsPage.reviews.length === 0 &&
+    myReviews.length === 0 &&
+    reviewableVisit === null
+  const reviews = (
+    <SpaceReviews
+      spaceId={space.id}
+      summary={reviewSummary}
+      reviewsPage={reviewsPage}
+      myReviews={myReviews}
+      reviewableVisit={reviewableVisit}
+      viewerShortName={viewerShortName}
+      canReport={viewer.role !== null}
+      sort={reviewSort}
+      shown={reviewShown}
+      view={viewParam === 'list' ? 'list' : undefined}
+      unit={unitParam}
+      compact={reviewsEmpty}
+    />
+  )
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] w-full bg-background">
-      <div className="mx-auto w-full max-w-7xl min-w-0 space-y-6 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-        <nav aria-label="Breadcrumb">
-          <Link
-            href={DISCOVERY_HREF}
-            className="inline-flex min-h-12 min-w-12 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground shadow-2xs transition-colors hover:border-primary/40 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-          >
-            <ArrowLeft className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>Back to search</span>
-          </Link>
-        </nav>
+    <main id="top" className="sp-page" data-kit-wait="">
+      <SpaceProfileHeader
+        space={space}
+        operatingStatus={operatingStatus}
+        holdFeeAmount={holdTerms?.feeAmount ?? null}
+        paymentWindowMinutes={holdTerms?.paymentWindowMinutes ?? null}
+        photos={photos}
+        availability={{
+          availableUnits: availability.availableUnits,
+          totalUnits: availability.totalUnits,
+        }}
+      />
 
-        {/* Top Hero Split: Full-bleed frosted-glass Info Card beside Availability & Amenities */}
-        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <SpaceProfileHeader
-            space={space}
-            operatingStatus={operatingStatus}
-            holdFeeAmount={holdTerms?.feeAmount ?? null}
-            coverPhotoUrl={photos[0]?.url ?? null}
-            availability={{
-              availableUnits: availability.availableUnits,
-              totalUnits: availability.totalUnits,
-            }}
-          />
-
-          <div className="flex min-w-0 flex-col gap-5">
-            {/* Zone availability overview with oldest-available freshness rule (D-051) */}
-            <div className={hasTags ? 'min-w-0' : 'min-w-0 flex-1'}>
-              <AvailabilitySummary summary={availability} />
+      {/* The seat map is the profile's working surface (TSK-11.5, STORY-09 hold, D-051). */}
+      <section
+        className="section ground-surface sp-seats"
+        id="seats"
+        style={
+          {
+            '--h': seatScreens,
+            '--hm': seatScreens + 1,
+            '--sp-ht': seatScreens + 1,
+          } as CSSProperties
+        }
+        aria-labelledby="seat-selection-heading"
+      >
+        <div className="wrap">
+          <div className="section-head sp-seats__head">
+            <div>
+              <h2 id="seat-selection-heading">
+                Pick a unit on the seat map.{' '}
+                <span className="muted">
+                  {availability.totalUnits > 0
+                    ? `${availability.availableUnits} of ${availability.totalUnits} units are Available now.`
+                    : 'The Host hasn’t placed any units yet.'}
+                </span>
+              </h2>
             </div>
-
-            {/* Curated Amenity Tags and Host Custom Tags (D-006, TSK-11.6) */}
-            {hasTags && (
-              <div className="min-w-0 flex-1">
-                <SpaceTags curatedTags={curatedTags} customTags={customTags} />
-              </div>
-            )}
           </div>
-        </div>
 
-        {!operatingStatus.isOpen && (
-          <Alert
-            data-testid="seeker-space-closed"
-            variant="default"
-            className="rounded-2xl border-0 bg-muted/80"
-          >
-            <Clock className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <AlertTitle>This Space is closed now</AlertTitle>
-            <AlertDescription className="space-y-2">
+          <AvailabilitySummary summary={availability} />
+
+          {!operatingStatus.isOpen && (
+            <div data-testid="seeker-space-closed" className="sp-note" role="status">
               <p>
-                You can review seats and amenities; reservations open during operating
-                hours.
+                <b>This Space is closed now.</b> You can review seats and amenities;
+                reservations open during operating hours.
               </p>
               {fromHistory && (
                 <p data-testid="hold-again-closed">
@@ -348,108 +377,76 @@ export default async function SpaceProfilePage({
                 </p>
               )}
               {availability.availableUnits > 0 && (
-                <div>
-                  <Link
-                    href={DISCOVERY_HREF}
-                    className="inline-flex min-h-12 items-center rounded-xs font-medium text-primary underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                  >
-                    Explore other spaces
-                  </Link>
-                </div>
+                <Link href={DISCOVERY_HREF} className="link sp-inline-link">
+                  Explore other spaces
+                </Link>
               )}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <SeatMapRefresh />
-
-        {refusalMessage && (
-          <Alert
-            variant="destructive"
-            role="alert"
-            data-testid="hold-refusal"
-            className="rounded-2xl border-destructive/30"
-          >
-            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-            <AlertDescription>{refusalMessage}</AlertDescription>
-          </Alert>
-        )}
-
-        {holdAgainNotice && (
-          <Alert
-            role="status"
-            data-testid="hold-again-notice"
-            className="rounded-2xl border-primary/30 bg-primary/5"
-          >
-            <Info className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <AlertDescription>{holdAgainNotice}</AlertDescription>
-          </Alert>
-        )}
-
-        {/* Synchronized Seat Map & Accessible List View with Unit Selection (TSK-11.5) */}
-        <SpaceSeatMapView
-          zones={zones}
-          isOpen={operatingStatus.isOpen}
-          initialView={initialView}
-          initialSelectedUnitId={unitParam}
-          holdPanelConfig={holdPanelConfig}
-        />
-
-        {/* Visual section divider separating Seat Selection from Photos & Reviews */}
-        <div aria-hidden="true" className="flex items-center gap-4 pt-4">
-          <div className="h-px flex-1 bg-border" />
-          <span className="inline-flex items-center rounded-full border border-border bg-card px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase shadow-2xs">
-            Explore More · Photos &amp; Reviews
-          </span>
-          <div className="h-px flex-1 bg-border" />
-        </div>
-
-        {/* Dedicated Photo Gallery Card for browsing more Space photos (TSK-11.4) */}
-        <section
-          aria-labelledby="space-photos-heading"
-          className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card sm:p-7"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="space-y-1">
-              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-                <Camera className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                <span>Gallery</span>
-              </p>
-              <h2
-                id="space-photos-heading"
-                className="font-heading text-2xl font-medium tracking-tight text-foreground"
-              >
-                Space Photos
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Browse more photos of {space.name}&apos;s desks, lighting, and interior.
-              </p>
             </div>
-            {photos.length > 0 && (
-              <span className="inline-flex items-center rounded-full border border-border bg-surface-subtle px-3.5 py-1 font-mono text-xs font-semibold text-foreground">
-                {photos.length} {photos.length === 1 ? 'photo' : 'photos'}
+          )}
+
+          {refusalMessage && (
+            <p role="alert" data-testid="hold-refusal" className="sp-note sp-note--error">
+              {refusalMessage}
+            </p>
+          )}
+
+          {holdAgainNotice && (
+            <p role="status" data-testid="hold-again-notice" className="sp-note">
+              {holdAgainNotice}
+            </p>
+          )}
+
+          <SpaceSeatMapView
+            zones={zones}
+            isOpen={operatingStatus.isOpen}
+            initialView={initialView}
+            initialSelectedUnitId={unitParam}
+            holdPanelConfig={holdPanelConfig}
+            refreshControl={<SeatMapRefresh />}
+          />
+        </div>
+      </section>
+
+      {/* Photos and checked amenities (TSK-11.4, TSK-11.6, D-006), on the inverse ground. */}
+      <section
+        className="section ground-inverse sp-inside"
+        id="inside"
+        style={{ '--h': 1, '--hm': 2, '--sp-ht': 2 } as CSSProperties}
+        aria-labelledby="space-photos-heading"
+        data-moment="iris-opens"
+      >
+        <div className="wrap">
+          <div className="section-head">
+            <h2 id="space-photos-heading">
+              Inside {space.name}.{' '}
+              <span className="muted">
+                {hasTags
+                  ? 'Amenities an Administrator checked.'
+                  : 'Photos from the Host.'}
               </span>
-            )}
+            </h2>
           </div>
+          <div className="sp-inside__grid grid">
+            {(hasTags || reviewsEmpty) && (
+              <div className="span-4 sp-inside__side">
+                {hasTags && (
+                  <SpaceTags curatedTags={curatedTags} customTags={customTags} />
+                )}
+                {reviewsEmpty && reviews}
+              </div>
+            )}
+            <SpacePhotoGallery
+              spaceName={space.name}
+              photos={photos}
+              className={hasTags || reviewsEmpty ? 'span-7 start-6' : 'span-12'}
+            />
+          </div>
+        </div>
+      </section>
 
-          <SpacePhotoGallery spaceName={space.name} photos={photos} />
-        </section>
-
-        {/* Community reviews and ratings (STORY-13, TSK-13.4, TSK-13.5, FR-4.1, FR-4.2) */}
-        <SpaceReviews
-          spaceId={space.id}
-          summary={reviewSummary}
-          reviewsPage={reviewsPage}
-          myReviews={myReviews}
-          reviewableVisit={reviewableVisit}
-          viewerShortName={viewerShortName}
-          canReport={viewer.role !== null}
-          sort={reviewSort}
-          shown={reviewShown}
-          view={viewParam === 'list' ? 'list' : undefined}
-          unit={unitParam}
-        />
-      </div>
-    </div>
+      {/* Community reviews and ratings (STORY-13, TSK-13.4, TSK-13.5, FR-4.1, FR-4.2) */}
+      {!reviewsEmpty && reviews}
+      <KitReady />
+    </main>
   )
 }

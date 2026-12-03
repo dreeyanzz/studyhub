@@ -1,4 +1,7 @@
+'use client'
+
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 import { WorqMark } from '@/components/brand/worq-mark'
 
@@ -14,16 +17,27 @@ const arrow = (
  * matching LandingFooter verbatim in layout, proportions, and Worq visual system.
  */
 export function DiscoveryFooter() {
+  // On a Space profile the close holds a unit on that Space's own seat map (#seats).
+  const onDirectory = usePathname() === '/spaces'
+  const directoryHref = onDirectory ? '#directory' : '/spaces#directory'
   return (
     <footer className="footer closing" id="contact" aria-labelledby="close-h">
       <div className="wrap">
         <div className="closing__cta close--type">
           <div className="section-head">
             <h2 id="close-h">Hold an open study seat</h2>
-            <p>Browse every verified Space without an account.</p>
+            <p>
+              {onDirectory
+                ? 'Browse every verified Space without an account.'
+                : 'Pick an Available unit and hold it before you travel.'}
+            </p>
           </div>
-          <a className="btn btn--primary btn--xl btn--wide" href="#directory">
-            Inspect seats{arrow}
+          <a
+            className="btn btn--primary btn--xl btn--wide"
+            href={onDirectory ? '#directory' : '#seats'}
+          >
+            {onDirectory ? 'Inspect seats' : 'Hold a seat'}
+            {arrow}
           </a>
         </div>
         <div className="closing__links">
@@ -39,7 +53,7 @@ export function DiscoveryFooter() {
               <h3>Find</h3>
               <ul>
                 <li>
-                  <a href="#directory">All Spaces</a>
+                  <a href={directoryHref}>All Spaces</a>
                 </li>
                 <li>
                   <Link prefetch={false} href="/spaces?tags=noise_silent">
@@ -57,7 +71,9 @@ export function DiscoveryFooter() {
                   </Link>
                 </li>
                 <li>
-                  <a href="#host-updated">Host-updated maps</a>
+                  <a href={onDirectory ? '#host-updated' : '/spaces#host-updated'}>
+                    Host-updated maps
+                  </a>
                 </li>
               </ul>
             </div>

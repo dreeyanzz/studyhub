@@ -4,7 +4,6 @@ import { useActionState, useId, useRef, useState } from 'react'
 import { AlertCircle, Flag } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -103,7 +102,7 @@ export function ReportReviewForm({
               <label
                 key={option}
                 className={cn(
-                  'flex min-h-12 w-full min-w-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors select-none',
+                  'flex min-h-12 w-full min-w-12 cursor-pointer items-center gap-3 rounded-[8px] border px-3.5 py-2.5 text-sm font-medium transition-colors select-none',
                   'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background',
                   isSelected
                     ? 'border-primary bg-primary/10 text-foreground shadow-2xs'
@@ -151,7 +150,7 @@ export function ReportReviewForm({
           aria-describedby={noteCountId}
           aria-invalid={state.fieldErrors?.note ? 'true' : undefined}
           placeholder="Add any detail that helps an Administrator review this."
-          className="min-h-24 w-full rounded-2xl border border-input/90 bg-card px-4 py-3 text-sm text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground hover:border-primary/40 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:opacity-50"
+          className="min-h-24 w-full rounded-[8px] border border-input/90 bg-card px-4 py-3 text-sm text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground hover:border-primary/40 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:opacity-50"
         />
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <p id={noteCountId} className="text-xs text-muted-foreground">
@@ -164,23 +163,22 @@ export function ReportReviewForm({
       </div>
 
       <DialogFooter>
-        <Button
+        <button
           type="button"
-          variant="outline"
           onClick={onCancel}
           disabled={isPending}
-          className="h-auto min-h-12 rounded-full px-5 py-2 whitespace-normal"
+          className="btn btn--secondary"
         >
           Cancel
-        </Button>
-        <Button
+        </button>
+        <button
           type="submit"
           disabled={isPending}
           aria-busy={isPending}
-          className="h-auto min-h-12 rounded-full px-5 py-2 font-semibold whitespace-normal"
+          className="btn btn--primary"
         >
           {isPending ? 'Submitting...' : 'Submit report'}
-        </Button>
+        </button>
       </DialogFooter>
     </form>
   )
@@ -227,26 +225,25 @@ export function ReportReviewDialog({
           ref={reportedBadgeRef}
           tabIndex={-1}
           data-testid={`review-reported-${reviewId}`}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="sp-text-btn sp-text-btn--done"
         >
           <Flag className="size-3.5 shrink-0" aria-hidden="true" />
           <span>You reported this</span>
         </span>
       ) : (
-        <Button
+        <button
           type="button"
-          variant="outline"
           data-testid={`report-review-trigger-${reviewId}`}
           onClick={() => setOpen(true)}
-          className="h-auto min-h-12 rounded-full px-4 py-2 whitespace-normal"
+          className="sp-text-btn"
         >
           <Flag className="size-4 shrink-0" aria-hidden="true" />
           <span>Report</span>
-        </Button>
+        </button>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="rounded-3xl border-border/80 bg-card shadow-2xl">
+        <DialogContent className="sp-dialog">
           <DialogHeader>
             <DialogTitle>Report review</DialogTitle>
             <DialogDescription>

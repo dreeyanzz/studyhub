@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
 // Identical taste-skill kit attributes to app/(landing)/_components/landing-kit.tsx
@@ -50,6 +51,10 @@ function remountMoments() {
 }
 
 export function DiscoveryKit() {
+  // /spaces and /spaces/[spaceId] share this layout, so the kit runs again for each page's own
+  // <main id="top"> (its hero entrance, collage and moment) on a client-side visit (STORY-17).
+  const pathname = usePathname()
+
   useEffect(() => {
     const html = document.documentElement
     for (const [name, value] of Object.entries(HTML_ATTRIBUTES))
@@ -65,9 +70,17 @@ export function DiscoveryKit() {
       })
     }
 
-    const main = document.querySelector<HTMLElement>('main#top')
     const win = window as KitWindow
-    if (main && !main.dataset.kit) {
+    // The page's <main id="top"> may arrive after this runs: a loading.tsx fallback streams first
+    // (the Space profile has one), so wait for it rather than miss the kit. A page that marks its
+    // main data-kit-wait also waits for KitReady, so the kit never edits markup React has yet to
+    // hydrate.
+    const boot = (): boolean => {
+      const main = document.querySelector<HTMLElement>('main#top')
+      if (!main) return false
+      if (main.hasAttribute('data-kit-wait') && !main.hasAttribute('data-hydrated'))
+        return false
+      if (main.dataset.kit) return true
       main.dataset.kit = '1'
       if (win.__worqKitImported) {
         void win.__worqKitImported.then((modules) => {
@@ -80,15 +93,29 @@ export function DiscoveryKit() {
           html.classList.add('m-enter-done')
         })
       }
+      return true
+    }
+    let observer: MutationObserver | null = null
+    if (!boot()) {
+      observer = new MutationObserver(() => {
+        if (boot()) observer?.disconnect()
+      })
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-hydrated'],
+      })
     }
 
     return () => {
+      observer?.disconnect()
       if (resetFrame) cancelAnimationFrame(resetFrame)
       document.body.classList.remove('nav-locked')
       for (const name of [...Object.keys(HTML_ATTRIBUTES), ...KIT_MARKS])
         html.removeAttribute(name)
     }
-  }, [])
+  }, [pathname])
 
   return null
 }

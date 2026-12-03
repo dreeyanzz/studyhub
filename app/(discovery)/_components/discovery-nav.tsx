@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import {
@@ -31,6 +32,10 @@ const chevron = (
  * client-side so /spaces keeps ISR caching.
  */
 export function DiscoveryNav() {
+  // On a Space profile the directory anchors live on /spaces, and the main action is that
+  // Space's seat map (#seats).
+  const onDirectory = usePathname() === '/spaces'
+  const directoryHref = onDirectory ? '#directory' : '/spaces#directory'
   const [viewer, setViewer] = useState<HeaderViewer>({ status: 'guest' })
 
   useEffect(() => {
@@ -130,7 +135,7 @@ export function DiscoveryNav() {
                     Open 24 hours<span>Any hour of the night</span>
                   </Link>
                 </div>
-                <a className="menu-card span-3 start-10" href="#directory">
+                <a className="menu-card span-3 start-10" href={directoryHref}>
                   <div className="panel">
                     <Image
                       className="frame__img"
@@ -158,7 +163,10 @@ export function DiscoveryNav() {
             </Link>
           </div>
           <div className="nav__item">
-            <a className="nav__link" href="#host-updated">
+            <a
+              className="nav__link"
+              href={onDirectory ? '#host-updated' : '/spaces#host-updated'}
+            >
               Host-updated
             </a>
           </div>
@@ -167,8 +175,8 @@ export function DiscoveryNav() {
           <Link className="nav__link" href={accountHref}>
             {accountLabel}
           </Link>
-          <a className="btn btn--primary" href="#directory">
-            Inspect seats
+          <a className="btn btn--primary" href={onDirectory ? '#directory' : '#seats'}>
+            {onDirectory ? 'Inspect seats' : 'Hold a seat'}
           </a>
         </div>
         <button

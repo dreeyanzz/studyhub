@@ -1,11 +1,7 @@
 'use client'
 
-import { RefreshCw } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useTransition } from 'react'
-
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 
 /** Poll interval while the tab is visible so open seats stay current (STORY-17). */
 export const AUTO_REFRESH_MS = 30_000
@@ -55,23 +51,34 @@ export function SeatMapRefresh() {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border/80 py-2.5">
-      <p className="text-xs font-medium text-muted-foreground">
-        Availability refreshes automatically while this page is open.
+    <div className="sp-refresh">
+      <p className="sp-refresh__note">
+        <span aria-hidden="true" className="sp-refresh__pulse" data-busy={isPending} />
+        Checks the Host&apos;s map every 30 seconds
       </p>
-      <Button
+      <button
         type="button"
-        variant="outline"
+        className="btn btn--secondary sp-refresh__btn"
         onClick={handleManualRefresh}
         aria-busy={isPending}
-        className="h-auto min-h-12 max-w-full shrink gap-2 rounded-full border-border bg-card px-4 py-2 text-center whitespace-normal"
       >
-        <RefreshCw
+        <svg
+          viewBox="0 0 16 16"
           aria-hidden="true"
-          className={cn('size-4 shrink-0', isPending && 'animate-spin')}
-        />
+          className="sp-refresh__icon"
+          data-spin={isPending}
+        >
+          <path
+            d="M13.5 8a5.5 5.5 0 1 1-1.61-3.89M13.5 2.5v3h-3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
         <span>{isPending ? 'Refreshing…' : 'Refresh availability'}</span>
-      </Button>
+      </button>
       <span className="sr-only" aria-live="polite">
         {isPending ? 'Refreshing availability' : ''}
       </span>

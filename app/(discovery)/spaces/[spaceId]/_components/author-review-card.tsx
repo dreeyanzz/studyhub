@@ -20,7 +20,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
 import type { AuthorReview, ReviewableVisit } from '@/lib/data/reviews'
 import { cn } from '@/lib/utils'
 import { REVIEW_RATING_CATEGORIES } from '@/lib/validation/review'
@@ -82,70 +81,51 @@ export function AuthorReviewCard({
   return (
     <article
       data-testid={`author-review-${review.id}`}
-      className="space-y-3.5 rounded-2xl border border-primary/30 bg-card p-4 shadow-card ring-1 ring-primary/10 sm:p-6"
+      className="sp-review sp-review--own"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-start gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary font-heading text-sm font-bold text-primary"
-          >
-            {initial}
-          </span>
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-semibold wrap-anywhere text-foreground">
-                {reviewerShortName}
-              </p>
-              <span className="inline-flex max-w-full items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium wrap-anywhere text-secondary-foreground">
-                Checked-in visit
-              </span>
-              {review.edited && (
-                <span className="inline-flex max-w-full items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium wrap-anywhere text-foreground">
-                  Edited
-                </span>
-              )}
-              {statusLabel && (
-                <span
-                  data-testid={`author-review-status-${review.id}`}
-                  className="inline-flex max-w-full items-center rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold wrap-anywhere text-amber-900"
-                >
-                  {statusLabel}
-                </span>
-              )}
-            </div>
-            {postedDate && (
-              <p className="text-xs text-muted-foreground">
-                Reviewed <time dateTime={review.createdAt}>{postedDate}</time>
-              </p>
-            )}
-          </div>
+      <header className="sp-review__head">
+        <span aria-hidden="true" className="sp-review__avatar">
+          {initial}
+        </span>
+        <div className="sp-review__who">
+          <p className="sp-review__name">{reviewerShortName}</p>
+          <p className="sp-review__meta">
+            Checked-in visit
+            {review.edited ? ' · Edited' : ''}
+            {postedDate ? (
+              <>
+                {' · Reviewed '}
+                <time dateTime={review.createdAt}>{postedDate}</time>
+              </>
+            ) : null}
+          </p>
+          {statusLabel && (
+            <p
+              data-testid={`author-review-status-${review.id}`}
+              className="sp-review__flag"
+            >
+              {statusLabel}
+            </p>
+          )}
         </div>
-
-        <p className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-border/70 bg-surface-subtle px-3 py-1 text-sm font-semibold text-foreground">
+        <p className="sp-review__score">
           <Star
-            className="size-3.5 shrink-0 fill-star text-star-stroke"
+            className="size-4 shrink-0 fill-star text-star-stroke"
             aria-hidden="true"
           />
-          <span className="wrap-anywhere">
-            Overall {formatReviewScore(review.overall)} / 5
-          </span>
+          <span>Overall {formatReviewScore(review.overall)} / 5</span>
         </p>
-      </div>
+      </header>
 
       {deleteError && (
-        <Alert
-          variant="destructive"
-          role="alert"
-          className="rounded-2xl border-destructive/30 shadow-xs"
-        >
+        <Alert variant="destructive" role="alert" className="sp-alert">
           <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
           <AlertDescription>{deleteError}</AlertDescription>
         </Alert>
       )}
 
       {isEditing && canModify ? (
-        <div className="pt-2">
+        <div>
           <ReviewForm
             mode="edit"
             action={editReviewAction}
@@ -168,14 +148,13 @@ export function AuthorReviewCard({
         </div>
       ) : (
         <>
-          <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+          {review.comment && <p className="sp-review__comment">{review.comment}</p>}
+
+          <dl className="sp-review__scores">
             {REVIEW_RATING_CATEGORIES.map((category) => (
-              <div
-                key={category.key}
-                className="min-w-0 space-y-1 rounded-xl bg-muted/65 px-2.5 py-2 break-words sm:px-3"
-              >
-                <dt className="text-muted-foreground">{category.label}</dt>
-                <dd className="flex flex-wrap items-center gap-1.5 font-semibold text-foreground">
+              <div key={category.key}>
+                <dt>{category.label}</dt>
+                <dd>
                   <SolidStars value={review[category.key]} size="xs" />
                   <span>{review[category.key]} / 5</span>
                 </dd>
@@ -183,39 +162,31 @@ export function AuthorReviewCard({
             ))}
           </dl>
 
-          {review.comment && (
-            <p className="rounded-xl border-l-2 border-l-primary/40 bg-background/85 px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-wrap text-foreground">
-              {review.comment}
-            </p>
-          )}
-
           {canModify && (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Button
+            <div className="btn-row sp-review__actions">
+              <button
                 type="button"
-                variant="outline"
                 disabled={isDeleting}
                 onClick={() => {
                   setDeleteError(null)
                   setIsEditing(true)
                 }}
-                className="h-auto min-h-12 rounded-full px-5 py-2 whitespace-normal"
+                className="btn btn--secondary"
               >
                 Edit
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
-                variant="destructive"
                 disabled={isDeleting}
                 aria-busy={isDeleting}
                 onClick={() => {
                   setDeleteError(null)
                   setIsDeleteOpen(true)
                 }}
-                className="h-auto min-h-12 rounded-full px-5 py-2 whitespace-normal"
+                className="btn btn--secondary sp-btn-danger"
               >
                 Delete
-              </Button>
+              </button>
             </div>
           )}
         </>
@@ -223,7 +194,7 @@ export function AuthorReviewCard({
 
       {canModify && (
         <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-          <AlertDialogContent className="rounded-3xl border-border/80 bg-card shadow-2xl">
+          <AlertDialogContent className="sp-dialog">
             <AlertDialogHeader>
               <AlertDialogTitle>Delete this review?</AlertDialogTitle>
               <AlertDialogDescription>
@@ -274,32 +245,21 @@ export function AuthorReviewsSection({
     reviewableVisit !== null || myReviews.length > 0 || announcement !== null
 
   return (
-    <div className={hasVisibleContent ? 'space-y-6' : undefined}>
+    <div className={hasVisibleContent ? 'sp-author' : undefined}>
       <div
         role="status"
         aria-live="polite"
         data-testid="review-live-status"
-        className={cn(
-          announcement
-            ? 'rounded-2xl border border-primary/25 bg-primary/10 px-4 py-3 text-sm font-medium text-foreground'
-            : 'sr-only',
-        )}
+        className={cn(announcement ? 'sp-note' : 'sr-only')}
       >
         {announcement ?? ''}
       </div>
 
       {reviewableVisit && (
-        <div
-          data-testid="write-review-panel"
-          className="space-y-4 rounded-2xl bg-card p-4 sm:p-6"
-        >
-          <div className="space-y-1">
-            <h3 className="font-heading text-base font-semibold text-foreground">
-              Write a review
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              Share your experience from your checked-in visit.
-            </p>
+        <div data-testid="write-review-panel" className="sp-write">
+          <div className="sp-write__head">
+            <h3 className="sp-sub-h">Write a review</h3>
+            <p className="muted">Rate the visit you checked in for.</p>
           </div>
           <ReviewForm
             mode="create"
@@ -313,11 +273,11 @@ export function AuthorReviewsSection({
       )}
 
       {myReviews.length > 0 && (
-        <div data-testid="author-reviews-group" className="space-y-3">
-          <h3 className="font-heading text-base font-semibold text-foreground">
+        <div data-testid="author-reviews-group" className="sp-author__group">
+          <h3 className="sp-sub-h">
             {myReviews.length === 1 ? 'Your review' : 'Your reviews'}
           </h3>
-          <div className="space-y-3">
+          <div className="sp-author__list">
             {myReviews.map((review) => (
               <AuthorReviewCard
                 key={review.id}
