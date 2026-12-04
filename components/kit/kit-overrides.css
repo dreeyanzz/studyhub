@@ -24,6 +24,11 @@
   align-items: center;
   min-height: 48px;
 }
+@media (max-width: 420px) {
+  :root:root .nav__actions a:not(.btn) {
+    display: none;
+  }
+}
 :root:root .nav__toggle {
   width: 48px;
   height: 48px;
@@ -49,4 +54,13 @@
   width: auto;
   height: 48px;
   padding: 0 var(--s-5);
+}
+
+/*
+ * Tailwind CSS v4 generates `.start-N { inset-inline-start: ... }` utilities that collide with
+ * the kit's `.grid > .start-N { grid-column-start: N }` classes on position:relative frames.
+ * Reset inset-inline-start on kit grid children so every split aligns flush to .wrap's edges.
+ */
+:root:root .grid > [class*='start-'] {
+  inset-inline-start: auto;
 }
