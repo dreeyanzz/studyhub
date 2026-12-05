@@ -218,8 +218,32 @@ export async function searchVerifiedSpaces(
   }
 
   // 4. Primary Spaces Query (Strictly Verified, D-055)
-  const buildSpacesQuery = (includeAvatar: boolean) => {
-    let q = supabase
+  const applyFilters = <
+    T extends {
+      in: (col: string, vals: string[]) => T
+      or: (filters: string) => T
+    },
+  >(
+    q: T,
+  ): T => {
+    let next = q
+    if (allowedSpaceIds !== null) {
+      next = next.in('id', allowedSpaceIds)
+    }
+
+    if (validQuery.price.length > 0) {
+      next = next.in('price_tier', validQuery.price)
+    }
+
+    if (textFilter) {
+      next = next.or(`name.ilike.%${textFilter}%,address.ilike.%${textFilter}%`)
+    }
+
+    return next
+  }
+
+  let { data: rawSpaces, error: spacesError } = await applyFilters(
+    supabase
       .from('spaces')
       .select(
         `
@@ -232,7 +256,7 @@ export async function searchVerifiedSpaces(
       latitude,
       longitude,
       price_tier,
-      ${includeAvatar ? 'avatar_path,' : ''}
+      avatar_path,
       space_curated_tags (
         tag_id,
         curated_tags (
@@ -247,27 +271,43 @@ export async function searchVerifiedSpaces(
       )
     `,
       )
-      .eq('status', 'verified')
-
-    if (allowedSpaceIds !== null) {
-      q = q.in('id', allowedSpaceIds)
-    }
-
-    if (validQuery.price.length > 0) {
-      q = q.in('price_tier', validQuery.price)
-    }
-
-    if (textFilter) {
-      q = q.or(`name.ilike.%${textFilter}%,address.ilike.%${textFilter}%`)
-    }
-
-    return q
-  }
-
-  let { data: rawSpaces, error: spacesError } = await buildSpacesQuery(true)
+      .eq('status', 'verified'),
+  )
   if (spacesError && isMissingAvatarColumnError(spacesError)) {
-    const fallback = await buildSpacesQuery(false)
-    rawSpaces = fallback.data as typeof rawSpaces
+    const fallback = await applyFilters(
+      supabase
+        .from('spaces')
+        .select(
+          `
+      id,
+      name,
+      description,
+      address,
+      opens_at,
+      closes_at,
+      latitude,
+      longitude,
+      price_tier,
+      space_curated_tags (
+        tag_id,
+        curated_tags (
+          id,
+          label,
+          category
+        )
+      ),
+      space_custom_tags (
+        id,
+        name
+      )
+    `,
+        )
+        .eq('status', 'verified'),
+    )
+    rawSpaces = fallback.data?.map((row) => ({
+      ...row,
+      avatar_path: null,
+    })) as typeof rawSpaces
     spacesError = fallback.error
   }
   if (spacesError || !rawSpaces) {
