@@ -2,9 +2,10 @@ import { DM_Mono } from 'next/font/google'
 
 import { KitStylesheets } from '@/components/kit/kit-stylesheets'
 
+import { PublicTopBar } from '@/components/nav/public-top-bar'
+
 import { LandingKit } from './_components/landing-kit'
 import { LandingFooter } from './_components/landing-footer'
-import { LandingNav } from './_components/landing-nav'
 import './landing.css'
 
 const dmMono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'] })
@@ -38,7 +39,7 @@ export default function LandingLayout({ children }: LayoutProps<'/'>) {
       <KitStylesheets withWindow />
       <style>{PALETTE}</style>
       <LandingKit />
-      <LandingNav />
+      <PublicTopBar skipHref="#top" />
       {children}
       <LandingFooter />
     </>

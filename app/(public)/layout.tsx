@@ -2,10 +2,10 @@ import type { Metadata } from 'next'
 import { DM_Mono } from 'next/font/google'
 
 import { KitStylesheets } from '@/components/kit/kit-stylesheets'
+import { PublicTopBar } from '@/components/nav/public-top-bar'
 
 import { PublicFooter } from './_components/public-footer'
 import { PublicKit } from './_components/public-kit'
-import { PublicNav } from './_components/public-nav'
 import './public-kit.css'
 
 const dmMono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'] })
@@ -52,7 +52,7 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
       <KitStylesheets withWindow />
       <style>{PALETTE}</style>
       <PublicKit />
-      <PublicNav />
+      <PublicTopBar skipHref="#top" />
       {children}
       <PublicFooter />
     </>

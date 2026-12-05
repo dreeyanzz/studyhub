@@ -6,6 +6,13 @@
  */
 :root:root {
   --btn-h: 48px;
+  --nav: 72px;
+}
+
+@media (max-width: 639px) {
+  :root:root {
+    --nav: 72px;
+  }
 }
 
 /*
@@ -63,4 +70,181 @@
  */
 :root:root .grid > [class*='start-'] {
   inset-inline-start: auto;
+}
+
+/*
+ * Unified Worq top bar (PublicTopBar & SeekerTopBar) mobile toggle and Framer Motion drawer.
+ * Uses .wq-nav__toggle instead of .nav__toggle so system.js never double-toggles React state.
+ */
+:root:root .wq-nav__toggle {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  :root:root .nav:not(.is-open) .nav__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  :root:root .wq-nav__toggle,
+  :root:root .nav:not(.is-open) .nav__actions > .wq-nav__toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-left: 0;
+    border-radius: var(--r-btn, 8px);
+    border: 1px solid var(--line-strong, rgba(23, 60, 45, 0.2));
+    background: transparent;
+    color: var(--ink, #173c2d);
+    cursor: pointer;
+    flex: none;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  :root:root .wq-nav__toggle:hover {
+    background: color-mix(in oklab, var(--ink, #173c2d) 6%, transparent);
+  }
+
+  :root:root .nav:not(.is-open) .nav__actions + .wq-nav__toggle {
+    margin-left: 0;
+  }
+
+  :root:root .wq-seeker-bar .wq-nav__toggle {
+    margin-left: 0;
+  }
+
+  :root:root .wq-seeker-links {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root:root .wq-seeker-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  :root:root .wq-nav-backdrop,
+  :root:root .wq-nav-drawer {
+    display: none;
+  }
+}
+
+:root:root .wq-seeker-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
+}
+
+:root:root .wq-seeker-link {
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 12px;
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+:root:root .wq-seeker-link > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+:root:root .wq-nav-backdrop {
+  position: fixed;
+  inset: var(--nav, 72px) 0 0 0;
+  z-index: 48;
+  background: rgba(23, 60, 45, 0.25);
+}
+
+:root:root .wq-nav-drawer {
+  position: fixed;
+  top: var(--nav, 72px);
+  left: 0;
+  right: 0;
+  z-index: 49;
+  max-height: calc(100svh - var(--nav, 72px));
+  overflow-y: auto;
+  background: var(--bg, #f8f9f3);
+  color: var(--ink, #173c2d);
+  border-bottom: 1px solid var(--line, rgba(23, 60, 45, 0.12));
+  box-shadow: 0 12px 32px -12px rgba(23, 60, 45, 0.18);
+}
+
+:root:root .wq-nav-drawer__inner {
+  padding-block: var(--s-4, 16px) var(--s-5, 24px);
+}
+
+:root:root .wq-nav-drawer__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root:root .wq-nav-drawer__list > li {
+  border-bottom: 1px solid var(--line, rgba(23, 60, 45, 0.11));
+}
+
+:root:root .wq-nav-drawer__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 8px 0;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink, #173c2d);
+}
+
+:root:root .wq-nav-drawer__link.is-active {
+  font-weight: 600;
+  color: var(--action, #215c3f);
+}
+
+:root:root .wq-nav-drawer__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--action, #215c3f);
+  flex: none;
+}
+
+:root:root .wq-nav-drawer__actions {
+  display: grid;
+  gap: var(--s-2, 8px);
+  margin-top: var(--s-4, 16px);
+}
+
+:root:root .wq-nav-drawer__primary {
+  width: 100%;
+  height: 48px;
+}
+
+:root:root .wq-nav-drawer__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  font-size: var(--t-body, 16px);
+  font-weight: 500;
+  color: var(--ink, #173c2d);
 }

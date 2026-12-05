@@ -2,10 +2,10 @@ import type { Metadata } from 'next'
 import { DM_Mono } from 'next/font/google'
 
 import { KitStylesheets } from '@/components/kit/kit-stylesheets'
+import { PublicTopBar } from '@/components/nav/public-top-bar'
 
 import { AuthFooter } from './_components/auth-footer'
 import { AuthKit } from './_components/auth-kit'
-import { AuthNav } from './_components/auth-nav'
 import './auth.css'
 
 const dmMono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'] })
@@ -50,7 +50,7 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
       <KitStylesheets withWindow />
       <style>{PALETTE}</style>
       <AuthKit />
-      <AuthNav />
+      <PublicTopBar skipHref="#main-content" />
       <main id="main-content" tabIndex={-1} className="wq-auth-main">
         {children}
       </main>
