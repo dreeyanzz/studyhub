@@ -37,8 +37,17 @@ export function ConfirmationPoller() {
   const message = exhausted ? TAKING_LONGER : reloads > 0 ? STILL_CONFIRMING : ''
 
   return (
-    <div className="space-y-3">
-      <p aria-live="polite" className={exhausted ? 'text-sm' : 'sr-only'}>
+    <div className="space-y-4">
+      {!exhausted && (
+        <p className="text-sm text-[#173c2d]">
+          Waiting for Stripe to confirm your reservation fee. This page refreshes on its
+          own. Do not pay a second time.
+        </p>
+      )}
+      <p
+        aria-live="polite"
+        className={exhausted ? 'text-sm font-medium text-[#173c2d]' : 'sr-only'}
+      >
         {message}
       </p>
       {exhausted && (
@@ -46,7 +55,7 @@ export function ConfirmationPoller() {
           type="button"
           variant="outline"
           onClick={() => router.refresh()}
-          className="h-auto min-h-12 rounded-full px-5 py-2 font-semibold whitespace-normal"
+          className="h-auto min-h-12 max-w-full rounded-xl px-5 py-2 font-semibold whitespace-normal"
         >
           Refresh
         </Button>

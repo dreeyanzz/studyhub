@@ -1,8 +1,8 @@
 'use client'
 
-// The Seeker portal's navigation (STORY-17, TSK-17.5). Before it, the portal header
-// had only Log out, and the dashboard hid its Find a Space card while the Seeker held
-// a unit, so the portal had no way out but the browser's back button.
+// The Seeker portal's navigation (STORY-17, TSK-17.5, D-100). Styled on the Worq
+// Kit bar pattern (ST-08, ST-11): plain ink words with a 2px emerald underline on
+// the active section, zero heavy pill fill, and 48x48 px touch targets (SRS §3.2.2).
 //
 // "My reservations" links to the reservation history that STORY-16 built at
 // /seeker/reservations (#433). The hold pages under /seeker/reservations/[id] belong to
@@ -13,7 +13,6 @@ import { usePathname } from 'next/navigation'
 import { MotionConfig, motion } from 'framer-motion'
 import { History, LayoutDashboard, Search } from 'lucide-react'
 
-import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 const NAV_TRANSITION_KEY = 'worq:nav-transition'
@@ -47,12 +46,10 @@ export function reservationsCurrent(pathname: string): 'page' | 'true' | undefin
 }
 
 // min-h-12 min-w-12: a 48 x 48 px target (SRS §3.2.2).
-const linkClass = cn(
-  buttonVariants({ variant: 'ghost' }),
-  'relative isolate h-auto min-h-12 min-w-12 max-w-full rounded-xl px-4 py-2 whitespace-normal wrap-anywhere text-white/85 transition-colors duration-200 hover:bg-sidebar-accent hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar active:scale-[0.98]',
-)
-const currentTextClass =
-  'text-brass-foreground hover:bg-transparent hover:text-brass-foreground'
+const linkClass =
+  'group relative inline-flex h-auto min-h-12 min-w-12 max-w-full items-center gap-2 rounded-[10px] px-3 py-2 text-[15px] font-medium whitespace-normal wrap-anywhere text-[#173c2d] transition-colors duration-150 hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]'
+
+const currentTextClass = 'font-semibold text-[#173c2d]'
 
 const PILL_SPRING = {
   type: 'spring' as const,
@@ -90,7 +87,7 @@ export function SeekerNav() {
     }
   }, [])
 
-  const pillInitial = slideFromRight ? { x: 140, opacity: 0.75 } : false
+  const barInitial = slideFromRight ? { x: 120, opacity: 0.6 } : false
 
   return (
     <MotionConfig reducedMotion="user">
@@ -103,40 +100,57 @@ export function SeekerNav() {
           aria-current={dashboard}
           className={cn(linkClass, dashboard && currentTextClass)}
         >
+          <LayoutDashboard
+            aria-hidden="true"
+            className={cn(
+              'size-4 shrink-0',
+              dashboard ? 'text-[#215c3f]' : 'text-[#3c4d41] group-hover:text-[#215c3f]',
+            )}
+          />
+          <span>Dashboard</span>
           {dashboard && (
             <motion.span
               layoutId="seeker-nav-highlight"
               aria-hidden="true"
-              initial={pillInitial}
+              initial={barInitial}
               animate={{ x: 0, opacity: 1 }}
               transition={PILL_SPRING}
-              className="absolute inset-0 -z-10 rounded-xl bg-brass shadow-sm"
+              className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[2px] rounded-full bg-[#215c3f]"
             />
           )}
-          <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
-          Dashboard
         </Link>
         <Link
           href={RESERVATIONS_PATH}
           aria-current={reservations}
           className={cn(linkClass, reservations && currentTextClass)}
         >
+          <History
+            aria-hidden="true"
+            className={cn(
+              'size-4 shrink-0',
+              reservations
+                ? 'text-[#215c3f]'
+                : 'text-[#3c4d41] group-hover:text-[#215c3f]',
+            )}
+          />
+          <span>My reservations</span>
           {reservations && (
             <motion.span
               layoutId="seeker-nav-highlight"
               aria-hidden="true"
-              initial={pillInitial}
+              initial={barInitial}
               animate={{ x: 0, opacity: 1 }}
               transition={PILL_SPRING}
-              className="absolute inset-0 -z-10 rounded-xl bg-brass shadow-sm"
+              className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[2px] rounded-full bg-[#215c3f]"
             />
           )}
-          <History aria-hidden="true" className="size-4 shrink-0" />
-          My reservations
         </Link>
         <Link href="/spaces" onClick={markToSpacesTransition} className={linkClass}>
-          <Search aria-hidden="true" className="size-4 shrink-0" />
-          Find a Space
+          <Search
+            aria-hidden="true"
+            className="size-4 shrink-0 text-[#3c4d41] group-hover:text-[#215c3f]"
+          />
+          <span>Find a Space</span>
         </Link>
       </nav>
     </MotionConfig>

@@ -3,18 +3,17 @@ import { redirect } from 'next/navigation'
 
 import { WorqMark } from '@/components/brand/worq-mark'
 import { NotificationBell } from '@/components/notifications/notification-bell'
-import { buttonVariants } from '@/components/ui/button'
 import { getSeekerNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/server'
-import { cn } from '@/lib/utils'
 
 import { SeekerNav } from './seeker-nav'
 import { SeekerProfileDialog } from './seeker-profile-dialog'
 
 /**
- * SeekerHeader component (STORY-04, STORY-17): Deep Night Pine + Lamp Brass portal
- * top navigator matching Administrator dashboard chrome, with floating Profile access
- * and Sign out.
+ * SeekerHeader component (STORY-04, STORY-17, D-100): Worq Kit compliant sticky
+ * top navigation bar (#f8f9f3 ground, #173c2d deep pine ink, 1px hairline border,
+ * 48px touch targets, equal .wrap edges) with Seeker portal links, notifications,
+ * and profile menu.
  */
 export async function SeekerHeader() {
   const supabase = await createClient()
@@ -40,31 +39,28 @@ export async function SeekerHeader() {
   const notifications = await getSeekerNotifications(supabase)
 
   return (
-    <header className="z-40 px-3 pt-3 pb-1 sm:px-6 lg:sticky lg:top-0 lg:px-8">
-      <div className="flex w-full flex-wrap items-center justify-between gap-4 rounded-2xl border border-sidebar-border bg-sidebar px-4 py-2.5 text-sidebar-foreground shadow-float">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <Link
-            href="/seeker"
-            aria-label="Worq home"
-            className={cn(
-              buttonVariants({ variant: 'ghost' }),
-              'h-auto min-h-12 max-w-full shrink gap-2.5 rounded-xl px-2 py-1.5 font-heading text-xl font-bold tracking-[-0.03em] whitespace-normal text-white hover:bg-white/10 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-background shadow-2xs"
-            >
-              <WorqMark className="size-7" />
-            </span>
-            <span>Worq</span>
-          </Link>
-          <span aria-hidden="true" className="hidden h-6 w-px bg-white/15 sm:block" />
+    <header className="sticky top-0 z-40 border-b border-[#173c2d]/12 bg-[#f8f9f3]/95 px-4 text-[#173c2d] backdrop-blur-md sm:px-6 lg:px-8">
+      <div className="mx-auto flex min-h-[72px] w-full max-w-[1280px] flex-wrap items-center justify-between gap-x-8 gap-y-1 py-2">
+        <Link
+          href="/seeker"
+          aria-label="Worq home"
+          className="inline-flex min-h-12 min-w-12 shrink-0 items-center gap-2 rounded-[10px] pr-2 font-heading text-[22px] leading-none font-medium tracking-[-0.02em] text-[#173c2d] transition-colors hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+        >
+          <WorqMark className="size-7 shrink-0" />
+          <span>Worq</span>
+        </Link>
+
+        <div className="order-3 w-full border-t border-[#173c2d]/10 pt-1 md:order-none md:w-auto md:flex-1 md:border-t-0 md:pt-0">
           <SeekerNav />
         </div>
 
-        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">
-          <NotificationBell items={notifications} portalKey="seeker" align="right" />
+        <div className="order-2 flex shrink-0 items-center gap-2.5 md:order-none">
+          <NotificationBell
+            items={notifications}
+            portalKey="seeker"
+            align="right"
+            tone="light"
+          />
           <SeekerProfileDialog
             profile={{
               full_name: profile.full_name,

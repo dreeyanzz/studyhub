@@ -6,13 +6,24 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
+import { formatCountdown, secondsRemaining } from '@/lib/check-in/countdown'
 import { countdownAnnouncement, minutesLeft } from '@/lib/reservations/format'
 
 /** At the lapse, ask the server again at most this often, in case the clocks differ. */
 const LAPSE_REFRESH_MS = 5000
 
-export function PaymentCountdown({ deadline }: { deadline: string }) {
+/** Standard 10-minute sandbox payment window (600 s) for the visual progress rail. */
+const PAYMENT_WINDOW_SECONDS = 600
+
+export function PaymentCountdown({
+  deadline,
+  variant = 'inline',
+}: {
+  deadline: string
+  variant?: 'inline' | 'display'
+}) {
   const router = useRouter()
+  const [seconds, setSeconds] = useState(() => secondsRemaining(deadline))
   const [minutes, setMinutes] = useState(() => minutesLeft(deadline))
   const [announcement, setAnnouncement] = useState('')
   const lastMinutes = useRef(minutes)
@@ -20,6 +31,8 @@ export function PaymentCountdown({ deadline }: { deadline: string }) {
 
   useEffect(() => {
     const timer = setInterval(() => {
+      const nextSeconds = secondsRemaining(deadline)
+      setSeconds(nextSeconds)
       const now = minutesLeft(deadline)
       if (now !== lastMinutes.current) {
         lastMinutes.current = now
@@ -36,6 +49,32 @@ export function PaymentCountdown({ deadline }: { deadline: string }) {
     }, 1000)
     return () => clearInterval(timer)
   }, [deadline, router])
+
+  if (variant === 'display') {
+    const pct = Math.max(0, Math.min(100, (seconds / PAYMENT_WINDOW_SECONDS) * 100))
+    return (
+      <div className="wq-res-timer-block">
+        <div className="wq-res-timer-readout" aria-hidden="true">
+          <span className="wq-res-timer-digits" suppressHydrationWarning>
+            {formatCountdown(seconds)}
+          </span>
+          <span className="wq-res-timer-sub" suppressHydrationWarning>
+            {minutes === 1 ? '1 min left to pay' : `${minutes} min left to pay`}
+          </span>
+        </div>
+        <div className="wq-res-timer-bar" aria-hidden="true">
+          <div
+            className="wq-res-timer-bar__fill"
+            style={{ width: `${pct}%` }}
+            suppressHydrationWarning
+          />
+        </div>
+        <span className="sr-only" aria-live="polite">
+          {announcement}
+        </span>
+      </div>
+    )
+  }
 
   return (
     <>

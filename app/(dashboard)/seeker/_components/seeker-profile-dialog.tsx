@@ -97,8 +97,8 @@ export function SeekerProfileDialog({
             })
           }}
           className={cn(
-            'relative flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-brass/50 bg-brass/20 transition-all hover:border-brass hover:ring-2 hover:ring-brass/30 focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar focus-visible:outline-none',
-            open && 'border-brass ring-2 ring-brass/40',
+            'relative flex size-12 shrink-0 items-center justify-center rounded-full border border-[#173c2d]/22 bg-[#e5eddc] text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#ddebcc] focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f8f9f3] focus-visible:outline-none',
+            open && 'border-[#215c3f] bg-[#ddebcc]',
             triggerClassName,
           )}
         >
@@ -112,15 +112,11 @@ export function SeekerProfileDialog({
           ) : (
             <span
               aria-hidden="true"
-              className="font-heading text-sm font-bold text-brass"
+              className="font-heading text-sm font-semibold text-[#173c2d]"
             >
               {initial}
             </span>
           )}
-          <span
-            className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-sidebar bg-emerald-400"
-            aria-hidden="true"
-          />
         </button>
       ) : (
         <Button
@@ -156,17 +152,17 @@ export function SeekerProfileDialog({
         >
           {editing ? (
             <>
-              <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar px-4 py-3 text-sidebar-foreground">
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[#173c2d]/12 bg-[#f8f9f3] px-4 py-3 text-[#173c2d]">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setEditing(false)}
                     aria-label="Back to account menu"
-                    className="inline-flex size-8 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
+                    className="inline-flex size-10 items-center justify-center rounded-[10px] text-[#173c2d] transition-colors hover:bg-[#e5eddc] focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:outline-none"
                   >
-                    <ArrowLeft aria-hidden="true" className="size-4 text-brass" />
+                    <ArrowLeft aria-hidden="true" className="size-4 text-[#215c3f]" />
                   </button>
-                  <span className="font-heading text-sm font-bold tracking-[-0.01em] text-white">
+                  <span className="font-heading text-sm font-semibold tracking-[-0.01em] text-[#173c2d]">
                     Edit Profile
                   </span>
                 </div>
@@ -179,7 +175,7 @@ export function SeekerProfileDialog({
                     setOpen(false)
                     setEditing(false)
                   }}
-                  className="size-9 rounded-xl text-white/80 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brass"
+                  className="size-10 rounded-[10px] text-[#173c2d] hover:bg-[#e5eddc] hover:text-[#173c2d] focus-visible:ring-2 focus-visible:ring-[#215c3f]"
                 >
                   <X aria-hidden="true" className="size-4" />
                 </Button>
@@ -202,7 +198,7 @@ export function SeekerProfileDialog({
                 ) : (
                   <div
                     aria-hidden="true"
-                    className="flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-primary to-forest-mid font-heading text-xl font-bold text-white shadow-sm"
+                    className="flex size-16 items-center justify-center rounded-full bg-[#215c3f] font-heading text-xl font-semibold text-[#f8f9f3]"
                   >
                     {initial}
                   </div>
@@ -228,27 +224,30 @@ export function SeekerProfileDialog({
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:outline-none"
                 >
-                  <Pencil aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                  <Pencil aria-hidden="true" className="size-4 shrink-0 text-[#215c3f]" />
                   <span>Edit Profile</span>
                 </button>
 
                 <Link
                   href="/seeker/reservations"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:outline-none"
                 >
-                  <History aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                  <History
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-[#215c3f]"
+                  />
                   <span>My reservations</span>
                 </Link>
 
                 <Link
                   href="/spaces"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:outline-none"
                 >
-                  <Search aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                  <Search aria-hidden="true" className="size-4 shrink-0 text-[#215c3f]" />
                   <span>Find a Space</span>
                 </Link>
               </div>
@@ -258,7 +257,7 @@ export function SeekerProfileDialog({
               <LogoutButton
                 variant="ghost"
                 size="default"
-                className="h-auto min-h-11 w-full justify-start gap-3 rounded-xl px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="h-auto min-h-12 w-full justify-start gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <LogOut aria-hidden="true" className="size-4 shrink-0" />
                 <span>Log out</span>
