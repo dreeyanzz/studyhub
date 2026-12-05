@@ -1,70 +1,175 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+} from 'framer-motion'
 import {
   Activity,
-  Building2,
+  ArrowUpRight,
   ChevronDown,
   ChevronUp,
   LayoutGrid,
-  LineChart,
   Star,
   Users,
 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
 import type { HostPortalAnalytics, HostSpaceMetrics } from '@/lib/data/host-analytics'
 import { cn } from '@/lib/utils'
 
+import { HOST_INDICATOR_SPRING } from './host-motion'
+
 interface HostAnalyticsPanelProps {
   analytics: HostPortalAnalytics
+  section?: 'overview' | 'breakdown' | 'all'
+  closingAction?: ReactNode
 }
 
 type BreakdownFilter = 'all' | 'verified' | 'pending' | 'attention'
 
-const statusTag: Record<
+const statusTone: Record<
   'verified' | 'pending' | 'rejected' | 'taken_down',
-  { label: string; className: string }
+  { label: string; tone: 'verified' | 'pending' | 'attention' }
 > = {
-  verified: {
-    label: 'Verified',
-    className: 'border-primary/25 bg-accent text-primary',
-  },
-  pending: {
-    label: 'Pending',
-    className: 'border-brass-border/60 bg-brass-soft text-brass-foreground',
-  },
-  rejected: {
-    label: 'Rejected',
-    className: 'border-destructive/30 bg-destructive/10 text-destructive',
-  },
-  taken_down: {
-    label: 'Taken down',
-    className: 'border-destructive/30 bg-destructive/10 text-destructive',
-  },
+  verified: { label: 'Verified', tone: 'verified' },
+  pending: { label: 'Pending', tone: 'pending' },
+  rejected: { label: 'Rejected', tone: 'attention' },
+  taken_down: { label: 'Taken down', tone: 'attention' },
 }
 
 const DONUT_RADIUS = 44
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
 
-function shortHubLabel(name: string): string {
+function shortSpaceLabel(name: string): string {
   const trimmed = name.trim()
-  if (trimmed.length <= 13) return trimmed
+  if (trimmed.length <= 12) return trimmed
   return `${trimmed.slice(0, 11)}…`
 }
 
+function KpiMeterSvg({
+  ratio,
+  color,
+  track = '#e5eddc',
+  label,
+}: {
+  ratio: number
+  color: string
+  track?: string
+  label: string
+}) {
+  const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0))
+  const fillWidth = Math.max(clamped > 0 ? 6 : 0, Math.round(clamped * 160))
+
+  return (
+    <svg
+      viewBox="0 0 160 8"
+      role="img"
+      aria-label={label}
+      className="h-2 w-full overflow-hidden rounded-full"
+      preserveAspectRatio="none"
+    >
+      <rect x="0" y="0" width="160" height="8" rx="4" fill={track} />
+      {fillWidth > 0 && (
+        <rect x="0" y="0" width={fillWidth} height="8" rx="4" fill={color} />
+      )}
+    </svg>
+  )
+}
+
 /**
- * Executive Host Analytics Suite (STORY-17):
- * Highlights critical live occupancy & hold metrics, renders an interactive SVG
- * Occupancy Rate line & area graph with full-width cursor hover tooltips, and
- * presents a clean, progressive-disclosure Raw Hub Breakdown.
+ * Dealt taste-skill moment: `word-highlight` (moments.mjs pick --page software).
+ * Illuminates each word of the live operational summary in ink as the section
+ * crosses the viewport, accenting the live open-unit count, and rests fully lit
+ * under prefers-reduced-motion or without JS.
  */
-export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
-  const [expanded, setExpanded] = useState(true)
+function WordHighlightSummary({
+  availableUnits,
+  totalUnits,
+  verifiedSpaces,
+}: {
+  availableUnits: number
+  totalUnits: number
+  verifiedSpaces: number
+}) {
+  const shouldReduceMotion = useReducedMotion()
+  const ref = useRef<HTMLParagraphElement>(null)
+  const [litCount, setLitCount] = useState(999)
+
+  const tokens: Array<{ text: string; strong?: boolean }> = useMemo(
+    () => [
+      { text: 'Across' },
+      { text: `${verifiedSpaces}` },
+      { text: verifiedSpaces === 1 ? 'verified Space,' : 'verified Spaces,' },
+      { text: `${availableUnits}`, strong: true },
+      { text: 'of', strong: true },
+      { text: `${totalUnits}`, strong: true },
+      { text: 'units', strong: true },
+      { text: 'are' },
+      { text: 'open' },
+      { text: 'for' },
+      { text: 'immediate' },
+      { text: 'holds.' },
+    ],
+    [availableUnits, totalUnits, verifiedSpaces],
+  )
+
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start 0.9', 'center 0.45'],
+  })
+
+  useMotionValueEvent(scrollYProgress, 'change', (progress) => {
+    if (shouldReduceMotion) {
+      setLitCount(tokens.length)
+      return
+    }
+    setLitCount(Math.max(3, Math.round(progress * tokens.length)))
+  })
+
+  return (
+    <div>
+      <p ref={ref} className="wq-hs-moment">
+        {tokens.map((token, idx) => {
+          const isOn = shouldReduceMotion || idx < litCount
+          const wordSpan = (
+            <span className={cn('wq-hs-moment__word', isOn && 'is-on')}>
+              {token.text}
+            </span>
+          )
+          return (
+            <span key={`${token.text}-${idx}`}>
+              {token.strong ? <strong>{wordSpan}</strong> : wordSpan}
+              {idx < tokens.length - 1 ? ' ' : ''}
+            </span>
+          )
+        })}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * Operational Host Analytics Suite (STORY-17, D-031, D-100):
+ * Renders real Postgres occupancy, active holds, mapped units, and review averages
+ * with tabular numerals, an interactive occupancy curve, a native-SVG seat-mix ring,
+ * and a status-filtered Space breakdown with Framer Motion layoutId tabs.
+ */
+export function HostAnalyticsPanel({
+  analytics,
+  section = 'all',
+  closingAction,
+}: HostAnalyticsPanelProps) {
+  const shouldReduceMotion = useReducedMotion()
   const [breakdownFilter, setBreakdownFilter] = useState<BreakdownFilter>('all')
-  const [hoveredHubId, setHoveredHubId] = useState<string | null>(null)
-  const [selectedHubId, setSelectedHubId] = useState<string | null>(null)
-  const [expandedHubIds, setExpandedHubIds] = useState<Record<string, boolean>>({})
+  const [hoveredSpaceId, setHoveredSpaceId] = useState<string | null>(null)
+  const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null)
+  const [expandedSpaceIds, setExpandedSpaceIds] = useState<Record<string, boolean>>({})
 
   const spaceMetrics = useMemo(() => Object.values(analytics.bySpaceId), [analytics])
 
@@ -86,19 +191,27 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
   const heldArc = (heldTotal / totalUnitsSafe) * DONUT_CIRCUMFERENCE
   const openArc = (analytics.availableUnits / totalUnitsSafe) * DONUT_CIRCUMFERENCE
 
-  // Build Occupancy Rate line graph points: if the Host has multiple hubs, plot
-  // live occupancy across hubs; if 1 hub, plot its 4-stage capacity curve.
+  // Plot top 5 Spaces by utilization (then capacity) so x-axis labels never collide.
   const lineSeries = useMemo(() => {
     if (spaceMetrics.length >= 2) {
-      return spaceMetrics.slice(0, 8).map((row) => ({
-        id: row.spaceId,
-        label: shortHubLabel(row.spaceName),
-        fullName: row.spaceName,
-        utilization: row.utilizationPercent,
-        occupiedAndHeld: row.occupiedUnits + row.reservedUnits + row.pendingPaymentUnits,
-        open: row.availableUnits,
-        total: row.totalUnits,
-      }))
+      return [...spaceMetrics]
+        .sort((a, b) => {
+          if (b.utilizationPercent !== a.utilizationPercent) {
+            return b.utilizationPercent - a.utilizationPercent
+          }
+          return b.totalUnits - a.totalUnits
+        })
+        .slice(0, 5)
+        .map((row) => ({
+          id: row.spaceId,
+          label: shortSpaceLabel(row.spaceName),
+          fullName: row.spaceName,
+          utilization: row.utilizationPercent,
+          occupiedAndHeld:
+            row.occupiedUnits + row.reservedUnits + row.pendingPaymentUnits,
+          open: row.availableUnits,
+          total: row.totalUnits,
+        }))
     }
     const single: HostSpaceMetrics | undefined = spaceMetrics[0]
     if (!single) return []
@@ -108,7 +221,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
       {
         id: `${single.spaceId}-mapped`,
         label: 'Mapped',
-        fullName: `${single.spaceName} · Total Mapped`,
+        fullName: `${single.spaceName} · Total mapped`,
         utilization: 100,
         occupiedAndHeld: single.totalUnits,
         open: single.availableUnits,
@@ -116,7 +229,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
       },
       {
         id: `${single.spaceId}-open`,
-        label: 'Open',
+        label: 'Available',
         fullName: `${single.spaceName} · Available`,
         utilization: Math.round((single.availableUnits / totalSafe) * 100),
         occupiedAndHeld: 0,
@@ -125,7 +238,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
       },
       {
         id: `${single.spaceId}-in-use`,
-        label: 'In Use',
+        label: 'Occupied',
         fullName: `${single.spaceName} · Occupied`,
         utilization: Math.round((single.occupiedUnits / totalSafe) * 100),
         occupiedAndHeld: single.occupiedUnits,
@@ -135,7 +248,7 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
       {
         id: `${single.spaceId}-held`,
         label: 'Held',
-        fullName: `${single.spaceName} · Reserved / Held`,
+        fullName: `${single.spaceName} · Reserved or pending`,
         utilization: Math.round((held / totalSafe) * 100),
         occupiedAndHeld: held,
         open: single.availableUnits,
@@ -144,13 +257,12 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
     ]
   }, [spaceMetrics])
 
-  // SVG coordinate space
-  const chartW = 560
-  const chartH = 210
-  const padL = 40
-  const padR = 24
-  const padT = 38
-  const padB = 34
+  const chartW = 600
+  const chartH = 208
+  const padL = 44
+  const padR = 40
+  const padT = 32
+  const padB = 32
   const plotW = chartW - padL - padR
   const plotH = chartH - padT - padB
 
@@ -164,8 +276,8 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
   })
 
   const activeCoord =
-    coords.find((c) => c.id === hoveredHubId) ??
-    coords.find((c) => c.id === selectedHubId) ??
+    coords.find((c) => c.id === hoveredSpaceId) ??
+    coords.find((c) => c.id === selectedSpaceId) ??
     coords[0] ??
     null
 
@@ -181,180 +293,159 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
 
   const stepWidth = coords.length > 1 ? plotW / (coords.length - 1) : plotW
 
-  const toggleHubRow = (spaceId: string) => {
-    setExpandedHubIds((prev) => ({ ...prev, [spaceId]: !prev[spaceId] }))
+  const toggleSpaceRow = (spaceId: string) => {
+    setExpandedSpaceIds((prev) => ({ ...prev, [spaceId]: !prev[spaceId] }))
   }
 
+  const filterTabs = [
+    { key: 'all', label: `All (${spaceMetrics.length})` },
+    { key: 'verified', label: `Verified (${analytics.verifiedSpaces})` },
+    { key: 'pending', label: `Pending (${analytics.pendingSpaces})` },
+    { key: 'attention', label: `Needs action (${analytics.needsActionSpaces})` },
+  ] as const
+
+  const showOverview = section === 'overview' || section === 'all'
+  const showBreakdown = section === 'breakdown' || section === 'all'
+
   return (
-    <section
-      aria-labelledby="host-analytics-heading"
-      className="space-y-5 rounded-3xl border border-border/80 bg-card/85 p-4 wrap-anywhere shadow-card sm:p-6"
-    >
-      {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sidebar text-brass shadow-2xs">
-            <LineChart aria-hidden="true" className="size-5" />
-          </div>
-          <div className="min-w-0 space-y-0.5">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-              Portfolio Telemetry · Live Postgres
-            </p>
-            <h2
-              id="host-analytics-heading"
-              className="font-heading text-xl font-bold tracking-[-0.02em] wrap-anywhere text-foreground sm:text-2xl"
-            >
-              Study Hub Analytics &amp; Breakdown
-            </h2>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-brass-border/70 bg-brass-soft px-3.5 py-1.5 font-mono text-xs font-semibold text-brass-foreground shadow-2xs">
-            <span aria-hidden="true" className="size-2 rounded-full bg-brass-hover" />
-            <span>{analytics.activeHoldsCount} active holds right now</span>
-          </span>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setExpanded((prev) => !prev)}
-            aria-expanded={expanded}
-            className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-xl border-border bg-card px-4 py-2 text-xs font-semibold whitespace-normal hover:bg-surface-subtle"
-          >
-            {expanded ? (
-              <>
-                <ChevronUp aria-hidden="true" className="size-4 text-primary" />
-                <span>Hide analytics</span>
-              </>
-            ) : (
-              <>
-                <ChevronDown aria-hidden="true" className="size-4 text-primary" />
-                <span>Show analytics</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
-
-      {/* 4 Highlighted Executive KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {/* Highlighted Hero Metric: Live Occupancy */}
-        <div className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-secondary/50 p-4 shadow-2xs">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-xs">
-            <Activity className="size-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold wrap-anywhere text-primary">
-              Live Occupancy
-            </p>
-            <p className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-              {analytics.overallUtilizationPercent}%
-            </p>
-            <p className="text-xs wrap-anywhere text-muted-foreground">
-              {analytics.occupiedUnits} in use · {analytics.availableUnits} open
-            </p>
-          </div>
-        </div>
-
-        {/* Highlighted Metric: Active Holds & Reservations */}
-        <div className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-brass-border/60 bg-brass-soft/45 p-4 shadow-2xs">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brass text-brass-foreground shadow-xs">
-            <Users className="size-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold wrap-anywhere text-brass-foreground">
-              Reserved &amp; Held
-            </p>
-            <p className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-              {heldTotal}
-            </p>
-            <p className="text-xs wrap-anywhere text-muted-foreground">
-              {analytics.reservedUnits} reserved · {analytics.pendingPaymentUnits}{' '}
-              awaiting pay
-            </p>
-          </div>
-        </div>
-
-        {/* Portfolio Capacity */}
-        <div className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4 shadow-2xs">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
-            <LayoutGrid className="size-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold wrap-anywhere text-muted-foreground">
-              Mapped Capacity
-            </p>
-            <p className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-              {analytics.totalUnits}
-            </p>
-            <p className="text-xs wrap-anywhere text-muted-foreground">
-              {analytics.verifiedSpaces} live · {analytics.pendingSpaces} pending hubs
-            </p>
-          </div>
-        </div>
-
-        {/* Seeker Rating */}
-        <div className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4 shadow-2xs">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-primary">
-            <Star className="size-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold wrap-anywhere text-muted-foreground">
-              Seeker Rating
-            </p>
-            <p className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-              {analytics.averageRating !== null ? `${analytics.averageRating} ★` : '—'}
-            </p>
-            <p className="text-xs wrap-anywhere text-muted-foreground">
-              {analytics.totalReviews === 1
-                ? '1 verified review'
-                : `${analytics.totalReviews} verified reviews`}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {expanded && (
-        <div className="space-y-5">
-          {/* Occupancy Rate Line Graph + Seat State Distribution */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            {/* Interactive Occupancy Rate Line & Area Chart */}
-            <article className="flex flex-col justify-between space-y-4 rounded-2xl border border-border/80 bg-surface-subtle/50 p-4 sm:p-5 lg:col-span-2">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
-                    {spaceMetrics.length >= 2
-                      ? 'Cross-Hub Occupancy Rate'
-                      : 'Hub Capacity Occupancy'}
-                  </p>
-                  <h3 className="font-heading text-lg font-bold wrap-anywhere text-foreground">
-                    Live Occupancy Rate (%)
-                  </h3>
-                </div>
-
-                {activeCoord ? (
-                  <div className="rounded-xl border border-primary/25 bg-card px-3 py-1.5 text-right shadow-2xs">
-                    <p className="text-[11px] font-semibold text-muted-foreground">
-                      {activeCoord.fullName}
-                    </p>
-                    <p className="font-mono text-sm font-bold text-primary tabular-nums">
-                      {activeCoord.utilization}% occupied · {activeCoord.occupiedAndHeld}/
-                      {activeCoord.total} units
-                    </p>
-                  </div>
-                ) : null}
+    <MotionConfig reducedMotion="user">
+      <div className="grid gap-4">
+        {showOverview && (
+          <>
+            {/* 4-Metric Operational KPI Strip (20px icons + SVG gauges) */}
+            <dl className="wq-hs-kpi-grid">
+              <div className="wq-hs-kpi wq-hs-kpi--accent">
+                <dt className="wq-hs-kpi__head">
+                  <span className="wq-hs-kpi__label">Occupancy rate</span>
+                  <Activity
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-[#215c3f]"
+                  />
+                </dt>
+                <dd className="wq-hs-kpi__val">{analytics.overallUtilizationPercent}%</dd>
+                <dd className="m-0">
+                  <KpiMeterSvg
+                    ratio={analytics.overallUtilizationPercent / 100}
+                    color="#215c3f"
+                    track="#d8e5cb"
+                    label={`${analytics.overallUtilizationPercent}% occupancy rate`}
+                  />
+                </dd>
+                <dd className="wq-hs-kpi__meta">
+                  {analytics.occupiedUnits} occupied · {analytics.availableUnits} open
+                </dd>
               </div>
 
-              {coords.length > 0 ? (
-                <div className="space-y-2.5">
+              <div className="wq-hs-kpi wq-hs-kpi--brass">
+                <dt className="wq-hs-kpi__head">
+                  <span className="wq-hs-kpi__label">Reserved and held</span>
+                  <Users aria-hidden="true" className="size-5 shrink-0 text-[#45360b]" />
+                </dt>
+                <dd className="wq-hs-kpi__val">{heldTotal}</dd>
+                <dd className="m-0">
+                  <KpiMeterSvg
+                    ratio={heldTotal / totalUnitsSafe}
+                    color="#b79248"
+                    track="#efe2bc"
+                    label={`${heldTotal} reserved or pending payment units`}
+                  />
+                </dd>
+                <dd className="wq-hs-kpi__meta">
+                  {analytics.reservedUnits} reserved · {analytics.pendingPaymentUnits}{' '}
+                  pending payment
+                </dd>
+              </div>
+
+              <div className="wq-hs-kpi">
+                <dt className="wq-hs-kpi__head">
+                  <span className="wq-hs-kpi__label">Mapped units</span>
+                  <LayoutGrid
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-[#215c3f]"
+                  />
+                </dt>
+                <dd className="wq-hs-kpi__val">{analytics.totalUnits}</dd>
+                <dd className="m-0">
+                  <KpiMeterSvg
+                    ratio={
+                      analytics.totalSpaces > 0
+                        ? analytics.verifiedSpaces / analytics.totalSpaces
+                        : 0
+                    }
+                    color="#173c2d"
+                    track="#e5eddc"
+                    label={`${analytics.verifiedSpaces} of ${analytics.totalSpaces} Spaces verified`}
+                  />
+                </dd>
+                <dd className="wq-hs-kpi__meta">
+                  {analytics.verifiedSpaces} verified · {analytics.pendingSpaces} pending
+                </dd>
+              </div>
+
+              <div className="wq-hs-kpi">
+                <dt className="wq-hs-kpi__head">
+                  <span className="wq-hs-kpi__label">Average rating</span>
+                  <Star aria-hidden="true" className="size-5 shrink-0 text-[#215c3f]" />
+                </dt>
+                <dd className="wq-hs-kpi__val">
+                  {analytics.averageRating !== null
+                    ? `${analytics.averageRating} / 5`
+                    : '—'}
+                </dd>
+                <dd className="m-0">
+                  <KpiMeterSvg
+                    ratio={
+                      analytics.averageRating !== null ? analytics.averageRating / 5 : 0
+                    }
+                    color="#215c3f"
+                    track="#e5eddc"
+                    label={
+                      analytics.averageRating !== null
+                        ? `${analytics.averageRating} out of 5 average rating`
+                        : 'No ratings yet'
+                    }
+                  />
+                </dd>
+                <dd className="wq-hs-kpi__meta">
+                  {analytics.totalReviews === 1
+                    ? '1 visible review'
+                    : `${analytics.totalReviews} visible reviews`}
+                </dd>
+              </div>
+            </dl>
+
+            {/* Occupancy Line Chart + Unit State Mix Ring */}
+            <div className="wq-hs-charts-grid">
+              <article className="card wq-hs-panel wq-hs-chart-main flex flex-col justify-between gap-3 p-4 sm:p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                      Occupancy by Space
+                    </p>
+                    <p className="text-[14px] text-[#3c4d41]">
+                      {activeCoord
+                        ? `${activeCoord.fullName}: ${activeCoord.utilization}% (${activeCoord.occupiedAndHeld} of ${activeCoord.total} units engaged)`
+                        : 'Select or hover a point to inspect unit usage.'}
+                    </p>
+                  </div>
+
+                  <span className="wq-hs-status" data-tone="pending">
+                    <span aria-hidden="true" className="wq-hs-status-dot" />
+                    <span className="tabular-nums">
+                      {analytics.activeHoldsCount}{' '}
+                      {analytics.activeHoldsCount === 1 ? 'active hold' : 'active holds'}
+                    </span>
+                  </span>
+                </div>
+
+                {coords.length > 0 ? (
                   <div className="w-full">
                     <svg
                       viewBox={`0 0 ${chartW} ${chartH}`}
                       role="img"
-                      aria-label="Interactive line graph showing live occupancy rate across your study hubs"
-                      onMouseLeave={() => setHoveredHubId(null)}
-                      className="h-52 w-full overflow-visible sm:h-56"
+                      aria-label="Line chart of live occupancy percentage across your Spaces"
+                      onMouseLeave={() => setHoveredSpaceId(null)}
+                      className="h-auto max-h-48 w-full sm:max-h-52"
                     >
                       <defs>
                         <linearGradient
@@ -364,12 +455,11 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                           x2="0"
                           y2="1"
                         >
-                          <stop offset="0%" stopColor="#173c2d" stopOpacity="0.24" />
-                          <stop offset="100%" stopColor="#173c2d" stopOpacity="0.02" />
+                          <stop offset="0%" stopColor="#215c3f" stopOpacity="0.2" />
+                          <stop offset="100%" stopColor="#215c3f" stopOpacity="0.01" />
                         </linearGradient>
                       </defs>
 
-                      {/* Horizontal Reference Gridlines */}
                       {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
                         const y = padT + plotH - ratio * plotH
                         const tickLabel = `${Math.round(ratio * 100)}%`
@@ -380,15 +470,15 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                               y1={y}
                               x2={chartW - padR}
                               y2={y}
-                              stroke="currentColor"
+                              stroke="#173c2d"
                               strokeOpacity="0.12"
                               strokeDasharray={ratio === 0 ? undefined : '4 4'}
                             />
                             <text
-                              x={padL - 8}
-                              y={y + 3.5}
+                              x={padL - 10}
+                              y={y + 4}
                               textAnchor="end"
-                              className="fill-muted-foreground font-mono text-[10px] tabular-nums"
+                              className="fill-[#3c4d41] font-mono text-[12px] tabular-nums"
                             >
                               {tickLabel}
                             </text>
@@ -396,54 +486,49 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                         )
                       })}
 
-                      {/* Soft Area Under Occupancy Curve */}
                       <path d={areaPath} fill="url(#host-occupancy-area)" />
 
-                      {/* Occupancy Line */}
                       {coords.length > 1 && (
                         <polyline
                           fill="none"
-                          stroke="#173c2d"
-                          strokeWidth="3"
+                          stroke="#215c3f"
+                          strokeWidth="2.5"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           points={linePoints}
                         />
                       )}
 
-                      {/* Active Crosshair Guide */}
                       {activeCoord && (
                         <line
                           x1={activeCoord.x}
                           y1={padT}
                           x2={activeCoord.x}
                           y2={padT + plotH}
-                          stroke="#b68422"
-                          strokeOpacity="0.55"
+                          stroke="#b79248"
+                          strokeOpacity="0.7"
                           strokeWidth="1.5"
                           strokeDasharray="3 3"
                         />
                       )}
 
-                      {/* Data Points + Always-Visible % Labels + Full-Column Hover Bands */}
                       {coords.map((pt) => {
                         const isActive = activeCoord?.id === pt.id
                         const bandLeft = Math.max(padL, pt.x - stepWidth / 2)
                         const bandRight = Math.min(chartW - padR, pt.x + stepWidth / 2)
-                        const bandWidth = Math.max(24, bandRight - bandLeft)
+                        const bandWidth = Math.max(32, bandRight - bandLeft)
 
                         return (
                           <g key={pt.id}>
-                            {/* Value badge above every data point so no part looks blank */}
                             <text
                               x={pt.x}
-                              y={Math.max(14, pt.y - 11)}
+                              y={Math.max(16, pt.y - 12)}
                               textAnchor="middle"
                               className={cn(
-                                'font-mono text-[10px] tabular-nums',
+                                'font-mono text-[12px] tabular-nums',
                                 isActive
-                                  ? 'fill-primary font-bold'
-                                  : 'fill-muted-foreground font-semibold',
+                                  ? 'fill-[#173c2d] font-semibold'
+                                  : 'fill-[#3c4d41] font-medium',
                               )}
                             >
                               {pt.utilization}%
@@ -452,27 +537,26 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                             <circle
                               cx={pt.x}
                               cy={pt.y}
-                              r={isActive ? 6.5 : 4.5}
-                              fill={isActive ? '#e7cb83' : '#173c2d'}
+                              r={isActive ? 6 : 4.5}
+                              fill={isActive ? '#e7cb83' : '#215c3f'}
                               stroke="#173c2d"
-                              strokeWidth="2.5"
+                              strokeWidth="2"
                             />
 
                             <text
                               x={pt.x}
-                              y={chartH - 10}
+                              y={chartH - 8}
                               textAnchor="middle"
                               className={cn(
-                                'font-mono text-[10px]',
+                                'font-mono text-[12px]',
                                 isActive
-                                  ? 'fill-foreground font-bold'
-                                  : 'fill-muted-foreground',
+                                  ? 'fill-[#173c2d] font-semibold'
+                                  : 'fill-[#3c4d41]',
                               )}
                             >
                               {pt.label}
                             </text>
 
-                            {/* Wide transparent hover/click band across entire column */}
                             <rect
                               x={bandLeft}
                               y={padT - 8}
@@ -480,349 +564,358 @@ export function HostAnalyticsPanel({ analytics }: HostAnalyticsPanelProps) {
                               height={plotH + 16}
                               fill="transparent"
                               className="cursor-pointer"
-                              onMouseEnter={() => setHoveredHubId(pt.id)}
-                              onClick={() => setSelectedHubId(pt.id)}
+                              onMouseEnter={() => setHoveredSpaceId(pt.id)}
+                              onClick={() => setSelectedSpaceId(pt.id)}
                             />
                           </g>
                         )
                       })}
-
-                      {/* Floating SVG Tooltip Pill on Active Point */}
-                      {activeCoord && (
-                        <g
-                          transform={`translate(${Math.min(
-                            Math.max(activeCoord.x, padL + 66),
-                            chartW - padR - 66,
-                          )}, ${Math.max(18, activeCoord.y - 26)})`}
-                          className="pointer-events-none"
-                        >
-                          <rect
-                            x="-64"
-                            y="-15"
-                            width="128"
-                            height="22"
-                            rx="8"
-                            fill="#173c2d"
-                          />
-                          <text
-                            x="0"
-                            y="-1"
-                            textAnchor="middle"
-                            className="fill-white font-mono text-[10px] font-semibold tabular-nums"
-                          >
-                            {activeCoord.utilization}% · {activeCoord.occupiedAndHeld}/
-                            {activeCoord.total} used
-                          </text>
-                        </g>
-                      )}
                     </svg>
                   </div>
+                ) : (
+                  <p className="text-[15px] text-[#3c4d41]">
+                    Add mapped units to visualize your live occupancy rate.
+                  </p>
+                )}
+              </article>
 
-                  <p className="text-xs text-muted-foreground">
-                    Hover the chart for each Space&apos;s occupancy.
+              {/* Unit State Mix Ring */}
+              <article className="card wq-hs-panel wq-hs-chart-side flex flex-col justify-between gap-3 p-4 sm:p-5">
+                <div className="space-y-0.5">
+                  <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                    Unit state mix
+                  </p>
+                  <p className="text-[14px] text-[#3c4d41]">
+                    Live split across all {analytics.totalUnits} mapped units.
                   </p>
                 </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Add mapped units to visualize your live occupancy trend.
-                </p>
-              )}
-            </article>
 
-            {/* Seat State Distribution Donut Card */}
-            <article className="flex flex-col justify-between space-y-4 rounded-2xl border border-border/80 bg-surface-subtle/50 p-4 sm:p-5">
-              <div className="space-y-0.5">
-                <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
-                  Floor Composition
-                </p>
-                <h3 className="font-heading text-lg font-bold text-foreground">
-                  Portfolio Seat Mix
-                </h3>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-5">
-                <div className="relative flex size-28 shrink-0 items-center justify-center">
+                <div className="flex flex-wrap items-center gap-4">
                   <svg
                     viewBox="0 0 112 112"
                     role="img"
-                    aria-label={`Seat mix: ${analytics.occupiedUnits} in use, ${heldTotal} reserved or held, ${analytics.availableUnits} open`}
-                    className="size-full -rotate-90"
+                    aria-label={`Unit state mix: ${analytics.overallUtilizationPercent}% used — ${analytics.occupiedUnits} occupied, ${heldTotal} reserved or pending payment, ${analytics.availableUnits} available`}
+                    className="size-28 shrink-0 lg:size-32"
                   >
-                    <circle
-                      cx="56"
-                      cy="56"
-                      r={DONUT_RADIUS}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="13"
-                      className="text-muted"
-                    />
-                    {analytics.occupiedUnits > 0 && (
+                    <g transform="rotate(-90 56 56)">
                       <circle
                         cx="56"
                         cy="56"
                         r={DONUT_RADIUS}
                         fill="none"
-                        stroke="#173c2d"
-                        strokeWidth="13"
-                        strokeDasharray={`${occupiedArc} ${DONUT_CIRCUMFERENCE}`}
-                        strokeDashoffset={0}
+                        stroke="#e5eddc"
+                        strokeWidth="12"
                       />
-                    )}
-                    {heldTotal > 0 && (
-                      <circle
-                        cx="56"
-                        cy="56"
-                        r={DONUT_RADIUS}
-                        fill="none"
-                        stroke="#b68422"
-                        strokeWidth="13"
-                        strokeDasharray={`${heldArc} ${DONUT_CIRCUMFERENCE}`}
-                        strokeDashoffset={-occupiedArc}
-                      />
-                    )}
-                    {analytics.availableUnits > 0 && (
-                      <circle
-                        cx="56"
-                        cy="56"
-                        r={DONUT_RADIUS}
-                        fill="none"
-                        stroke="#94c686"
-                        strokeWidth="13"
-                        strokeDasharray={`${openArc} ${DONUT_CIRCUMFERENCE}`}
-                        strokeDashoffset={-(occupiedArc + heldArc)}
-                      />
-                    )}
-                  </svg>
-                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="font-heading text-lg font-bold text-foreground tabular-nums">
+                      {analytics.occupiedUnits > 0 && (
+                        <circle
+                          cx="56"
+                          cy="56"
+                          r={DONUT_RADIUS}
+                          fill="none"
+                          stroke="#173c2d"
+                          strokeWidth="12"
+                          strokeDasharray={`${occupiedArc} ${DONUT_CIRCUMFERENCE}`}
+                          strokeDashoffset={0}
+                        />
+                      )}
+                      {heldTotal > 0 && (
+                        <circle
+                          cx="56"
+                          cy="56"
+                          r={DONUT_RADIUS}
+                          fill="none"
+                          stroke="#b79248"
+                          strokeWidth="12"
+                          strokeDasharray={`${heldArc} ${DONUT_CIRCUMFERENCE}`}
+                          strokeDashoffset={-occupiedArc}
+                        />
+                      )}
+                      {analytics.availableUnits > 0 && (
+                        <circle
+                          cx="56"
+                          cy="56"
+                          r={DONUT_RADIUS}
+                          fill="none"
+                          stroke="#215c3f"
+                          strokeWidth="12"
+                          strokeDasharray={`${openArc} ${DONUT_CIRCUMFERENCE}`}
+                          strokeDashoffset={-(occupiedArc + heldArc)}
+                        />
+                      )}
+                    </g>
+                    <text
+                      x="56"
+                      y="53"
+                      textAnchor="middle"
+                      className="fill-[#173c2d] font-heading text-[18px] font-semibold tabular-nums"
+                    >
                       {analytics.overallUtilizationPercent}%
-                    </span>
-                    <span className="text-[10px] font-semibold text-muted-foreground uppercase">
+                    </text>
+                    <text
+                      x="56"
+                      y="70"
+                      textAnchor="middle"
+                      className="fill-[#3c4d41] font-sans text-[12px] font-medium"
+                    >
                       used
-                    </span>
-                  </div>
-                </div>
+                    </text>
+                  </svg>
 
-                <ul className="min-w-0 flex-1 space-y-2.5 text-xs">
-                  <li className="flex items-center justify-between gap-2 font-semibold">
-                    <span className="flex items-center gap-1.5 text-foreground">
-                      <span
-                        aria-hidden="true"
-                        className="size-2.5 shrink-0 rounded-sm bg-primary"
-                      />
-                      In use
-                    </span>
-                    <span className="font-mono tabular-nums">
-                      {analytics.occupiedUnits}
-                    </span>
-                  </li>
-                  <li className="flex items-center justify-between gap-2 font-semibold">
-                    <span className="flex items-center gap-1.5 text-foreground">
-                      <span
-                        aria-hidden="true"
-                        className="size-2.5 shrink-0 rounded-sm bg-brass-hover"
-                      />
-                      Reserved / Held
-                    </span>
-                    <span className="font-mono tabular-nums">{heldTotal}</span>
-                  </li>
-                  <li className="flex items-center justify-between gap-2 font-semibold">
-                    <span className="flex items-center gap-1.5 text-foreground">
-                      <span
-                        aria-hidden="true"
-                        className="size-2.5 shrink-0 rounded-sm bg-[#94c686]"
-                      />
-                      Open now
-                    </span>
-                    <span className="font-mono tabular-nums">
-                      {analytics.availableUnits}
-                    </span>
-                  </li>
-                </ul>
+                  <ul className="min-w-0 flex-1 space-y-2 text-[14px]">
+                    <li className="flex items-center justify-between gap-2 font-medium text-[#173c2d]">
+                      <span className="flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="size-2.5 shrink-0 rounded-[3px] bg-[#173c2d]"
+                        />
+                        Occupied
+                      </span>
+                      <span className="font-mono font-semibold tabular-nums">
+                        {analytics.occupiedUnits}
+                      </span>
+                    </li>
+                    <li className="flex items-center justify-between gap-2 font-medium text-[#173c2d]">
+                      <span className="flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="size-2.5 shrink-0 rounded-[3px] bg-[#b79248]"
+                        />
+                        Reserved / held
+                      </span>
+                      <span className="font-mono font-semibold tabular-nums">
+                        {heldTotal}
+                      </span>
+                    </li>
+                    <li className="flex items-center justify-between gap-2 font-medium text-[#173c2d]">
+                      <span className="flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="size-2.5 shrink-0 rounded-[3px] bg-[#215c3f]"
+                        />
+                        Available
+                      </span>
+                      <span className="font-mono font-semibold tabular-nums">
+                        {analytics.availableUnits}
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+              </article>
+            </div>
+          </>
+        )}
+
+        {/* Per-Space Status Breakdown (Flush to .wrap edges + dealt word-highlight moment) */}
+        {showBreakdown && spaceMetrics.length > 0 && (
+          <div className="space-y-4">
+            <div className="wq-hs-section-head">
+              <div className="min-w-0 space-y-1">
+                <h2 id="space-breakdown-heading" className="wq-hs-section-title">
+                  Space breakdown
+                </h2>
+                <WordHighlightSummary
+                  availableUnits={analytics.availableUnits}
+                  totalUnits={analytics.totalUnits}
+                  verifiedSpaces={analytics.verifiedSpaces}
+                />
               </div>
 
-              <p className="border-t border-border/70 pt-3 text-xs text-muted-foreground">
-                Updates with walk-ins and holds.
-              </p>
-            </article>
-          </div>
-
-          {/* Clean, Progressive-Disclosure Raw Hub Breakdown */}
-          {spaceMetrics.length > 0 && (
-            <div className="space-y-3 rounded-2xl border border-border/80 bg-card p-4 shadow-2xs sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <Building2 aria-hidden="true" className="size-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-heading text-base font-bold text-foreground sm:text-lg">
-                      Raw Hub Breakdown
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      Select a Space for details.
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  role="group"
-                  aria-label="Filter hub breakdown by status"
-                  className="flex flex-wrap items-center gap-1.5"
-                >
-                  {(
-                    [
-                      { key: 'all', label: `All (${spaceMetrics.length})` },
-                      {
-                        key: 'verified',
-                        label: `Verified (${analytics.verifiedSpaces})`,
-                      },
-                      { key: 'pending', label: `Pending (${analytics.pendingSpaces})` },
-                      {
-                        key: 'attention',
-                        label: `Needs action (${analytics.needsActionSpaces})`,
-                      },
-                    ] as const
-                  ).map((item) => (
-                    <Button
+              <div
+                role="group"
+                aria-label="Filter Space breakdown by status"
+                className="wq-hs-tabs"
+              >
+                {filterTabs.map((item) => {
+                  const active = breakdownFilter === item.key
+                  return (
+                    <button
                       key={item.key}
                       type="button"
-                      variant={breakdownFilter === item.key ? 'default' : 'outline'}
+                      data-active={active}
+                      aria-pressed={active}
                       onClick={() => setBreakdownFilter(item.key)}
-                      className="h-auto min-h-12 min-w-12 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-normal"
+                      className="wq-hs-tab"
                     >
-                      {item.label}
-                    </Button>
-                  ))}
-                </div>
+                      {active && (
+                        <motion.span
+                          layoutId="host-analytics-filter-bg"
+                          aria-hidden="true"
+                          transition={
+                            shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
+                          }
+                          className="wq-hs-tab__bg"
+                        />
+                      )}
+                      <span className="relative z-10 tabular-nums">{item.label}</span>
+                    </button>
+                  )
+                })}
               </div>
+            </div>
 
-              {filteredMetrics.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border bg-surface-subtle/60 px-4 py-6 text-center text-sm text-muted-foreground">
-                  No hubs match this status filter.
-                </p>
-              ) : (
-                <ul className="divide-y divide-border/70 rounded-2xl border border-border/70 bg-surface-subtle/35">
+            {filteredMetrics.length === 0 ? (
+              <p className="rounded-[14px] border border-dashed border-[#173c2d]/22 bg-white px-4 py-8 text-center text-[15px] text-[#3c4d41]">
+                No Spaces match this status filter.
+              </p>
+            ) : (
+              <div data-ui="host-breakdown">
+                <ul className="wq-hs-rows">
                   {filteredMetrics.map((row) => {
-                    const badge = statusTag[row.status]
+                    const badge = statusTone[row.status]
                     const reservedAll = row.reservedUnits + row.pendingPaymentUnits
-                    const isRowOpen = Boolean(expandedHubIds[row.spaceId])
+                    const isRowOpen = Boolean(expandedSpaceIds[row.spaceId])
 
                     return (
-                      <li key={row.spaceId} className="p-3.5 sm:px-4">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          {/* Compact Left: Hub Name + Status */}
+                      <li key={row.spaceId} className="wq-hs-rows__item">
+                        <div className="flex flex-col gap-1.5 py-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 sm:py-0">
                           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                            <h4 className="font-heading text-sm font-bold wrap-anywhere text-foreground sm:text-base">
+                            <span className="font-heading text-[16px] font-semibold break-words text-[#173c2d]">
                               {row.spaceName}
-                            </h4>
-                            <span
-                              className={cn(
-                                'inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal',
-                                badge.className,
-                              )}
-                            >
+                            </span>
+                            <span className="wq-hs-status" data-tone={badge.tone}>
+                              <span aria-hidden="true" className="wq-hs-status-dot" />
                               {badge.label}
                             </span>
                           </div>
 
-                          {/* Compact Right: Clean Load Bar + % + Expand Toggle */}
-                          <div className="flex flex-wrap items-center gap-3">
-                            <div className="flex items-center gap-2">
-                              <div
-                                aria-hidden="true"
-                                className="h-2 w-20 overflow-hidden rounded-full bg-secondary sm:w-28"
+                          <div className="flex items-center justify-between gap-3 sm:justify-end sm:gap-4">
+                            <div className="flex items-center gap-2.5">
+                              <svg
+                                viewBox="0 0 112 20"
+                                role="img"
+                                aria-label={`${row.spaceName} occupancy ${row.utilizationPercent}%`}
+                                className="h-5 w-28 shrink-0"
                               >
-                                <div
-                                  className="h-full rounded-full bg-primary transition-[width] duration-300"
-                                  style={{ width: `${row.utilizationPercent}%` }}
+                                <rect
+                                  x="0"
+                                  y="6"
+                                  width="112"
+                                  height="8"
+                                  rx="4"
+                                  fill="#e5eddc"
                                 />
-                              </div>
-                              <span className="font-mono text-sm font-bold text-primary tabular-nums">
+                                {row.utilizationPercent > 0 && (
+                                  <rect
+                                    x="0"
+                                    y="6"
+                                    width={Math.max(
+                                      8,
+                                      Math.round((row.utilizationPercent / 100) * 112),
+                                    )}
+                                    height="8"
+                                    rx="4"
+                                    fill="#215c3f"
+                                  />
+                                )}
+                              </svg>
+                              <span className="font-mono text-[14px] font-semibold text-[#173c2d] tabular-nums">
                                 {row.utilizationPercent}%
                               </span>
                             </div>
 
-                            <Button
+                            <button
                               type="button"
-                              variant="ghost"
                               aria-expanded={isRowOpen}
-                              onClick={() => toggleHubRow(row.spaceId)}
-                              className="h-auto min-h-12 min-w-12 gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-card"
+                              onClick={() => toggleSpaceRow(row.spaceId)}
+                              className="wq-hs-action-link"
                             >
-                              <span>{isRowOpen ? 'Less' : 'Details'}</span>
+                              <span>{isRowOpen ? 'Hide units' : 'See units'}</span>
                               {isRowOpen ? (
-                                <ChevronUp aria-hidden="true" className="size-3.5" />
+                                <ChevronUp aria-hidden="true" className="size-4" />
                               ) : (
-                                <ChevronDown aria-hidden="true" className="size-3.5" />
+                                <ChevronDown aria-hidden="true" className="size-4" />
                               )}
-                            </Button>
+                            </button>
                           </div>
                         </div>
 
-                        {/* Progressive Disclosure Detail Drawer */}
-                        {isRowOpen && (
-                          <div className="mt-3 space-y-2.5 border-t border-border/60 pt-3">
-                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                              <div className="rounded-xl border border-border/60 bg-card px-3 py-2">
-                                <p className="text-[10px] font-semibold text-muted-foreground uppercase">
-                                  Total Units
-                                </p>
-                                <p className="font-mono text-sm font-bold text-foreground tabular-nums">
-                                  {row.totalUnits}
-                                </p>
+                        <AnimatePresence initial={false}>
+                          {isRowOpen && (
+                            <motion.div
+                              key={`space-row-${row.spaceId}`}
+                              initial={
+                                shouldReduceMotion
+                                  ? { opacity: 1 }
+                                  : { opacity: 0, y: -4 }
+                              }
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
+                              className="mt-3 space-y-3 pb-2"
+                            >
+                              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                <div className="rounded-[10px] border border-[#173c2d]/12 bg-white px-3 py-2.5">
+                                  <p className="text-[13px] font-medium text-[#3c4d41]">
+                                    Total units
+                                  </p>
+                                  <p className="font-mono text-[16px] font-semibold text-[#173c2d] tabular-nums">
+                                    {row.totalUnits}
+                                  </p>
+                                </div>
+                                <div className="rounded-[10px] border border-[#215c3f]/20 bg-[#eff4e8] px-3 py-2.5">
+                                  <p className="text-[13px] font-medium text-[#173c2d]">
+                                    Available
+                                  </p>
+                                  <p className="font-mono text-[16px] font-semibold text-[#215c3f] tabular-nums">
+                                    {row.availableUnits}
+                                  </p>
+                                </div>
+                                <div className="rounded-[10px] border border-[#173c2d]/12 bg-white px-3 py-2.5">
+                                  <p className="text-[13px] font-medium text-[#3c4d41]">
+                                    Occupied
+                                  </p>
+                                  <p className="font-mono text-[16px] font-semibold text-[#173c2d] tabular-nums">
+                                    {row.occupiedUnits}
+                                  </p>
+                                </div>
+                                <div className="rounded-[10px] border border-[#b79248]/30 bg-[#faf3de] px-3 py-2.5">
+                                  <p className="text-[13px] font-medium text-[#45360b]">
+                                    Reserved
+                                  </p>
+                                  <p className="font-mono text-[16px] font-semibold text-[#173c2d] tabular-nums">
+                                    {reservedAll}
+                                  </p>
+                                </div>
                               </div>
-                              <div className="rounded-xl border border-border/60 bg-card px-3 py-2">
-                                <p className="text-[10px] font-semibold text-primary uppercase">
-                                  Open
-                                </p>
-                                <p className="font-mono text-sm font-bold text-primary tabular-nums">
-                                  {row.availableUnits}
-                                </p>
-                              </div>
-                              <div className="rounded-xl border border-border/60 bg-card px-3 py-2">
-                                <p className="text-[10px] font-semibold text-muted-foreground uppercase">
-                                  In use
-                                </p>
-                                <p className="font-mono text-sm font-bold text-foreground tabular-nums">
-                                  {row.occupiedUnits}
-                                </p>
-                              </div>
-                              <div className="rounded-xl border border-border/60 bg-card px-3 py-2">
-                                <p className="text-[10px] font-semibold text-brass-foreground uppercase">
-                                  Reserved
-                                </p>
-                                <p className="font-mono text-sm font-bold text-foreground tabular-nums">
-                                  {reservedAll}
-                                </p>
-                              </div>
-                            </div>
 
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                              <span className="font-mono font-semibold text-foreground tabular-nums">
-                                {row.averageRating !== null
-                                  ? `${row.averageRating} ★ (${row.reviewCount} ${row.reviewCount === 1 ? 'review' : 'reviews'})`
-                                  : 'No reviews yet'}
-                              </span>
-                              <span className="font-mono tabular-nums">
-                                {row.activeHoldsCount}{' '}
-                                {row.activeHoldsCount === 1
-                                  ? 'active hold'
-                                  : 'active holds'}
-                              </span>
-                            </div>
-                          </div>
-                        )}
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-[#3c4d41]">
+                                <span className="font-mono font-medium text-[#173c2d] tabular-nums">
+                                  {row.averageRating !== null
+                                    ? `${row.averageRating} / 5 (${row.reviewCount} ${row.reviewCount === 1 ? 'review' : 'reviews'})`
+                                    : 'No reviews yet'}
+                                </span>
+                                <span className="font-mono tabular-nums">
+                                  {row.activeHoldsCount}{' '}
+                                  {row.activeHoldsCount === 1
+                                    ? 'active hold'
+                                    : 'active holds'}
+                                </span>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </li>
                     )
                   })}
                 </ul>
-              )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-start gap-4 pt-1">
+              <p className="text-[14px] text-[#3c4d41]">
+                Preview how Seekers see your verified Spaces on the Metro Cebu map.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                {closingAction}
+                <Link href="/spaces" className="wq-hs-btn wq-hs-btn--outline">
+                  <span>See public map</span>
+                  <ArrowUpRight aria-hidden="true" className="size-4 text-[#215c3f]" />
+                </Link>
+              </div>
             </div>
-          )}
-        </div>
-      )}
-    </section>
+          </div>
+        )}
+      </div>
+    </MotionConfig>
   )
 }

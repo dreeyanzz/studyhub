@@ -3,20 +3,21 @@ import { redirect } from 'next/navigation'
 
 import { WorqMark } from '@/components/brand/worq-mark'
 import { NotificationBell } from '@/components/notifications/notification-bell'
-import { buttonVariants } from '@/components/ui/button'
 import { getHostNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/server'
-import { cn } from '@/lib/utils'
 
-import { HostNav } from './host-nav'
+import { HostMobileMenu, HostNav } from './host-nav'
 import { HostProfileMenu } from './host-profile-menu'
 
 // Only Hosts reach this portal (D-099); the badge still reads the role from profiles.
 const roleLabels = { seeker: 'Seeker', host: 'Host', admin: 'Administrator' } as const
 
 /**
- * The Host portal header (STORY-05 design §3.5, STORY-17): Deep Night Pine + Lamp Brass
- * portal chrome with compact notifications bell and circular profile dropdown.
+ * Unified Host top bar (STORY-05 design §3.5, STORY-17, D-031, D-100).
+ *
+ * Matches SeekerTopBar's exact 72px geometry (#f8f9f3 ground, #173c2d ink,
+ * 1px hairline border, equal 1280px .wrap edges, 48px touch targets) with
+ * Host navigation, light NotificationBell, HostProfileMenu, and mobile drawer.
  */
 export async function HostHeader() {
   const supabase = await createClient()
@@ -36,7 +37,7 @@ export async function HostHeader() {
   // Without their own row there is no identity to trust (design §4.2).
   if (!profile) redirect('/login')
   // Sign-up always sets full_name; an account made another way may have none.
-  const displayName = profile.full_name || 'Host portal'
+  const displayName = profile.full_name || 'Host account'
   const avatarUrl =
     typeof user.user_metadata?.avatar_url === 'string' &&
     user.user_metadata.avatar_url.length > 0
@@ -45,37 +46,40 @@ export async function HostHeader() {
   const notifications = await getHostNotifications(supabase, user.id)
 
   return (
-    <header className="z-40 px-3 pt-3 pb-1 sm:px-6 lg:sticky lg:top-0 lg:px-8">
-      <div className="flex w-full flex-wrap items-center justify-between gap-4 rounded-2xl border border-sidebar-border bg-sidebar px-4 py-2.5 text-sidebar-foreground shadow-float">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <Link
-            href="/host"
-            aria-label="Worq — Host portal"
-            className={cn(
-              buttonVariants({ variant: 'ghost' }),
-              'h-auto min-h-12 max-w-full shrink gap-2.5 rounded-xl px-2 py-1.5 font-heading text-xl font-bold tracking-[-0.03em] whitespace-normal text-white hover:bg-white/10 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-background shadow-2xs"
-            >
-              <WorqMark className="size-7" />
-            </span>
-            <span>Worq</span>
-          </Link>
-          <span aria-hidden="true" className="hidden h-6 w-px bg-white/15 sm:block" />
-          <HostNav />
-        </div>
+    <header className="nav wq-hs-nav">
+      <div className="wrap wq-hs-nav__bar">
+        <a
+          href="#main-content"
+          className="sr-only z-50 inline-flex min-h-12 min-w-12 items-center rounded-[8px] bg-[#215c3f] px-5 font-medium text-[#f8f9f3] focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+        >
+          Skip to content
+        </a>
 
-        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">
-          <NotificationBell items={notifications} portalKey="host" align="right" />
+        <Link
+          href="/host"
+          aria-label="Worq Host dashboard"
+          className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[8px] font-heading text-[20px] leading-none font-medium tracking-[-0.02em] text-[#173c2d] transition-colors hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:text-[22px]"
+        >
+          <WorqMark className="size-6 shrink-0" />
+          <span>Worq</span>
+        </Link>
+
+        <HostNav />
+
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <NotificationBell
+            items={notifications}
+            portalKey="host"
+            align="right"
+            tone="light"
+          />
           <HostProfileMenu
             displayName={displayName}
             email={user.email ?? null}
             roleLabel={roleLabels[profile.role]}
             avatarUrl={avatarUrl}
           />
+          <HostMobileMenu />
         </div>
       </div>
     </header>
