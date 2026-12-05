@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { getReviewSummaries } from '@/lib/data/reviews'
 import { resolveCampusCoordinates } from '@/lib/geo/campuses'
 import { haversineDistance } from '@/lib/geo/haversine'
+import { getSpaceAvatarPublicUrl, isMissingAvatarColumnError } from '@/lib/space/avatar'
 import type { Database, Json } from '@/lib/supabase/database.types'
 import {
   discoverySearchQuerySchema,
@@ -32,6 +33,7 @@ export interface VerifiedSpaceSearchResult {
   unit_types?: UnitTypeFilter[]
   review_count: number
   avg_overall: number | null
+  avatar_url?: string | null
   cover_photo_url?: string | null
   photo_urls?: string[]
   available_units?: number | null
@@ -216,10 +218,67 @@ export async function searchVerifiedSpaces(
   }
 
   // 4. Primary Spaces Query (Strictly Verified, D-055)
-  let spacesQuery = supabase
-    .from('spaces')
-    .select(
-      `
+  const applyFilters = <
+    T extends {
+      in: (col: string, vals: string[]) => T
+      or: (filters: string) => T
+    },
+  >(
+    q: T,
+  ): T => {
+    let next = q
+    if (allowedSpaceIds !== null) {
+      next = next.in('id', allowedSpaceIds)
+    }
+
+    if (validQuery.price.length > 0) {
+      next = next.in('price_tier', validQuery.price)
+    }
+
+    if (textFilter) {
+      next = next.or(`name.ilike.%${textFilter}%,address.ilike.%${textFilter}%`)
+    }
+
+    return next
+  }
+
+  let { data: rawSpaces, error: spacesError } = await applyFilters(
+    supabase
+      .from('spaces')
+      .select(
+        `
+      id,
+      name,
+      description,
+      address,
+      opens_at,
+      closes_at,
+      latitude,
+      longitude,
+      price_tier,
+      avatar_path,
+      space_curated_tags (
+        tag_id,
+        curated_tags (
+          id,
+          label,
+          category
+        )
+      ),
+      space_custom_tags (
+        id,
+        name
+      )
+    `,
+      )
+      .eq('status', 'verified'),
+  )
+  if (spacesError && isMissingAvatarColumnError(spacesError)) {
+    const fallback = await applyFilters(
+      supabase
+        .from('spaces')
+        .select(
+          `
       id,
       name,
       description,
@@ -242,24 +301,15 @@ export async function searchVerifiedSpaces(
         name
       )
     `,
+        )
+        .eq('status', 'verified'),
     )
-    .eq('status', 'verified')
-
-  if (allowedSpaceIds !== null) {
-    spacesQuery = spacesQuery.in('id', allowedSpaceIds)
+    rawSpaces = fallback.data?.map((row) => ({
+      ...row,
+      avatar_path: null,
+    })) as typeof rawSpaces
+    spacesError = fallback.error
   }
-
-  if (validQuery.price.length > 0) {
-    spacesQuery = spacesQuery.in('price_tier', validQuery.price)
-  }
-
-  if (textFilter) {
-    spacesQuery = spacesQuery.or(
-      `name.ilike.%${textFilter}%,address.ilike.%${textFilter}%`,
-    )
-  }
-
-  const { data: rawSpaces, error: spacesError } = await spacesQuery
   if (spacesError || !rawSpaces) {
     return []
   }
@@ -372,6 +422,7 @@ export async function searchVerifiedSpaces(
       custom_tags: customTags,
       review_count: 0,
       avg_overall: null,
+      avatar_url: getSpaceAvatarPublicUrl(supabase, space.avatar_path),
     })
   }
 
@@ -468,6 +519,7 @@ export async function getDiscoverySpaces(
       ? supabase.storage.from('space-photos').getPublicUrl(row.cover_photo_path).data
           .publicUrl
       : null
+    const avatarUrl = getSpaceAvatarPublicUrl(supabase, row.avatar_path)
 
     return {
       id: row.id,
@@ -487,6 +539,7 @@ export async function getDiscoverySpaces(
       unit_types: Array.isArray(row.unit_types) ? row.unit_types : [],
       review_count: typeof row.review_count === 'number' ? row.review_count : 0,
       avg_overall: toNullableFiniteNumber(row.avg_overall),
+      avatar_url: avatarUrl,
       cover_photo_url: coverPhotoUrl,
     }
   })

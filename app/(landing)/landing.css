@@ -784,3 +784,27 @@
     grid-auto-rows: 56px;
   }
 }
+
+/* ------------------------------------------------------------- closing footer */
+/* On a short desktop viewport (>= 1280px wide, < ~760px tall), the kit's fixed one-screen
+   footer.closing constrains .closing__cta inside minmax(0, 1fr) and squeezes the wide CTA button
+   into a thin strip with clipped text. Let the footer grow past one screen when needed and keep
+   the button from shrinking, matching app/(auth)/auth.css. */
+footer.closing.wq-landing-closing {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+footer.closing.wq-landing-closing > .wrap {
+  flex: 1 0 auto;
+  height: auto;
+  grid-template-rows: auto auto;
+  align-content: space-between;
+}
+
+footer.closing.wq-landing-closing .closing__cta > .btn--xl {
+  flex-shrink: 0;
+}

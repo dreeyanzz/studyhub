@@ -21,7 +21,11 @@ export function DiscoveryFooter() {
   const onDirectory = usePathname() === '/spaces'
   const directoryHref = onDirectory ? '#directory' : '/spaces#directory'
   return (
-    <footer className="footer closing" id="contact" aria-labelledby="close-h">
+    <footer
+      className="footer closing wq-discovery-closing"
+      id="contact"
+      aria-labelledby="close-h"
+    >
       <div className="wrap">
         <div className="closing__cta close--type">
           <div className="section-head">

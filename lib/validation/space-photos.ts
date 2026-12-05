@@ -41,6 +41,28 @@ export const deletePhotoSchema = z.object({
     }),
 })
 
+export const uploadAvatarRequestSchema = z.object({
+  spaceId: spaceIdSchema,
+  file: photoFileMetadataSchema,
+})
+
+export const saveSpaceAvatarSchema = z.object({
+  spaceId: spaceIdSchema,
+  path: z
+    .string({ error: 'Avatar path is required' })
+    .min(1, { error: 'Avatar path is required' })
+    .refine((val) => !val.includes('..'), {
+      error: 'Directory traversal is not allowed',
+    }),
+})
+
+export const removeSpaceAvatarSchema = z.object({
+  spaceId: spaceIdSchema,
+})
+
 export type PhotoFileMetadata = z.infer<typeof photoFileMetadataSchema>
 export type UploadPhotosRequest = z.infer<typeof uploadPhotosRequestSchema>
 export type DeletePhotoInput = z.infer<typeof deletePhotoSchema>
+export type UploadAvatarRequest = z.infer<typeof uploadAvatarRequestSchema>
+export type SaveSpaceAvatarInput = z.infer<typeof saveSpaceAvatarSchema>
+export type RemoveSpaceAvatarInput = z.infer<typeof removeSpaceAvatarSchema>

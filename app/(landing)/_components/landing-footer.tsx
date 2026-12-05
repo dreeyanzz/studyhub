@@ -16,7 +16,11 @@ const arrow = (
 // prefetching as it scrolls into view reads to the taste-skill checker as a scroll reveal.
 export function LandingFooter() {
   return (
-    <footer className="footer closing" id="contact" aria-labelledby="close-h">
+    <footer
+      className="footer closing wq-landing-closing"
+      id="contact"
+      aria-labelledby="close-h"
+    >
       <div className="wrap">
         <div className="closing__cta close--type">
           <div className="section-head">

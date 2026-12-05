@@ -1,0 +1,654 @@
+/*
+  Scoped styles for Seeker reservation status (/seeker/reservations/[id]) and
+  confirmation (/seeker/reservations/[id]/confirmation) views.
+  Matches the Worq taste-skill kit (D-100: #f8f9f3 ground, #e5eddc soft sage,
+  #173c2d deep pine ink, #536356 muted label, #215c3f emerald action, #f7ecc9
+  lamp brass, #dfe9f3 slate reserved) without loading global kit element rules
+  into app/(dashboard)/seeker/layout.tsx or affecting Host/Admin portals.
+  Every selector is scoped to .wq-res-* so nothing leaks across routes.
+*/
+
+.wq-res-page {
+  --wq-ground: #f8f9f3;
+  --wq-paper: #ffffff;
+  --wq-sage: #e5eddc;
+  --wq-sage-soft: #eff4e8;
+  --wq-ink: #173c2d;
+  --wq-muted: #3c4d41;
+  --wq-emerald: #215c3f;
+  --wq-emerald-hover: #184730;
+  --wq-line: rgba(23, 60, 45, 0.13);
+  --wq-line-strong: rgba(23, 60, 45, 0.24);
+
+  /* Hold states: never violet (D-100, space-profile.css) */
+  --wq-pp-bg: #faf3de;
+  --wq-pp-surface: #f7ecc9;
+  --wq-pp-edge: #b79248;
+  --wq-pp-ink: #45360b;
+
+  --wq-rs-bg: #edf4f9;
+  --wq-rs-surface: #dfe9f3;
+  --wq-rs-edge: #4c7499;
+  --wq-rs-ink: #1b3753;
+
+  --wq-ended-bg: #eff2eb;
+  --wq-ended-edge: #839185;
+
+  --wq-r-btn: 10px;
+  --wq-r-md: 14px;
+  --wq-r-lg: 20px;
+  --wq-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  color: var(--wq-ink);
+}
+
+/* Subtle entrance on load (respects prefers-reduced-motion) */
+.wq-res-section[data-enter] {
+  animation: wq-res-rise 0.36s var(--wq-ease) both;
+}
+
+@keyframes wq-res-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wq-res-section[data-enter] {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------- Top bar */
+.wq-res-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.wq-res-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 16px 8px 12px;
+  border-radius: var(--wq-r-btn);
+  border: 1px solid var(--wq-line-strong);
+  background: var(--wq-paper);
+  color: var(--wq-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color 0.16s var(--wq-ease),
+    border-color 0.16s var(--wq-ease);
+}
+
+.wq-res-back:hover {
+  background: var(--wq-sage-soft);
+  border-color: var(--wq-emerald);
+}
+
+.wq-res-back:focus-visible,
+.wq-res-toplink:focus-visible {
+  outline: 2px solid var(--wq-emerald);
+  outline-offset: 2px;
+}
+
+.wq-res-toplink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 12px;
+  border-radius: var(--wq-r-btn);
+  color: var(--wq-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--wq-line-strong);
+  transition:
+    background-color 0.16s var(--wq-ease),
+    text-decoration-color 0.16s var(--wq-ease);
+}
+
+.wq-res-toplink:hover {
+  background: var(--wq-sage-soft);
+  text-decoration-color: var(--wq-emerald);
+}
+
+/* ------------------------------------------------------------- Notices */
+.wq-res-notices {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.wq-res-notice {
+  border-radius: var(--wq-r-md);
+  border: 1px solid var(--wq-line-strong);
+  background: var(--wq-paper);
+  color: var(--wq-ink);
+  padding: 14px 18px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.wq-res-notice--error {
+  border-color: rgba(173, 41, 41, 0.42);
+  background: #fdf3f2;
+  color: #7a1a12;
+}
+
+/* ------------------------------------------------------------- Progress rail */
+.wq-res-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 18px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--wq-line);
+  list-style: none;
+}
+
+.wq-res-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--wq-muted);
+}
+
+.wq-res-step__num {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--wq-line-strong);
+  background: var(--wq-ground);
+  color: var(--wq-muted);
+  font-family: var(--font-fira-code), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.wq-res-step[data-state='done'] {
+  color: var(--wq-ink);
+}
+
+.wq-res-step[data-state='done'] .wq-res-step__num {
+  border-color: var(--wq-emerald);
+  background: var(--wq-emerald);
+  color: #f8f9f3;
+}
+
+.wq-res-step[data-state='active'] {
+  color: var(--wq-ink);
+  font-weight: 600;
+}
+
+.wq-res-step[data-state='active'][data-tone='brass'] .wq-res-step__num {
+  border-color: var(--wq-pp-edge);
+  background: var(--wq-pp-surface);
+  color: var(--wq-pp-ink);
+}
+
+.wq-res-step[data-state='active'][data-tone='reserved'] .wq-res-step__num {
+  border-color: var(--wq-rs-edge);
+  background: var(--wq-rs-surface);
+  color: var(--wq-rs-ink);
+}
+
+.wq-res-step[data-state='active'][data-tone='ended'] .wq-res-step__num {
+  border-color: var(--wq-ended-edge);
+  background: var(--wq-ended-bg);
+  color: var(--wq-ink);
+}
+
+.wq-res-step__sep {
+  width: 20px;
+  height: 1px;
+  background: var(--wq-line-strong);
+  flex: none;
+}
+
+@media (max-width: 520px) {
+  .wq-res-step__sep {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------- Split Grid */
+.wq-res-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.wq-res-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 900px) {
+  .wq-res-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------- Primary Sheet */
+.wq-res-sheet {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: clamp(20px, 2.6vw, 28px);
+  border-radius: var(--wq-r-lg);
+  border: 1px solid var(--wq-line);
+  background: var(--wq-paper);
+}
+
+.wq-res-head {
+  display: grid;
+  gap: 10px;
+}
+
+.wq-res-title {
+  margin: 0;
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  font-size: clamp(28px, 3.8vw, 40px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--wq-ink);
+  overflow-wrap: anywhere;
+}
+
+.wq-res-address {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--wq-ink);
+}
+
+/* Hairline specification ledger (matches /spaces/[spaceId] .rows--spec) */
+.wq-res-ledger {
+  margin: 18px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--wq-line);
+}
+
+.wq-res-ledger__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 20px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--wq-line);
+}
+
+.wq-res-ledger__row dt {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--wq-muted);
+}
+
+.wq-res-ledger__row dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--wq-ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 440px) {
+  .wq-res-ledger__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .wq-res-ledger__row dd {
+    text-align: left;
+  }
+}
+
+/* ------------------------------------------------------------- Payment Urgency Rail */
+.wq-res-rail {
+  display: grid;
+  gap: 20px;
+  padding: clamp(22px, 3.2vw, 32px);
+  border-radius: var(--wq-r-lg);
+  border: 1px solid rgba(183, 146, 72, 0.48);
+  background: var(--wq-pp-bg);
+  color: var(--wq-ink);
+}
+
+.wq-res-rail__group {
+  display: grid;
+  gap: 12px;
+}
+
+.wq-res-rail__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--wq-ink);
+}
+
+.wq-res-rail__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.wq-res-rail__dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--wq-emerald);
+  flex: none;
+}
+
+/* Consistent tactile Worq 10px button radius inside reservation screens */
+.wq-res-page .group\/button {
+  border-radius: var(--wq-r-btn);
+}
+
+.wq-res-kicker {
+  margin: 0;
+  font-family: var(--font-fira-code), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--wq-pp-ink);
+}
+
+.wq-res-kicker--emerald {
+  color: var(--wq-emerald);
+}
+
+.wq-res-kicker--reserved {
+  color: var(--wq-rs-ink);
+}
+
+.wq-res-kicker--muted {
+  color: var(--wq-muted);
+}
+
+.wq-res-timer-block {
+  display: grid;
+  gap: 10px;
+}
+
+.wq-res-timer-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+}
+
+.wq-res-timer-digits {
+  font-family: var(--font-fira-code), ui-monospace, monospace;
+  font-size: clamp(36px, 4.2vw, 46px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--wq-ink);
+}
+
+.wq-res-timer-sub {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--wq-pp-ink);
+}
+
+.wq-res-timer-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(183, 146, 72, 0.22);
+  overflow: hidden;
+}
+
+.wq-res-timer-bar__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wq-pp-edge);
+  transition: width 0.8s linear;
+}
+
+.wq-res-rail__rule {
+  height: 1px;
+  background: rgba(183, 146, 72, 0.3);
+  border: 0;
+  margin: 0;
+}
+
+.wq-res-rail__note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--wq-ink);
+}
+
+/* ------------------------------------------------------------- Arrival Wait Strip (Reserved) */
+.wq-res-wait {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: var(--wq-r-md);
+  border: 1px solid rgba(76, 116, 153, 0.38);
+  background: var(--wq-rs-bg);
+  color: var(--wq-ink);
+}
+
+.wq-res-wait__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.wq-res-wait__digits {
+  font-family: var(--font-fira-code), ui-monospace, monospace;
+  font-size: clamp(26px, 3.2vw, 34px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--wq-rs-ink);
+}
+
+.wq-res-wait__deadline {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--wq-ink);
+}
+
+/* ------------------------------------------------------------- Check-in Pass / Boarding Ticket */
+.wq-res-pass {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: var(--wq-r-lg);
+  border: 1px solid var(--wq-line-strong);
+  background: var(--wq-sage);
+  color: var(--wq-ink);
+  overflow: hidden;
+}
+
+.wq-res-pass__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  background: #173c2d;
+  color: #f8f9f3;
+}
+
+.wq-res-pass__kicker {
+  margin: 0;
+  font-family: var(--font-fira-code), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e7cb83;
+}
+
+.wq-res-pass__unit {
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f8f9f3;
+  font-variant-numeric: tabular-nums;
+}
+
+.wq-res-pass__qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 24px 20px;
+  background: var(--wq-sage);
+}
+
+.wq-res-pass__perf {
+  position: relative;
+  height: 1px;
+  margin-inline: 18px;
+  border-top: 1.5px dashed rgba(23, 60, 45, 0.28);
+}
+
+.wq-res-pass__perf::before,
+.wq-res-pass__perf::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--wq-ground);
+  border: 1px solid var(--wq-line-strong);
+}
+
+.wq-res-pass__perf::before {
+  left: -28px;
+}
+
+.wq-res-pass__perf::after {
+  right: -28px;
+}
+
+.wq-res-pass__stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 24px 24px;
+  background: var(--wq-sage);
+  text-align: center;
+}
+
+.wq-res-pass__stub > p {
+  width: 100%;
+}
+
+.wq-res-pass__hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--wq-ink);
+}
+
+/* ------------------------------------------------------------- Polling & Ended */
+.wq-res-poller {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  padding: clamp(22px, 3.2vw, 34px);
+  border-radius: var(--wq-r-lg);
+  border: 1px solid var(--wq-line);
+  background: var(--wq-paper);
+}
+
+.wq-res-poller__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.wq-res-poller__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--wq-sage);
+  color: var(--wq-emerald);
+  flex: none;
+}
+
+.wq-res-ended-card {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  padding: clamp(22px, 3.2vw, 34px);
+  border-radius: var(--wq-r-lg);
+  border: 1px solid var(--wq-line);
+  background: var(--wq-paper);
+}
+
+/* ------------------------------------------------------------- Cancel Confirm */
+.wq-res-cancel-box {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: var(--wq-r-md);
+  border: 1px solid rgba(173, 41, 41, 0.34);
+  background: #ffffff;
+  color: var(--wq-ink);
+}
+
+/* ------------------------------------------------------------- Actions Row */
+.wq-res-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}

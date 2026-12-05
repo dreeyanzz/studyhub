@@ -22,6 +22,7 @@ interface NotificationBellProps {
   portalKey: 'seeker' | 'host' | 'admin'
   align?: 'left' | 'right'
   compact?: boolean
+  tone?: 'dark' | 'light'
   className?: string
 }
 
@@ -43,6 +44,7 @@ export function NotificationBell({
   portalKey,
   align = 'right',
   compact = false,
+  tone = 'dark',
   className,
 }: NotificationBellProps) {
   const [open, setOpen] = useState(false)
@@ -158,6 +160,8 @@ export function NotificationBell({
     persistReadIds(merged)
   }
 
+  const isLight = tone === 'light'
+
   return (
     <div ref={containerRef} className={cn('relative shrink-0', className)}>
       <Button
@@ -169,18 +173,29 @@ export function NotificationBell({
         aria-haspopup="true"
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          'relative min-h-12 min-w-12 rounded-xl border-white/20 bg-white/8 text-white transition-colors hover:border-brass/70 hover:bg-white/15 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
+          'relative min-h-12 min-w-12 transition-colors',
+          isLight
+            ? 'rounded-[10px] border-[#173c2d]/20 bg-white text-[#173c2d] shadow-none hover:border-[#215c3f] hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:border-[#215c3f] focus-visible:ring-[#215c3f] focus-visible:ring-offset-[#f8f9f3]'
+            : 'rounded-xl border-white/20 bg-white/8 text-white hover:border-brass/70 hover:bg-white/15 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
           compact && 'size-12',
         )}
       >
-        <Bell aria-hidden="true" className="size-4.5 shrink-0 text-brass" />
+        <Bell
+          aria-hidden="true"
+          className={cn('size-4.5 shrink-0', isLight ? 'text-[#173c2d]' : 'text-brass')}
+        />
         <span className="sr-only">
           {unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
         </span>
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-1 -right-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 font-mono text-[10px] leading-none font-bold text-brass-foreground shadow-xs ring-2 ring-sidebar"
+            className={cn(
+              'absolute -top-1 -right-1 flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none font-bold shadow-xs ring-2',
+              isLight
+                ? 'bg-[#215c3f] text-[#f8f9f3] ring-[#f8f9f3]'
+                : 'bg-brass text-brass-foreground ring-sidebar',
+            )}
           >
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
@@ -201,16 +216,43 @@ export function NotificationBell({
               left: coords.left,
               width: coords.width,
             }}
-            className="fixed z-[60] overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-hero outline-none focus-visible:ring-2 focus-visible:ring-brass"
+            className={cn(
+              'fixed z-[60] overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-hero outline-none focus-visible:ring-2',
+              isLight
+                ? 'border-[#173c2d]/16 focus-visible:ring-[#215c3f]'
+                : 'border-border focus-visible:ring-brass',
+            )}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar px-4 py-3 text-sidebar-foreground">
+            <div
+              className={cn(
+                'flex items-center justify-between gap-2 border-b px-4 py-3',
+                isLight
+                  ? 'border-[#173c2d]/12 bg-[#f8f9f3] text-[#173c2d]'
+                  : 'border-border/80 bg-sidebar text-sidebar-foreground',
+              )}
+            >
               <div className="flex items-center gap-2">
-                <Bell aria-hidden="true" className="size-4 text-brass" />
-                <span className="font-heading text-sm font-bold text-white">
+                <Bell
+                  aria-hidden="true"
+                  className={cn('size-4', isLight ? 'text-[#215c3f]' : 'text-brass')}
+                />
+                <span
+                  className={cn(
+                    'font-heading text-sm font-semibold',
+                    isLight ? 'text-[#173c2d]' : 'font-bold text-white',
+                  )}
+                >
                   Notifications
                 </span>
                 {unreadCount > 0 && (
-                  <span className="rounded-full bg-brass px-2 py-0.5 font-mono text-[10px] font-bold text-brass-foreground">
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 font-mono text-[10px] font-bold',
+                      isLight
+                        ? 'bg-[#e5eddc] text-[#173c2d]'
+                        : 'bg-brass text-brass-foreground',
+                    )}
+                  >
                     {unreadCount} new
                   </span>
                 )}
@@ -219,9 +261,17 @@ export function NotificationBell({
                 <button
                   type="button"
                   onClick={markAllRead}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
+                  className={cn(
+                    'inline-flex min-h-9 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                    isLight
+                      ? 'text-[#173c2d] hover:bg-[#e5eddc] focus-visible:ring-[#215c3f]'
+                      : 'text-white/80 hover:bg-white/10 hover:text-white focus-visible:ring-brass',
+                  )}
                 >
-                  <CheckCheck aria-hidden="true" className="size-3.5 text-brass" />
+                  <CheckCheck
+                    aria-hidden="true"
+                    className={cn('size-3.5', isLight ? 'text-[#215c3f]' : 'text-brass')}
+                  />
                   <span>Mark all read</span>
                 </button>
               )}

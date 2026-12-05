@@ -3,9 +3,10 @@
 // straight to the Server Actions, so cancelling and paying work without JavaScript.
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { Clock, ExternalLink, Hourglass, MapPin } from 'lucide-react'
+import { Check, Clock, ExternalLink, Hourglass, MapPin } from 'lucide-react'
 
 import { BookingQrCode } from '@/components/reservation/qr-code'
+import { SpaceAvatar } from '@/components/space/space-avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatToken } from '@/lib/check-in/normalize'
@@ -39,21 +40,100 @@ export function ManilaTime({ iso }: { iso: string }) {
   return <time dateTime={iso}>{formatManilaTime(iso)}</time>
 }
 
-/** "S4 · Quiet desks · Kapihan Study Hall". */
+/** "S4 · Quiet desks · Kapihan Study Hall" paired with the Space's profile avatar. */
 export function HoldPlace({ reservation }: { reservation: MyReservation }) {
   return (
-    <p className="text-sm text-muted-foreground">
-      {[reservation.unitLabel, reservation.zoneName, reservation.spaceName]
-        .filter(Boolean)
-        .join(' · ')}
-    </p>
+    <div className="flex items-center gap-2.5">
+      <SpaceAvatar
+        spaceId={reservation.spaceId}
+        spaceName={reservation.spaceName}
+        avatarUrl={reservation.spaceAvatarUrl}
+        size="sm"
+      />
+      <p className="text-sm font-medium text-[#173c2d]">
+        {[reservation.unitLabel, reservation.zoneName, reservation.spaceName]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+    </div>
   )
 }
 
 /**
- * The seat map tile's icon and colour for the same state
- * (components/seat-map/seat-map-tile.tsx), and its name in words, so the status is
- * never told by colour alone (design §3, Accessibility).
+ * Numbered progression strip showing where the hold sits in the Reserve-now flow:
+ * Pending Payment -> Reserved -> Check in (or Ended).
+ */
+export function ReservationProgress({
+  stage,
+}: {
+  stage: 'pending_payment' | 'confirming' | 'reserved' | 'ended'
+}) {
+  if (stage === 'ended') {
+    return (
+      <ol aria-label="Reservation progress" className="wq-res-steps">
+        <li className="wq-res-step" data-state="done">
+          <span className="wq-res-step__num" aria-hidden="true">
+            <Check className="size-3.5" />
+          </span>
+          <span>Hold placed</span>
+        </li>
+        <li className="wq-res-step__sep" aria-hidden="true" />
+        <li
+          className="wq-res-step"
+          data-state="active"
+          data-tone="ended"
+          aria-current="step"
+        >
+          <span className="wq-res-step__num" aria-hidden="true">
+            2
+          </span>
+          <span>Hold ended</span>
+        </li>
+      </ol>
+    )
+  }
+
+  const isReserved = stage === 'reserved'
+  return (
+    <ol aria-label="Reservation progress" className="wq-res-steps">
+      <li
+        className="wq-res-step"
+        data-state={isReserved ? 'done' : 'active'}
+        data-tone={isReserved ? undefined : 'brass'}
+        aria-current={isReserved ? undefined : 'step'}
+      >
+        <span className="wq-res-step__num" aria-hidden="true">
+          {isReserved ? <Check className="size-3.5" /> : '1'}
+        </span>
+        <span>{stage === 'confirming' ? 'Confirming payment' : 'Pending Payment'}</span>
+      </li>
+      <li className="wq-res-step__sep" aria-hidden="true" />
+      <li
+        className="wq-res-step"
+        data-state={isReserved ? 'active' : 'upcoming'}
+        data-tone={isReserved ? 'reserved' : undefined}
+        aria-current={isReserved ? 'step' : undefined}
+      >
+        <span className="wq-res-step__num" aria-hidden="true">
+          2
+        </span>
+        <span>Reserved</span>
+      </li>
+      <li className="wq-res-step__sep" aria-hidden="true" />
+      <li className="wq-res-step" data-state="upcoming">
+        <span className="wq-res-step__num" aria-hidden="true">
+          3
+        </span>
+        <span>Check in at Space</span>
+      </li>
+    </ol>
+  )
+}
+
+/**
+ * The seat map tile's icon and colour for the same state (space-profile.css, D-100),
+ * and its name in words, so the status is never told by colour alone (design §3,
+ * Accessibility). Lamp brass for Pending Payment, cool slate-blue for Reserved.
  */
 export function HoldStatusBadge({ status }: { status: 'pending_payment' | 'reserved' }) {
   const Icon = status === 'pending_payment' ? Hourglass : Clock
@@ -62,15 +142,15 @@ export function HoldStatusBadge({ status }: { status: 'pending_payment' | 'reser
       variant="outline"
       className={cn(
         // Wraps like the buttons, so 200% text never pushes it off a 360 px screen.
-        'h-auto min-h-7 max-w-full gap-1.5 rounded-full px-3 py-1 text-sm whitespace-normal',
+        'h-auto min-h-7 max-w-full gap-1.5 rounded-full px-3 py-1 text-sm font-medium whitespace-normal',
         status === 'pending_payment'
-          ? 'border-purple-600/40 bg-purple-50 text-purple-950'
-          : 'border-blue-600/40 bg-blue-50 text-blue-950',
+          ? 'border-[#b79248]/60 bg-[#f7ecc9] text-[#45360b]'
+          : 'border-[#4c7499]/55 bg-[#dfe9f3] text-[#1b3753]',
       )}
     >
       <Icon
         aria-hidden="true"
-        className={status === 'pending_payment' ? 'text-purple-700' : 'text-blue-700'}
+        className={status === 'pending_payment' ? 'text-[#85641f]' : 'text-[#2c5378]'}
       />
       {status === 'pending_payment' ? 'Pending Payment' : 'Reserved'}
     </Badge>
@@ -86,7 +166,7 @@ export function HoldStatusBadge({ status }: { status: 'pending_payment' | 'reser
 export function BookingToken({ token }: { token: string }) {
   const groups = formatToken(token).split('-')
   return (
-    <p className="flex flex-wrap font-mono text-2xl font-semibold tracking-widest">
+    <p className="flex flex-wrap justify-center font-mono text-xl font-semibold tracking-[0.1em] text-[#173c2d] tabular-nums sm:text-2xl sm:tracking-[0.14em]">
       <span className="sr-only">Booking token </span>
       {groups.map((group, index) => (
         <span key={index} className="whitespace-nowrap">
@@ -102,7 +182,7 @@ export function BookingToken({ token }: { token: string }) {
 export function ContinueToPaymentForm({ reservation }: { reservation: MyReservation }) {
   return (
     <form action={startCheckout.bind(null, reservation.id)}>
-      <Button type="submit" variant="brass" className={WRAPPING_BUTTON}>
+      <Button type="submit" variant="default" className={WRAPPING_BUTTON}>
         Continue to payment
       </Button>
     </form>
@@ -115,7 +195,7 @@ export function ContinueToPaymentForm({ reservation }: { reservation: MyReservat
  */
 export function PaymentActions({ reservation }: { reservation: MyReservation }) {
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className="wq-res-actions flex flex-wrap gap-3">
       <ContinueToPaymentForm reservation={reservation} />
       <Link
         href={`${holdPath(reservation)}?cancel=1`}
@@ -136,7 +216,7 @@ export function PaymentActions({ reservation }: { reservation: MyReservation }) 
 export function CheckPaymentStatusLink({ reservation }: { reservation: MyReservation }) {
   if (!reservation.checkoutSessionId) return null
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="text-sm text-[#173c2d]">
       Paid in another tab or on another device?{' '}
       <Link
         href={`${holdPath(reservation)}/confirmation`}
@@ -164,14 +244,14 @@ export function CancelConfirmation({
   return (
     <section
       aria-labelledby="cancel-heading"
-      className={cn('space-y-4 rounded-2xl bg-muted/70 p-5', className)}
+      className={cn('wq-res-cancel-box space-y-4 rounded-2xl p-5', className)}
     >
       <h2 id="cancel-heading" className="font-heading text-base font-semibold">
         {isPaid
           ? 'Cancel your reservation?'
           : `Cancel your hold on ${reservation.unitLabel}?`}
       </h2>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-[#173c2d]">
         {isPaid
           ? `Your ${fee} fee will be forfeited, and ${reservation.unitLabel} will be released at once.`
           : 'Nothing has been charged.'}
@@ -233,7 +313,7 @@ export function ReservedQrCard({ token }: { token: string }) {
         <BookingToken token={token} />
         <CopyTokenButton token={token} />
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-[#173c2d]">
         Show this QR or say your code when you arrive.
       </p>
     </div>
@@ -248,54 +328,80 @@ export function ReservedView({
   reservation: MyReservation
   confirmingCancel: boolean
 }) {
+  const unitDisplay = reservation.zoneName
+    ? `${reservation.unitLabel} · ${reservation.zoneName}`
+    : reservation.unitLabel
+
   return (
     <div
-      className={cn(
-        'grid grid-cols-1 items-stretch gap-5',
-        reservation.bookingToken && 'md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]',
-      )}
+      className={cn('wq-res-grid', !reservation.bookingToken && 'wq-res-grid--single')}
     >
-      <section className="flex flex-col justify-between gap-5 rounded-3xl border border-border/80 bg-card p-6 shadow-float">
-        <div className="space-y-5">
-          <div className="space-y-2">
-            <HoldStatusBadge status="reserved" />
-            <h1 className="font-heading text-3xl font-bold tracking-[-0.03em]">
-              Reserved: {reservation.unitLabel}
-            </h1>
+      <section className="wq-res-sheet">
+        <div>
+          <ReservationProgress stage="reserved" />
+
+          <div className="wq-res-head">
+            <div>
+              <HoldStatusBadge status="reserved" />
+            </div>
+            <h1 className="wq-res-title">Reserved: {reservation.unitLabel}</h1>
             <HoldPlace reservation={reservation} />
-          </div>
-          <div className="space-y-2 rounded-2xl border border-border/70 bg-surface-subtle px-4 py-3.5">
-            {reservation.waitWindowEndsAt && (
-              <>
-                <WaitCountdown
-                  deadline={reservation.waitWindowEndsAt}
-                  reservationId={reservation.id}
-                />
-                <p className="flex items-center gap-2 font-medium text-foreground">
-                  <Clock className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span>
-                    Check in by <ManilaTime iso={reservation.waitWindowEndsAt} />.
-                  </span>
-                </p>
-              </>
-            )}
-            <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <p className="wq-res-address">
               <MapPin
-                className="mt-0.5 size-4 shrink-0 text-primary"
+                className="mt-0.5 size-4 shrink-0 text-[#215c3f]"
                 aria-hidden="true"
               />
               <span>{reservation.spaceAddress}</span>
             </p>
           </div>
+
+          {reservation.waitWindowEndsAt && (
+            <div className="wq-res-wait mt-6">
+              <WaitCountdown
+                deadline={reservation.waitWindowEndsAt}
+                reservationId={reservation.id}
+                variant="pass"
+              />
+              <p className="wq-res-wait__deadline">
+                Check in by <ManilaTime iso={reservation.waitWindowEndsAt} />.
+              </p>
+            </div>
+          )}
+
+          <dl className="wq-res-ledger mt-6">
+            <div className="wq-res-ledger__row">
+              <dt>Unit</dt>
+              <dd>{unitDisplay}</dd>
+            </div>
+            <div className="wq-res-ledger__row">
+              <dt>Space</dt>
+              <dd>{reservation.spaceName}</dd>
+            </div>
+            <div className="wq-res-ledger__row">
+              <dt>Reservation fee</dt>
+              <dd>{formatPeso(reservation.feeAmount)} paid</dd>
+            </div>
+            <div className="wq-res-ledger__row">
+              <dt>Wait window</dt>
+              <dd>{reservation.waitWindowMinutes} min</dd>
+            </div>
+          </dl>
         </div>
+
         {confirmingCancel ? (
           <CancelConfirmation reservation={reservation} />
         ) : (
-          <div className="flex flex-wrap gap-3 pt-1">
+          <div className="wq-res-actions pt-1">
             <DirectionsLink
               spaceName={reservation.spaceName}
               spaceAddress={reservation.spaceAddress}
             />
+            <Link
+              href={`/spaces/${reservation.spaceId}`}
+              className={buttonLinkClass('outline')}
+            >
+              View Space
+            </Link>
             <Link
               href={`${holdPath(reservation)}?cancel=1`}
               className={buttonLinkClass('outline')}
@@ -307,14 +413,27 @@ export function ReservedView({
       </section>
 
       {reservation.bookingToken && (
-        <section className="flex flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-primary/30 bg-surface-subtle p-6 text-center shadow-card">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-            Check-in pass
-          </p>
-          <BookingQrCode token={reservation.bookingToken} />
-          <BookingToken token={reservation.bookingToken} />
-          <CopyTokenButton token={reservation.bookingToken} />
-        </section>
+        <aside className="wq-res-pass" aria-label="Check-in pass">
+          <div className="wq-res-pass__header">
+            <p className="wq-res-pass__kicker">Check-in pass</p>
+            <span className="wq-res-pass__unit">Unit {reservation.unitLabel}</span>
+          </div>
+
+          <div className="wq-res-pass__qr">
+            <BookingQrCode token={reservation.bookingToken} />
+          </div>
+
+          <div className="wq-res-pass__perf" aria-hidden="true" />
+
+          <div className="wq-res-pass__stub">
+            <BookingToken token={reservation.bookingToken} />
+            <CopyTokenButton token={reservation.bookingToken} />
+            <p className="wq-res-pass__hint">
+              Show this QR or read your code to the Host at {reservation.spaceName} when
+              you arrive.
+            </p>
+          </div>
+        </aside>
       )}
     </div>
   )
@@ -358,7 +477,7 @@ export function EndedView({
           : 'Nothing was charged.'
     return (
       <EndedMessage title="This Space was taken down" {...heading}>
-        <p>
+        <p className="text-[#173c2d]">
           An Administrator took {reservation.spaceName} down, so your hold on {unit} was
           cancelled. {takeDownFeeLine}
         </p>
@@ -373,7 +492,7 @@ export function EndedView({
     // P2 (D-064): the payment came after the window. Recorded, never a unit.
     return (
       <EndedMessage title="Your payment window ran out" {...heading}>
-        <p>
+        <p className="text-[#173c2d]">
           Your payment window ran out before Stripe confirmed your payment, so {unit} was
           released. Your {fee} payment was recorded, and an Administrator can refund it.
         </p>
@@ -388,7 +507,7 @@ export function EndedView({
     // P2 late payment that an Administrator refunded (STORY-14 design §0 & §3 Screen 4, D-088).
     return (
       <EndedMessage title="Your payment window ran out" {...heading}>
-        <p>Your {fee} payment was refunded.</p>
+        <p className="text-[#173c2d]">Your {fee} payment was refunded.</p>
         {backToSpace}
       </EndedMessage>
     )
@@ -397,7 +516,9 @@ export function EndedView({
   if (reservation.status === 'expired') {
     return (
       <EndedMessage title="Your payment window ran out" {...heading}>
-        <p>Your payment window ran out, and nothing was charged. {unit} is open again.</p>
+        <p className="text-[#173c2d]">
+          Your payment window ran out, and nothing was charged. {unit} is open again.
+        </p>
         {backToSpace}
       </EndedMessage>
     )
@@ -414,7 +535,7 @@ export function EndedView({
           : 'Nothing was charged.'
   return (
     <EndedMessage title={`Your hold on ${unit} has ended.`} {...heading}>
-      <p>{feeLine}</p>
+      <p className="text-[#173c2d]">{feeLine}</p>
       {backToSpace}
     </EndedMessage>
   )
@@ -433,9 +554,9 @@ function EndedMessage({
         id={headingId}
         className={
           headingLevel === 'h1'
-            ? 'font-heading text-2xl font-bold tracking-tight'
+            ? 'font-heading text-2xl font-bold tracking-tight text-[#173c2d]'
             : // The card's other ended states use this size (current-hold-card.tsx).
-              'font-heading text-xl font-semibold'
+              'font-heading text-xl font-semibold text-[#173c2d]'
         }
       >
         {title}

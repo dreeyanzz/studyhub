@@ -1813,41 +1813,7 @@ main > section.wq-disc-section {
   color: var(--disc-accent);
 }
 
-/* ------------------------------------------------------------- Signed-out gate bar & login modal */
-.wq-auth-gate-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-  padding: 12px 16px;
-  border-radius: var(--disc-r-md);
-  border: 1px solid var(--disc-line);
-  background: color-mix(in oklab, var(--disc-surface) 60%, var(--disc-bg));
-  color: var(--disc-ink);
-}
-
-.wq-auth-gate-bar__text {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--disc-ink);
-}
-
-.wq-auth-gate-bar__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.wq-auth-gate-bar__btn {
-  min-height: 48px;
-  padding: 0 16px;
-  font-size: 14px;
-}
+/* ------------------------------------------------------------- Signed-out login modal */
 
 .wq-auth-modal-portal {
   position: fixed;
@@ -1863,60 +1829,71 @@ main > section.wq-disc-section {
   position: relative;
   z-index: 10;
   width: 100%;
-  max-width: 440px;
-  padding: 24px;
+  max-width: 380px;
+  padding: 20px 22px;
   border-radius: var(--disc-r-lg);
   border: 1px solid var(--disc-line);
   background: var(--disc-card);
   color: var(--disc-ink);
-  box-shadow: 0 24px 60px -20px rgba(23, 60, 45, 0.36);
+  box-shadow: 0 24px 60px -20px rgba(23, 60, 45, 0.32);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .wq-auth-modal__head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
-.wq-auth-modal__badge {
+.wq-auth-modal__close {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 6px;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--disc-muted);
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--disc-ease),
+    color 140ms var(--disc-ease);
+}
+
+.wq-auth-modal__close:hover {
   background: var(--disc-surface);
   color: var(--disc-ink);
-  font-size: 13px;
-  font-weight: 500;
 }
 
 .wq-auth-modal__title {
   margin: 0;
   font-family: var(--font-display, var(--font-outfit, system-ui, sans-serif));
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.25;
   letter-spacing: -0.02em;
   color: var(--disc-ink);
 }
 
 .wq-auth-modal__body {
   margin: 0;
-  font-size: 16px;
+  font-size: 14.5px;
   line-height: 1.5;
-  color: var(--disc-ink);
+  color: var(--disc-muted);
 }
 
 .wq-auth-modal__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding-top: 6px;
+  gap: 8px;
+  padding-top: 8px;
 }
 
 @media (max-width: 639px) {
@@ -2064,4 +2041,28 @@ main > section.wq-disc-section {
   .wq-list__feed {
     gap: 8px;
   }
+}
+
+/* ------------------------------------------------------------- Closing footer */
+/* On a short desktop viewport (>= 1280px wide, < ~760px tall), the kit's fixed one-screen
+   footer.closing constrains .closing__cta inside minmax(0, 1fr) and squeezes the wide CTA button
+   into a thin strip with clipped text. Let the footer grow past one screen when needed and keep
+   the button from shrinking, matching app/(auth)/auth.css and app/(landing)/landing.css. */
+footer.closing.wq-discovery-closing {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+footer.closing.wq-discovery-closing > .wrap {
+  flex: 1 0 auto;
+  height: auto;
+  grid-template-rows: auto auto;
+  align-content: space-between;
+}
+
+footer.closing.wq-discovery-closing .closing__cta > .btn--xl {
+  flex-shrink: 0;
 }

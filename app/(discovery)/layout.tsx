@@ -1,13 +1,13 @@
 import { DM_Mono } from 'next/font/google'
 
 import { KitStylesheets } from '@/components/kit/kit-stylesheets'
+import { PublicTopBar } from '@/components/nav/public-top-bar'
 import 'leaflet/dist/leaflet.css'
 
 import '@/app/(public)/spaces/leaflet-overrides.css'
 import '@/app/(public)/discovery.css'
 import { DiscoveryFooter } from './_components/discovery-footer'
 import { DiscoveryKit } from './_components/discovery-kit'
-import { DiscoveryNav } from './_components/discovery-nav'
 
 const dmMono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'] })
 
@@ -34,7 +34,7 @@ export default function DiscoveryLayout({ children }: { children: React.ReactNod
       <KitStylesheets />
       <style>{PALETTE}</style>
       <DiscoveryKit />
-      <DiscoveryNav />
+      <PublicTopBar skipHref="#top" />
       {children}
       <DiscoveryFooter />
     </>

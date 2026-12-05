@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { getCuratedTagsCatalog, getHostPortalAnalytics } from '@/lib/data/host-analytics'
+import { getSpaceAvatarPublicUrl, isMissingAvatarColumnError } from '@/lib/space/avatar'
 import { createClient } from '@/lib/supabase/server'
 
 import { CreateSpaceWizardDialog } from './_components/create-space-wizard-dialog'
@@ -58,7 +59,7 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
     supabase
       .from('spaces')
       .select(
-        'id, name, description, address, opens_at, closes_at, status, status_reason, updated_at',
+        'id, name, description, address, opens_at, closes_at, status, status_reason, updated_at, avatar_path',
       )
       .eq('host_id', user.id)
       .order('updated_at', { ascending: false })
@@ -66,12 +67,28 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
     canCreate ? getCuratedTagsCatalog(supabase) : Promise.resolve([]),
   ])
 
-  const { data: spaces, error } = spacesResult
+  let { data: spaces, error } = spacesResult
+  if (error && isMissingAvatarColumnError(error)) {
+    const fallback = await supabase
+      .from('spaces')
+      .select(
+        'id, name, description, address, opens_at, closes_at, status, status_reason, updated_at',
+      )
+      .eq('host_id', user.id)
+      .order('updated_at', { ascending: false })
+      .order('name', { ascending: true })
+    spaces = fallback.data?.map((row) => ({ ...row, avatar_path: null })) ?? null
+    error = fallback.error
+  }
   const notice = noticeText((await searchParams).notice)
   const hasSpaces = Boolean(spaces && spaces.length > 0)
 
   const setupBySpaceId: Record<string, SpaceSetupStatus> = {}
+  const avatarUrlBySpaceId: Record<string, string | null> = {}
   if (spaces && spaces.length > 0) {
+    for (const s of spaces) {
+      avatarUrlBySpaceId[s.id] = getSpaceAvatarPublicUrl(supabase, s.avatar_path)
+    }
     const spaceIds = spaces.map((s) => s.id)
     const [unitsRes, curatedRes, customRes, photoLists] = await Promise.all([
       supabase.from('units').select('space_id').in('space_id', spaceIds),
@@ -168,6 +185,7 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
             canCreate={canCreate}
             setupBySpaceId={setupBySpaceId}
             analyticsBySpaceId={analytics.bySpaceId}
+            avatarUrlBySpaceId={avatarUrlBySpaceId}
           />
         )}
       </section>

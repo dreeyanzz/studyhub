@@ -1,21 +1,51 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2, MapPin } from 'lucide-react'
 
 import { getMyReservation } from '@/lib/data/reservations'
+import { formatPeso } from '@/lib/reservations/format'
 import { createClient } from '@/lib/supabase/server'
 
+import '../reservation.css'
+
 import { ConfirmationPoller } from '../_components/confirmation-poller'
+import { PaymentCountdown } from '../_components/payment-countdown'
 import {
   EndedView,
   HoldPlace,
+  HoldStatusBadge,
   ManilaTime,
   PaymentActions,
+  ReservationProgress,
   ReservedView,
 } from '../_components/reservation-status-view'
 
-export const metadata: Metadata = { title: 'Your payment' }
+export const metadata: Metadata = {
+  title: 'Your payment · Worq',
+  description:
+    'Reservation payment confirmation, arrival wait window, and front-desk check-in pass on Worq.',
+  openGraph: {
+    title: 'Your payment · Worq',
+    description:
+      'Reservation payment confirmation, arrival wait window, and front-desk check-in pass on Worq.',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Your payment · Worq',
+    description:
+      'Reservation payment confirmation, arrival wait window, and front-desk check-in pass on Worq.',
+  },
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#f8f9f3',
+}
 
 /**
  * The return page, Stripe's success_url and cancel_url (`?status=cancelled`), with
@@ -35,15 +65,21 @@ export default async function ConfirmationPage({
   const reservation = await getMyReservation(supabase, id)
   if (!reservation) notFound()
 
-  const backLink = (
-    <nav aria-label="Breadcrumb">
-      <Link
-        href="/seeker"
-        className="inline-flex min-h-12 min-w-12 items-center gap-2 rounded-full border border-border/80 bg-card px-4 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary/45 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-      >
-        <ArrowLeft className="size-4 shrink-0 text-primary" aria-hidden="true" />
+  const unitDisplay = reservation.zoneName
+    ? `${reservation.unitLabel} · ${reservation.zoneName}`
+    : reservation.unitLabel
+
+  const topBar = (
+    <nav aria-label="Breadcrumb" className="wq-res-topbar">
+      <Link href="/seeker" className="wq-res-back">
+        <ArrowLeft className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
         <span>Back to dashboard</span>
       </Link>
+      {!reservation.cancelledByTakeDown && (
+        <Link href={`/spaces/${reservation.spaceId}`} className="wq-res-toplink">
+          View {reservation.spaceName}
+        </Link>
+      )}
     </nav>
   )
 
@@ -51,9 +87,11 @@ export default async function ConfirmationPage({
     case 'reserved':
       // 1. Confirmed.
       return (
-        <div className="space-y-6">
-          {backLink}
-          <ReservedView reservation={reservation} confirmingCancel={false} />
+        <div className="wq-res-page wrap">
+          <section className="wq-res-section" data-enter>
+            {topBar}
+            <ReservedView reservation={reservation} confirmingCancel={false} />
+          </section>
         </div>
       )
 
@@ -61,52 +99,113 @@ export default async function ConfirmationPage({
       if (query.status === 'cancelled') {
         // 5. Back from Stripe's cancel_url, with the hold still open.
         return (
-          <div className="space-y-6">
-            {backLink}
-            <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-              <section className="space-y-5 rounded-3xl border border-border/60 bg-card p-6 shadow-[0_4px_20px_-8px_rgba(23,60,45,0.08)]">
-                <div className="space-y-2">
-                  <h1 className="font-heading text-2xl font-bold tracking-tight">
-                    You left the payment page
-                  </h1>
-                  <HoldPlace reservation={reservation} />
-                </div>
-                <p className="rounded-2xl bg-muted/65 px-4 py-3 text-foreground">
-                  Your hold on {reservation.unitLabel} lasts until{' '}
-                  <ManilaTime iso={reservation.paymentWindowEndsAt} />.
-                </p>
-              </section>
+          <div className="wq-res-page wrap">
+            <section className="wq-res-section" data-enter>
+              {topBar}
+              <div className="wq-res-grid">
+                <div className="wq-res-sheet">
+                  <div>
+                    <ReservationProgress stage="pending_payment" />
 
-              <section className="flex flex-col justify-between gap-4 rounded-3xl bg-secondary/75 p-6">
-                <p className="text-xs font-semibold tracking-wider text-primary uppercase">
-                  Next step
-                </p>
-                <PaymentActions reservation={reservation} />
-              </section>
-            </div>
+                    <div className="wq-res-head">
+                      <div>
+                        <HoldStatusBadge status="pending_payment" />
+                      </div>
+                      <h1 className="wq-res-title">You left the payment page</h1>
+                      <HoldPlace reservation={reservation} />
+                      <p className="wq-res-address">
+                        <MapPin
+                          className="mt-0.5 size-4 shrink-0 text-[#215c3f]"
+                          aria-hidden="true"
+                        />
+                        <span>{reservation.spaceAddress}</span>
+                      </p>
+                    </div>
+
+                    <dl className="wq-res-ledger mt-6">
+                      <div className="wq-res-ledger__row">
+                        <dt>Unit</dt>
+                        <dd>{unitDisplay}</dd>
+                      </div>
+                      <div className="wq-res-ledger__row">
+                        <dt>Reservation fee</dt>
+                        <dd>{formatPeso(reservation.feeAmount)}</dd>
+                      </div>
+                      <div className="wq-res-ledger__row">
+                        <dt>Pay before</dt>
+                        <dd>
+                          <ManilaTime iso={reservation.paymentWindowEndsAt} />
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <p className="wq-res-rail__note">
+                    Your hold on {reservation.unitLabel} lasts until{' '}
+                    <ManilaTime iso={reservation.paymentWindowEndsAt} />.
+                  </p>
+                </div>
+
+                <aside className="wq-res-rail" aria-label="Payment window and actions">
+                  <div className="wq-res-rail__group">
+                    <p className="wq-res-kicker">Payment window</p>
+                    <PaymentCountdown
+                      deadline={reservation.paymentWindowEndsAt}
+                      variant="display"
+                    />
+                  </div>
+
+                  <hr className="wq-res-rail__rule" />
+
+                  <div className="wq-res-rail__group">
+                    <p className="wq-res-kicker">Next step</p>
+                    <PaymentActions reservation={reservation} />
+                    <p className="wq-res-rail__note">
+                      Nothing was charged yet. Return to Stripe checkout before the window
+                      closes, or release {reservation.unitLabel} now.
+                    </p>
+                  </div>
+                </aside>
+              </div>
+            </section>
           </div>
         )
       }
       // 2. Waiting for the webhook (W9). Never "Continue to payment" here.
       return (
-        <div className="space-y-6">
-          {backLink}
-          <section className="max-w-3xl space-y-5 rounded-3xl bg-card p-6">
-            <div className="flex items-start gap-3.5">
-              <div
-                aria-hidden="true"
-                className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary"
-              >
-                <Loader2 className="size-5 motion-safe:animate-spin" />
+        <div className="wq-res-page wrap">
+          <section className="wq-res-section" data-enter>
+            {topBar}
+            <div className="wq-res-poller">
+              <ReservationProgress stage="confirming" />
+
+              <div className="wq-res-poller__head">
+                <div aria-hidden="true" className="wq-res-poller__icon">
+                  <Loader2 className="size-6 motion-safe:animate-spin" />
+                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <h1 className="wq-res-title">Confirming your payment with Stripe…</h1>
+                  <HoldPlace reservation={reservation} />
+                </div>
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <h1 className="font-heading text-2xl font-bold tracking-tight">
-                  Confirming your payment with Stripe…
-                </h1>
-                <HoldPlace reservation={reservation} />
-              </div>
+
+              <dl className="wq-res-ledger">
+                <div className="wq-res-ledger__row">
+                  <dt>Unit</dt>
+                  <dd>{unitDisplay}</dd>
+                </div>
+                <div className="wq-res-ledger__row">
+                  <dt>Space</dt>
+                  <dd>{reservation.spaceName}</dd>
+                </div>
+                <div className="wq-res-ledger__row">
+                  <dt>Reservation fee</dt>
+                  <dd>{formatPeso(reservation.feeAmount)}</dd>
+                </div>
+              </dl>
+
+              <ConfirmationPoller />
             </div>
-            <ConfirmationPoller />
           </section>
         </div>
       )
@@ -115,10 +214,14 @@ export default async function ConfirmationPage({
     case 'cancelled':
       // 3, 4 and 5: how it ended, and what happened to the fee.
       return (
-        <div className="space-y-6">
-          {backLink}
-          <section className="max-w-3xl rounded-3xl bg-card p-6">
-            <EndedView reservation={reservation} />
+        <div className="wq-res-page wrap">
+          <section className="wq-res-section" data-enter>
+            {topBar}
+            <div className="wq-res-ended-card">
+              <ReservationProgress stage="ended" />
+              <HoldPlace reservation={reservation} />
+              <EndedView reservation={reservation} />
+            </div>
           </section>
         </div>
       )
