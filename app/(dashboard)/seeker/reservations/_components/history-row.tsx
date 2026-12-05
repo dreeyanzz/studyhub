@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { AlertCircle, CheckCircle2, Clock, RotateCcw, XCircle } from 'lucide-react'
 
+import { SpaceAvatar } from '@/components/space/space-avatar'
+
 import type {
   HistoryPaymentStatus,
   HistoryReviewStatus,
@@ -182,19 +184,27 @@ export function HistoryRow({ item, reviewValues }: HistoryRowProps) {
 
       {/* min-w-0 lets this row shrink cleanly, and wrap-anywhere breaks long one-word
           Space names so neither clips at 360px with 200% text (STORY-16 Accessibility). */}
-      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
-        <h2 className="wq-hist-title min-w-0 wrap-anywhere">
-          {item.spaceListed ? (
-            <Link
-              href={`/spaces/${item.spaceId}`}
-              className="wq-hist-title-link inline-flex min-h-12 min-w-12 items-center wrap-anywhere"
-            >
-              {item.spaceName}
-            </Link>
-          ) : (
-            <span className="inline-flex min-h-12 items-center">{item.spaceName}</span>
-          )}
-        </h2>
+      <div className="flex min-w-0 items-center gap-3">
+        <SpaceAvatar
+          spaceId={item.spaceId}
+          spaceName={item.spaceName}
+          avatarUrl={item.spaceAvatarUrl}
+          size="md"
+        />
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
+          <h2 className="wq-hist-title min-w-0 wrap-anywhere">
+            {item.spaceListed ? (
+              <Link
+                href={`/spaces/${item.spaceId}`}
+                className="wq-hist-title-link inline-flex min-h-12 min-w-12 items-center wrap-anywhere"
+              >
+                {item.spaceName}
+              </Link>
+            ) : (
+              <span className="inline-flex min-h-12 items-center">{item.spaceName}</span>
+            )}
+          </h2>
+        </div>
       </div>
 
       <div className="wq-hist-spec">

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 
+import { getSpaceAvatarPublicUrl } from '@/lib/space/avatar'
 import type { Database } from '@/lib/supabase/database.types'
 import {
   DEFAULT_HISTORY_SHOW_COUNT,
@@ -20,6 +21,7 @@ export interface ReservationHistoryItem {
   spaceId: string
   spaceName: string
   spaceListed: boolean
+  spaceAvatarUrl?: string | null
   unitId: string | null
   unitLabel: string
   paymentStatus: HistoryPaymentStatus
@@ -77,6 +79,7 @@ export async function getReservationHistory(
     spaceId: row.space_id,
     spaceName: row.space_name,
     spaceListed: row.space_listed,
+    spaceAvatarUrl: getSpaceAvatarPublicUrl(supabase, row.space_avatar_path),
     unitId: row.unit_id ?? null,
     unitLabel: row.unit_label,
     paymentStatus: row.payment_status,

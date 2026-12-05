@@ -17,6 +17,7 @@ import { getZoneRowCount } from '@/lib/seat-map/grid'
 import { holdRefusalMessage, parseHoldRefusalReason } from '@/lib/payments/refusals'
 import type { SeatMapUnit, SeatState } from '@/lib/seat-map/grid'
 import { computeSpaceAvailability } from '@/lib/space/availability'
+import { getSpaceAvatarPublicUrl, isMissingAvatarColumnError } from '@/lib/space/avatar'
 import { computeOperatingStatus } from '@/lib/space/format'
 import { createClient } from '@/lib/supabase/server'
 import { reviewListSchema } from '@/lib/validation/review'
@@ -59,11 +60,24 @@ const getVerifiedSpace = cache(async (rawSpaceId: string) => {
   }
 
   const supabase = await createClient()
-  const { data: space } = await supabase
+  const { data: space, error } = await supabase
     .from('spaces')
-    .select('id, name, description, address, opens_at, closes_at, price_tier, status')
+    .select(
+      'id, name, description, address, opens_at, closes_at, price_tier, status, avatar_path',
+    )
     .eq('id', parsedId.data)
     .maybeSingle()
+
+  if (error && isMissingAvatarColumnError(error)) {
+    const { data: fallbackSpace } = await supabase
+      .from('spaces')
+      .select('id, name, description, address, opens_at, closes_at, price_tier, status')
+      .eq('id', parsedId.data)
+      .maybeSingle()
+    return fallbackSpace?.status === 'verified'
+      ? { ...fallbackSpace, avatar_path: null }
+      : null
+  }
 
   return space?.status === 'verified' ? space : null
 })
@@ -231,6 +245,8 @@ export default async function SpaceProfilePage({
   const availability = computeSpaceAvailability(zones)
   const operatingStatus = computeOperatingStatus(space.opens_at, space.closes_at)
 
+  const avatarUrl = getSpaceAvatarPublicUrl(supabase, space.avatar_path)
+
   const photos: SpacePhoto[] = (storageFiles ?? [])
     .filter((f) => f.name && !f.name.startsWith('.'))
     .map((f) => ({
@@ -326,6 +342,7 @@ export default async function SpaceProfilePage({
     <main id="top" className="sp-page" data-kit-wait="">
       <SpaceProfileHeader
         space={space}
+        avatarUrl={avatarUrl}
         operatingStatus={operatingStatus}
         holdFeeAmount={holdTerms?.feeAmount ?? null}
         paymentWindowMinutes={holdTerms?.paymentWindowMinutes ?? null}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { SpaceAvatar } from '@/components/space/space-avatar'
 import { formatPeso } from '@/lib/reservations/format'
 import { formatOpeningHours, type SpaceOperatingStatus } from '@/lib/space/format'
 import type { PriceTier } from '@/lib/validation/search'
@@ -28,6 +29,8 @@ export interface SpaceProfileHeaderProps {
     closes_at: string
     price_tier: PriceTier
   }
+  /** Optional square Space profile picture/logo URL (space-avatars bucket). */
+  avatarUrl?: string | null
   operatingStatus: SpaceOperatingStatus
   /** Reservation hold fee in centavos (D-049), shown up front before a unit is picked. */
   holdFeeAmount?: number | null
@@ -50,6 +53,7 @@ export interface SpaceProfileHeaderProps {
  */
 export function SpaceProfileHeader({
   space,
+  avatarUrl = null,
   operatingStatus,
   holdFeeAmount = null,
   paymentWindowMinutes = null,
@@ -80,13 +84,22 @@ export function SpaceProfileHeader({
         <div className="wrap">
           <div className="sp-hero__grid grid">
             <div className="span-6 sp-hero__text">
-              <p
-                className="hero-notice sp-status"
-                data-open={operatingStatus.isOpen ? 'true' : 'false'}
-              >
-                <span aria-hidden="true" className="sp-status__dot" />
-                {operatingStatus.displayText}
-              </p>
+              <div className="mb-3 flex flex-wrap items-center gap-3.5">
+                <SpaceAvatar
+                  spaceId={space.id}
+                  spaceName={space.name}
+                  avatarUrl={avatarUrl}
+                  size="md"
+                  tone="inverse"
+                />
+                <p
+                  className="hero-notice sp-status m-0"
+                  data-open={operatingStatus.isOpen ? 'true' : 'false'}
+                >
+                  <span aria-hidden="true" className="sp-status__dot" />
+                  {operatingStatus.displayText}
+                </p>
+              </div>
               <h1 id="hero-h" className="sp-hero__title">
                 {/* The category stays in the heading (it says what the page offers); the Space's
                     own name is the line that stands out. */}

@@ -6,6 +6,7 @@ import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-m
 import { ArrowRight, ChevronRight, Star } from 'lucide-react'
 
 import { FreshnessBadge } from '@/components/space/freshness-badge'
+import { SpaceAvatar } from '@/components/space/space-avatar'
 
 import { TAB_SPRING } from './bento-motion'
 
@@ -13,6 +14,7 @@ export interface SeatRadarSpace {
   id: string
   name: string
   address: string
+  avatarUrl?: string | null
   isOpen: boolean
   hoursLabel: string
   availableUnits: number | null
@@ -139,6 +141,12 @@ export function SeatRadarTile({
                 return (
                   <li key={space.id} className="wq-radar-item">
                     <Link href={`/spaces/${space.id}`} className="wq-radar-row">
+                      <SpaceAvatar
+                        spaceId={space.id}
+                        spaceName={space.name}
+                        avatarUrl={space.avatarUrl}
+                        size="sm"
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="wq-radar-space">{space.name}</p>
                         <p className="wq-radar-meta">

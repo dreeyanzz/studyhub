@@ -553,6 +553,7 @@ export type Database = {
       spaces: {
         Row: {
           address: string
+          avatar_path: string | null
           closes_at: string
           created_at: string
           description: string | null
@@ -572,6 +573,7 @@ export type Database = {
         }
         Insert: {
           address: string
+          avatar_path?: string | null
           closes_at: string
           created_at?: string
           description?: string | null
@@ -591,6 +593,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          avatar_path?: string | null
           closes_at?: string
           created_at?: string
           description?: string | null
@@ -820,6 +823,7 @@ export type Database = {
         Args: never
         Returns: {
           address: string
+          avatar_path: string
           avg_overall: number
           closes_at: string
           cover_photo_path: string
@@ -891,6 +895,7 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           payment_window_ends_at: string
           space_address: string
+          space_avatar_path: string
           space_id: string
           space_name: string
           status: Database["public"]["Enums"]["reservation_status"]
@@ -914,6 +919,7 @@ export type Database = {
           reservation_status: Database["public"]["Enums"]["reservation_status"]
           review_id: string
           review_status: Database["public"]["Enums"]["review_status"]
+          space_avatar_path: string
           space_id: string
           space_listed: boolean
           space_name: string

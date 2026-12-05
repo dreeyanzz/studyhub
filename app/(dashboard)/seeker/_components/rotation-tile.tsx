@@ -1,10 +1,9 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 
-import { spaceFallbackArt } from '@/lib/space/fallback-art'
+import { SpaceAvatar } from '@/components/space/space-avatar'
 
 import { MotionLink } from './bento-motion'
 import type { RotationSpace } from './dashboard-helpers'
@@ -75,31 +74,16 @@ export function RotationTile({ spaces }: RotationTileProps) {
                 ? `/spaces/${space.spaceId}?from=history&unit_removed=1`
                 : `/spaces/${space.spaceId}?unit=${space.lastUnitId}&from=history`
             const avail = rotationAvailability(space)
-            const fallback = !space.coverPhotoUrl
-              ? spaceFallbackArt(
-                  { id: space.spaceId, name: space.spaceName },
-                  space.tagIds,
-                )
-              : null
 
             return (
               <li key={space.spaceId} className="wq-rotation-row">
                 <div className="wq-rotation-row__main">
-                  <div className="wq-rotation-thumb" aria-hidden="true">
-                    {space.coverPhotoUrl ? (
-                      <Image
-                        src={space.coverPhotoUrl}
-                        alt=""
-                        fill
-                        sizes="44px"
-                        className="object-cover"
-                      />
-                    ) : fallback ? (
-                      <div className="wq-rotation-thumb__art">
-                        <span>{fallback.initials}</span>
-                      </div>
-                    ) : null}
-                  </div>
+                  <SpaceAvatar
+                    spaceId={space.spaceId}
+                    spaceName={space.spaceName}
+                    avatarUrl={space.avatarUrl}
+                    size="md"
+                  />
 
                   <div className="min-w-0 flex-1">
                     <div className="wq-rotation-name-row">

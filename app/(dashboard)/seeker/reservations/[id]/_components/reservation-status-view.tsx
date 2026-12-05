@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Check, Clock, ExternalLink, Hourglass, MapPin } from 'lucide-react'
 
 import { BookingQrCode } from '@/components/reservation/qr-code'
+import { SpaceAvatar } from '@/components/space/space-avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatToken } from '@/lib/check-in/normalize'
@@ -39,14 +40,22 @@ export function ManilaTime({ iso }: { iso: string }) {
   return <time dateTime={iso}>{formatManilaTime(iso)}</time>
 }
 
-/** "S4 · Quiet desks · Kapihan Study Hall". */
+/** "S4 · Quiet desks · Kapihan Study Hall" paired with the Space's profile avatar. */
 export function HoldPlace({ reservation }: { reservation: MyReservation }) {
   return (
-    <p className="text-sm font-medium text-[#173c2d]">
-      {[reservation.unitLabel, reservation.zoneName, reservation.spaceName]
-        .filter(Boolean)
-        .join(' · ')}
-    </p>
+    <div className="flex items-center gap-2.5">
+      <SpaceAvatar
+        spaceId={reservation.spaceId}
+        spaceName={reservation.spaceName}
+        avatarUrl={reservation.spaceAvatarUrl}
+        size="sm"
+      />
+      <p className="text-sm font-medium text-[#173c2d]">
+        {[reservation.unitLabel, reservation.zoneName, reservation.spaceName]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+    </div>
   )
 }
 

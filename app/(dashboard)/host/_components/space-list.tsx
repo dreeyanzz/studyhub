@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react'
 
+import { SpaceAvatar } from '@/components/space/space-avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -186,12 +187,14 @@ function SpaceSetupChecklist({
  */
 function CompactSpaceCard({
   space,
+  avatarUrl,
   setup,
   metrics,
   isSelected,
   onSelect,
 }: {
   space: SpaceListItem
+  avatarUrl?: string | null
   setup?: SpaceSetupStatus
   metrics?: HostSpaceMetrics
   isSelected: boolean
@@ -227,22 +230,35 @@ function CompactSpaceCard({
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <p
-              className={cn(
-                'font-mono text-[10px] font-bold tracking-[0.14em] uppercase',
-                isVerified && 'text-primary',
-                isPending && 'text-brass-foreground',
-                isAttention && 'text-destructive',
-              )}
-            >
-              {isVerified ? 'Live Hub' : isPending ? 'Pending Review' : 'Action Required'}
-            </p>
-            <CardTitle className="min-w-0">
-              <h3 className="font-heading text-xl font-bold tracking-[-0.02em] wrap-anywhere text-foreground">
-                {space.name}
-              </h3>
-            </CardTitle>
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <SpaceAvatar
+              spaceId={space.id}
+              spaceName={space.name}
+              avatarUrl={avatarUrl}
+              size="md"
+              className="mt-0.5"
+            />
+            <div className="min-w-0 space-y-1">
+              <p
+                className={cn(
+                  'font-mono text-[10px] font-bold tracking-[0.14em] uppercase',
+                  isVerified && 'text-primary',
+                  isPending && 'text-brass-foreground',
+                  isAttention && 'text-destructive',
+                )}
+              >
+                {isVerified
+                  ? 'Live Hub'
+                  : isPending
+                    ? 'Pending Review'
+                    : 'Action Required'}
+              </p>
+              <CardTitle className="min-w-0">
+                <h3 className="font-heading text-xl font-bold tracking-[-0.02em] wrap-anywhere text-foreground">
+                  {space.name}
+                </h3>
+              </CardTitle>
+            </div>
           </div>
           <Badge
             variant={status.variant}
@@ -317,12 +333,14 @@ function CompactSpaceCard({
  */
 function SpaceDetailsFloatingDialog({
   space,
+  avatarUrl,
   setup,
   metrics,
   open,
   onOpenChange,
 }: {
   space: SpaceListItem | null
+  avatarUrl?: string | null
   setup?: SpaceSetupStatus
   metrics?: HostSpaceMetrics
   open: boolean
@@ -341,32 +359,42 @@ function SpaceDetailsFloatingDialog({
       >
         {/* Deep Night Pine Floating Header */}
         <div className="flex items-start justify-between gap-3 border-b border-sidebar-border bg-sidebar px-5 py-4 text-sidebar-foreground">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant={status.variant}
-                className={cn(
-                  'max-w-full rounded-full px-2.5 py-0.5 font-semibold whitespace-normal',
-                  isPending &&
-                    'border border-brass-border bg-brass text-brass-foreground',
-                )}
-              >
-                {status.label}
-              </Badge>
-              <span className="font-mono text-[11px] font-semibold tracking-wider text-brass uppercase">
-                Space Details &amp; Controls
-              </span>
+          <div className="flex min-w-0 items-start gap-3.5">
+            <SpaceAvatar
+              spaceId={space.id}
+              spaceName={space.name}
+              avatarUrl={avatarUrl}
+              size="md"
+              tone="inverse"
+              className="mt-0.5"
+            />
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge
+                  variant={status.variant}
+                  className={cn(
+                    'max-w-full rounded-full px-2.5 py-0.5 font-semibold whitespace-normal',
+                    isPending &&
+                      'border border-brass-border bg-brass text-brass-foreground',
+                  )}
+                >
+                  {status.label}
+                </Badge>
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-brass uppercase">
+                  Space Details &amp; Controls
+                </span>
+              </div>
+              <DialogTitle className="font-heading text-xl font-bold wrap-anywhere text-white sm:text-2xl">
+                {space.name}
+              </DialogTitle>
+              <DialogDescription className="flex items-start gap-1.5 text-xs wrap-anywhere text-white/80">
+                <MapPin
+                  className="mt-0.5 size-3.5 shrink-0 text-brass"
+                  aria-hidden="true"
+                />
+                <span>{space.address}</span>
+              </DialogDescription>
             </div>
-            <DialogTitle className="font-heading text-xl font-bold wrap-anywhere text-white sm:text-2xl">
-              {space.name}
-            </DialogTitle>
-            <DialogDescription className="flex items-start gap-1.5 text-xs wrap-anywhere text-white/80">
-              <MapPin
-                className="mt-0.5 size-3.5 shrink-0 text-brass"
-                aria-hidden="true"
-              />
-              <span>{space.address}</span>
-            </DialogDescription>
           </div>
 
           <DialogClose
@@ -593,11 +621,13 @@ export function SpaceList({
   canCreate,
   setupBySpaceId,
   analyticsBySpaceId,
+  avatarUrlBySpaceId,
 }: {
   spaces: SpaceListItem[]
   canCreate: boolean
   setupBySpaceId?: Record<string, SpaceSetupStatus>
   analyticsBySpaceId?: Record<string, HostSpaceMetrics>
+  avatarUrlBySpaceId?: Record<string, string | null>
 }) {
   const verifiedSpaces = spaces.filter((s) => s.status === 'verified')
   const pendingSpaces = spaces.filter((s) => s.status === 'pending')
@@ -698,6 +728,7 @@ export function SpaceList({
                     <CompactSpaceCard
                       key={space.id}
                       space={space}
+                      avatarUrl={avatarUrlBySpaceId?.[space.id]}
                       setup={setupBySpaceId?.[space.id]}
                       metrics={analyticsBySpaceId?.[space.id]}
                       isSelected={selectedSpaceId === space.id}
@@ -764,6 +795,7 @@ export function SpaceList({
                     <CompactSpaceCard
                       key={space.id}
                       space={space}
+                      avatarUrl={avatarUrlBySpaceId?.[space.id]}
                       setup={setupBySpaceId?.[space.id]}
                       metrics={analyticsBySpaceId?.[space.id]}
                       isSelected={selectedSpaceId === space.id}
@@ -824,6 +856,7 @@ export function SpaceList({
                     <CompactSpaceCard
                       key={space.id}
                       space={space}
+                      avatarUrl={avatarUrlBySpaceId?.[space.id]}
                       setup={setupBySpaceId?.[space.id]}
                       metrics={analyticsBySpaceId?.[space.id]}
                       isSelected={selectedSpaceId === space.id}
@@ -840,6 +873,7 @@ export function SpaceList({
       {/* Floating Card Modal for the Selected Space */}
       <SpaceDetailsFloatingDialog
         space={selectedSpace}
+        avatarUrl={selectedSpace ? avatarUrlBySpaceId?.[selectedSpace.id] : undefined}
         setup={selectedSpace ? setupBySpaceId?.[selectedSpace.id] : undefined}
         metrics={selectedSpace ? analyticsBySpaceId?.[selectedSpace.id] : undefined}
         open={selectedSpace !== null}

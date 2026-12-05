@@ -9,7 +9,7 @@ export interface RotationSpace {
   lastUnitLabel: string
   visitCount: number
   lastVisitedAt: string
-  coverPhotoUrl: string | null
+  avatarUrl: string | null
   isOpen: boolean | null
   availableUnits: number | null
   totalUnits: number | null
@@ -54,7 +54,7 @@ export function buildRotationSpaces(
       lastUnitLabel: item.unitLabel,
       visitCount: 1,
       lastVisitedAt: item.createdAt,
-      coverPhotoUrl: live?.cover_photo_url ?? null,
+      avatarUrl: live?.avatar_url ?? item.spaceAvatarUrl ?? null,
       isOpen: status ? status.isOpen : null,
       availableUnits:
         typeof live?.available_units === 'number' ? live.available_units : null,

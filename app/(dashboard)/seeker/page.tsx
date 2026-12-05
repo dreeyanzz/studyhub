@@ -123,6 +123,7 @@ export default async function SeekerPage({
       id: space.id,
       name: space.name,
       address: space.address,
+      avatarUrl: space.avatar_url ?? null,
       isOpen,
       hoursLabel: rawHours === 'Open 24 hours' ? '24 hours' : rawHours,
       availableUnits:
