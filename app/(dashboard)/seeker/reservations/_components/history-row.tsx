@@ -1,12 +1,6 @@
 import Link from 'next/link'
+import { AlertCircle, CheckCircle2, Clock, RotateCcw, XCircle } from 'lucide-react'
 
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import type {
   HistoryPaymentStatus,
   HistoryReviewStatus,
@@ -17,7 +11,6 @@ import type {
 import { formatManilaDate, formatPeso } from '@/lib/reservations/format'
 import { formatDateTime } from '@/lib/space/format'
 
-import { buttonLinkClass } from '../[id]/_components/reservation-status-view'
 import { ReviewDialog, type ReviewDialogProps } from './review-dialog'
 
 /**
@@ -118,16 +111,51 @@ export function getReviewDialogProps(
   return null
 }
 
+function getStatusTone(
+  status: ReservationHistoryStatus,
+  paymentStatus: HistoryPaymentStatus,
+): 'completed' | 'refunded' | 'forfeited' | 'ended' {
+  if (paymentStatus === 'refunded') return 'refunded'
+  if (status === 'completed') return 'completed'
+  if (status === 'no_show' || paymentStatus === 'forfeited') return 'forfeited'
+  return 'ended'
+}
+
+function StatusIcon({
+  status,
+  paymentStatus,
+}: {
+  status: ReservationHistoryStatus
+  paymentStatus: HistoryPaymentStatus
+}) {
+  if (paymentStatus === 'refunded') {
+    return <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+  }
+  if (status === 'completed') {
+    return (
+      <CheckCircle2 className="size-3.5 shrink-0 text-[#215c3f]" aria-hidden="true" />
+    )
+  }
+  if (status === 'no_show') {
+    return <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+  }
+  if (status === 'cancelled') {
+    return <XCircle className="size-3.5 shrink-0" aria-hidden="true" />
+  }
+  return <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+}
+
 /**
- * Past reservation card (STORY-16 design §3).
- * Server Component displaying one past reservation with its Space name, unit label,
- * Manila timestamp, outcome/fee labels, Hold again link, review status, and the
- * Leave a review or Edit your review dialog (TSK-16.4, #385).
+ * Past reservation ledger row (STORY-16 design §3, STORY-17).
+ * Server Component displaying one past reservation with its semantic status badge,
+ * Space name, unit label, Manila timestamp, tabular fee fate, View details and Hold
+ * again links, review status, and the Leave a review / Edit your review dialog.
  */
 export function HistoryRow({ item, reviewValues }: HistoryRowProps) {
   const reviewDialogProps = getReviewDialogProps(item, reviewValues)
   const outcomeText = getOutcomeLabel(item.reservationStatus)
   const feeFateText = getFeeFateLabel(item.paymentStatus, item.feeAmount, item.refundedAt)
+  const statusTone = getStatusTone(item.reservationStatus, item.paymentStatus)
   const unitLabelText =
     item.unitId === null ? `${item.unitLabel} (removed)` : item.unitLabel
 
@@ -137,49 +165,51 @@ export function HistoryRow({ item, reviewValues }: HistoryRowProps) {
       : `/spaces/${item.spaceId}?unit=${item.unitId}&from=history`
 
   return (
-    <Card data-testid="history-row" className="gap-3 rounded-3xl shadow-card">
-      <CardHeader className="space-y-1">
-        {/* min-w-0 lets this row shrink inside CardHeader's grid, and wrap-anywhere
-            breaks a long one-word Space name, so neither clips at 360 px with 200% text
-            (design §3, Accessibility). break-words alone doesn't lower the row's width. */}
-        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
-          <CardTitle className="min-w-0">
-            <h2 className="font-heading text-xl font-semibold wrap-anywhere">
-              {item.spaceListed ? (
-                <Link
-                  href={`/spaces/${item.spaceId}`}
-                  className="inline-flex min-h-12 min-w-12 items-center wrap-anywhere hover:text-primary hover:underline focus-visible:underline"
-                >
-                  {item.spaceName}
-                </Link>
-              ) : (
-                <span>{item.spaceName}</span>
-              )}
-            </h2>
-          </CardTitle>
-          <time dateTime={item.createdAt} className="text-sm text-muted-foreground">
-            {formatDateTime(item.createdAt)}
-          </time>
-        </div>
-        <p className="text-sm font-medium text-muted-foreground">{unitLabelText}</p>
-      </CardHeader>
+    <article data-testid="history-row" className="wq-hist-row">
+      <div className="wq-hist-row__top">
+        <span className="wq-hist-status" data-tone={statusTone}>
+          <StatusIcon
+            status={item.reservationStatus}
+            paymentStatus={item.paymentStatus}
+          />
+          <span>{outcomeText}</span>
+        </span>
 
-      <CardContent className="space-y-1.5 text-sm">
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/60 bg-surface-subtle/85 px-3.5 py-2.5">
-          <span className="font-medium text-foreground">{outcomeText}</span>
-          <span aria-hidden="true" className="text-muted-foreground">
-            ·
-          </span>
-          <span className="text-muted-foreground">{feeFateText}</span>
-        </div>
-      </CardContent>
+        <time dateTime={item.createdAt} className="wq-hist-time">
+          {formatDateTime(item.createdAt)}
+        </time>
+      </div>
 
-      <CardFooter className="flex flex-wrap items-center justify-between gap-3 pt-3">
-        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">
+      {/* min-w-0 lets this row shrink cleanly, and wrap-anywhere breaks long one-word
+          Space names so neither clips at 360px with 200% text (STORY-16 Accessibility). */}
+      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
+        <h2 className="wq-hist-title min-w-0 wrap-anywhere">
+          {item.spaceListed ? (
+            <Link
+              href={`/spaces/${item.spaceId}`}
+              className="wq-hist-title-link inline-flex min-h-12 min-w-12 items-center wrap-anywhere"
+            >
+              {item.spaceName}
+            </Link>
+          ) : (
+            <span className="inline-flex min-h-12 items-center">{item.spaceName}</span>
+          )}
+        </h2>
+      </div>
+
+      <div className="wq-hist-spec">
+        <span className="wq-hist-spec__unit">{unitLabelText}</span>
+        <span className="wq-hist-spec__fee" data-payment={item.paymentStatus}>
+          {feeFateText}
+        </span>
+      </div>
+
+      <div className="wq-hist-foot">
+        <div className="wq-hist-actions">
           <Link
             href={`/seeker/reservations/${item.reservationId}`}
             data-testid={`history-view-details-${item.reservationId}`}
-            className={`${buttonLinkClass('outline')} min-w-12`}
+            className="wq-sk-btn wq-sk-btn--outline min-h-12 min-w-12 whitespace-normal"
           >
             View details
             <span className="sr-only">
@@ -188,32 +218,32 @@ export function HistoryRow({ item, reviewValues }: HistoryRowProps) {
             </span>
           </Link>
           {!item.spaceListed ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="m-0 text-sm text-[#3c4d41]">
               This Space isn&apos;t listed right now
             </p>
           ) : (
-            <Link href={holdAgainHref} className={buttonLinkClass('outline')}>
+            <Link
+              href={holdAgainHref}
+              className="wq-sk-btn wq-sk-btn--outline min-h-12 min-w-12 whitespace-normal"
+            >
               Hold again
             </Link>
           )}
         </div>
 
         {item.checkedInAt !== null && (
-          <div
-            data-testid="history-review-actions"
-            className="flex max-w-full min-w-0 flex-wrap items-center gap-3"
-          >
+          <div data-testid="history-review-actions" className="wq-hist-actions">
             {/* The status line and the dialog keep their places in both modes, so React
                 keeps ReviewDialog (and its announcement) through router.refresh(). */}
             {item.reviewStatus !== null && (
-              <p className="text-sm font-medium text-muted-foreground">
+              <p className="wq-hist-review-note">
                 {getReviewStatusLabel(item.reviewStatus)}
               </p>
             )}
             {reviewDialogProps && <ReviewDialog {...reviewDialogProps} />}
           </div>
         )}
-      </CardFooter>
-    </Card>
+      </div>
+    </article>
   )
 }

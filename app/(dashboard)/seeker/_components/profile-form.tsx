@@ -1,18 +1,10 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { Camera, CheckCircle2, Mail, Phone, Trash2, User } from 'lucide-react'
+import { Camera, Mail, Phone, Trash2, User } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { profileUpdateSchema } from '@/lib/validation/profile'
@@ -31,10 +23,11 @@ interface ProfileFormProps {
 const initialState: ProfileFormState = {}
 
 /**
- * ProfileForm component (STORY-04).
- * Client Component pre-filled with Seeker's profile details.
- * Validates inputs using profileUpdateSchema in browser and server,
- * executes updateProfile Server Action, and renders accessible status alerts.
+ * ProfileForm component (STORY-04, STORY-17).
+ * Client Component pre-filled with the Seeker's profile details on the Worq Kit
+ * palette (#ffffff sheet, #eff4e8 soft sage identity strip, 10px radii, 48px targets).
+ * Validates inputs with profileUpdateSchema in browser and server, executes
+ * updateProfile Server Action, and renders accessible status alerts.
  */
 export function ProfileForm({ profile, email = null }: ProfileFormProps) {
   const [state, formAction, isPending] = useActionState(updateProfile, initialState)
@@ -108,7 +101,6 @@ export function ProfileForm({ profile, email = null }: ProfileFormProps) {
 
   const displayName = fullName.trim() || profile.full_name || 'Seeker Account'
   const initial = displayName.charAt(0).toUpperCase()
-  const hasPhone = Boolean(phoneNumber.trim())
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -149,124 +141,115 @@ export function ProfileForm({ profile, email = null }: ProfileFormProps) {
   }
 
   return (
-    <Card className="w-full gap-0 overflow-hidden rounded-3xl border-border/80 bg-card py-0 shadow-card">
-      {/* Botanical identity header strip */}
-      <div className="border-b border-border/70 bg-gradient-to-br from-secondary/75 via-surface-subtle to-brass-soft/50 px-6 py-5">
-        <div className="flex items-center gap-3.5">
+    <div className="w-full overflow-hidden rounded-[20px] border border-[#173c2d]/14 bg-white text-[#173c2d]">
+      {/* Soft sage identity strip */}
+      <div className="border-b border-[#173c2d]/12 bg-[#eff4e8] px-5 py-5">
+        <div className="flex items-start gap-3.5">
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={avatarUrl}
               alt={`${displayName} avatar`}
-              className="size-14 shrink-0 rounded-2xl border border-primary/25 object-cover shadow-sm"
+              className="size-14 shrink-0 rounded-[14px] border border-[#173c2d]/20 object-cover"
             />
           ) : (
             <div
               aria-hidden="true"
-              className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-forest-mid font-heading text-lg font-bold text-white shadow-sm"
+              className="flex size-14 shrink-0 items-center justify-center rounded-[14px] bg-[#215c3f] font-heading text-lg font-semibold text-[#f8f9f3]"
             >
               {initial}
             </div>
           )}
+
           <div className="min-w-0 flex-1">
-            <p className="font-heading text-base font-bold wrap-anywhere text-foreground">
+            <p className="m-0 font-heading text-base font-semibold wrap-anywhere text-[#173c2d]">
               {displayName}
             </p>
             {email ? (
-              <p className="mt-0.5 flex items-center gap-1.5 text-xs wrap-anywhere text-muted-foreground">
-                <Mail aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+              <p className="mt-0.5 flex items-center gap-1.5 text-[13px] wrap-anywhere text-[#3c4d41]">
+                <Mail aria-hidden="true" className="size-3.5 shrink-0 text-[#215c3f]" />
                 <span className="min-w-0 wrap-anywhere">{email}</span>
               </p>
             ) : (
-              <p className="mt-0.5 text-xs text-muted-foreground">Worq Seeker Profile</p>
-            )}
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleAvatarChange}
-                className="sr-only"
-                aria-label="Upload profile picture"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="default"
-                onClick={() => fileInputRef.current?.click()}
-                className="h-8 gap-1.5 rounded-lg border-primary/25 bg-white/90 px-2.5 text-xs font-semibold text-foreground hover:border-primary/50 hover:bg-white"
-              >
-                <Camera aria-hidden="true" className="size-3.5 text-primary" />
-                <span>{avatarUrl ? 'Change photo' : 'Upload photo'}</span>
-              </Button>
-              {avatarUrl && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="default"
-                  onClick={() => {
-                    setAvatarUrl('')
-                    if (fileInputRef.current) fileInputRef.current.value = ''
-                  }}
-                  className="h-8 gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <Trash2 aria-hidden="true" className="size-3.5" />
-                  <span>Remove</span>
-                </Button>
-              )}
-            </div>
-            {avatarError && (
-              <p className="mt-1 text-xs font-medium text-destructive">{avatarError}</p>
+              <p className="mt-0.5 text-[13px] text-[#3c4d41]">Worq Seeker profile</p>
             )}
           </div>
         </div>
 
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-            <CheckCircle2 aria-hidden="true" className="size-3" />
-            <span>Profile active</span>
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-white/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-            <Phone aria-hidden="true" className="size-3 text-primary" />
-            <span>{hasPhone ? 'Contact phone saved' : 'Phone optional'}</span>
-          </span>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleAvatarChange}
+            className="sr-only"
+            aria-label="Upload profile picture"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="default"
+            onClick={() => fileInputRef.current?.click()}
+            className="h-auto min-h-12 min-w-12 gap-2 rounded-[10px] border-[#173c2d]/24 bg-white px-3.5 py-2 text-sm font-medium whitespace-normal text-[#173c2d] hover:border-[#215c3f] hover:bg-[#f8f9f3]"
+          >
+            <Camera aria-hidden="true" className="size-4 text-[#215c3f]" />
+            <span>{avatarUrl ? 'Change photo' : 'Upload photo'}</span>
+          </Button>
+          {avatarUrl && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="default"
+              onClick={() => {
+                setAvatarUrl('')
+                if (fileInputRef.current) fileInputRef.current.value = ''
+              }}
+              className="h-auto min-h-12 min-w-12 gap-1.5 rounded-[10px] px-3 py-2 text-sm font-medium whitespace-normal text-[#3c4d41] hover:bg-destructive/10 hover:text-destructive"
+            >
+              <Trash2 aria-hidden="true" className="size-4" />
+              <span>Remove photo</span>
+            </Button>
+          )}
         </div>
+        {avatarError && (
+          <p className="mt-2 text-[13px] font-medium text-[#7a1a12]">{avatarError}</p>
+        )}
       </div>
 
-      <CardHeader className="px-6 pt-5 pb-2">
-        <CardTitle>
-          <h2 className="font-heading text-xl font-bold tracking-[-0.02em]">
-            Profile Details
-          </h2>
-        </CardTitle>
-        <CardDescription>Hosts see your name when you check in.</CardDescription>
-      </CardHeader>
+      <div className="px-5 pt-5 pb-2">
+        <h2 className="m-0 font-heading text-lg font-semibold tracking-[-0.02em] text-[#173c2d]">
+          Profile details
+        </h2>
+        <p className="mt-1 mb-0 text-sm text-[#3c4d41]">
+          Hosts see your name when you check in at a Space.
+        </p>
+      </div>
 
       <form ref={formRef} action={formAction} onSubmit={handleSubmit}>
         <input type="hidden" name="avatar_url" value={avatarUrl} />
-        <CardContent className="space-y-4 px-6 py-4">
+        <div className="space-y-4 px-5 py-4">
           {activeFormStatus && (
             <Alert
               variant={activeFormStatus.type === 'error' ? 'destructive' : 'default'}
               role={activeFormStatus.type === 'error' ? 'alert' : 'status'}
               className={
                 activeFormStatus.type === 'success'
-                  ? 'border-primary/25 bg-secondary/55'
-                  : undefined
+                  ? 'rounded-[12px] border-[#215c3f]/30 bg-[#e3efd6] text-[#173c2d]'
+                  : 'rounded-[12px] border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12]'
               }
             >
               <AlertDescription>{activeFormStatus.message}</AlertDescription>
             </Alert>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="full_name" className="px-1 font-semibold">
+          <div className="space-y-1.5">
+            <Label htmlFor="full_name" className="text-sm font-medium text-[#173c2d]">
               Full Name
             </Label>
             <div className="relative">
               <User
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-primary/80"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#215c3f]"
               />
               <Input
                 id="full_name"
@@ -278,25 +261,25 @@ export function ProfileForm({ profile, email = null }: ProfileFormProps) {
                 aria-describedby={
                   activeFieldErrors.full_name ? 'full_name-error' : undefined
                 }
-                placeholder="e.g. Alex Seeker"
-                className="w-full rounded-xl bg-surface-subtle/75 pr-4 pl-10 focus-visible:bg-card"
+                placeholder="e.g. Sam Dela Cruz"
+                className="min-h-12 w-full rounded-[10px] border-[#173c2d]/24 bg-white pr-4 pl-10 text-base text-[#173c2d] placeholder:text-[#3c4d41]/70 focus-visible:border-[#215c3f]"
               />
             </div>
             {activeFieldErrors.full_name && (
-              <p id="full_name-error" className="text-xs font-medium text-destructive">
+              <p id="full_name-error" className="text-[13px] font-medium text-[#7a1a12]">
                 {activeFieldErrors.full_name}
               </p>
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="phone_number" className="px-1 font-semibold">
+          <div className="space-y-1.5">
+            <Label htmlFor="phone_number" className="text-sm font-medium text-[#173c2d]">
               Phone Number
             </Label>
             <div className="relative">
               <Phone
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-primary/80"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#215c3f]"
               />
               <Input
                 id="phone_number"
@@ -308,33 +291,34 @@ export function ProfileForm({ profile, email = null }: ProfileFormProps) {
                 aria-describedby={
                   activeFieldErrors.phone_number ? 'phone_number-error' : undefined
                 }
-                placeholder="e.g. +63 (912) 345-6789"
-                className="w-full rounded-xl bg-surface-subtle/75 pr-4 pl-10 focus-visible:bg-card"
+                placeholder="Optional contact number"
+                className="min-h-12 w-full rounded-[10px] border-[#173c2d]/24 bg-white pr-4 pl-10 text-base text-[#173c2d] placeholder:text-[#3c4d41]/70 focus-visible:border-[#215c3f]"
               />
             </div>
             {activeFieldErrors.phone_number && (
-              <p id="phone_number-error" className="text-xs font-medium text-destructive">
+              <p
+                id="phone_number-error"
+                className="text-[13px] font-medium text-[#7a1a12]"
+              >
                 {activeFieldErrors.phone_number}
               </p>
             )}
           </div>
-        </CardContent>
+        </div>
 
-        <CardFooter className="border-t border-border/70 bg-surface-subtle/40 px-6 py-4">
-          {/* h-auto, min-w-0 and whitespace-normal let the label wrap in the narrow right
-              column at 200% text, so the button stays inside its card (#434). */}
+        <div className="border-t border-[#173c2d]/12 bg-[#f8f9f3] px-5 py-4">
           <Button
             type="submit"
             variant="default"
             size="default"
             disabled={isPending}
             focusableWhenDisabled
-            className="h-auto min-h-12 w-full max-w-full min-w-12 rounded-xl bg-gradient-to-r from-primary to-forest-mid py-2.5 font-semibold whitespace-normal text-white shadow-sm hover:from-primary-hover hover:to-forest-deep sm:px-6"
+            className="h-auto min-h-12 w-full max-w-full min-w-12 rounded-[10px] bg-[#215c3f] py-2.5 text-sm font-semibold whitespace-normal text-[#f8f9f3] hover:bg-[#184730] sm:px-6"
           >
             {isPending ? 'Saving changes…' : 'Save Profile'}
           </Button>
-        </CardFooter>
+        </div>
       </form>
-    </Card>
+    </div>
   )
 }

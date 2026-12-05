@@ -9,7 +9,7 @@ describe('FindSpaceCard (STORY-04)', () => {
 
     expect(html).toContain('aria-labelledby="find-space-heading"')
     expect(html).toMatch(
-      /<h2 id="find-space-heading"[^>]*>Ready for your next study day\?<\/h2>/,
+      /<h2 id="find-space-heading"[^>]*>Where are you working today\?<\/h2>/,
     )
     expect(html).toMatch(/<a[^>]*href="\/spaces"[^>]*>.*Find a Space<\/a>/)
     // Wraps at 360 px / 200% text scaling instead of inheriting whitespace-nowrap from buttonVariants (SRS §3.2.2)
