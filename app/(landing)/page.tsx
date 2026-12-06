@@ -60,7 +60,7 @@ export default function Home() {
       {/* Section 1: Atmospheric Hero (White Gradient in Light Mode / Deep Pine in Dark Mode) + Study Lamp Seat Map */}
       <section
         aria-labelledby="hero-h"
-        className="relative overflow-hidden bg-[var(--l-bg,#ffffff)] pt-28 pb-16 text-[var(--l-hero-ink,#173c2d)] transition-colors duration-300 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24"
+        className="relative overflow-hidden bg-[var(--l-bg,#ffffff)] pt-24 pb-10 text-[var(--l-hero-ink,#173c2d)] transition-colors duration-300 sm:pt-24 sm:pb-10 lg:pt-24 lg:pb-10"
       >
         <Image
           src="/images/public-landing/hero-study-hall.jpg"
@@ -115,10 +115,10 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col items-center">
+          <div className="mt-5 flex flex-col items-center">
             <span
               aria-hidden="true"
-              className="h-8 w-px bg-gradient-to-b from-[#e7cb83] via-[#e7cb83]/60 to-transparent"
+              className="h-5 w-px bg-gradient-to-b from-[#e7cb83] via-[#e7cb83]/60 to-transparent"
             />
             <a
               href="#spaces"
