@@ -133,10 +133,10 @@ export function SpaceAvatarCard({
     <MotionConfig reducedMotion="user">
       <section
         aria-labelledby="space-avatar-heading"
-        className="rounded-3xl border border-border/80 bg-card p-5 shadow-card sm:p-6"
+        className="rounded-3xl border border-border/80 bg-card p-4 shadow-card sm:p-6"
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-4">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={avatarUrl ?? 'monogram'}
@@ -177,6 +177,8 @@ export function SpaceAvatarCard({
               id="space-avatar-input"
               type="file"
               accept="image/jpeg,image/png,image/webp"
+              tabIndex={-1}
+              aria-hidden="true"
               onChange={handleFileSelected}
               disabled={busy !== null}
               className="sr-only"

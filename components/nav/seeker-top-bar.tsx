@@ -150,14 +150,14 @@ export function SeekerTopBar({
         className={cn(
           isFixed
             ? 'nav wq-seeker-nav'
-            : 'sticky top-0 z-40 h-[72px] w-full border-b border-[#173c2d]/12 bg-[#f8f9f3] px-6 text-[#173c2d] sm:px-12 lg:px-20',
+            : 'sticky top-0 z-40 h-[72px] w-full border-b border-[#173c2d]/12 bg-[#f8f9f3] px-[16px] text-[#173c2d] sm:px-12 lg:px-20',
         )}
       >
         <div
           className={cn(
             isFixed
               ? 'wrap nav__bar wq-seeker-bar'
-              : 'mx-auto flex h-full w-full max-w-[1280px] items-center justify-between gap-4 lg:gap-16',
+              : 'mx-auto flex h-full w-full max-w-[1280px] items-center justify-between gap-[12px] lg:gap-16',
           )}
         >
           <a
@@ -165,7 +165,7 @@ export function SeekerTopBar({
             className={cn(
               isFixed
                 ? 'skip-link'
-                : 'sr-only z-50 inline-flex min-h-12 min-w-12 items-center rounded-[8px] bg-[#215c3f] px-5 font-medium text-[#f8f9f3] outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
+                : 'sr-only z-50 inline-flex min-h-12 min-w-12 items-center rounded-[8px] bg-[#215c3f] px-5 font-medium text-[#f8f9f3] outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] focus-visible:outline-solid',
             )}
           >
             Skip to content
@@ -225,7 +225,7 @@ export function SeekerTopBar({
             })}
           </nav>
 
-          <div className="wq-seeker-actions ml-auto flex shrink-0 items-center gap-2">
+          <div className="wq-seeker-actions ml-auto flex shrink-0 items-center gap-[8px]">
             <NotificationBell
               items={notifications}
               portalKey="seeker"
@@ -241,7 +241,7 @@ export function SeekerTopBar({
             <button
               ref={toggleRef}
               type="button"
-              className="wq-nav__toggle inline-grid size-12 shrink-0 place-items-center rounded-[8px] border border-[#173c2d]/20 bg-transparent text-[#173c2d] transition-colors hover:bg-[#e5eddc]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] lg:hidden"
+              className="wq-nav__toggle inline-grid size-[48px] shrink-0 place-items-center rounded-[8px] border border-[#173c2d]/20 bg-transparent text-[#173c2d] transition-colors hover:bg-[#e5eddc]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] lg:hidden"
               aria-expanded={menuOpen}
               aria-controls="wq-seeker-drawer"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}

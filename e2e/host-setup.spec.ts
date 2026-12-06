@@ -247,7 +247,7 @@ async function expectHiddenFromSeekers(page: Page, id: string, name: string) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByText(name)).toHaveCount(0)
   await page.goto(`/spaces/${id}`)
-  await expect(page.getByText('This page could not be found.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Space not found' })).toBeVisible()
 }
 
 test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
@@ -499,7 +499,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     )
     await page.goto(`/host/spaces/${id}/photos`)
     await page
-      .locator('input[type="file"]')
+      .locator('#photo-file-input')
       .setInputFiles({ name: 'journey.png', mimeType: 'image/png', buffer: PNG })
     await expect(page.getByText('Success', { exact: true })).toBeVisible({
       timeout: 20_000,

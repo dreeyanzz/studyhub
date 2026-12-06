@@ -251,7 +251,11 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
     await expect(
       page.getByRole('heading', { name: 'Log in to inspect seats' }),
     ).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Log in', exact: true })).toHaveAttribute(
+    await expect(
+      page
+        .getByTestId('discovery-login-prompt')
+        .getByRole('link', { name: 'Log in', exact: true }),
+    ).toHaveAttribute(
       'href',
       `/login?returnUrl=${encodeURIComponent(`/spaces/${SEEDED_VERIFIED_SPACE_ID}`)}`,
     )
