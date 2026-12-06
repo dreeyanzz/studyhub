@@ -194,7 +194,7 @@ async function openRoute(
   await page.evaluate(() => {
     document.documentElement.style.fontSize = ''
   })
-  await expect(page.locator('main')).toBeVisible()
+  await expect(page.locator('main:not([aria-busy="true"])')).toBeVisible()
   if (route.waitForSelector) {
     await expect(page.locator(route.waitForSelector)).toBeVisible()
   }

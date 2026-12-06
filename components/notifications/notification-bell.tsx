@@ -202,7 +202,7 @@ export function NotificationBell({
               if (!shouldReduceMotion) setRingKey((k) => k + 1)
             }}
             className={cn(
-              'relative min-h-12 min-w-12 transition-colors',
+              'relative min-h-[48px] min-w-[48px] transition-colors',
               isLight
                 ? 'rounded-[10px] border-[#173c2d]/20 bg-white text-[#173c2d] shadow-none hover:border-[#215c3f] hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:border-[#215c3f] focus-visible:ring-[#215c3f] focus-visible:ring-offset-[#f8f9f3]'
                 : 'rounded-xl border-white/20 bg-white/8 text-white hover:border-brass/70 hover:bg-white/15 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
@@ -210,7 +210,7 @@ export function NotificationBell({
                 (isLight
                   ? 'border-[#215c3f] bg-[#eff4e8]'
                   : 'border-brass/70 bg-white/15'),
-              compact && 'size-12',
+              compact && 'size-[48px]',
             )}
           >
             <motion.span
