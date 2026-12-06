@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { calculateRelativeTime } from '@/lib/occupancy/relative-time'
+import { cn } from '@/lib/utils'
 
 let currentTick = typeof window !== 'undefined' ? Date.now() : 0
 const listeners = new Set<() => void>()
@@ -56,14 +57,14 @@ export function RelativeTime({
   const now = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot)
 
   if (!date) {
-    return <span className={className}>Never</span>
+    return <span className={cn('tabular-nums', className)}>Never</span>
   }
 
   // During SSR or before client hydration mount, render a neutral placeholder (D-002)
   const relativeText = now === 0 ? '—' : calculateRelativeTime(date, now)
 
   return (
-    <time dateTime={date} className={className}>
+    <time dateTime={date} className={cn('tabular-nums', className)}>
       {prefix}
       {relativeText}
     </time>

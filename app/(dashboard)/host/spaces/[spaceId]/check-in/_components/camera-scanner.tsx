@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Camera, CameraOff } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
 import { normalizeToken } from '@/lib/check-in/normalize'
 
 interface DetectedBarcode {
@@ -37,12 +36,6 @@ export interface LastScan {
 /**
  * Whether one sighting of `candidate` submits, and what to remember after it (design §3:
  * "auto-submits on recognized QR code without double-triggering").
- *
- * A code the scanner keeps seeing is the same Seeker still holding it up, so it submits
- * once and never again until it has been out of frame for SAME_CODE_GAP_MS. Without
- * this, a check-in that succeeded was submitted again 2.5 s later and its banner turned
- * into "Already checked in". While a check-in is pending, a new code waits for it to
- * finish, and is not remembered, so it submits as soon as the answer arrives.
  */
 export function nextScan(
   last: LastScan,
@@ -65,7 +58,7 @@ interface CameraScannerProps {
 
 /**
  * In-portal QR camera viewfinder using the web-standard BarcodeDetector API
- * (STORY-10 design §3, §7, D-059, D-060).
+ * (STORY-10 design §3, §7, STORY-17, D-059, D-060).
  */
 export function CameraScanner({
   onDetected,
@@ -166,8 +159,6 @@ export function CameraScanner({
     let cancelled = false
     let detecting = false
 
-    // Frames are read while a check-in is pending too, so a code still in frame keeps
-    // its "last seen" time fresh and is not submitted again when the answer arrives.
     const timer = window.setInterval(() => {
       if (cancelled || detecting || !video || video.readyState < 2) {
         return
@@ -217,47 +208,51 @@ export function CameraScanner({
 
   if (scannerState === 'unavailable') {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/40 p-6 text-center">
-        <CameraOff className="size-8 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm font-medium text-foreground">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-[#173c2d]/24 bg-[#f8f9f3] p-6 text-center">
+        <span className="inline-flex size-11 items-center justify-center rounded-[10px] border border-[#173c2d]/15 bg-[#ffffff] text-[#3c4d41]">
+          <CameraOff className="size-5" aria-hidden="true" />
+        </span>
+        <p className="text-[15px] font-medium text-[#173c2d]">
           Camera unavailable. Use manual code entry below.
         </p>
-        <Button
+        <button
           type="button"
-          variant="outline"
           onClick={onUseManual}
-          className="h-auto min-h-12 min-w-12 px-4 py-2 text-center whitespace-normal"
+          className="wq-hs-btn wq-hs-btn--outline"
         >
           Use Manual Entry
-        </Button>
+        </button>
       </div>
     )
   }
 
   if (scannerState === 'prompt' || scannerState === 'starting') {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-muted/40 p-6 text-center">
-        <Camera className="size-8 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm text-muted-foreground">
-          Point your camera at the Seeker&apos;s QR code.
+      <div className="flex flex-col items-center justify-center gap-4 rounded-[14px] border border-dashed border-[#215c3f]/35 bg-[#f8f9f3] p-6 text-center">
+        <span className="inline-flex size-12 items-center justify-center rounded-[12px] border border-[#215c3f]/25 bg-[#eff4e8] text-[#215c3f]">
+          <Camera className="size-6" aria-hidden="true" />
+        </span>
+        <p className="max-w-[34ch] text-[15px] text-[#3c4d41]">
+          Point your camera at the Seeker&apos;s QR code. Recognized tokens submit
+          automatically.
         </p>
-        <Button
+        <button
           type="button"
           onClick={() => void startCamera()}
           disabled={scannerState === 'starting'}
-          className="h-auto min-h-12 min-w-12 px-5 py-2.5 text-center whitespace-normal"
+          className="wq-hs-btn wq-hs-btn--primary"
         >
           {scannerState === 'starting'
             ? 'Starting camera…'
             : 'Allow camera access to scan booking QR codes'}
-        </Button>
+        </button>
       </div>
     )
   }
 
   return (
     <div className="space-y-3">
-      <div className="relative mx-auto aspect-square w-full max-w-xs overflow-hidden rounded-xl border-2 border-primary/70 bg-muted">
+      <div className="wq-op-viewfinder">
         <video
           ref={videoRef}
           playsInline
@@ -266,12 +261,14 @@ export function CameraScanner({
           aria-label="QR code camera viewfinder"
           className="h-full w-full object-cover"
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-6 rounded-lg border-2 border-dashed border-primary-foreground/80 shadow-xs"
-        />
+        <div aria-hidden="true" className="wq-op-viewfinder__reticle" />
+        <div className="pointer-events-none absolute right-3 bottom-3 left-3 flex justify-center">
+          <span className="rounded-[8px] border border-[#f8f9f3]/25 bg-[#102b20]/85 px-3 py-1 font-mono text-[13px] font-medium text-[#f8f9f3]">
+            {isPending ? 'Checking booking token…' : 'Ready to scan'}
+          </span>
+        </div>
       </div>
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-[13px] text-[#3c4d41]">
         {isPending
           ? 'Checking booking token…'
           : 'Center the Seeker’s QR code inside the frame. It submits automatically.'}

@@ -1,10 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import { motion, useReducedMotion } from 'framer-motion'
+import { AlertTriangle } from 'lucide-react'
 import { useActionState, useEffect, useRef, type FormEvent } from 'react'
 
+import { HOST_SPRING } from '@/app/(dashboard)/host/_components/host-motion'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button, buttonVariants } from '@/components/ui/button'
 
 import { deleteUnit, deleteZone, type SeatMapActionState } from '../actions'
 
@@ -27,11 +29,8 @@ type ConfirmRemovalProps = {
 }
 
 /**
- * The confirmation step for Remove (a unit) and Delete (a zone), STORY-07 design §3.
- * The page opens it from ?remove=<unit id> or ?delete-zone=<zone id>, so nothing is
- * removed until this form is submitted, and Cancel, a plain link, comes first. The form
- * posts the Server Action itself, so TSK-07.7's list view can use it before JavaScript
- * loads.
+ * The confirmation step for Remove (a unit) and Delete (a zone), STORY-07 design §3, STORY-17.
+ * Styled onto the light Worq caution surface with 48px accessible Cancel and destructive actions.
  */
 export function ConfirmRemoval({
   spaceId,
@@ -39,6 +38,7 @@ export function ConfirmRemoval({
   cancelHref,
   onSubmitted,
 }: ConfirmRemovalProps) {
+  const shouldReduceMotion = useReducedMotion()
   const action = target.kind === 'unit' ? deleteUnit : deleteZone
   const [state, formAction, pending] = useActionState<SeatMapActionState, FormData>(
     action,
@@ -46,13 +46,11 @@ export function ConfirmRemoval({
   )
   const headingRef = useRef<HTMLHeadingElement>(null)
 
-  // The page opens at #confirm; focus goes to the panel's heading (design §3).
   useEffect(() => {
     headingRef.current?.focus()
   }, [target.id])
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
-    // A second press while the first removal runs does nothing.
     if (pending) {
       event.preventDefault()
       return
@@ -70,29 +68,46 @@ export function ConfirmRemoval({
           }?`
 
   return (
-    <section
+    <motion.section
       id="confirm"
       aria-labelledby="confirm-heading"
-      className="space-y-4 rounded-lg border border-destructive/40 bg-destructive/5 p-4"
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={HOST_SPRING}
+      className="space-y-4 rounded-[18px] border border-[#ad2929]/45 bg-[#fdf3f2] p-5 text-[#7a1a12]"
     >
-      <h2
-        id="confirm-heading"
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-lg font-semibold wrap-anywhere text-foreground"
-      >
-        {question}
-      </h2>
-      <p className="text-sm wrap-anywhere text-muted-foreground">
-        {target.kind === 'unit'
-          ? `This removes ${target.label} from ${target.zoneName}. It can't be undone.`
-          : "This removes the zone and every unit in it. It can't be undone."}
-      </p>
+      <div className="flex items-start gap-3">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#ad2929]/30 bg-[#ffffff] text-[#9e241b]">
+          <AlertTriangle className="size-5" aria-hidden="true" />
+        </span>
+        <div className="space-y-1">
+          <h2
+            id="confirm-heading"
+            ref={headingRef}
+            tabIndex={-1}
+            className="font-heading text-[20px] font-semibold wrap-anywhere text-[#7a1a12]"
+          >
+            {question}
+          </h2>
+          <p className="text-[15px] leading-relaxed wrap-anywhere text-[#7a1a12]/90">
+            {target.kind === 'unit'
+              ? `This removes ${target.label} from ${target.zoneName}. It can't be undone.`
+              : "This removes the zone and every unit in it. It can't be undone."}
+          </p>
+        </div>
+      </div>
+
       {!pending && state.formError && (
-        <Alert variant="destructive">
-          <AlertDescription>{state.formError}</AlertDescription>
+        <Alert
+          variant="destructive"
+          className="rounded-[12px] border border-[#ad2929]/45 bg-[#ffffff] text-[#7a1a12] shadow-none"
+        >
+          <AlertDescription className="text-[14px] text-[#7a1a12]">
+            {state.formError}
+          </AlertDescription>
         </Alert>
       )}
+
       <form action={formAction} onSubmit={onSubmit} className="flex flex-wrap gap-3">
         <input type="hidden" name="spaceId" value={spaceId} />
         <input
@@ -100,22 +115,21 @@ export function ConfirmRemoval({
           name={target.kind === 'unit' ? 'unitId' : 'zoneId'}
           value={target.id}
         />
-        <Link href={cancelHref} className={buttonVariants({ variant: 'outline' })}>
+        <Link href={cancelHref} className="wq-hs-btn wq-hs-btn--outline">
           Cancel
         </Link>
-        <Button
+        <button
           type="submit"
-          variant="destructive"
-          disabled={pending}
-          focusableWhenDisabled
+          aria-disabled={pending ? 'true' : undefined}
+          className="wq-hs-btn border border-[#ad2929] bg-[#9e241b] text-[#f8f9f3] hover:bg-[#7a1a12]"
         >
           {pending
             ? 'Removing…'
             : target.kind === 'unit'
               ? `Remove ${target.label}`
               : 'Delete zone'}
-        </Button>
+        </button>
       </form>
-    </section>
+    </motion.section>
   )
 }

@@ -1,22 +1,55 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import {
+  Armchair,
+  DoorClosed,
+  Grid2x2,
+  Layers,
+  LayoutGrid,
+  List,
+  QrCode,
+} from 'lucide-react'
 
 import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
-import { Badge } from '@/components/ui/badge'
 import { getSeatMap } from '@/lib/data/seat-map'
 import type { SeatMapZone } from '@/lib/seat-map/grid'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-import { cn } from '@/lib/utils'
-
+import { HostSeatLegend, RollingMetric } from '../_components/host-spatial-grid'
 import { SpaceSubNav } from '../_components/space-sub-nav'
 import type { RemovalTarget } from './_components/confirm-removal'
 import { SeatMapBuilder } from './_components/seat-map-builder'
 import { SeatMapListView } from './_components/seat-map-list-view'
 
-export const metadata: Metadata = { title: 'Seat map' }
+export const metadata: Metadata = {
+  title: 'Seat map',
+  description:
+    'Design and organize your Worq Space on a 6-column snap grid with zones, seats, standing desks, and whole rooms.',
+  openGraph: {
+    title: 'Seat map — Worq',
+    description:
+      'Design and organize your Worq Space on a 6-column snap grid with zones, seats, standing desks, and whole rooms.',
+    type: 'website',
+    images: ['/images/public-landing/share.jpg'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Seat map — Worq',
+    description:
+      'Design and organize your Worq Space on a 6-column snap grid with zones, seats, standing desks, and whole rooms.',
+    images: ['/images/public-landing/share.jpg'],
+  },
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#f8f9f3',
+}
 
 type Query = Record<string, string | string[] | undefined>
 
@@ -85,13 +118,16 @@ export function findRemovalTarget(
   return null
 }
 
+function statusTone(status: string): 'verified' | 'pending' | 'attention' | 'neutral' {
+  if (status === 'verified') return 'verified'
+  if (status === 'pending') return 'pending'
+  if (status === 'rejected' || status === 'taken_down') return 'attention'
+  return 'neutral'
+}
+
 /**
  * The Host's seat map builder for one of their own Spaces (STORY-07 design §3,
- * TSK-07.6, TSK-07.7). Like the edit page, it loads the Space owner-scoped: a malformed id, a
- * missing Space, another Host's Space and an Administrator all get the not-found page
- * (STORY-05 §1.3). Editing the seat map doesn't change the Space's Verification
- * status (Host setup journey W4, D-027). Offers both snap-grid view and accessible
- * list view alternatives.
+ * STORY-17, TSK-07.6, TSK-07.7). Offers both snap-grid view and accessible list view.
  */
 export default async function SeatMapPage({
   params,
@@ -101,10 +137,8 @@ export default async function SeatMapPage({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  // The layout's check does not stop this page from rendering (see /host).
   if (!user) redirect('/login?returnUrl=%2Fhost')
 
-  // A malformed id is never sent to Postgres (STORY-05 design §2.4).
   const spaceId = spaceIdSchema.safeParse((await params).spaceId)
   if (!spaceId.success) notFound()
 
@@ -126,89 +160,265 @@ export default async function SeatMapPage({
   const gridHref = buildViewHref(baseHref, query, 'grid')
   const listHref = buildViewHref(baseHref, query, 'list')
 
+  const allUnits = zones.flatMap((z) => z.units)
+  const seatCount = allUnits.filter((u) => u.unitType === 'seat').length
+  const standingCount = allUnits.filter((u) => u.unitType === 'standing_desk').length
+  const roomCount = allUnits.filter((u) => u.unitType === 'room').length
+  const totalUnits = allUnits.length
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-            <li>
-              {/* A 48 x 48 px target, not just the text (SRS §3.2.2, #374). */}
-              <Link
-                href="/host"
-                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
-              >
-                Your Spaces
-              </Link>
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li className="wrap-anywhere">
-              {space.name}
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li aria-current="page">Seat map</li>
-          </ol>
-        </nav>
-        <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          Seat map
-        </h1>
-        <SpaceSubNav spaceId={space.id} current="seat-map" />
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-base font-medium wrap-anywhere text-foreground">
-              {space.name}
-            </p>
-            <Badge variant={status.variant}>{status.label}</Badge>
-          </div>
-          {/* Each link is at least 48×48 px, like every control (D-031). */}
-          <div
-            role="group"
-            aria-label="View switcher"
-            className="inline-flex rounded-full border border-border/75 bg-surface-subtle p-1 text-muted-foreground"
-          >
-            <Link
-              href={gridHref}
-              aria-current={!isListView ? 'page' : undefined}
-              className={cn(
-                'inline-flex h-12 min-w-12 items-center justify-center rounded-full px-5 text-sm font-semibold ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-                !isListView
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'hover:bg-card hover:text-foreground',
-              )}
-            >
-              Grid
-            </Link>
-            <Link
-              href={listHref}
-              aria-current={isListView ? 'page' : undefined}
-              className={cn(
-                'inline-flex h-12 min-w-12 items-center justify-center rounded-full px-5 text-sm font-semibold ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-                isListView
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'hover:bg-card hover:text-foreground',
-              )}
-            >
-              List
-            </Link>
+    <>
+      <section
+        id="seat-map-overview"
+        className="hero wq-op-hero wrap-anywhere"
+        data-enter
+        aria-labelledby="seat-map-page-title"
+      >
+        <div className="wrap wq-op-hero__wrap">
+          <div className="hero-text grid gap-3.5">
+            <nav aria-label="Breadcrumb">
+              <ol className="wq-op-crumb">
+                <li>
+                  <Link href="/host" className="wq-op-crumb__link">
+                    Your Spaces
+                  </Link>
+                  <span aria-hidden="true"> /</span>
+                </li>
+                <li className="px-1 wrap-anywhere">{space.name}</li>
+                <li aria-hidden="true">/</li>
+                <li aria-current="page" className="px-1 font-medium text-[#173c2d]">
+                  Seat map
+                </li>
+              </ol>
+            </nav>
+
+            <div className="wq-hs-header">
+              <div className="wq-hs-header__main">
+                <p className="wq-hs-kicker">Spatial snap-grid editor</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 id="seat-map-page-title" className="wq-hs-title">
+                    Seat map
+                  </h1>
+                  <span className="wq-hs-status" data-tone={statusTone(space.status)}>
+                    <span className="wq-hs-status-dot" aria-hidden="true" />
+                    <span>{status.label}</span>
+                  </span>
+                </div>
+                <p className="wq-hs-lead">
+                  {space.name} · Changes save automatically on the 6-column snap grid.
+                </p>
+              </div>
+
+              <div className="wq-hs-header__actions">
+                <div role="group" aria-label="View switcher" className="wq-op-switch">
+                  <Link
+                    href={gridHref}
+                    aria-current={!isListView ? 'page' : undefined}
+                    data-active={!isListView ? 'true' : undefined}
+                    className="wq-op-switch__opt"
+                  >
+                    {!isListView ? (
+                      <span aria-hidden="true" className="wq-op-switch__pill" />
+                    ) : null}
+                    <LayoutGrid
+                      className="relative z-10 size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="relative z-10">Grid</span>
+                  </Link>
+                  <Link
+                    href={listHref}
+                    aria-current={isListView ? 'page' : undefined}
+                    data-active={isListView ? 'true' : undefined}
+                    className="wq-op-switch__opt"
+                  >
+                    {isListView ? (
+                      <span aria-hidden="true" className="wq-op-switch__pill" />
+                    ) : null}
+                    <List className="relative z-10 size-4 shrink-0" aria-hidden="true" />
+                    <span className="relative z-10">List</span>
+                  </Link>
+                </div>
+
+                <Link
+                  href={`/host/spaces/${space.id}/occupancy`}
+                  className="wq-hs-btn wq-hs-btn--primary"
+                >
+                  Open occupancy console
+                </Link>
+              </div>
+            </div>
+
+            <div data-ui="seat-map-telemetry" className="grid min-w-0 gap-3.5">
+              <dl className="wq-hs-kpi-grid" aria-label="Seat map inventory summary">
+                <div className="wq-hs-kpi wq-hs-kpi--accent">
+                  <div className="wq-hs-kpi__head">
+                    <dt className="wq-hs-kpi__label">Zones</dt>
+                    <Layers
+                      className="size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dd className="wq-hs-kpi__val">
+                    <RollingMetric value={zones.length} />
+                  </dd>
+                  <p className="wq-hs-kpi__meta">Ordered floor sections</p>
+                </div>
+
+                <div className="wq-hs-kpi">
+                  <div className="wq-hs-kpi__head">
+                    <dt className="wq-hs-kpi__label">Mapped units</dt>
+                    <Grid2x2
+                      className="size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dd className="wq-hs-kpi__val">
+                    <RollingMetric value={totalUnits} />
+                  </dd>
+                  <p className="wq-hs-kpi__meta">6-column snap grid</p>
+                </div>
+
+                <div className="wq-hs-kpi">
+                  <div className="wq-hs-kpi__head">
+                    <dt className="wq-hs-kpi__label">Seats and desks</dt>
+                    <Armchair
+                      className="size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dd className="wq-hs-kpi__val">
+                    <RollingMetric value={seatCount + standingCount} />
+                  </dd>
+                  <p className="wq-hs-kpi__meta">
+                    {seatCount} {seatCount === 1 ? 'seat' : 'seats'} · {standingCount}{' '}
+                    standing
+                  </p>
+                </div>
+
+                <div className="wq-hs-kpi">
+                  <div className="wq-hs-kpi__head">
+                    <dt className="wq-hs-kpi__label">Whole rooms</dt>
+                    <DoorClosed
+                      className="size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dd className="wq-hs-kpi__val">
+                    <RollingMetric value={roomCount} />
+                  </dd>
+                  <p className="wq-hs-kpi__meta">Multi-cell group spaces</p>
+                </div>
+              </dl>
+
+              <div className="wq-hs-panel grid gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <HostSeatLegend />
+                  <span className="font-mono text-[13px] font-medium text-[#3c4d41] tabular-nums">
+                    {seatCount} seats · {standingCount} standing · {roomCount} rooms
+                  </span>
+                </div>
+
+                <svg
+                  viewBox="0 0 480 24"
+                  preserveAspectRatio="none"
+                  className="hidden h-6 w-full overflow-hidden rounded-[8px] bg-[#eff4e8] sm:block"
+                  role="img"
+                  aria-label={`Unit type mix: ${seatCount} seats, ${standingCount} standing desks, ${roomCount} rooms`}
+                >
+                  <rect x="0" y="0" width="480" height="24" rx="8" fill="#eff4e8" />
+                  {totalUnits > 0 ? (
+                    <>
+                      <rect
+                        x="0"
+                        y="0"
+                        width={(seatCount / totalUnits) * 480}
+                        height="24"
+                        fill="#215c3f"
+                      />
+                      <rect
+                        x={(seatCount / totalUnits) * 480}
+                        y="0"
+                        width={(standingCount / totalUnits) * 480}
+                        height="24"
+                        fill="#4a6d90"
+                      />
+                      <rect
+                        x={((seatCount + standingCount) / totalUnits) * 480}
+                        y="0"
+                        width={(roomCount / totalUnits) * 480}
+                        height="24"
+                        fill="#b79248"
+                      />
+                    </>
+                  ) : null}
+                </svg>
+              </div>
+            </div>
+
+            <SpaceSubNav spaceId={space.id} current="seat-map" />
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">Changes save automatically.</p>
-      </div>
+      </section>
 
-      {isListView ? (
-        <SeatMapListView
-          spaceId={space.id}
-          zones={zones}
-          confirm={confirm}
-          baseHref={baseHref}
-        />
-      ) : (
-        <SeatMapBuilder
-          spaceId={space.id}
-          zones={zones}
-          confirm={confirm}
-          baseHref={baseHref}
-        />
-      )}
-    </div>
+      <section
+        id="seat-map-editor"
+        className="section wq-op-section wrap-anywhere"
+        aria-labelledby="seat-map-editor-heading"
+      >
+        <div className="wrap wq-op-section__wrap">
+          <div className="wq-hs-section-head">
+            <div className="space-y-0.5">
+              <h2 id="seat-map-editor-heading" className="wq-hs-section-title">
+                {isListView ? 'Accessible seat map list' : 'Snap-grid seat map builder'}
+              </h2>
+              <p className="text-[16px] text-pretty text-[#3c4d41]">
+                {isListView
+                  ? 'Add, edit, reorder, or remove zones and units using keyboard-first forms.'
+                  : 'Pick a unit type to place on empty cells, or select a unit to edit, move, or remove it.'}
+              </p>
+            </div>
+          </div>
+
+          {isListView ? (
+            <SeatMapListView
+              spaceId={space.id}
+              zones={zones}
+              confirm={confirm}
+              baseHref={baseHref}
+            />
+          ) : (
+            <SeatMapBuilder
+              spaceId={space.id}
+              zones={zones}
+              confirm={confirm}
+              baseHref={baseHref}
+            />
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <p className="text-[14px] text-[#3c4d41]">
+              Manage live seat availability or verify arriving Seekers using your saved
+              layout.
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href={`/host/spaces/${space.id}/check-in`}
+                className="wq-hs-btn wq-hs-btn--outline"
+              >
+                <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                Check-in desk
+              </Link>
+              <Link
+                href={`/host/spaces/${space.id}/occupancy`}
+                className="wq-hs-btn wq-hs-btn--primary"
+              >
+                Open occupancy console
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
   )
 }

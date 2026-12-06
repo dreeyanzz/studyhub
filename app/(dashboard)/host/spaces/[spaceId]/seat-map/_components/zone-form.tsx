@@ -4,8 +4,6 @@ import Link from 'next/link'
 import { useActionState, useEffect, useId, useRef } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 import { createZone, renameZone, type SeatMapActionState } from '../actions'
@@ -24,9 +22,8 @@ type ZoneFormProps = {
 )
 
 /**
- * Adds a zone or renames one (STORY-07 design §3). The grid view opens it from the
- * toolbar and from a zone's header; TSK-07.7's list view reuses it. It saves through
- * createZone or renameZone, so the database's rules (D-062) and RLS decide.
+ * Adds a zone or renames one (STORY-07 design §3, STORY-17).
+ * Styled onto the light Worq kit with 48px inputs and emerald/outline actions.
  */
 export function ZoneForm(props: ZoneFormProps) {
   const action = props.mode === 'add' ? createZone : renameZone
@@ -36,21 +33,17 @@ export function ZoneForm(props: ZoneFormProps) {
   )
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
-  // The latest onDone, so a parent that passes a new function each render doesn't
-  // make the success effect below run again.
   const onDoneRef = useRef(props.onDone)
   useEffect(() => {
     onDoneRef.current = props.onDone
   })
 
-  // Focus the name as the form opens, so a keyboard user can type straight away.
   useEffect(() => {
     if (props.shouldFocus !== false) {
       inputRef.current?.focus()
     }
   }, [props.shouldFocus])
 
-  // Runs once per answer from the action: each answer is a new state object.
   useEffect(() => {
     const zone = state.success ? (state.data as { id?: string; name?: string }) : null
     if (zone?.id) onDoneRef.current?.({ id: zone.id, name: zone.name ?? '' })
@@ -65,10 +58,15 @@ export function ZoneForm(props: ZoneFormProps) {
         : ''
 
   return (
-    <form action={formAction} className="flex w-full flex-col gap-3">
+    <form action={formAction} className="flex w-full flex-col gap-3.5">
       {!pending && state.formError && !nameError && (
-        <Alert variant="destructive">
-          <AlertDescription>{state.formError}</AlertDescription>
+        <Alert
+          variant="destructive"
+          className="rounded-[12px] border border-[#ad2929]/45 bg-[#fdf3f2] text-[#7a1a12] shadow-none"
+        >
+          <AlertDescription className="text-[14px] text-[#7a1a12]">
+            {state.formError}
+          </AlertDescription>
         </Alert>
       )}
       <input type="hidden" name="spaceId" value={props.spaceId} />
@@ -78,14 +76,13 @@ export function ZoneForm(props: ZoneFormProps) {
         <input type="hidden" name="zoneId" value={props.zone.id} />
       )}
       <div className="flex flex-col gap-2">
-        <Label htmlFor={inputId}>
+        <Label htmlFor={inputId} className="text-[14px] font-semibold text-[#173c2d]">
           {props.mode === 'add' ? 'New zone name' : `New name for ${props.zone.name}`}
         </Label>
-        <Input
+        <input
           ref={inputRef}
           id={inputId}
           name="name"
-          // A new key resets the field to what the server saw after each attempt.
           key={savedName}
           defaultValue={savedName}
           maxLength={60}
@@ -93,27 +90,33 @@ export function ZoneForm(props: ZoneFormProps) {
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? `${inputId}-error` : undefined}
           placeholder={props.mode === 'add' ? 'Quiet desks' : undefined}
+          className="wq-op-input"
         />
         {nameError && (
-          <p id={`${inputId}-error`} className="text-sm text-destructive">
+          <p id={`${inputId}-error`} className="text-[14px] font-medium text-[#7a1a12]">
             {nameError}
           </p>
         )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending} focusableWhenDisabled>
+      <div className="flex flex-wrap gap-2.5">
+        <button
+          type="submit"
+          aria-disabled={pending ? 'true' : undefined}
+          className="wq-hs-btn wq-hs-btn--primary"
+        >
           {pending ? 'Saving…' : props.mode === 'add' ? 'Add zone' : 'Save name'}
-        </Button>
+        </button>
         {props.onCancel && (
-          <Button type="button" variant="outline" onClick={props.onCancel}>
+          <button
+            type="button"
+            onClick={props.onCancel}
+            className="wq-hs-btn wq-hs-btn--outline"
+          >
             Cancel
-          </Button>
+          </button>
         )}
         {!props.onCancel && props.cancelHref && (
-          <Link
-            href={props.cancelHref}
-            className={buttonVariants({ variant: 'outline' })}
-          >
+          <Link href={props.cancelHref} className="wq-hs-btn wq-hs-btn--outline">
             Cancel
           </Link>
         )}

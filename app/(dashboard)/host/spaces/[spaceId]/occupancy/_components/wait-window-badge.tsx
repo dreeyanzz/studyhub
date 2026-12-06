@@ -11,8 +11,9 @@ const LAPSE_REFRESH_MS = 5000
 
 /**
  * Displays remaining check-in wait time for a Seeker-held reserved unit on the Host
- * occupancy screens (STORY-10 TSK-10.5, FR-3.3). Refreshes the route automatically once
- * the wait window hits zero so server-side lapse recording updates the unit state.
+ * occupancy screens (STORY-10 TSK-10.5, FR-3.3, STORY-17). Refreshes the route
+ * automatically once the wait window hits zero so server-side lapse recording updates
+ * the unit state.
  */
 export function WaitWindowBadge({ waitWindowEndsAt }: { waitWindowEndsAt: string }) {
   const router = useRouter()
@@ -44,15 +45,15 @@ export function WaitWindowBadge({ waitWindowEndsAt }: { waitWindowEndsAt: string
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 font-mono text-[13px] font-medium tabular-nums',
         expired
-          ? 'border-amber-600/40 bg-amber-50 text-amber-950'
-          : 'border-blue-600/40 bg-blue-50 text-blue-950',
+          ? 'border-[#b79248]/50 bg-[#faf3de] text-[#45360b]'
+          : 'border-[#4a6d90]/45 bg-[#edf4f9] text-[#1b3753]',
       )}
       suppressHydrationWarning
     >
       <Clock
-        className={cn('size-3 shrink-0', expired ? 'text-amber-700' : 'text-blue-700')}
+        className={cn('size-3.5 shrink-0', expired ? 'text-[#8c691c]' : 'text-[#2c5275]')}
         aria-hidden="true"
       />
       {expired ? 'Wait: expired' : `Wait: ${formatRelative(remaining)}`}

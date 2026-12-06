@@ -82,11 +82,10 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
   // Only Hosts reach /host (D-099), and only Hosts may insert a Space (STORY-01).
   const { data: profile } = await supabase
     .from('profiles')
-    .select('full_name, role')
+    .select('role')
     .eq('id', user.id)
     .maybeSingle()
   const canCreate = profile?.role === 'host'
-  const firstName = profile?.full_name?.trim().split(/\s+/)[0] || null
 
   const [spacesResult, curatedTags] = await Promise.all([
     supabase
@@ -156,54 +155,30 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
     (spaces ?? []).map((s) => ({ id: s.id, name: s.name, status: s.status })),
   )
 
-  const spaceCount = spaces?.length ?? 0
-  const leadSummary = hasSpaces
-    ? `${spaceCount} ${spaceCount === 1 ? 'Space' : 'Spaces'} tracked with ${analytics.availableUnits} of ${analytics.totalUnits} units open right now.`
-    : 'Add your first Space with a seat map, photos, and tags to start taking holds.'
+  const noticeBanner = notice ? (
+    <Alert
+      role="status"
+      className="rounded-[14px] border border-[#215c3f]/28 bg-[#e3efd6] px-4 py-3 text-[#173c2d] shadow-none"
+    >
+      <AlertTitle className="text-[15px] font-semibold text-[#173c2d]">
+        {notice}
+      </AlertTitle>
+    </Alert>
+  ) : null
 
   return (
     <>
-      {/* Screen 1: Operational Overview Hero */}
-      <section
-        id="overview"
-        className="hero wq-hs-hero wrap-anywhere"
-        data-enter
-        aria-labelledby="host-page-title"
-      >
-        <div className="wrap wq-hs-hero__wrap">
-          <div className="hero-text grid gap-5">
-            <div className="wq-hs-header">
-              <div className="wq-hs-header__main">
-                <p className="wq-hs-kicker">Host dashboard</p>
-                <h1 id="host-page-title" className="wq-hs-title">
-                  {firstName ? `${firstName}’s Spaces` : 'Manage your Spaces'}
-                </h1>
-                <p className="wq-hs-lead">{leadSummary}</p>
-              </div>
-
-              {canCreate ? (
-                <div className="wq-hs-header__actions">
-                  <CreateSpaceWizardDialog
-                    curatedTags={curatedTags}
-                    triggerLabel="Add a Space"
-                    triggerVariant="default"
-                  />
-                </div>
-              ) : null}
-            </div>
-
-            {notice ? (
-              <Alert
-                role="status"
-                className="rounded-[14px] border border-[#215c3f]/28 bg-[#e3efd6] px-4 py-3 text-[#173c2d] shadow-none"
-              >
-                <AlertTitle className="text-[15px] font-semibold text-[#173c2d]">
-                  {notice}
-                </AlertTitle>
-              </Alert>
-            ) : null}
-
-            {hasSpaces ? (
+      {/* Screen 1: Operational Overview Telemetry (only when Host has Spaces) */}
+      {hasSpaces ? (
+        <section
+          id="overview"
+          className="hero wq-hs-hero wrap-anywhere"
+          data-enter
+          aria-label="Host portfolio overview"
+        >
+          <div className="wrap wq-hs-hero__wrap">
+            <div className="hero-text grid gap-5">
+              {noticeBanner}
               <div data-ui="host-telemetry">
                 <HostMotionStack className="grid gap-5">
                   <HostMotionTile>
@@ -211,33 +186,41 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
                   </HostMotionTile>
                 </HostMotionStack>
               </div>
-            ) : null}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {/* Screen 2: Owned Spaces Portfolio */}
       <section
         id="spaces"
         className="section wq-hs-section wq-hs-section--spaces wrap-anywhere"
+        data-empty={!hasSpaces ? 'true' : undefined}
         aria-labelledby="your-spaces-heading"
       >
         <div className="wrap wq-hs-section__wrap">
-          <div className="wq-hs-section-head">
-            <div className="space-y-0.5">
-              <h2 id="your-spaces-heading" className="wq-hs-section-title">
-                Your Spaces
-              </h2>
-              <p className="text-[16px] text-[#3c4d41]">
-                Jump straight into live occupancy, check-in, or seat maps for each Space.
-              </p>
-            </div>
+          {!hasSpaces ? noticeBanner : null}
 
-            {spaces && spaces.length > 0 ? (
-              <span className="font-mono text-[13px] font-medium text-[#3c4d41] tabular-nums">
-                {spaces.length === 1 ? '1 Space' : `${spaces.length} Spaces`}
-              </span>
-            ) : null}
+          <div className="wq-hs-section-head">
+            <h1 id="your-spaces-heading" className="wq-hs-section-title">
+              Your Spaces
+            </h1>
+
+            <div className="wq-hs-header__actions">
+              {spaces && spaces.length > 0 ? (
+                <span className="font-mono text-[13px] font-medium text-[#3c4d41] tabular-nums">
+                  {spaces.length === 1 ? '1 Space' : `${spaces.length} Spaces`}
+                </span>
+              ) : null}
+
+              {canCreate ? (
+                <CreateSpaceWizardDialog
+                  curatedTags={curatedTags}
+                  triggerLabel="Add a Space"
+                  triggerVariant="default"
+                />
+              ) : null}
+            </div>
           </div>
 
           {error || !spaces ? (

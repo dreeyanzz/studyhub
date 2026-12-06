@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import {
@@ -100,6 +100,114 @@ function toneForStatus(status: SpaceStatus): 'verified' | 'pending' | 'attention
   if (status === 'verified') return 'verified'
   if (status === 'pending') return 'pending'
   return 'attention'
+}
+
+type FloorPlanTileId = 'sage-a' | 'sage-b' | 'brass' | 'room' | 'slot'
+
+type FloorPlanLayout = Record<FloorPlanTileId, { gridColumn: string; gridRow: string }>
+
+const FLOOR_PLAN_LAYOUTS: readonly FloorPlanLayout[] = [
+  // 0. Standard hall: wide 2x1 emerald room on bottom-left
+  {
+    'sage-a': { gridColumn: '1 / 2', gridRow: '1 / 2' },
+    'sage-b': { gridColumn: '2 / 3', gridRow: '1 / 2' },
+    brass: { gridColumn: '3 / 4', gridRow: '1 / 2' },
+    room: { gridColumn: '1 / 3', gridRow: '2 / 3' },
+    slot: { gridColumn: '3 / 4', gridRow: '2 / 3' },
+  },
+  // 1. Quiet booth: tall 1x2 emerald booth on left, 2x2 desks on right
+  {
+    room: { gridColumn: '1 / 2', gridRow: '1 / 3' },
+    'sage-a': { gridColumn: '2 / 3', gridRow: '1 / 2' },
+    brass: { gridColumn: '3 / 4', gridRow: '1 / 2' },
+    slot: { gridColumn: '2 / 3', gridRow: '2 / 3' },
+    'sage-b': { gridColumn: '3 / 4', gridRow: '2 / 3' },
+  },
+  // 2. Shared study table: wide 2x1 sage table on top, emerald shrinks to 1x1 desk
+  {
+    'sage-a': { gridColumn: '1 / 3', gridRow: '1 / 2' },
+    slot: { gridColumn: '3 / 4', gridRow: '1 / 2' },
+    brass: { gridColumn: '1 / 2', gridRow: '2 / 3' },
+    'sage-b': { gridColumn: '2 / 3', gridRow: '2 / 3' },
+    room: { gridColumn: '3 / 4', gridRow: '2 / 3' },
+  },
+  // 3. Lounge bay: tall 1x2 brass lounge on right, open slot hops to top-left
+  {
+    slot: { gridColumn: '1 / 2', gridRow: '1 / 2' },
+    room: { gridColumn: '2 / 3', gridRow: '1 / 2' },
+    brass: { gridColumn: '3 / 4', gridRow: '1 / 3' },
+    'sage-a': { gridColumn: '1 / 2', gridRow: '2 / 3' },
+    'sage-b': { gridColumn: '2 / 3', gridRow: '2 / 3' },
+  },
+] as const
+
+const FLOOR_PLAN_TILES: ReadonlyArray<{
+  id: FloorPlanTileId
+  className: string
+}> = [
+  {
+    id: 'sage-a',
+    className: 'rounded-[6px] border border-[#215c3f]/30 bg-[#e3efd6]',
+  },
+  {
+    id: 'sage-b',
+    className: 'rounded-[6px] border border-[#215c3f]/30 bg-[#e3efd6]',
+  },
+  {
+    id: 'brass',
+    className: 'rounded-[6px] border border-[#b79248]/40 bg-[#faf3de]',
+  },
+  {
+    id: 'room',
+    className: 'rounded-[6px] bg-[#215c3f]',
+  },
+  {
+    id: 'slot',
+    className: 'rounded-[6px] border border-dashed border-[#173c2d]/26 bg-[#f8f9f3]',
+  },
+]
+
+const BENTO_MORPH_SPRING = {
+  type: 'spring' as const,
+  stiffness: 340,
+  damping: 24,
+  mass: 0.9,
+}
+
+function MorphingFloorPlanEmblem({ reducedMotion }: { reducedMotion: boolean | null }) {
+  const [step, setStep] = useState(0)
+
+  useEffect(() => {
+    if (reducedMotion) return
+    const timer = window.setInterval(() => {
+      setStep((prev) => (prev + 1) % FLOOR_PLAN_LAYOUTS.length)
+    }, 2200)
+    return () => window.clearInterval(timer)
+  }, [reducedMotion, step])
+
+  const activeLayout = FLOOR_PLAN_LAYOUTS[reducedMotion ? 0 : step]
+
+  return (
+    <motion.button
+      type="button"
+      aria-label="Preview another seat map layout"
+      onClick={() => setStep((prev) => (prev + 1) % FLOOR_PLAN_LAYOUTS.length)}
+      whileHover={reducedMotion ? undefined : { scale: 1.03 }}
+      whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+      transition={BENTO_MORPH_SPRING}
+      className="mb-5 grid h-[78px] w-[144px] cursor-pointer grid-cols-3 grid-rows-2 gap-1.5 rounded-[14px] border border-[#173c2d]/15 bg-white p-2.5 shadow-[0_6px_20px_-10px_rgba(23,60,45,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+    >
+      {FLOOR_PLAN_TILES.map((tile) => (
+        <motion.span
+          key={tile.id}
+          layout={!reducedMotion}
+          transition={BENTO_MORPH_SPRING}
+          style={{ ...activeLayout[tile.id], borderRadius: 6 }}
+          className={`block h-full w-full ${tile.className}`}
+        />
+      ))}
+    </motion.button>
+  )
 }
 
 function SpaceSetupChecklist({
@@ -682,14 +790,26 @@ export function SpaceList({
 
   if (spaces.length === 0) {
     return (
-      <div className="wq-hs-panel p-6">
-        <h3 className="font-heading text-[20px] font-semibold text-[#173c2d]">
-          You have no Spaces yet
-        </h3>
-        <p className="mt-1 text-[15px] text-[#3c4d41]">
-          Use Add a Space to set up your seat map, photos, and tags.
-        </p>
-      </div>
+      <MotionConfig reducedMotion="user">
+        <div
+          data-ui="host-empty-spaces"
+          className="flex flex-col items-center justify-center rounded-[20px] border border-dashed border-[#173c2d]/22 bg-[#f8f9f3] px-6 py-16 text-center"
+          style={{
+            backgroundImage:
+              'radial-gradient(rgba(23, 60, 45, 0.14) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+          }}
+        >
+          <MorphingFloorPlanEmblem reducedMotion={shouldReduceMotion} />
+
+          <h2 className="font-heading text-[22px] font-semibold tracking-[-0.02em] text-[#173c2d]">
+            You have no Spaces yet
+          </h2>
+          <p className="mt-1.5 max-w-[40ch] text-[15px] leading-relaxed text-[#3c4d41]">
+            Use Add a Space to set up your seat map, photos, and tags.
+          </p>
+        </div>
+      </MotionConfig>
     )
   }
 
