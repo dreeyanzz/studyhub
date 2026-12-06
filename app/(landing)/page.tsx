@@ -55,7 +55,7 @@ export default function Home() {
   return (
     <main
       id="top"
-      className="bg-[var(--l-bg,#f8f9f3)] text-[var(--l-ink,#173c2d)] transition-colors duration-300"
+      className="overflow-x-hidden bg-[var(--l-bg,#f8f9f3)] text-[var(--l-ink,#173c2d)] transition-colors duration-300"
     >
       {/* Section 1: Atmospheric Hero (White Gradient in Light Mode / Deep Pine in Dark Mode) + Study Lamp Seat Map */}
       <section

@@ -22,7 +22,7 @@ export function LandingNav() {
     <header className="pointer-events-none fixed inset-x-0 top-3 z-50 px-3 sm:px-6">
       <a
         href="#top"
-        className="pointer-events-auto sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-none focus:bg-[#173c2d] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[#f8f9f3]"
+        className="pointer-events-auto sr-only min-h-12 min-w-12 items-center focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:rounded-none focus:bg-[#173c2d] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[#f8f9f3]"
       >
         Skip to content
       </a>
@@ -37,7 +37,7 @@ export function LandingNav() {
       >
         <a
           href="#top"
-          className="inline-flex min-h-11 items-center gap-2.5 font-heading text-lg font-bold tracking-tight focus-visible:rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+          className="inline-flex min-h-12 items-center gap-2.5 font-heading text-lg font-bold tracking-tight focus-visible:rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
         >
           <WorqBrandMark scrollPct={scrollPct} />
           <span>Worq</span>
@@ -222,7 +222,7 @@ export function LandingNav() {
         <div className="flex items-center gap-1.5 lg:hidden">
           <Link
             href="/spaces"
-            className={`inline-flex min-h-10 items-center rounded-full px-3.5 font-heading text-xs font-semibold ${
+            className={`inline-flex min-h-12 items-center rounded-full px-3.5 font-heading text-xs font-semibold ${
               isDark ? 'bg-[#e7cb83] text-[#173c2d]' : 'bg-[#215c3f] text-[#f8f9f3]'
             }`}
           >
@@ -233,7 +233,7 @@ export function LandingNav() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label="Menu"
-            className={`inline-flex size-10 items-center justify-center rounded-full border ${
+            className={`inline-flex size-12 items-center justify-center rounded-full border ${
               isDark
                 ? 'border-white/15 bg-white/10 text-white'
                 : 'border-[#173c2d]/15 bg-white text-[#173c2d]'

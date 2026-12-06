@@ -20,12 +20,14 @@ export function LampPullChainToggle({ className = '' }: { className?: string }) 
       aria-pressed={!isDark}
       aria-label={
         isDark
-          ? 'Pull chain to turn lamp on (light mode)'
-          : 'Pull chain to dim lamp (dark mode)'
+          ? 'Dimmed — pull chain to turn lamp on'
+          : 'Lamp on — pull chain to dim lamp'
       }
       title={isDark ? 'Pull chain to turn lamp on' : 'Pull chain to dim lamp'}
       data-testid="nav-lamp-toggle"
-      className={`group pointer-events-auto absolute top-full right-6 z-40 flex cursor-pointer flex-col items-center focus-visible:outline-none sm:right-8 ${className}`}
+      className={`group pointer-events-auto absolute top-full right-6 z-40 flex min-h-12 min-w-12 cursor-pointer flex-col items-center focus-visible:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 ${
+        isDark ? 'focus-visible:outline-[#e7cb83]' : 'focus-visible:outline-[#215c3f]'
+      } sm:right-8 ${className}`}
     >
       <span
         className={`h-5 w-px transition-all group-hover:h-6 group-active:h-7 ${

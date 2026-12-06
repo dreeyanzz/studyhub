@@ -52,7 +52,7 @@ export function WorqFloatingNav({
       >
         <Link
           href="/"
-          className={`inline-flex min-h-11 items-center gap-2.5 font-heading text-lg font-bold tracking-tight focus-visible:rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] ${
+          className={`inline-flex min-h-12 items-center gap-2.5 font-heading text-lg font-bold tracking-tight focus-visible:rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] ${
             isDark ? '!text-[#f8f9f3]' : '!text-[#173c2d]'
           }`}
         >
@@ -106,7 +106,7 @@ export function WorqFloatingNav({
         <div className="flex items-center gap-1.5 lg:hidden">
           <Link
             href={primaryAction.href}
-            className={`inline-flex min-h-10 items-center rounded-full px-3.5 font-heading text-xs font-semibold ${
+            className={`inline-flex min-h-12 items-center rounded-full px-3.5 font-heading text-xs font-semibold ${
               isDark ? 'bg-[#e7cb83] !text-[#173c2d]' : 'bg-[#215c3f] !text-[#f8f9f3]'
             }`}
           >
@@ -117,7 +117,7 @@ export function WorqFloatingNav({
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label="Menu"
-            className={`inline-flex size-10 cursor-pointer items-center justify-center rounded-full border ${
+            className={`inline-flex size-12 cursor-pointer items-center justify-center rounded-full border ${
               isDark
                 ? 'border-white/15 bg-white/10 text-white'
                 : 'border-[#173c2d]/15 bg-white text-[#173c2d]'

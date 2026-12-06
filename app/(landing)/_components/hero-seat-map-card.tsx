@@ -195,7 +195,7 @@ export function HeroSeatMapCard() {
                   disabled={!isClickable}
                   onClick={() => isClickable && setSelectedId(unit.id)}
                   aria-pressed={isSelected}
-                  aria-label={`Unit ${unit.label}, ${unit.zone}, ${STATE_LABEL[unit.state]}`}
+                  aria-label={`${unit.label} ${unit.zone}, ${STATE_LABEL[unit.state]}`}
                   className={`relative flex min-h-[64px] flex-col justify-between rounded-none border p-2.5 text-left transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83] ${SEAT_STYLE[unit.state]} hover:z-20 hover:-translate-y-1.5 hover:scale-[1.06] hover:shadow-[0_14px_26px_-8px_rgba(0,0,0,0.65),0_0_0_2px_rgba(231,203,131,0.8)] ${
                     isSelected
                       ? 'ring-2 ring-[#e7cb83] ring-offset-2 ring-offset-[#102b20]'

@@ -85,8 +85,8 @@ export function SpacesShowcase() {
                   : 'hover:bg-[var(--l-bg,#f8f9f3)]'
               }`}
             >
-              <div className="flex w-full items-start justify-between gap-3">
-                <div>
+              <div className="flex w-full flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
                   <h3 className="font-heading text-base font-bold text-[var(--l-ink,#173c2d)]">
                     {hub.name}
                   </h3>
