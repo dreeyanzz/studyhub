@@ -243,31 +243,6 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
           )}
         </div>
       </section>
-
-      {/* Screen 3: Per-Space Breakdown & Word-Highlight Moment */}
-      {hasSpaces ? (
-        <section
-          id="breakdown"
-          className="section wq-hs-section wq-hs-section--ground wq-hs-section--breakdown wrap-anywhere"
-          aria-labelledby="space-breakdown-heading"
-        >
-          <div className="wrap wq-hs-section__wrap">
-            <HostAnalyticsPanel
-              analytics={analytics}
-              section="breakdown"
-              closingAction={
-                canCreate ? (
-                  <CreateSpaceWizardDialog
-                    curatedTags={curatedTags}
-                    triggerLabel="Add a Space"
-                    triggerVariant="default"
-                  />
-                ) : null
-              }
-            />
-          </div>
-        </section>
-      ) : null}
     </>
   )
 }

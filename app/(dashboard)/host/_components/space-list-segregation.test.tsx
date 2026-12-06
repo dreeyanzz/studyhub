@@ -65,24 +65,19 @@ describe('SpaceList strict status segregation (STORY-17)', () => {
       />,
     )
 
-    expect(html).toContain('Verified Study Hubs')
-    expect(html).toContain('Pending Verification')
-    expect(html).toContain('Needs Action (Rejected / Taken Down)')
+    expect(html).toContain('All (3)')
+    expect(html).toContain('Verified (1)')
+    expect(html).toContain('Pending (1)')
+    expect(html).toContain('Needs action (1)')
 
-    const verifiedSectionIdx = html.indexOf('verified-spaces-section-heading')
-    const pendingSectionIdx = html.indexOf('pending-spaces-section-heading')
-    const attentionSectionIdx = html.indexOf('attention-spaces-section-heading')
+    // Verified tab defaults active and renders Emerald Live Hub + compact occupancy stats
+    expect(html).toContain('Emerald Live Hub')
+    expect(html).toContain('6/10 open')
+    expect(html).toContain('40%')
+    expect(html).not.toContain('Brass Pending Hall')
+    expect(html).not.toContain('Crimson Review Hub')
 
-    expect(verifiedSectionIdx).toBeGreaterThan(-1)
-    expect(pendingSectionIdx).toBeGreaterThan(verifiedSectionIdx)
-    expect(attentionSectionIdx).toBeGreaterThan(pendingSectionIdx)
-
-    // Verified section defaults open and holds Emerald Live Hub + compact occupancy pill
-    expect(html.indexOf('Emerald Live Hub')).toBeGreaterThan(verifiedSectionIdx)
-    expect(html.indexOf('Emerald Live Hub')).toBeLessThan(pendingSectionIdx)
-    expect(html).toContain('6/10 open · 40%')
-
-    // Pending and Needs Action sections default collapsed when Verified hubs exist
+    // Pending and Needs action tabs default active when Verified Spaces do not exist
     const pendingHtml = renderToStaticMarkup(
       <SpaceList spaces={[spaces[1]!]} canCreate />,
     )
@@ -113,7 +108,7 @@ describe('SpaceList strict status segregation (STORY-17)', () => {
         }}
       />,
     )
-    expect(detailsHtml).toContain('Live Hub Occupancy')
+    expect(detailsHtml).toContain('Live Space occupancy')
     expect(detailsHtml).toContain('6 of 10 open (40% used)')
   })
 })

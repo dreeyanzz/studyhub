@@ -4,21 +4,16 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import {
-  AlertTriangle,
   ArrowUpRight,
   Camera,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Circle,
   Clock,
   ExternalLink,
-  Hourglass,
   LayoutGrid,
   MapPin,
   Pencil,
   QrCode,
-  ShieldCheck,
   Tag,
   Trash2,
   Users,
@@ -36,9 +31,12 @@ import {
 import type { HostSpaceMetrics } from '@/lib/data/host-analytics'
 import { formatDateTime, formatOpeningHours } from '@/lib/space/format'
 import type { Database } from '@/lib/supabase/database.types'
-import { cn } from '@/lib/utils'
 
-import { HOST_INTERACTIVE_SPRING, HOST_SPRING } from './host-motion'
+import {
+  HOST_INDICATOR_SPRING,
+  HOST_INTERACTIVE_SPRING,
+  HOST_SPRING,
+} from './host-motion'
 import { ResubmitSpaceButton } from './resubmit-space-button'
 import { statusBadges } from './space-status'
 
@@ -365,8 +363,8 @@ function CompactSpaceCard({
 
       {/* Middle: Live Occupancy / Setup Visual Meter */}
       <div className="wq-hs-space-card__meter" data-ui="space-occupancy">
-        <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-[#3c4d41]">
-          <span>{isVerified ? 'Live occupancy' : 'Setup status'}</span>
+        <div className="flex items-center justify-between gap-3 text-[13px] font-medium whitespace-nowrap text-[#3c4d41]">
+          <span>{isVerified ? 'Occupancy' : 'Setup'}</span>
           {isVerified && metrics ? (
             <span className="font-mono font-semibold text-[#173c2d] tabular-nums">
               {metrics.availableUnits}/{metrics.totalUnits} open ·{' '}
@@ -374,22 +372,22 @@ function CompactSpaceCard({
             </span>
           ) : completedCount !== null ? (
             <span className="font-mono font-semibold text-[#173c2d] tabular-nums">
-              {completedCount}/3 complete
+              {completedCount}/3 steps
             </span>
           ) : null}
         </div>
         <svg
-          viewBox="0 0 220 20"
+          viewBox="0 0 220 12"
           role="img"
           aria-label={barLabel}
-          className="h-5 w-full"
+          className="h-3 w-full"
           preserveAspectRatio="none"
         >
-          <rect x="0" y="6" width="220" height="8" rx="4" fill="#e5eddc" />
+          <rect x="0" y="2" width="220" height="8" rx="4" fill="#e5eddc" />
           {barFillW > 0 && (
             <rect
               x="0"
-              y="6"
+              y="2"
               width={barFillW}
               height="8"
               rx="4"
@@ -399,62 +397,50 @@ function CompactSpaceCard({
         </svg>
       </div>
 
-      {/* Right: 1-Click Operational Buttons + Quiet Utility Links */}
+      {/* Right: Focused Actions (all secondary management links live in Details) */}
       <div className="wq-hs-space-card__ops">
-        <div className="wq-hs-space-card__btn-pair">
-          <Link
-            href={`/host/spaces/${space.id}/occupancy`}
-            className={cn(
-              'wq-hs-btn',
-              isVerified ? 'wq-hs-btn--primary' : 'wq-hs-btn--outline',
-            )}
-          >
-            <Users className="size-4 shrink-0" aria-hidden="true" />
-            <span>Open occupancy</span>
-            <span className="sr-only"> for {space.name}</span>
-          </Link>
+        {isVerified ? (
+          <>
+            <Link
+              href={`/host/spaces/${space.id}/occupancy`}
+              className="wq-hs-btn wq-hs-btn--primary"
+            >
+              <Users className="size-4 shrink-0" aria-hidden="true" />
+              <span>Occupancy</span>
+              <span className="sr-only"> for {space.name}</span>
+            </Link>
 
+            <Link
+              href={`/host/spaces/${space.id}/check-in`}
+              className="wq-hs-btn wq-hs-btn--outline"
+            >
+              <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+              <span>Check in</span>
+              <span className="sr-only"> for {space.name}</span>
+            </Link>
+          </>
+        ) : (
           <Link
-            href={`/host/spaces/${space.id}/check-in`}
+            href={`/host/spaces/${space.id}/edit`}
             className="wq-hs-btn wq-hs-btn--outline"
           >
-            <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-            <span>Check in</span>
-            <span className="sr-only"> for {space.name}</span>
-          </Link>
-        </div>
-
-        <div className="wq-hs-space-card__links">
-          <Link href={`/host/spaces/${space.id}/seat-map`} className="wq-hs-action-link">
-            <LayoutGrid className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-            <span>Seat map</span>
-            <span className="sr-only"> for {space.name}</span>
-          </Link>
-
-          <Link href={`/host/spaces/${space.id}/photos`} className="wq-hs-action-link">
-            <Camera className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-            <span>Photos</span>
-            <span className="sr-only"> for {space.name}</span>
-          </Link>
-
-          <Link href={`/host/spaces/${space.id}/edit`} className="wq-hs-action-link">
             <Pencil className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
             <span>Edit</span>
             <span className="sr-only"> {space.name}</span>
           </Link>
+        )}
 
-          <button
-            type="button"
-            onClick={onSelect}
-            aria-haspopup="dialog"
-            aria-expanded={isSelected}
-            className="wq-hs-action-link"
-          >
-            <span>See details</span>
-            <span className="sr-only"> for {space.name}</span>
-            <ArrowUpRight className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-haspopup="dialog"
+          aria-expanded={isSelected}
+          className="wq-hs-action-link"
+        >
+          <span>Details</span>
+          <span className="sr-only"> for {space.name}</span>
+          <ArrowUpRight className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+        </button>
       </div>
 
       {/* Full-Width Reason + Resubmit Row (only on Rejected / Taken down / Resubmitted) */}
@@ -606,6 +592,26 @@ export function SpaceDetailsBody({
                 style={{ width: `${metrics.utilizationPercent}%` }}
               />
             </div>
+            <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-[#215c3f]/15 pt-2.5 text-[12px]">
+              <div>
+                <dt className="text-[#3c4d41]">Occupied</dt>
+                <dd className="font-mono text-[14px] font-semibold text-[#173c2d] tabular-nums">
+                  {metrics.occupiedUnits}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#3c4d41]">Reserved / held</dt>
+                <dd className="font-mono text-[14px] font-semibold text-[#173c2d] tabular-nums">
+                  {metrics.reservedUnits + metrics.pendingPaymentUnits}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#3c4d41]">Available</dt>
+                <dd className="font-mono text-[14px] font-semibold text-[#173c2d] tabular-nums">
+                  {metrics.availableUnits}
+                </dd>
+              </div>
+            </dl>
           </div>
         ) : null}
 
@@ -762,18 +768,14 @@ export function SpaceList({
   )
 
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null)
-  const [openSections, setOpenSections] = useState<{
-    verified: boolean
-    pending: boolean
-    attention: boolean
-  }>(() => ({
-    verified: verifiedSpaces.length > 0,
-    pending: verifiedSpaces.length === 0 && pendingSpaces.length > 0,
-    attention:
-      verifiedSpaces.length === 0 &&
-      pendingSpaces.length === 0 &&
-      attentionSpaces.length > 0,
-  }))
+  const [activeTab, setActiveTab] = useState<
+    'all' | 'verified' | 'pending' | 'attention'
+  >(() => {
+    if (verifiedSpaces.length > 0) return 'verified'
+    if (pendingSpaces.length > 0) return 'pending'
+    if (attentionSpaces.length > 0) return 'attention'
+    return 'all'
+  })
 
   if (spaces.length === 0 && !canCreate) {
     return (
@@ -813,211 +815,99 @@ export function SpaceList({
     )
   }
 
-  const toggleSection = (key: 'verified' | 'pending' | 'attention') => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }))
-  }
-
   const selectedSpace = spaces.find((s) => s.id === selectedSpaceId) ?? null
+
+  const tabs: ReadonlyArray<{
+    key: 'all' | 'verified' | 'pending' | 'attention'
+    label: string
+    items: SpaceListItem[]
+  }> = [
+    { key: 'all', label: `All (${spaces.length})`, items: spaces },
+    {
+      key: 'verified',
+      label: `Verified (${verifiedSpaces.length})`,
+      items: verifiedSpaces,
+    },
+    { key: 'pending', label: `Pending (${pendingSpaces.length})`, items: pendingSpaces },
+    {
+      key: 'attention',
+      label: `Needs action (${attentionSpaces.length})`,
+      items: attentionSpaces,
+    },
+  ]
+
+  const visibleSpaces = tabs.find((t) => t.key === activeTab)?.items ?? spaces
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="space-y-3" data-ui="host-spaces-portfolio">
-        {/* Group 1: Verified Spaces */}
-        {verifiedSpaces.length > 0 && (
-          <div
-            role="region"
-            aria-labelledby="verified-spaces-section-heading"
-            className="wq-hs-group"
-          >
-            <button
-              type="button"
-              aria-expanded={openSections.verified}
-              onClick={() => toggleSection('verified')}
-              className="wq-hs-section-toggle"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-[#215c3f]/22 bg-[#e3efd6] text-[#215c3f]">
-                  <ShieldCheck aria-hidden="true" className="size-5" />
-                </div>
-                <span
-                  id="verified-spaces-section-heading"
-                  className="font-heading text-[18px] font-semibold tracking-[-0.01em] text-[#173c2d]"
-                >
-                  Verified Spaces
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <span className="wq-hs-status" data-tone="verified">
-                  <span aria-hidden="true" className="wq-hs-status-dot" />
-                  <span className="tabular-nums">{verifiedSpaces.length} verified</span>
-                </span>
-                {openSections.verified ? (
-                  <ChevronUp aria-hidden="true" className="size-5 text-[#215c3f]" />
-                ) : (
-                  <ChevronDown aria-hidden="true" className="size-5 text-[#215c3f]" />
+      <div className="space-y-4" data-ui="host-spaces-portfolio">
+        <div
+          role="group"
+          aria-label="Filter your Spaces by status"
+          className="wq-hs-tabs"
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.key
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                data-active={active}
+                aria-pressed={active}
+                onClick={() => setActiveTab(tab.key)}
+                className="wq-hs-tab"
+              >
+                {active && (
+                  <motion.span
+                    layoutId="host-spaces-tab-bg"
+                    aria-hidden="true"
+                    transition={
+                      shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
+                    }
+                    className="wq-hs-tab__bg"
+                  />
                 )}
-              </div>
-            </button>
+                <span className="relative z-10 tabular-nums">{tab.label}</span>
+              </button>
+            )
+          })}
+        </div>
 
-            <AnimatePresence initial={false}>
-              {openSections.verified && (
-                <motion.div
-                  key="verified-spaces-body"
-                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
-                  className="wq-hs-space-list"
-                >
-                  {verifiedSpaces.map((space) => (
-                    <CompactSpaceCard
-                      key={space.id}
-                      space={space}
-                      avatarUrl={avatarUrlBySpaceId?.[space.id]}
-                      setup={setupBySpaceId?.[space.id]}
-                      metrics={analyticsBySpaceId?.[space.id]}
-                      isSelected={selectedSpaceId === space.id}
-                      onSelect={() => setSelectedSpaceId(space.id)}
-                    />
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        )}
-
-        {/* Group 2: Pending Verification */}
-        {pendingSpaces.length > 0 && (
-          <div
-            role="region"
-            aria-labelledby="pending-spaces-section-heading"
-            className="wq-hs-group"
-          >
-            <button
-              type="button"
-              aria-expanded={openSections.pending}
-              data-tone="pending"
-              onClick={() => toggleSection('pending')}
-              className="wq-hs-section-toggle"
+        <AnimatePresence mode="wait" initial={false}>
+          {visibleSpaces.length === 0 ? (
+            <motion.p
+              key={`empty-${activeTab}`}
+              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
+              className="rounded-[14px] border border-dashed border-[#173c2d]/22 bg-[#f8f9f3] px-4 py-8 text-center text-[15px] text-[#3c4d41]"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-[#b79248]/35 bg-[#faf3de] text-[#45360b]">
-                  <Hourglass aria-hidden="true" className="size-5" />
-                </div>
-                <span
-                  id="pending-spaces-section-heading"
-                  className="font-heading text-[18px] font-semibold tracking-[-0.01em] text-[#173c2d]"
-                >
-                  Pending verification
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <span className="wq-hs-status" data-tone="pending">
-                  <span aria-hidden="true" className="wq-hs-status-dot" />
-                  <span className="tabular-nums">{pendingSpaces.length} pending</span>
-                </span>
-                {openSections.pending ? (
-                  <ChevronUp aria-hidden="true" className="size-5 text-[#45360b]" />
-                ) : (
-                  <ChevronDown aria-hidden="true" className="size-5 text-[#45360b]" />
-                )}
-              </div>
-            </button>
-
-            <AnimatePresence initial={false}>
-              {openSections.pending && (
-                <motion.div
-                  key="pending-spaces-body"
-                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
-                  className="wq-hs-space-list"
-                >
-                  {pendingSpaces.map((space) => (
-                    <CompactSpaceCard
-                      key={space.id}
-                      space={space}
-                      avatarUrl={avatarUrlBySpaceId?.[space.id]}
-                      setup={setupBySpaceId?.[space.id]}
-                      metrics={analyticsBySpaceId?.[space.id]}
-                      isSelected={selectedSpaceId === space.id}
-                      onSelect={() => setSelectedSpaceId(space.id)}
-                    />
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        )}
-
-        {/* Group 3: Rejected / Taken Down */}
-        {attentionSpaces.length > 0 && (
-          <div
-            role="region"
-            aria-labelledby="attention-spaces-section-heading"
-            className="wq-hs-group"
-          >
-            <button
-              type="button"
-              aria-expanded={openSections.attention}
-              data-tone="attention"
-              onClick={() => toggleSection('attention')}
-              className="wq-hs-section-toggle"
+              No Spaces in this status right now.
+            </motion.p>
+          ) : (
+            <motion.div
+              key={activeTab}
+              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
+              className="wq-hs-space-list"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-[#ad2929]/35 bg-[#fdf3f2] text-[#7a1a12]">
-                  <AlertTriangle aria-hidden="true" className="size-5" />
-                </div>
-                <span
-                  id="attention-spaces-section-heading"
-                  className="font-heading text-[18px] font-semibold tracking-[-0.01em] text-[#173c2d]"
-                >
-                  Needs action (Rejected or Taken down)
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <span className="wq-hs-status" data-tone="attention">
-                  <span aria-hidden="true" className="wq-hs-status-dot" />
-                  <span className="tabular-nums">
-                    {attentionSpaces.length}{' '}
-                    {attentionSpaces.length === 1 ? 'needs action' : 'need action'}
-                  </span>
-                </span>
-                {openSections.attention ? (
-                  <ChevronUp aria-hidden="true" className="size-5 text-[#7a1a12]" />
-                ) : (
-                  <ChevronDown aria-hidden="true" className="size-5 text-[#7a1a12]" />
-                )}
-              </div>
-            </button>
-
-            <AnimatePresence initial={false}>
-              {openSections.attention && (
-                <motion.div
-                  key="attention-spaces-body"
-                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
-                  className="wq-hs-space-list"
-                >
-                  {attentionSpaces.map((space) => (
-                    <CompactSpaceCard
-                      key={space.id}
-                      space={space}
-                      avatarUrl={avatarUrlBySpaceId?.[space.id]}
-                      setup={setupBySpaceId?.[space.id]}
-                      metrics={analyticsBySpaceId?.[space.id]}
-                      isSelected={selectedSpaceId === space.id}
-                      onSelect={() => setSelectedSpaceId(space.id)}
-                    />
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        )}
+              {visibleSpaces.map((space) => (
+                <CompactSpaceCard
+                  key={space.id}
+                  space={space}
+                  avatarUrl={avatarUrlBySpaceId?.[space.id]}
+                  setup={setupBySpaceId?.[space.id]}
+                  metrics={analyticsBySpaceId?.[space.id]}
+                  isSelected={selectedSpaceId === space.id}
+                  onSelect={() => setSelectedSpaceId(space.id)}
+                />
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <SpaceDetailsFloatingDialog
