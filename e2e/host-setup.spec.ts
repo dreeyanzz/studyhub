@@ -499,7 +499,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     )
     await page.goto(`/host/spaces/${id}/photos`)
     await page
-      .locator('input[type="file"]')
+      .locator('#photo-file-input')
       .setInputFiles({ name: 'journey.png', mimeType: 'image/png', buffer: PNG })
     await expect(page.getByText('Success', { exact: true })).toBeVisible({
       timeout: 20_000,

@@ -37,7 +37,7 @@ export function DiscoveryFooter() {
           links: [
             { label: 'For Hosts', href: '/for-hosts' },
             { label: 'Become a Host', href: '/register?role=host' },
-            { label: 'Privacy policy', href: '/privacy' },
+            { label: 'Privacy', href: '/privacy' },
           ],
         },
       ]}

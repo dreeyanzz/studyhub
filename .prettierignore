@@ -19,3 +19,4 @@ public/assets/
 # Local design-tool working folders (shots, browser profiles, caches); git ignores them.
 .taste-skill/
 .impeccable/
+.gemini/skills/

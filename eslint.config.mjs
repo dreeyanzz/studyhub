@@ -65,5 +65,7 @@ export default defineConfig([
     'public/assets/**',
     // The taste-skill's local working folder (shots, profiles, waivers); git ignores it.
     '.taste-skill/**',
+    // Local Antigravity/Gemini skill scripts (third-party tooling).
+    '.gemini/skills/**',
   ]),
 ])
