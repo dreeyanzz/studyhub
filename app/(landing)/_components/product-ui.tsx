@@ -5,8 +5,7 @@ import type { CSSProperties } from 'react'
 // (lib/space/freshness.ts, D-051), discovery filters (STORY-08), the hold panel and its windows
 // (STORY-09, D-049, D-067) and the Host's layout builder (STORY-05, STORY-12). Names are synthetic
 // (D-013). Every window is one picture to assistive tech (role="img"), so its parts stay silent.
-// Pending Payment is drawn in brass here, not the portal's purple: the landing page keeps violet
-// out of its palette (taste-skill house rule).
+// Pending Payment uses purple here to match the live seat map in components/seat-map/seat-map-tile.tsx.
 
 export type UnitState = 'available' | 'pending' | 'reserved' | 'occupied'
 
@@ -112,7 +111,7 @@ export function SeatMapWindow() {
     <div
       className="ui ui-panel wq-window"
       role="img"
-      aria-label="Kapihan Study Hall's seat map, Host-updated 4 minutes ago: seats S1 to S8, standing desks D1 to D3 and rooms R1 and R2, each marked Available, Pending Payment, Reserved or Occupied."
+      aria-label="Kapihan Study Hall's seat map, Host-updated 4 minutes ago: seats S1 to S8, standing desks D1 to D3 and rooms R1 and R2, each marked Available, Pending Payment, Reserved or Occupied. Seat S7 is on hold (Pending Payment) with 09:42 left to pay."
     >
       <WindowBar crumb="Spaces" here="Kapihan Study Hall" />
       <span className="wq-window__body">
@@ -128,7 +127,7 @@ export function SeatMapWindow() {
           <span className="ui-chip">Outlets: Every Seat</span>
         </span>
         <SeatLegend />
-        <SeatGrid selected="S6" />
+        <SeatGrid selected="S7" />
       </span>
     </div>
   )
@@ -291,7 +290,7 @@ function SpacesList() {
             {SPACES.map((space, index) => (
               <li
                 key={space.name}
-                className={`ui-win__row${index === 0 ? 'is-on' : ''}`}
+                className={index === 0 ? 'ui-win__row is-on' : 'ui-win__row'}
                 data-row=""
               >
                 <span className="ui-avatar" data-tone={space.tone}>
@@ -300,7 +299,13 @@ function SpacesList() {
                 <span className="ui-win__who">{space.name}</span>
                 <span className="ui-win__sub">{space.detail}</span>
                 <span
-                  className={`ui-win__st${space.state === 'full' ? 'is-done' : space.state === 'few' ? 'is-you' : ''}`}
+                  className={
+                    space.state === 'full'
+                      ? 'ui-win__st is-done'
+                      : space.state === 'few'
+                        ? 'ui-win__st is-you'
+                        : 'ui-win__st'
+                  }
                   data-st=""
                 >
                   {space.open}
@@ -322,7 +327,6 @@ export function SpacesAppFrame() {
       className="ui app fill"
       role="img"
       aria-label="Worq's Spaces list within 5 km, sorted by distance, beside Kapihan Study Hall's seat map with seat S6 picked and the hold panel showing a 30-minute wait window and a ₱50.00 reservation fee."
-      data-ui-pause-host=""
     >
       <div className="app__pane app__pane--list">
         <SpacesList />
@@ -340,20 +344,20 @@ export function SpacesAppFrame() {
             </span>
             <SeatLegend />
             <SeatGrid selected="S6" />
-            <span className="wq-hold" data-ly-steps="">
-              <span className="wq-hold__row" data-step="">
+            <span className="wq-hold">
+              <span className="wq-hold__row">
                 <span>Unit</span>
                 <b>S6 · Seat · Available</b>
               </span>
-              <span className="wq-hold__row" data-step="">
+              <span className="wq-hold__row">
                 <span>Wait window</span>
                 <b>30 min</b>
               </span>
-              <span className="wq-hold__row" data-step="">
+              <span className="wq-hold__row">
                 <span>Reservation fee</span>
                 <b>₱50.00</b>
               </span>
-              <span className="wq-hold__row wq-hold__act" data-step="">
+              <span className="wq-hold__row wq-hold__act">
                 <span className="ui-btn ui-btn--accent">Hold S6</span>
                 <span className="wq-muted">Pay within 10 minutes</span>
               </span>

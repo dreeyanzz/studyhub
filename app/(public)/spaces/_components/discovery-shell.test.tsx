@@ -78,13 +78,14 @@ describe('DiscoveryShell component and filter helpers (STORY-08, FR-1.1, FR-1.2,
     expect(html).toContain('Map view')
   })
 
-  it('offers a signed-out visitor search without member filters or a guest gate banner', () => {
+  it('offers a signed-out visitor search, curated filters, and sort without a guest gate banner', () => {
     const html = renderToStaticMarkup(<DiscoveryShell spaces={mockSpaces} />)
 
     expect(html).toContain('discovery-search-bar')
+    expect(html).toContain('data-testid="filter-panel"')
+    expect(html).toContain('data-testid="filter-drawer-trigger"')
+    expect(html).toContain('data-testid="discovery-sort-select"')
     expect(html).not.toContain('aria-label="Member features"')
-    expect(html).not.toContain('data-testid="filter-panel"')
-    expect(html).not.toContain('data-testid="filter-drawer-trigger"')
   })
 
   it('combines multi-criteria curated filters with strict AND logic', () => {

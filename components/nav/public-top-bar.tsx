@@ -333,7 +333,7 @@ export function PublicTopBar({
                 href="/for-hosts"
                 aria-current={isForHosts ? 'page' : undefined}
               >
-                For hosts
+                For Hosts
               </Link>
             </div>
           </nav>
@@ -444,7 +444,7 @@ export function PublicTopBar({
                       onClick={() => setMenuOpenPath(null)}
                       className={cn('wq-nav-drawer__link', isForHosts && 'is-active')}
                     >
-                      <span>For hosts</span>
+                      <span>For Hosts</span>
                       {isForHosts && (
                         <span aria-hidden="true" className="wq-nav-drawer__dot" />
                       )}

@@ -108,21 +108,26 @@ const QUESTIONS = [
     'What if I miss my hold’s wait window?',
     'The unit is released and the fee is forfeited.',
   ],
+  [
+    'What if a Host cannot honor my hold?',
+    'Contact an Administrator from your reservation page; they review the hold and refund your ₱50 reservation fee.',
+  ],
   ['Can I hold two seats at once?', 'No. One active hold per Seeker.'],
   ['Who verifies each study Space?', 'An Administrator, before it shows on the map.'],
 ]
 
 export default function Home() {
   return (
-    <main id="top">
+    <main id="top" tabIndex={-1}>
       <section className="hero hero--split" data-enter aria-labelledby="hero-h">
         <div className="wrap">
           <div className="hero-text hero__grid wq-hero-centered grid">
             <div className="hero__text span-5">
               <h1 id="hero-h">Study seats for students and remote workers</h1>
               <p className="hero__lead">
-                Worq shows each Space’s Host-updated seat map. Pick an open desk, hold it
-                for a ₱50 reservation fee and arrive within the wait window you set.
+                Worq shows each Space’s Host-updated seat map. Pick an open seat or desk,
+                hold it for a ₱50 reservation fee and arrive within the wait window you
+                set.
               </p>
               <div className="btn-row">
                 <Link className="btn btn--primary" href="/spaces">
@@ -155,8 +160,8 @@ export default function Home() {
             </h2>
             <div className="span-6 stack-4 start-7">
               <p>
-                Search by campus or address, then open a Space to see which units are
-                Available, Pending Payment, Reserved or Occupied.
+                Search Verified Spaces by campus or address, then log in to open a Space
+                and see which units are Available, Pending Payment, Reserved or Occupied.
               </p>
               <Link prefetch={false} className="link" href="/spaces">
                 Search Spaces near you

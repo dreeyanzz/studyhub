@@ -209,7 +209,7 @@ function ZonePlan({
         <div
           ref={planRef}
           className="sp-plan"
-          role="region"
+          role="group"
           aria-label={`${zone.name} seat grid`}
           style={{ gridTemplateRows: `repeat(${rowCount}, var(--sp-cell))` }}
         >
@@ -267,6 +267,7 @@ export function SpaceSeatMapView({
 }: SpaceSeatMapViewProps) {
   const now = useFreshnessNow()
   const hydrated = useHydrated()
+  const panelRef = useRef<HTMLElement>(null)
   const [view, setView] = useState<'grid' | 'list'>(initialView)
   const [selectedUnitIdState, setSelectedUnitIdState] = useState<string | null>(
     initialSelectedUnitId ?? null,
@@ -340,6 +341,15 @@ export function SpaceSeatMapView({
     )
   }
 
+  const scrollToTicket = () => {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    panelRef.current?.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    })
+    panelRef.current?.focus({ preventScroll: true })
+  }
+
   // Swapped content (the view, the ticket) enters with a short rise once hydrated; the server HTML
   // is always drawn in place.
   const enterFrom = hydrated ? PANEL_ENTER : false
@@ -348,7 +358,12 @@ export function SpaceSeatMapView({
     <MotionConfig reducedMotion="user">
       <LayoutGroup id="sp-seat-map">
         <div className="sp-booking grid" data-testid="space-seat-map-view">
-          <div className="span-7 sp-booking__map start-6" data-ui="">
+          <div aria-live="polite" className="sr-only">
+            {selectedUnit
+              ? `${selectedUnit.label} selected, ${STATE_LABELS[selectedUnit.seatState] ?? selectedUnit.seatState}.`
+              : ''}
+          </div>
+          <div className="span-7 sp-booking__map" data-ui="">
             <div className="sp-booking__bar">
               <div role="group" aria-label="View switcher" className="sp-switch">
                 <Link
@@ -400,6 +415,18 @@ export function SpaceSeatMapView({
                   </motion.div>
                 ) : null}
               </AnimatePresence>
+              {selectedUnit ? (
+                <a
+                  href="#selected-unit-ticket"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    scrollToTicket()
+                  }}
+                  className="sp-skip-ticket"
+                >
+                  Jump to {selectedUnit.label} ticket
+                </a>
+              ) : null}
               {refreshControl}
             </div>
 
@@ -436,7 +463,10 @@ export function SpaceSeatMapView({
 
           {allUnits.length > 0 && (
             <aside
-              className="span-4 sp-booking__panel"
+              id="selected-unit-ticket"
+              ref={panelRef}
+              tabIndex={-1}
+              className="span-4 sp-booking__panel start-9"
               aria-label="Selected unit"
               data-ui=""
             >
@@ -541,12 +571,33 @@ export function SpaceSeatMapView({
                 >
                   <p className="sp-ticket__title">Choose a unit on the map</p>
                   <p className="sp-ticket__hint">
-                    Pick a green Available unit to see its details and hold it.
+                    Pick an Available unit to see its details and hold it.
                   </p>
                 </motion.div>
               )}
             </aside>
           )}
+
+          {selectedUnit ? (
+            <div className="sp-mobile-ticket-bar" data-testid="mobile-selected-unit-bar">
+              <div className="sp-mobile-ticket-bar__info">
+                <span className="sp-mobile-ticket-bar__label">{selectedUnit.label}</span>
+                <span className="sp-ticket__state" data-state={selectedUnit.seatState}>
+                  <StateMark state={selectedUnit.seatState} />
+                  {STATE_LABELS[selectedUnit.seatState] ?? selectedUnit.seatState}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={scrollToTicket}
+                className="btn btn--primary sp-mobile-ticket-bar__cta"
+              >
+                {isOpen && selectedUnit.seatState === 'available'
+                  ? `Hold ${selectedUnit.label}`
+                  : 'View details'}
+              </button>
+            </div>
+          ) : null}
         </div>
       </LayoutGroup>
     </MotionConfig>

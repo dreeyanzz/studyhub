@@ -2,11 +2,13 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { LocateFixed, Loader2, MapPin, Search, X } from 'lucide-react'
-import { type KeyboardEvent, type ReactNode, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
 import { resolveCampusCoordinates } from '@/lib/geo/campuses'
 import { cn } from '@/lib/utils'
 
 const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 }
+
+const CAMPUS_QUICK_CHIPS = ['USC', 'IT Park', 'Lahug', 'CIT-U'] as const
 
 export interface SearchBarProps {
   query: string
@@ -40,16 +42,19 @@ export function SearchBar({
   className,
 }: SearchBarProps) {
   const shouldReduceMotion = useReducedMotion()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [inputValue, setInputValue] = useState(query)
+  const [prevQuery, setPrevQuery] = useState(query)
   const [isLocating, setIsLocating] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
 
+  if (query !== prevQuery) {
+    setPrevQuery(query)
+    setInputValue(query)
+  }
+
   const hasUserLocation = lat !== undefined && lng !== undefined
-  const matchedCampus = inputValue.trim()
-    ? resolveCampusCoordinates(inputValue)
-    : query.trim()
-      ? resolveCampusCoordinates(query)
-      : null
+  const matchedCampus = query.trim() ? resolveCampusCoordinates(query) : null
 
   const runSearch = () => {
     setGeoError(null)
@@ -67,6 +72,7 @@ export function SearchBar({
     setInputValue('')
     setGeoError(null)
     onSearchChange('')
+    inputRef.current?.focus()
   }
 
   const handleUseMyLocation = () => {
@@ -91,6 +97,7 @@ export function SearchBar({
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setIsLocating(false)
+        setInputValue('')
         const nextLat = Number(position.coords.latitude.toFixed(6))
         const nextLng = Number(position.coords.longitude.toFixed(6))
         onLocationSelect(nextLat, nextLng)
@@ -130,6 +137,7 @@ export function SearchBar({
       <div role="search" aria-label="Search study Spaces" className="wq-search__combo">
         <Search className="wq-search__icon" aria-hidden="true" />
         <input
+          ref={inputRef}
           id="discovery-search-input"
           data-testid="discovery-search-input"
           type="search"
@@ -201,43 +209,72 @@ export function SearchBar({
         </motion.button>
       </div>
 
-      <AnimatePresence mode="wait">
-        {feedbackKey && (
-          <motion.div
-            key={feedbackKey}
-            aria-live="polite"
-            className="wq-search__feedback"
-            initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {hasUserLocation && (
-              <span data-testid="active-location-banner" className="wq-search__badge">
-                <LocateFixed className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>Showing Spaces near your location (2 km radius)</span>
-              </span>
-            )}
-            {!hasUserLocation && matchedCampus && (
-              <span data-testid="active-campus-banner" className="wq-search__badge">
-                <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  Campus match: {matchedCampus.name} (within {matchedCampus.radiusKm} km)
+      <div
+        className="wq-search__quick-chips"
+        role="group"
+        aria-label="Quick campus searches"
+      >
+        <span className="wq-search__quick-label">Near:</span>
+        {CAMPUS_QUICK_CHIPS.map((campus) => {
+          const isSelected = query.trim().toLowerCase() === campus.toLowerCase()
+          return (
+            <button
+              key={campus}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => {
+                setGeoError(null)
+                if (isSelected) {
+                  setInputValue('')
+                  onSearchChange('')
+                } else {
+                  setInputValue(campus)
+                  onSearchChange(campus)
+                }
+              }}
+              className="wq-search__quick-chip"
+            >
+              {campus}
+            </button>
+          )
+        })}
+      </div>
+
+      <div aria-live="polite">
+        <AnimatePresence mode="wait">
+          {feedbackKey && (
+            <motion.div
+              key={feedbackKey}
+              className="wq-search__feedback"
+              initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {hasUserLocation && (
+                <span data-testid="active-location-banner" className="wq-search__badge">
+                  <LocateFixed className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Showing Spaces near your location (2 km radius)</span>
                 </span>
-              </span>
-            )}
-            {geoError && (
-              <span
-                role="status"
-                data-testid="geolocation-error"
-                className="wq-search__error"
-              >
-                {geoError}
-              </span>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+              )}
+              {!hasUserLocation && matchedCampus && (
+                <span data-testid="active-campus-banner" className="wq-search__badge">
+                  <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    Campus match: {matchedCampus.name} (within {matchedCampus.radiusKm}{' '}
+                    km)
+                  </span>
+                </span>
+              )}
+              {geoError && (
+                <span data-testid="geolocation-error" className="wq-search__error">
+                  {geoError}
+                </span>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   )
 }

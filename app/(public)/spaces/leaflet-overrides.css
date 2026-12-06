@@ -22,8 +22,8 @@
   width: 3rem;
   height: 3rem;
   line-height: 3rem;
-  background-color: #ffffff;
-  color: #173c2d;
+  background-color: var(--disc-card, #ffffff);
+  color: var(--disc-ink, #173c2d);
   border-bottom-color: rgba(23, 60, 45, 0.12);
   font-size: 20px;
   font-weight: 400;
@@ -32,12 +32,12 @@
 
 .leaflet-container .leaflet-bar a:hover,
 .leaflet-container .leaflet-bar a:focus-visible {
-  background-color: #e5eddc;
-  color: #173c2d;
+  background-color: var(--disc-surface, #e5eddc);
+  color: var(--disc-ink, #173c2d);
 }
 
 .leaflet-container .leaflet-bar a:focus-visible {
-  outline: 2px solid #215c3f;
+  outline: 2px solid var(--disc-accent, #215c3f);
   outline-offset: -2px;
 }
 
@@ -47,29 +47,40 @@
 }
 
 .leaflet-container .leaflet-popup-content-wrapper {
-  background: #ffffff;
-  color: #173c2d;
+  background: var(--disc-card, #ffffff);
+  color: var(--disc-ink, #173c2d);
   border: 1px solid rgba(23, 60, 45, 0.14);
   border-radius: var(--r-md, 12px);
   box-shadow: 0 14px 32px -12px rgba(23, 60, 45, 0.28);
   padding: 2px;
 }
 
+.leaflet-container .leaflet-popup-content {
+  margin: 14px 48px 14px 16px;
+}
+
 .leaflet-container .leaflet-popup-tip {
-  background: #ffffff;
+  background: var(--disc-card, #ffffff);
 }
 
 .leaflet-container .leaflet-popup-close-button {
-  width: 32px;
-  height: 32px;
+  width: 48px;
+  height: 48px;
   font-size: 20px;
-  line-height: 32px;
-  color: #536356;
+  line-height: 48px;
+  color: var(--disc-muted, #536356);
   padding: 0;
 }
 
 .leaflet-container .leaflet-popup-close-button:hover {
-  color: #173c2d;
+  color: var(--disc-ink, #173c2d);
+}
+
+.leaflet-container .leaflet-popup-close-button:focus-visible,
+.leaflet-container .custom-discovery-pin:focus-visible {
+  outline: 2px solid var(--disc-accent, #215c3f);
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 
 .leaflet-container .leaflet-control-attribution {

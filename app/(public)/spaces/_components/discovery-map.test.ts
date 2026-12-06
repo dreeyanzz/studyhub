@@ -17,9 +17,16 @@ describe('escapeHtml', () => {
 })
 
 describe('buildPopupHtml (pin popup, D-003, STORY-17)', () => {
-  it('shows the name, the address and the way into the seat map', () => {
-    const html = buildPopupHtml(space)
-    expect(html).toContain('>Sulok Co-working</h3>')
+  it('shows the name, price tier, seat availability, address and the way into the seat map', () => {
+    const html = buildPopupHtml({
+      ...space,
+      price_tier: 'budget',
+      available_units: 4,
+      total_units: 10,
+    })
+    expect(html).toContain('>Sulok Co-working</h2>')
+    expect(html).toContain('₱ Budget')
+    expect(html).toContain('4/10 open')
     expect(html).toContain('48 Sample Avenue, IT Park, Cebu City')
     expect(html).toContain('href="/spaces/e0000000-0000-4000-8000-000000000003"')
     expect(html).toContain('>Inspect seats</a>')
