@@ -23,7 +23,7 @@ describe('SeatMapTile component (STORY-07 TSK-07.4)', () => {
 
     expect(html).toContain('aria-label="S4, Seat, Available"')
     expect(html).toContain('S4')
-    expect(html).toContain('border-emerald-600/40')
+    expect(html).toContain('border-[#4f8a5f]')
     expect(html).toContain('min-h-12')
     // The width is in px, so six tiles still fit 360 px at 200% text (design §3).
     expect(html).toContain('min-w-[48px]')
@@ -51,7 +51,7 @@ describe('SeatMapTile component (STORY-07 TSK-07.4)', () => {
 
     expect(html).toContain('aria-label="D1, Standing Desk, Occupied"')
     expect(html).toContain('D1')
-    expect(html).toContain('border-amber-600/40')
+    expect(html).toContain('border-[#173c2d]')
   })
 
   it('renders a whole room spanning multiple columns with capacity indicator', () => {
@@ -73,10 +73,10 @@ describe('SeatMapTile component (STORY-07 TSK-07.4)', () => {
 
     expect(html).toContain('aria-label="Room A (6), Room, Reserved"')
     expect(html).toContain('Room A (6)')
-    expect(html).toContain('border-blue-600/40')
+    expect(html).toContain('border-[#4c7499]')
   })
 
-  it('renders pending payment state with purple styling', () => {
+  it('renders pending payment state with brass dashed styling', () => {
     const unit: SeatMapUnit = {
       id: 'unit-4',
       unitType: 'seat',
@@ -95,7 +95,8 @@ describe('SeatMapTile component (STORY-07 TSK-07.4)', () => {
 
     expect(html).toContain('aria-label="S9, Seat, Pending Payment"')
     expect(html).toContain('S9')
-    expect(html).toContain('border-purple-600/40')
+    expect(html).toContain('border-[#b79248]')
+    expect(html).toContain('border-dashed')
   })
 
   it('preserves icon sizes with shrink-0 and enables text wrapping with break-words', () => {

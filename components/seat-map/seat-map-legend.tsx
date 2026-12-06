@@ -37,26 +37,26 @@ export function SeatMapLegend({
             States:
           </span>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/25 bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-950">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#4f8a5f]/50 bg-[#e3efd6] px-2.5 py-0.5 font-medium text-[#173c2d]">
               <CheckCircle
-                className="size-3.5 shrink-0 text-emerald-700"
+                className="size-3.5 shrink-0 text-[#215c3f]"
                 aria-hidden="true"
               />
               <span>Available</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-600/25 bg-purple-50 px-2.5 py-0.5 font-medium text-purple-950">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#b79248] bg-[#f7ecc9] px-2.5 py-0.5 font-medium text-[#5a4316]">
               <Hourglass
-                className="size-3.5 shrink-0 text-purple-700"
+                className="size-3.5 shrink-0 text-[#8b6a23]"
                 aria-hidden="true"
               />
               <span>Pending Payment</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-600/25 bg-blue-50 px-2.5 py-0.5 font-medium text-blue-950">
-              <Clock className="size-3.5 shrink-0 text-blue-700" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#4c7499]/50 bg-[#dfe9f3] px-2.5 py-0.5 font-medium text-[#1f3a54]">
+              <Clock className="size-3.5 shrink-0 text-[#31587a]" aria-hidden="true" />
               <span>Reserved</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-600/25 bg-amber-50 px-2.5 py-0.5 font-medium text-amber-950">
-              <User className="size-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#173c2d] bg-[#173c2d] px-2.5 py-0.5 font-medium text-[#f8f9f3]">
+              <User className="size-3.5 shrink-0 text-[#e7cb83]" aria-hidden="true" />
               <span>Occupied</span>
             </span>
           </div>

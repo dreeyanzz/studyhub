@@ -128,51 +128,84 @@ export default async function SeatMapPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
+      <div className="space-y-4">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
             <li>
               {/* A 48 x 48 px target, not just the text (SRS §3.2.2, #374). */}
               <Link
                 href="/host"
-                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
+                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               >
                 Your Spaces
               </Link>
-              <span aria-hidden="true"> /</span>
+              <span aria-hidden="true" className="ml-1">
+                /
+              </span>
             </li>
-            <li className="wrap-anywhere">
+            <li className="wrap-anywhere text-foreground/80">
               {space.name}
-              <span aria-hidden="true"> /</span>
+              <span aria-hidden="true" className="ml-1 text-muted-foreground">
+                /
+              </span>
             </li>
-            <li aria-current="page">Seat map</li>
+            <li aria-current="page" className="font-medium text-foreground">
+              Seat map
+            </li>
           </ol>
         </nav>
-        <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          Seat map
-        </h1>
-        <SpaceSubNav spaceId={space.id} current="seat-map" />
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-base font-medium wrap-anywhere text-foreground">
-              {space.name}
+
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-heading text-2xl font-medium tracking-[-0.03em] wrap-anywhere text-foreground sm:text-3xl">
+                {space.name}
+              </h1>
+              <Badge
+                variant={status.variant}
+                className="rounded-md px-2 py-0.5 text-xs font-medium"
+              >
+                {status.label}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Arrange seats, standing desks, and group rooms by zone. Changes save
+              automatically.
             </p>
-            <Badge variant={status.variant}>{status.label}</Badge>
           </div>
+        </div>
+
+        <SpaceSubNav spaceId={space.id} current="seat-map" />
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-foreground/11 bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/10 bg-surface-subtle/60 px-4 py-2.5">
+          <div className="flex items-center gap-3">
+            <span className="flex gap-1.5" aria-hidden="true">
+              <span className="size-2.5 rounded-full bg-foreground/15" />
+              <span className="size-2.5 rounded-full bg-foreground/15" />
+              <span className="size-2.5 rounded-full bg-foreground/15" />
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Host <span className="mx-1 opacity-50">/</span>{' '}
+              <strong className="font-medium text-foreground">Seat map</strong>
+            </span>
+          </div>
+
           {/* Each link is at least 48×48 px, like every control (D-031). */}
           <div
             role="group"
             aria-label="View switcher"
-            className="inline-flex rounded-full border border-border/75 bg-surface-subtle p-1 text-muted-foreground"
+            className="inline-flex rounded-lg border border-foreground/12 bg-background p-1 text-muted-foreground"
           >
             <Link
               href={gridHref}
               aria-current={!isListView ? 'page' : undefined}
               className={cn(
-                'inline-flex h-12 min-w-12 items-center justify-center rounded-full px-5 text-sm font-semibold ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
+                'inline-flex h-12 min-w-12 items-center justify-center rounded-md px-4 text-xs font-medium ring-offset-background transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none',
                 !isListView
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'hover:bg-card hover:text-foreground',
+                  ? 'bg-primary text-primary-foreground shadow-2xs'
+                  : 'hover:bg-surface-subtle hover:text-foreground',
               )}
             >
               Grid
@@ -181,34 +214,35 @@ export default async function SeatMapPage({
               href={listHref}
               aria-current={isListView ? 'page' : undefined}
               className={cn(
-                'inline-flex h-12 min-w-12 items-center justify-center rounded-full px-5 text-sm font-semibold ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
+                'inline-flex h-12 min-w-12 items-center justify-center rounded-md px-4 text-xs font-medium ring-offset-background transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none',
                 isListView
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'hover:bg-card hover:text-foreground',
+                  ? 'bg-primary text-primary-foreground shadow-2xs'
+                  : 'hover:bg-surface-subtle hover:text-foreground',
               )}
             >
               List
             </Link>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">Changes save automatically.</p>
-      </div>
 
-      {isListView ? (
-        <SeatMapListView
-          spaceId={space.id}
-          zones={zones}
-          confirm={confirm}
-          baseHref={baseHref}
-        />
-      ) : (
-        <SeatMapBuilder
-          spaceId={space.id}
-          zones={zones}
-          confirm={confirm}
-          baseHref={baseHref}
-        />
-      )}
+        <div className="p-4 sm:p-6">
+          {isListView ? (
+            <SeatMapListView
+              spaceId={space.id}
+              zones={zones}
+              confirm={confirm}
+              baseHref={baseHref}
+            />
+          ) : (
+            <SeatMapBuilder
+              spaceId={space.id}
+              zones={zones}
+              confirm={confirm}
+              baseHref={baseHref}
+            />
+          )}
+        </div>
+      </div>
     </div>
   )
 }

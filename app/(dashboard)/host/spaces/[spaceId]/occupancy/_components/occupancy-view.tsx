@@ -132,7 +132,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
 
   if (initialZones.length === 0 || allUnits.length === 0) {
     return (
-      <Card className="p-8 text-center">
+      <Card className="rounded-[20px] border border-foreground/11 bg-secondary/45 p-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
         <CardContent className="space-y-4 pt-6">
           <p className="text-base text-muted-foreground">
             No units yet. Set up your seat map first.
@@ -140,7 +140,10 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
           <div>
             <Link
               href={`/host/spaces/${space.id}/seat-map`}
-              className={cn(buttonVariants({ variant: 'default' }), 'h-12 min-w-12 px-6')}
+              className={cn(
+                buttonVariants({ variant: 'default' }),
+                'h-12 min-w-12 rounded-lg px-6',
+              )}
             >
               Set up seat map
             </Link>
@@ -151,65 +154,12 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
   }
 
   return (
-    <div className="space-y-6">
-      {/* View Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div
-          role="group"
-          aria-label="View mode toggle"
-          className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border/75 bg-surface-subtle p-1"
-        >
-          <Button
-            type="button"
-            variant={viewMode === 'seat_map' ? 'default' : 'ghost'}
-            className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-full px-5 py-2 text-sm font-semibold whitespace-normal"
-            onClick={() => setViewMode('seat_map')}
-            aria-pressed={viewMode === 'seat_map'}
-          >
-            <LayoutGrid className="size-4" aria-hidden="true" />
-            Seat Map View
-          </Button>
-          <Button
-            type="button"
-            variant={viewMode === 'list' ? 'default' : 'ghost'}
-            className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-full px-5 py-2 text-sm font-semibold whitespace-normal"
-            onClick={() => setViewMode('list')}
-            aria-pressed={viewMode === 'list'}
-          >
-            <List className="size-4" aria-hidden="true" />
-            List View
-          </Button>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          aria-busy={isRefreshing}
-          className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-full border-border/80 bg-card px-5 py-2 text-sm font-medium whitespace-normal shadow-2xs hover:bg-surface-subtle"
-          onClick={() => {
-            lastRefreshRef.current = Date.now()
-            startRefreshTransition(() => {
-              router.refresh()
-            })
-          }}
-        >
-          <RefreshCw
-            className={cn(
-              'size-4 shrink-0',
-              isRefreshing && 'animate-spin motion-reduce:animate-none',
-            )}
-            aria-hidden="true"
-          />
-          {isRefreshing ? 'Refreshing…' : 'Refresh'}
-        </Button>
-      </div>
-
-      {/* Refusal / Network Error Alert */}
+    <div className="space-y-4">
       {error ? (
         <Alert
           variant="destructive"
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-xl"
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
@@ -219,7 +169,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
             <Button
               type="button"
               variant="outline"
-              className="gap-1.5"
+              className="gap-1.5 rounded-lg"
               onClick={() => {
                 setError(null)
                 setCanRefresh(false)
@@ -233,59 +183,129 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
         </Alert>
       ) : null}
 
-      {/* Main View Area */}
-      {viewMode === 'seat_map' ? (
-        <div className="grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
-          <div className="space-y-4">
-            <SeatMapGrid
-              zones={initialZones}
-              renderUnit={(unit) => {
-                const isSelected = selectedUnit?.id === unit.id
-                return (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedUnitId(unit.id)}
-                    className={cn(
-                      'relative flex h-full w-full items-stretch rounded-xl text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                      isSelected && 'ring-2 ring-primary ring-offset-2',
-                    )}
-                    aria-label={`Select ${unit.label} (${unit.seatState.replace('_', ' ')}) to manage occupancy`}
-                    aria-pressed={isSelected}
-                  >
-                    <SeatMapTile unit={unit} className="h-full w-full" />
-                  </button>
-                )
-              }}
-            />
+      <div className="overflow-hidden rounded-xl border border-foreground/11 bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+        {/* Window top bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/10 bg-surface-subtle/60 px-4 py-2.5">
+          <div className="flex items-center gap-3">
+            <span className="flex gap-1.5" aria-hidden="true">
+              <span className="size-2.5 rounded-full bg-foreground/15" />
+              <span className="size-2.5 rounded-full bg-foreground/15" />
+              <span className="size-2.5 rounded-full bg-foreground/15" />
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Host <span className="mx-1 opacity-50">/</span>{' '}
+              <strong className="font-medium text-foreground">{space.name}</strong>
+            </span>
           </div>
 
-          <aside
-            aria-label="Selected unit control"
-            className="space-y-3 lg:sticky lg:top-4"
-          >
-            <h2 className="text-sm font-semibold tracking-tight text-foreground">
-              Selected Unit Control
-            </h2>
-            {selectedUnit ? (
-              <UnitControlCard
-                unit={selectedUnit}
-                isPending={isPending}
-                onStateTap={handleStateTap}
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="View mode toggle"
+              className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-foreground/12 bg-background p-1"
+            >
+              <Button
+                type="button"
+                variant={viewMode === 'seat_map' ? 'default' : 'ghost'}
+                className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-md px-4 py-2 text-xs font-medium whitespace-normal"
+                onClick={() => setViewMode('seat_map')}
+                aria-pressed={viewMode === 'seat_map'}
+              >
+                <LayoutGrid className="size-4" aria-hidden="true" />
+                Seat Map View
+              </Button>
+              <Button
+                type="button"
+                variant={viewMode === 'list' ? 'default' : 'ghost'}
+                className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-md px-4 py-2 text-xs font-medium whitespace-normal"
+                onClick={() => setViewMode('list')}
+                aria-pressed={viewMode === 'list'}
+              >
+                <List className="size-4" aria-hidden="true" />
+                List View
+              </Button>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              aria-busy={isRefreshing}
+              className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-lg border-foreground/15 bg-card px-4 py-2 text-xs font-medium whitespace-normal hover:bg-surface-subtle"
+              onClick={() => {
+                lastRefreshRef.current = Date.now()
+                startRefreshTransition(() => {
+                  router.refresh()
+                })
+              }}
+            >
+              <RefreshCw
+                className={cn(
+                  'size-4 shrink-0',
+                  isRefreshing && 'animate-spin motion-reduce:animate-none',
+                )}
+                aria-hidden="true"
               />
-            ) : (
-              <Card className="p-6 text-center text-sm text-muted-foreground">
-                Select a unit to set its occupancy.
-              </Card>
-            )}
-          </aside>
+              {isRefreshing ? 'Refreshing…' : 'Refresh'}
+            </Button>
+          </div>
         </div>
-      ) : (
-        <OccupancyList
-          zones={initialZones}
-          isPending={isPending}
-          onStateTap={handleStateTap}
-        />
-      )}
+
+        {/* Main Workspace Body */}
+        {viewMode === 'seat_map' ? (
+          <div className="grid lg:grid-cols-[1fr_360px] lg:items-start">
+            <div className="host-stage p-4 sm:p-6">
+              <SeatMapGrid
+                zones={initialZones}
+                renderUnit={(unit) => {
+                  const isSelected = selectedUnit?.id === unit.id
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedUnitId(unit.id)}
+                      className={cn(
+                        'relative flex h-full w-full items-stretch rounded-xl text-left transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                        isSelected && 'ring-2 ring-primary ring-offset-2',
+                      )}
+                      aria-label={`Select ${unit.label} (${unit.seatState.replace('_', ' ')}) to manage occupancy`}
+                      aria-pressed={isSelected}
+                    >
+                      <SeatMapTile unit={unit} className="h-full w-full" />
+                    </button>
+                  )
+                }}
+              />
+            </div>
+
+            <aside
+              aria-label="Selected unit control"
+              className="space-y-3 border-t border-foreground/10 bg-card p-5 lg:sticky lg:top-[72px] lg:border-t-0 lg:border-l"
+            >
+              <h2 className="text-sm font-medium tracking-tight text-foreground">
+                Selected Unit Control
+              </h2>
+              {selectedUnit ? (
+                <UnitControlCard
+                  unit={selectedUnit}
+                  isPending={isPending}
+                  onStateTap={handleStateTap}
+                />
+              ) : (
+                <Card className="rounded-xl border border-foreground/10 p-6 text-center text-sm text-muted-foreground">
+                  Select a unit to set its occupancy.
+                </Card>
+              )}
+            </aside>
+          </div>
+        ) : (
+          <div className="p-4 sm:p-6">
+            <OccupancyList
+              zones={initialZones}
+              isPending={isPending}
+              onStateTap={handleStateTap}
+            />
+          </div>
+        )}
+      </div>
 
       {pendingOverride ? (
         <OverrideWarningDialog

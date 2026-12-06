@@ -45,9 +45,9 @@ describe('CheckInResultBanner (STORY-10 design §3, C1–C7)', () => {
       />,
     )
 
-    expect(success).toContain('bg-emerald-50 text-emerald-950')
+    expect(success).toContain('bg-[#e3efd6] text-[#173c2d]')
     expect(success).toContain('Checked in unit U1 (Open desks)')
-    expect(warning).toContain('bg-amber-50 text-amber-950')
+    expect(warning).toContain('bg-[#f7ecc9] text-[#5a4316]')
     expect(warning).toContain('This token was already checked in.')
   })
 })

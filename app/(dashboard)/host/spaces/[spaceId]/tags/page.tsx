@@ -66,72 +66,84 @@ export default async function SpaceTagsPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
+      <div className="space-y-4">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
             <li>
               {/* A 48 x 48 px target, not just the text (SRS §3.2.2, #375). */}
               <Link
                 href="/host"
-                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
+                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               >
                 Your Spaces
               </Link>
-              <span aria-hidden="true"> /</span>
+              <span aria-hidden="true" className="ml-1">
+                /
+              </span>
             </li>
-            <li className="wrap-anywhere">
+            <li className="wrap-anywhere text-foreground/80">
               {space.name}
-              <span aria-hidden="true"> /</span>
+              <span aria-hidden="true" className="ml-1 text-muted-foreground">
+                /
+              </span>
             </li>
-            <li aria-current="page">Amenities &amp; Tags</li>
+            <li aria-current="page" className="font-medium text-foreground">
+              Amenities &amp; Tags
+            </li>
           </ol>
         </nav>
 
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              Amenities &amp; Tags
-            </h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <p className="text-base font-medium wrap-anywhere text-foreground">
-                {space.name}
-              </p>
-              <Badge variant={status.variant}>{status.label}</Badge>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-heading text-2xl font-medium tracking-[-0.03em] text-foreground sm:text-3xl">
+                Amenities &amp; Tags
+              </h1>
+              <Badge
+                variant={status.variant}
+                className="rounded-md px-2 py-0.5 text-xs font-medium"
+              >
+                {status.label}
+              </Badge>
             </div>
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">{space.name}</span> · Saving
+              tags doesn&apos;t change your Space&apos;s Verification status.
+            </p>
           </div>
+
           <Link
             href="/host"
             // Wraps at 200% text, so the page never scrolls sideways at 360 px.
             className={cn(
               buttonVariants({ variant: 'outline' }),
-              'h-auto min-h-12 max-w-full min-w-12 shrink rounded-full border-border/80 bg-card px-4 py-2 text-sm font-medium whitespace-normal shadow-2xs hover:border-primary/45 hover:bg-surface-subtle',
+              'h-auto min-h-12 max-w-full min-w-12 shrink rounded-lg border-foreground/15 bg-card px-4 py-2 text-sm font-medium whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
             )}
           >
             <ArrowLeft className="mr-2 h-4 w-4 text-primary" aria-hidden="true" />
             Back to Spaces
           </Link>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Saving tags doesn&apos;t change your Space&apos;s Verification status.
-        </p>
       </div>
 
       <SpaceSubNav spaceId={space.id} current="tags" />
 
       {loadFailed ? (
         // Never the raw Supabase error (STORY-05 design §4.2).
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="max-w-4xl rounded-xl">
           <AlertDescription>
             We could not load this Space&apos;s tags. Refresh the page to try again.
           </AlertDescription>
         </Alert>
       ) : (
-        <TagForm
-          spaceId={space.id}
-          catalog={catalogResult.data ?? []}
-          initialCuratedTagIds={(curatedResult.data ?? []).map((row) => row.tag_id)}
-          initialCustomTagNames={(customResult.data ?? []).map((row) => row.name)}
-        />
+        <div className="max-w-4xl rounded-[20px] border border-foreground/11 bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)] sm:p-8">
+          <TagForm
+            spaceId={space.id}
+            catalog={catalogResult.data ?? []}
+            initialCuratedTagIds={(curatedResult.data ?? []).map((row) => row.tag_id)}
+            initialCustomTagNames={(customResult.data ?? []).map((row) => row.name)}
+          />
+        </div>
       )}
     </div>
   )

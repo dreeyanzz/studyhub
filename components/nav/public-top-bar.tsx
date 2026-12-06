@@ -9,10 +9,11 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-
 import { WorqMark } from '@/components/brand/worq-mark'
 import type { PortalNotificationItem } from '@/components/notifications/notification-bell'
 import { dashboardFor } from '@/lib/auth/role-guard'
-import { getSeekerNotifications } from '@/lib/data/notifications'
+import { getHostNotifications, getSeekerNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
+import { HostTopBar } from './host-top-bar'
 import { SeekerTopBar, type SeekerTopBarProfile } from './seeker-top-bar'
 
 type ResolvedViewer =
@@ -24,7 +25,14 @@ type ResolvedViewer =
       email: string | null
       notifications: PortalNotificationItem[]
     }
-  | { status: 'portal'; role: 'host' | 'admin' }
+  | {
+      status: 'host'
+      displayName: string
+      email: string | null
+      avatarUrl: string | null
+      notifications: PortalNotificationItem[]
+    }
+  | { status: 'portal'; role: 'admin' }
 
 // Module-level cache avoids flashing the guest header when a signed-in Seeker,
 // Host, or Administrator moves between /spaces, /spaces/[spaceId], /for-hosts,
@@ -95,9 +103,25 @@ async function resolveClientViewer(
     }
   }
 
+  if (profile.role === 'host') {
+    const avatarUrl =
+      typeof user.user_metadata?.avatar_url === 'string' &&
+      user.user_metadata.avatar_url.length > 0
+        ? user.user_metadata.avatar_url
+        : null
+    const notifications = await getHostNotifications(supabase, user.id)
+    return {
+      status: 'host',
+      displayName: profile.full_name || 'Host portal',
+      email: user.email ?? null,
+      avatarUrl,
+      notifications,
+    }
+  }
+
   return {
     status: 'portal',
-    role: profile.role === 'admin' ? 'admin' : 'host',
+    role: 'admin',
   }
 }
 
@@ -214,7 +238,7 @@ export function PublicTopBar({
     }
   }, [menuOpen])
 
-  // Signed-in Seekers always keep the unified Seeker top bar across /spaces,
+  // Signed-in Seekers and Hosts keep their portal top bar across /spaces,
   // /spaces/[spaceId], /for-hosts, and /privacy.
   if (viewer.status === 'seeker') {
     return (
@@ -223,6 +247,19 @@ export function PublicTopBar({
         skipHref={skipHref}
         profile={viewer.profile}
         email={viewer.email}
+        notifications={viewer.notifications}
+      />
+    )
+  }
+
+  if (viewer.status === 'host') {
+    return (
+      <HostTopBar
+        position="fixed"
+        skipHref={skipHref}
+        displayName={viewer.displayName}
+        email={viewer.email}
+        avatarUrl={viewer.avatarUrl}
         notifications={viewer.notifications}
       />
     )
@@ -243,7 +280,7 @@ export function PublicTopBar({
   const primaryAction =
     viewer.status === 'portal'
       ? {
-          label: viewer.role === 'host' ? 'Host portal' : 'Admin portal',
+          label: 'Admin portal',
           href: dashboardFor(viewer.role),
         }
       : viewer.status === 'unconfirmed'

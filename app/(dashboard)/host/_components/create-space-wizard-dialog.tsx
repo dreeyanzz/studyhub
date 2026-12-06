@@ -117,7 +117,7 @@ const TAG_CATEGORY_HEADINGS: { id: string; heading: string }[] = [
   { id: 'ac', heading: 'Air conditioning' },
 ]
 
-type SeatingPreset = 'table' | 'long_desk' | 'solo_cubicle' | 'standing_desk' | 'room'
+type SeatingPreset = UnitType
 
 const SEATING_PRESET_OPTIONS: {
   id: SeatingPreset
@@ -126,42 +126,28 @@ const SEATING_PRESET_OPTIONS: {
   prefix: string
   icon: typeof Armchair
 }[] = [
-  { id: 'table', unitType: 'seat', label: 'Table', prefix: 'T', icon: Armchair },
-  {
-    id: 'long_desk',
-    unitType: 'seat',
-    label: 'Long desk',
-    prefix: 'LD',
-    icon: Armchair,
-  },
-  {
-    id: 'solo_cubicle',
-    unitType: 'seat',
-    label: 'Solo cubicle',
-    prefix: 'SC',
-    icon: Armchair,
-  },
+  { id: 'seat', unitType: 'seat', label: 'Seat', prefix: 'S', icon: Armchair },
   {
     id: 'standing_desk',
     unitType: 'standing_desk',
     label: 'Standing desk',
-    prefix: 'SD',
+    prefix: 'D',
     icon: PersonStanding,
   },
   {
     id: 'room',
     unitType: 'room',
-    label: 'Private room / pod',
+    label: 'Whole room',
     prefix: 'R',
     icon: DoorClosed,
   },
 ]
 
 const textareaClassName =
-  'min-h-24 w-full min-w-0 rounded-xl border border-input/90 bg-card px-3.5 py-2.5 text-base shadow-2xs transition-colors outline-none placeholder:text-muted-foreground hover:border-primary/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:text-sm'
+  'min-h-24 w-full min-w-0 rounded-lg border border-input bg-card px-3.5 py-2.5 text-base shadow-2xs transition-colors outline-none placeholder:text-muted-foreground hover:border-primary/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:text-sm'
 
 const selectClassName =
-  'h-12 w-full min-w-0 rounded-xl border border-input/90 bg-card px-3.5 py-2 text-base shadow-2xs transition-colors outline-none hover:border-primary/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:text-sm'
+  'h-12 w-full min-w-0 rounded-lg border border-input bg-card px-3.5 py-2 text-base shadow-2xs transition-colors outline-none hover:border-primary/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:text-sm'
 
 /**
  * Floating 5-Step Host Create Space Wizard (`Dialog`) launched directly from
@@ -200,7 +186,7 @@ export function CreateSpaceWizardDialog({
   const [newZoneName, setNewZoneName] = useState('')
   const [zoneError, setZoneError] = useState<string | null>(null)
   const [units, setUnits] = useState<WizardStagedUnit[]>([])
-  const [seatingPreset, setSeatingPreset] = useState<SeatingPreset>('table')
+  const [seatingPreset, setSeatingPreset] = useState<SeatingPreset>('seat')
   const [placingType, setPlacingType] = useState<UnitType>('seat')
   const [roomWidth, setRoomWidth] = useState('2')
   const [roomCapacity, setRoomCapacity] = useState('4')
@@ -255,7 +241,7 @@ export function CreateSpaceWizardDialog({
     setNewZoneName('')
     setZoneError(null)
     setUnits([])
-    setSeatingPreset('table')
+    setSeatingPreset('seat')
     setPlacingType('seat')
     setRoomWidth('2')
     setRoomCapacity('4')
@@ -735,7 +721,7 @@ export function CreateSpaceWizardDialog({
             type="button"
             variant={triggerVariant}
             className={cn(
-              'h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-xl px-6 py-2.5 font-bold whitespace-normal shadow-sm',
+              'h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-lg px-5 py-2.5 text-sm font-medium whitespace-normal',
               triggerClassName,
             )}
           />
@@ -747,15 +733,15 @@ export function CreateSpaceWizardDialog({
 
       <DialogContent
         showCloseButton={false}
-        className="flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-3xl border border-border bg-background p-0 shadow-hero sm:max-w-4xl"
+        className="flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-foreground/15 bg-background p-0 shadow-[0_24px_52px_-16px_rgba(23,60,45,0.22)] sm:max-w-4xl"
       >
         <DialogTitle className="sr-only">Create and verify a new Study Space</DialogTitle>
         <DialogDescription className="sr-only">
           Complete all five steps to submit for review.
         </DialogDescription>
 
-        {/* Deep Night Pine Sticky Top Navigation Bar with Back to Dashboard */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar px-5 py-3.5 text-sidebar-foreground">
+        {/* Window Top Navigation Bar */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-foreground/10 bg-surface-subtle/60 px-5 py-3">
           <div className="flex items-center gap-3">
             <DialogClose
               render={
@@ -763,33 +749,33 @@ export function CreateSpaceWizardDialog({
                   type="button"
                   variant="outline"
                   disabled={isSubmitting}
-                  className="h-auto min-h-12 max-w-full min-w-12 shrink gap-2 rounded-xl border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold whitespace-normal text-white hover:border-brass hover:bg-white/18 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar"
+                  className="h-auto min-h-12 max-w-full min-w-12 shrink gap-2 rounded-lg border-foreground/15 bg-card px-4 py-2 text-xs font-medium whitespace-normal text-foreground hover:border-primary/40 hover:bg-surface-subtle"
                 />
               }
             >
-              <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-brass" />
+              <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-primary" />
               <span>Back to Host Dashboard</span>
             </DialogClose>
             <div className="hidden sm:block">
-              <p className="font-heading text-base font-bold text-white">
+              <p className="font-heading text-base font-medium text-foreground">
                 Create a Space
               </p>
-              <p className="text-[11px] text-white/75">
+              <p className="text-xs text-muted-foreground">
                 Step {step} of {STEPS.length} · Complete Seat Map, Photos &amp; Tags to
                 submit
               </p>
             </div>
           </div>
 
-          <Badge className="rounded-full bg-brass px-3 py-1 font-mono text-[11px] font-bold text-brass-foreground">
+          <span className="inline-flex items-center rounded-md bg-[#e3efd6] px-2.5 py-1 font-mono text-xs font-medium text-[#173c2d] tabular-nums">
             {units.length} units · {photos.length} photos ·{' '}
             {selectedCuratedIds.size + customTagNames.length} tags
-          </Badge>
+          </span>
         </div>
 
         {/* Linear 5-Step Progress Bar */}
-        <div className="shrink-0 border-b border-border/80 bg-card px-5 py-3.5">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+        <div className="shrink-0 border-b border-foreground/10 bg-card px-5 py-3.5">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
             <span className="text-foreground">
               Step {step} of {STEPS.length}:{' '}
               <span className="text-primary">{STEPS[step - 1]?.title}</span>
@@ -805,10 +791,10 @@ export function CreateSpaceWizardDialog({
             aria-valuemin={1}
             aria-valuemax={STEPS.length}
             aria-valuenow={step}
-            className="h-2.5 w-full overflow-hidden rounded-full bg-secondary"
+            className="h-1.5 w-full overflow-hidden rounded-full bg-secondary"
           >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-primary to-brass transition-[width] duration-300"
+              className="h-full rounded-full bg-primary transition-[width] duration-200"
               style={{ width: `${Math.round((step / STEPS.length) * 100)}%` }}
             />
           </div>
@@ -875,9 +861,9 @@ export function CreateSpaceWizardDialog({
 
           {/* STEP 1: BASICS & MAP LOCATION */}
           {step === 1 && (
-            <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
-              <div className="space-y-1 border-b border-border/70 pb-4">
-                <h2 className="font-heading text-2xl font-bold text-foreground">
+            <div className="mx-auto max-w-2xl space-y-5 rounded-xl border border-foreground/11 bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+              <div className="space-y-1 border-b border-foreground/10 pb-4">
+                <h2 className="font-heading text-xl font-medium tracking-[-0.02em] text-foreground">
                   1. Space Details &amp; Map Location
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -961,9 +947,9 @@ export function CreateSpaceWizardDialog({
 
           {/* STEP 2: SCHEDULE, WAIT WINDOW & PRICE TIER */}
           {step === 2 && (
-            <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
-              <div className="space-y-1 border-b border-border/70 pb-4">
-                <h2 className="font-heading text-2xl font-bold text-foreground">
+            <div className="mx-auto max-w-2xl space-y-5 rounded-xl border border-foreground/11 bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+              <div className="space-y-1 border-b border-foreground/10 pb-4">
+                <h2 className="font-heading text-xl font-medium tracking-[-0.02em] text-foreground">
                   2. Operating Hours, Wait Limit &amp; Price Tier
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -1042,7 +1028,7 @@ export function CreateSpaceWizardDialog({
                     <label
                       key={opt.value}
                       htmlFor={`wizard-priceTier-${opt.value}`}
-                      className="flex min-h-12 cursor-pointer flex-col justify-center gap-0.5 rounded-2xl border border-input/85 bg-surface-subtle/60 p-3.5 shadow-2xs transition-colors hover:border-primary/45 has-checked:border-primary has-checked:bg-accent/70"
+                      className="flex min-h-12 cursor-pointer flex-col justify-center gap-0.5 rounded-lg border border-foreground/12 bg-surface-subtle/60 p-3.5 transition-colors hover:border-primary/40 has-checked:border-primary has-checked:bg-[#e3efd6]/70"
                     >
                       <span className="flex items-center gap-2.5 text-sm font-bold text-foreground">
                         <input
@@ -1069,9 +1055,9 @@ export function CreateSpaceWizardDialog({
           {/* STEP 3: INTERACTIVE 6-COL SEAT MAP BUILDER (REQUIRED >= 1 UNIT) */}
           {step === 3 && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+              <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-foreground/11 bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
                 <div className="space-y-1">
-                  <h2 className="font-heading text-2xl font-bold text-foreground">
+                  <h2 className="font-heading text-xl font-medium tracking-[-0.02em] text-foreground">
                     3. Build Your Seat Map
                   </h2>
                   <p className="text-sm text-muted-foreground">
@@ -1081,7 +1067,12 @@ export function CreateSpaceWizardDialog({
                 </div>
                 <Badge
                   variant={seatMapReady ? 'default' : 'secondary'}
-                  className="rounded-full px-3.5 py-1 font-mono text-xs font-bold"
+                  className={cn(
+                    'rounded-md border-0 px-2.5 py-1 font-mono text-xs font-medium',
+                    seatMapReady
+                      ? 'bg-[#e3efd6] text-[#173c2d]'
+                      : 'bg-surface-subtle text-muted-foreground',
+                  )}
                 >
                   {units.length} {units.length === 1 ? 'unit' : 'units'} across{' '}
                   {zones.length} {zones.length === 1 ? 'zone' : 'zones'}
@@ -1099,19 +1090,17 @@ export function CreateSpaceWizardDialog({
                 {/* Left Builder Controls */}
                 <div className="space-y-4">
                   {/* Zone Manager */}
-                  <div className="space-y-3 rounded-3xl border border-border/80 bg-card p-4 shadow-card">
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
-                      Zones
-                    </p>
+                  <div className="space-y-3 rounded-xl border border-foreground/11 bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+                    <p className="text-xs font-medium text-foreground">Zones</p>
                     <div className="flex flex-wrap gap-1.5">
                       {zones.map((zone) => (
                         <div
                           key={zone.tempId}
                           className={cn(
-                            'inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold',
+                            'inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium',
                             activeZoneId === zone.tempId
-                              ? 'border-primary bg-primary text-primary-foreground'
-                              : 'border-border bg-surface-subtle text-foreground',
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-surface-subtle text-foreground',
                           )}
                         >
                           <button
@@ -1135,19 +1124,20 @@ export function CreateSpaceWizardDialog({
                       ))}
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-col gap-2">
                       <Input
                         value={newZoneName}
                         onChange={(e) => setNewZoneName(e.target.value)}
                         placeholder="New zone name (e.g. Quiet Loft)"
                         aria-label="New zone name"
                         maxLength={60}
+                        className="w-full min-w-0 rounded-lg"
                       />
                       <Button
                         type="button"
                         variant="outline"
                         onClick={handleAddZone}
-                        className="shrink-0"
+                        className="min-h-12 w-full rounded-lg"
                       >
                         Add zone
                       </Button>
@@ -1155,11 +1145,9 @@ export function CreateSpaceWizardDialog({
                   </div>
 
                   {/* Unit Placement Toolbar */}
-                  <div className="space-y-3 rounded-3xl border border-border/80 bg-card p-4 shadow-card">
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
-                      Seating &amp; Room Type
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div className="space-y-3 rounded-xl border border-foreground/11 bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+                    <p className="text-xs font-medium text-foreground">Unit Type</p>
+                    <div className="grid grid-cols-3 gap-2">
                       {SEATING_PRESET_OPTIONS.map((opt) => {
                         const Icon = opt.icon
                         const active = seatingPreset === opt.id
@@ -1172,10 +1160,10 @@ export function CreateSpaceWizardDialog({
                               setPlacingType(opt.unitType)
                             }}
                             className={cn(
-                              'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center text-xs font-semibold transition-colors',
+                              'flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg p-2 text-center text-xs font-medium transition-colors',
                               active
-                                ? 'border-primary bg-accent text-foreground shadow-2xs'
-                                : 'border-border bg-surface-subtle/60 text-muted-foreground hover:bg-surface-subtle',
+                                ? 'bg-[#e3efd6] text-[#173c2d]'
+                                : 'bg-surface-subtle text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
                             )}
                           >
                             <Icon aria-hidden="true" className="size-4 text-primary" />
@@ -1186,11 +1174,8 @@ export function CreateSpaceWizardDialog({
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label
-                        htmlFor="wizard-unit-label"
-                        className="text-xs font-semibold"
-                      >
-                        Next unit label (auto-prefixes by style)
+                      <Label htmlFor="wizard-unit-label" className="text-xs font-medium">
+                        Next unit label
                       </Label>
                       <Input
                         id="wizard-unit-label"
@@ -1247,7 +1232,7 @@ export function CreateSpaceWizardDialog({
                 </div>
 
                 {/* Live 6-Col Grid Preview & Interactive Placement */}
-                <div className="rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                <div className="host-stage rounded-xl border border-foreground/10 p-4 sm:p-5">
                   <SeatMapGrid
                     zones={gridZones}
                     extraRows={1}
@@ -1287,7 +1272,7 @@ export function CreateSpaceWizardDialog({
             <div className="mx-auto max-w-3xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-4">
                 <div className="space-y-1">
-                  <h2 className="font-heading text-2xl font-bold text-foreground">
+                  <h2 className="font-heading text-xl font-medium tracking-[-0.02em] text-foreground">
                     4. Upload Space Photos
                   </h2>
                   <p className="text-sm text-muted-foreground">
@@ -1296,7 +1281,12 @@ export function CreateSpaceWizardDialog({
                 </div>
                 <Badge
                   variant={photosReady ? 'default' : 'secondary'}
-                  className="rounded-full px-3.5 py-1 font-mono text-xs font-bold"
+                  className={cn(
+                    'rounded-md border-0 px-2.5 py-1 font-mono text-xs font-medium',
+                    photosReady
+                      ? 'bg-[#e3efd6] text-[#173c2d]'
+                      : 'bg-surface-subtle text-muted-foreground',
+                  )}
                 >
                   {photos.length} / 5 staged
                 </Badge>
@@ -1309,12 +1299,12 @@ export function CreateSpaceWizardDialog({
                 </Alert>
               )}
 
-              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary/40 bg-surface-subtle/75 p-6 text-center">
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-primary">
+              <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-foreground/20 bg-surface-subtle/60 p-6 text-center">
+                <div className="flex size-12 items-center justify-center rounded-xl bg-secondary text-primary">
                   <ImagePlus aria-hidden="true" className="size-6" />
                 </div>
                 <div className="space-y-1">
-                  <p className="font-heading text-base font-bold text-foreground">
+                  <p className="font-heading text-base font-medium text-foreground">
                     Choose photos of your desks, lighting, and entrance
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -1336,7 +1326,7 @@ export function CreateSpaceWizardDialog({
                   variant="default"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={photos.length >= 5}
-                  className="gap-2 rounded-xl"
+                  className="min-h-12 gap-2 rounded-lg px-5"
                 >
                   <Camera aria-hidden="true" className="size-4" />
                   <span>{photos.length === 0 ? 'Select photos' : 'Add more photos'}</span>
@@ -1358,7 +1348,7 @@ export function CreateSpaceWizardDialog({
                           className="h-full w-full object-cover"
                         />
                         {index === 0 && (
-                          <span className="absolute top-2 left-2 rounded-full bg-brass px-2.5 py-0.5 text-[10px] font-bold text-brass-foreground uppercase shadow-xs">
+                          <span className="absolute top-2 left-2 rounded-md bg-[#e3efd6] px-2 py-0.5 text-xs font-medium text-[#173c2d]">
                             Cover photo
                           </span>
                         )}
@@ -1393,22 +1383,20 @@ export function CreateSpaceWizardDialog({
           {step === 5 && (
             <div className="space-y-5">
               {/* Verification Gate Summary Card */}
-              <div className="rounded-3xl border border-primary/25 bg-card p-5 shadow-card">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
+              <div className="rounded-xl border border-foreground/11 bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/10 pb-3.5">
                   <div>
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-                      Verification Gate
-                    </p>
-                    <h2 className="font-heading text-2xl font-bold text-foreground">
+                    <h2 className="font-heading text-xl font-medium tracking-[-0.02em] text-foreground">
                       5. Amenity Tags &amp; Verification Submission
                     </h2>
                   </div>
                   <Badge
                     variant={readyToSubmit ? 'default' : 'secondary'}
                     className={cn(
-                      'rounded-full px-3.5 py-1 font-mono text-xs font-bold',
-                      !readyToSubmit &&
-                        'border border-brass-border bg-brass text-brass-foreground',
+                      'rounded-md border-0 px-2.5 py-1 font-mono text-xs font-medium',
+                      readyToSubmit
+                        ? 'bg-[#e3efd6] text-[#173c2d]'
+                        : 'bg-[#f7ecc9] text-[#5a4316]',
                     )}
                   >
                     {readyToSubmit
@@ -1449,30 +1437,26 @@ export function CreateSpaceWizardDialog({
                       type="button"
                       onClick={() => setStep(check.jumpStep)}
                       className={cn(
-                        'flex min-h-12 min-w-0 items-start gap-2.5 rounded-2xl border p-3 text-left transition-colors',
+                        'flex min-h-12 min-w-0 items-start gap-2.5 rounded-lg p-3 text-left transition-colors',
                         check.done
-                          ? 'border-primary/30 bg-secondary/55'
-                          : 'border-brass-border bg-brass-soft/80 hover:bg-brass-soft',
+                          ? 'bg-[#e3efd6] text-[#173c2d]'
+                          : 'bg-[#f7ecc9] text-[#5a4316] hover:bg-[#f7ecc9]/80',
                       )}
                     >
                       {check.done ? (
                         <CheckCircle2
                           aria-hidden="true"
-                          className="mt-0.5 size-4 shrink-0 text-primary"
+                          className="mt-0.5 size-4 shrink-0 text-[#215c3f]"
                         />
                       ) : (
                         <Circle
                           aria-hidden="true"
-                          className="mt-0.5 size-4 shrink-0 text-brass-foreground"
+                          className="mt-0.5 size-4 shrink-0 text-[#8b6a23]"
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold wrap-anywhere text-foreground">
-                          {check.label}
-                        </p>
-                        <p className="truncate text-[11px] text-muted-foreground">
-                          {check.hint}
-                        </p>
+                        <p className="text-xs font-medium wrap-anywhere">{check.label}</p>
+                        <p className="truncate text-[11px] opacity-80">{check.hint}</p>
                       </div>
                     </button>
                   ))}
@@ -1488,7 +1472,7 @@ export function CreateSpaceWizardDialog({
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {/* Curated Tags by Category */}
-                <div className="min-w-0 space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                <div className="min-w-0 space-y-4 rounded-xl border border-foreground/11 bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
                   <div className="flex items-center gap-2">
                     <Tag aria-hidden="true" className="size-4 text-primary" />
                     <h3 className="font-heading text-lg font-bold text-foreground">
@@ -1507,7 +1491,7 @@ export function CreateSpaceWizardDialog({
                         if (group.length === 0) return null
                         return (
                           <div key={cat.id} className="space-y-2">
-                            <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                            <p className="text-xs font-medium text-muted-foreground">
                               {cat.heading}
                             </p>
                             <div className="flex flex-wrap gap-2">
@@ -1517,10 +1501,10 @@ export function CreateSpaceWizardDialog({
                                   <label
                                     key={tag.id}
                                     className={cn(
-                                      'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors',
+                                      'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
                                       checked
-                                        ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
-                                        : 'border-border bg-surface-subtle/60 text-foreground hover:border-primary/45',
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'bg-surface-subtle text-foreground hover:bg-secondary/60',
                                     )}
                                   >
                                     <input
@@ -1542,7 +1526,7 @@ export function CreateSpaceWizardDialog({
                 </div>
 
                 {/* Custom Tags Panel */}
-                <div className="min-w-0 space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                <div className="min-w-0 space-y-4 rounded-xl border border-foreground/11 bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
                   <h3 className="font-heading text-lg font-bold text-foreground">
                     Custom Highlights
                   </h3>
@@ -1580,7 +1564,7 @@ export function CreateSpaceWizardDialog({
                       {customTagNames.map((tag) => (
                         <span
                           key={tag}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-accent px-3 py-1 text-xs font-semibold text-foreground"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-[#e3efd6] px-2.5 py-1 text-xs font-medium text-[#173c2d]"
                         >
                           <span>{tag}</span>
                           <button
@@ -1602,7 +1586,7 @@ export function CreateSpaceWizardDialog({
         </div>
 
         {/* Sticky Wizard Footer */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-card px-5 py-3.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-foreground/10 bg-card px-5 py-3.5">
           <div>
             {step > 1 ? (
               <Button
@@ -1613,7 +1597,7 @@ export function CreateSpaceWizardDialog({
                   setSubmitError(null)
                   setStep((prev) => Math.max(1, prev - 1))
                 }}
-                className="gap-2 rounded-xl"
+                className="min-h-12 gap-2 rounded-lg"
               >
                 <ArrowLeft aria-hidden="true" className="size-4" />
                 <span>Previous</span>
@@ -1638,7 +1622,7 @@ export function CreateSpaceWizardDialog({
                 type="button"
                 variant="default"
                 onClick={goToNextStep}
-                className="gap-2 rounded-xl px-6"
+                className="gap-2 rounded-lg px-6"
               >
                 <span>Next step</span>
                 <ArrowRight aria-hidden="true" className="size-4" />
@@ -1646,11 +1630,11 @@ export function CreateSpaceWizardDialog({
             ) : (
               <Button
                 type="button"
-                variant="brass"
+                variant="default"
                 disabled={!readyToSubmit || isSubmitting}
                 focusableWhenDisabled
                 onClick={handleFinalSubmit}
-                className="gap-2 rounded-xl px-6 font-bold shadow-sm"
+                className="gap-2 rounded-lg px-6 font-medium"
               >
                 <Send aria-hidden="true" className="size-4" />
                 <span>

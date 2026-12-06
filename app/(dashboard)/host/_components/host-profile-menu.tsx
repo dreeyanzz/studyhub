@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { Building2, LogOut } from 'lucide-react'
 
 import { LogoutButton } from '@/components/auth/logout-button'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 interface HostProfileMenuProps {
@@ -70,8 +69,8 @@ export function HostProfileMenu({
         aria-haspopup="true"
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          'relative flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-brass/50 bg-brass/20 transition-all hover:border-brass hover:ring-2 hover:ring-brass/30 focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar focus-visible:outline-none',
-          open && 'border-brass ring-2 ring-brass/40',
+          'relative flex size-12 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-card text-foreground shadow-2xs transition-colors duration-150 hover:border-primary/40 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none',
+          open && 'border-primary/50 bg-secondary/70',
         )}
       >
         {avatarUrl ? (
@@ -82,40 +81,39 @@ export function HostProfileMenu({
             className="size-full rounded-full object-cover"
           />
         ) : (
-          <span aria-hidden="true" className="font-heading text-sm font-bold text-brass">
+          <span
+            aria-hidden="true"
+            className="font-heading text-sm font-medium text-foreground"
+          >
             {initial}
           </span>
         )}
-        <span
-          className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-sidebar bg-emerald-400"
-          aria-hidden="true"
-        />
       </button>
 
       {open && (
         <div
           role="region"
           aria-label="Host account menu"
-          className="absolute top-full right-0 z-50 mt-2 max-h-[82vh] w-[min(90vw,20rem)] overflow-y-auto rounded-3xl border border-border bg-background shadow-hero"
+          className="absolute top-full right-0 z-50 mt-2 max-h-[82vh] w-[min(90vw,19rem)] overflow-y-auto rounded-2xl border border-foreground/12 bg-card shadow-[0_12px_32px_-8px_rgba(23,60,45,0.14)]"
         >
-          <div className="p-2.5">
-            <div className="flex flex-col items-center rounded-2xl border border-border/70 bg-surface-subtle/80 px-4 py-5 text-center">
+          <div className="p-2">
+            <div className="flex flex-col items-center rounded-xl border border-foreground/8 bg-surface-subtle px-4 py-4 text-center">
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={avatarUrl}
                   alt={`${displayName} avatar`}
-                  className="size-16 rounded-full border-2 border-primary/25 object-cover shadow-sm"
+                  className="size-14 rounded-full border border-foreground/12 object-cover"
                 />
               ) : (
                 <div
                   aria-hidden="true"
-                  className="flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-primary to-forest-mid font-heading text-xl font-bold text-white shadow-sm"
+                  className="flex size-14 items-center justify-center rounded-full border border-foreground/12 bg-secondary font-heading text-lg font-medium text-foreground"
                 >
                   {initial}
                 </div>
               )}
-              <p className="mt-3 font-heading text-base font-bold wrap-anywhere text-foreground">
+              <p className="mt-2.5 font-heading text-base font-medium wrap-anywhere text-foreground">
                 {displayName}
               </p>
               {email && (
@@ -123,31 +121,28 @@ export function HostProfileMenu({
                   {email}
                 </p>
               )}
-              <Badge
-                variant="secondary"
-                className="mt-2 rounded-full bg-brass px-2.5 py-0.5 text-[10px] font-bold text-brass-foreground uppercase"
-              >
+              <span className="mt-2 inline-flex items-center rounded-md border border-foreground/10 bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground">
                 {roleLabel}
-              </Badge>
+              </span>
             </div>
 
             <div className="mt-2 space-y-0.5">
               <Link
                 href="/host"
                 onClick={() => setOpen(false)}
-                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               >
                 <Building2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
                 <span>Manage Spaces</span>
               </Link>
             </div>
 
-            <div className="my-2 border-t border-border/70" />
+            <div className="my-1.5 border-t border-foreground/10" />
 
             <LogoutButton
               variant="ghost"
               size="default"
-              className="h-auto min-h-11 w-full justify-start gap-3 rounded-xl px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="h-auto min-h-12 w-full justify-start gap-3 rounded-lg px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               <LogOut aria-hidden="true" className="size-4 shrink-0" />
               <span>Log out</span>

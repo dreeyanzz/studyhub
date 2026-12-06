@@ -51,22 +51,22 @@ export const STATE_BADGES: Record<
   available: {
     label: 'Available',
     icon: CheckCircle,
-    className: 'border-emerald-600/40 bg-emerald-50 text-emerald-950',
+    className: 'border-transparent bg-[#e3efd6] text-[#173c2d]',
   },
   pending_payment: {
     label: 'Pending Payment',
     icon: Hourglass,
-    className: 'border-purple-600/40 bg-purple-50 text-purple-950',
+    className: 'border-transparent bg-[#f7ecc9] text-[#5a4316]',
   },
   reserved: {
     label: 'Reserved',
     icon: Clock,
-    className: 'border-blue-600/40 bg-blue-50 text-blue-950',
+    className: 'border-transparent bg-[#dfe9f3] text-[#1f3a54]',
   },
   occupied: {
     label: 'Occupied',
     icon: User,
-    className: 'border-amber-600/40 bg-amber-50 text-amber-950',
+    className: 'border-transparent bg-[#173c2d] text-[#f8f9f3]',
   },
 }
 
@@ -146,7 +146,12 @@ export function UnitControlCard({
   const TypeIcon = typeInfo.icon
 
   return (
-    <Card className={cn('h-full rounded-3xl shadow-card transition-shadow', className)}>
+    <Card
+      className={cn(
+        'h-full rounded-xl border border-foreground/11 bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]',
+        className,
+      )}
+    >
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>

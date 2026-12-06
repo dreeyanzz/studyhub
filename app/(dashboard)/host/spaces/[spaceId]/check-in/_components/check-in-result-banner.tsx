@@ -90,16 +90,16 @@ function resultCopy(result: CheckInResult): ResultCopy {
 const TONE_CLASSES: Record<Tone, { alert: string; icon?: string; description?: string }> =
   {
     success: {
-      alert: 'border-emerald-300 bg-emerald-50 text-emerald-950',
-      icon: 'text-emerald-700',
-      description: 'text-emerald-900',
+      alert: 'rounded-xl border-[#4f8a5f] bg-[#e3efd6] text-[#173c2d]',
+      icon: 'text-[#215c3f]',
+      description: 'text-[#173c2d]/90',
     },
     warning: {
-      alert: 'border-amber-300 bg-amber-50 text-amber-950',
-      icon: 'text-amber-700',
-      description: 'text-amber-900',
+      alert: 'rounded-xl border-dashed border-[#b79248] bg-[#f7ecc9] text-[#5a4316]',
+      icon: 'text-[#8b6a23]',
+      description: 'text-[#5a4316]/90',
     },
-    danger: { alert: 'border-destructive/60 bg-destructive/5' },
+    danger: { alert: 'rounded-xl border-destructive/60 bg-destructive/5' },
   }
 
 interface CheckInResultBannerProps {

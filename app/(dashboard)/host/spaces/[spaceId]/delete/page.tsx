@@ -42,35 +42,41 @@ export default async function DeleteSpacePage({
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div className="space-y-2">
+      <div className="space-y-4">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
             <li>
               <Link
                 href="/host"
-                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
+                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               >
                 Your Spaces
               </Link>
-              <span aria-hidden="true"> /</span>
+              <span aria-hidden="true" className="ml-1">
+                /
+              </span>
             </li>
-            <li className="wrap-anywhere">
+            <li className="wrap-anywhere text-foreground/80">
               {space.name}
-              <span aria-hidden="true"> /</span>
+              <span aria-hidden="true" className="ml-1 text-muted-foreground">
+                /
+              </span>
             </li>
-            <li aria-current="page">Delete Space</li>
+            <li aria-current="page" className="font-medium text-foreground">
+              Delete Space
+            </li>
           </ol>
         </nav>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h1 className="font-heading text-2xl font-medium tracking-[-0.03em] text-foreground sm:text-3xl">
             Delete Space
           </h1>
           <Link
             href="/host"
             className={cn(
               buttonVariants({ variant: 'outline' }),
-              'h-auto min-h-12 max-w-full min-w-12 shrink gap-2 rounded-full border-border/80 bg-card px-4 py-2 text-sm font-medium whitespace-normal text-foreground shadow-2xs transition-colors hover:border-primary/45 hover:bg-surface-subtle',
+              'h-auto min-h-12 max-w-full min-w-12 shrink gap-2 rounded-lg border-foreground/15 bg-card px-4 py-2 text-sm font-medium whitespace-normal text-foreground transition-colors hover:border-primary/40 hover:bg-surface-subtle',
             )}
           >
             <ArrowLeft className="size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -78,8 +84,8 @@ export default async function DeleteSpacePage({
           </Link>
         </div>
       </div>
-      <Card className="rounded-3xl border-destructive/30 shadow-card">
-        <CardContent className="space-y-5 pt-6">
+      <Card className="rounded-[20px] border border-destructive/30 bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+        <CardContent className="space-y-5 p-6 sm:p-8">
           <p className="text-base wrap-anywhere">
             You&apos;re about to permanently delete <strong>{space.name}</strong>. This
             can&apos;t be undone.

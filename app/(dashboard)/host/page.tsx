@@ -125,51 +125,44 @@ export default async function HostPage({ searchParams }: PageProps<'/host'>) {
 
   return (
     <div className="space-y-8 wrap-anywhere">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-6">
-        <div className="min-w-0 space-y-1.5">
-          <p className="inline-block rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-foreground">
-            Host Portal
-          </p>
-          <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] wrap-anywhere text-foreground sm:text-4xl">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-foreground/11 pb-6">
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-heading text-2xl font-medium tracking-[-0.03em] wrap-anywhere text-foreground sm:text-3xl">
             Manage Spaces
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Track occupancy and manage your Spaces.
+            Track live seat availability, verify arrivals, and keep your Space profiles
+            current.
           </p>
         </div>
 
         {canCreate ? (
-          <CreateSpaceWizardDialog curatedTags={curatedTags} triggerVariant="brass" />
+          <CreateSpaceWizardDialog curatedTags={curatedTags} triggerVariant="default" />
         ) : null}
       </div>
 
       {notice ? (
-        <Alert role="status" className="rounded-2xl border-primary/30 bg-card shadow-xs">
-          <AlertTitle className="font-semibold text-foreground">{notice}</AlertTitle>
+        <Alert role="status" className="rounded-xl border-primary/30 bg-card shadow-2xs">
+          <AlertTitle className="font-medium text-foreground">{notice}</AlertTitle>
         </Alert>
       ) : null}
 
       {hasSpaces ? <HostAnalyticsPanel analytics={analytics} /> : null}
 
-      <section aria-labelledby="your-spaces-heading" className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-              Your Portfolio
-            </p>
-            <div className="flex flex-wrap items-baseline gap-3">
-              <h2
-                id="your-spaces-heading"
-                className="font-heading text-2xl font-bold tracking-tight text-foreground"
-              >
-                Your Spaces
-              </h2>
-              {spaces && spaces.length > 0 ? (
-                <span className="font-mono text-xs font-medium text-muted-foreground">
-                  {spaces.length === 1 ? '1 Space' : `${spaces.length} Spaces`}
-                </span>
-              ) : null}
-            </div>
+      <section aria-labelledby="your-spaces-heading" className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2
+              id="your-spaces-heading"
+              className="font-heading text-lg font-medium tracking-[-0.02em] text-foreground sm:text-xl"
+            >
+              Your Spaces
+            </h2>
+            {spaces && spaces.length > 0 ? (
+              <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
+                {spaces.length === 1 ? '1 Space' : `${spaces.length} Spaces`}
+              </span>
+            ) : null}
           </div>
         </div>
 

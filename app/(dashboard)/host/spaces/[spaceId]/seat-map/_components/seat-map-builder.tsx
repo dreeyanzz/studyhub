@@ -541,7 +541,7 @@ export function SeatMapBuilder({
       {!confirm && selected && (
         <section
           aria-labelledby="unit-panel-heading"
-          className="max-w-xl space-y-4 rounded-lg border border-border bg-card p-4"
+          className="max-w-xl space-y-4 rounded-xl border border-foreground/12 bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-1">
@@ -616,13 +616,15 @@ export function SeatMapBuilder({
       )}
 
       {zones.length > 0 && (
-        <SeatMapGrid
-          zones={zones}
-          extraRows={placing || moving ? 1 : 0}
-          renderUnit={renderUnit}
-          renderEmptyCell={renderEmptyCell}
-          renderZoneActions={renderZoneActions}
-        />
+        <div className="host-stage rounded-xl border border-foreground/10 p-4 sm:p-5">
+          <SeatMapGrid
+            zones={zones}
+            extraRows={placing || moving ? 1 : 0}
+            renderUnit={renderUnit}
+            renderEmptyCell={renderEmptyCell}
+            renderZoneActions={renderZoneActions}
+          />
+        </div>
       )}
     </div>
   )

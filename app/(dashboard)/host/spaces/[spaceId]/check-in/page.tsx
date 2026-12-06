@@ -73,12 +73,12 @@ export default async function HostCheckInPage({
           </ol>
         </nav>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-heading text-3xl font-semibold tracking-tight wrap-anywhere text-foreground sm:text-4xl">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <h1 className="font-heading text-2xl font-medium tracking-[-0.03em] wrap-anywhere text-foreground sm:text-3xl">
               {space.name} Check-in desk
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Verify arrival booking codes scoped exclusively to this Space.
             </p>
           </div>
@@ -88,7 +88,7 @@ export default async function HostCheckInPage({
               href={`/host/spaces/${space.id}/occupancy`}
               className={cn(
                 buttonVariants({ variant: 'outline' }),
-                'h-auto min-h-12 max-w-full rounded-full border-border/80 bg-card px-4 py-2 text-center whitespace-normal shadow-2xs hover:border-primary/45 hover:bg-surface-subtle',
+                'h-auto min-h-12 max-w-full rounded-lg border-foreground/15 bg-card px-4 py-2 text-center text-sm font-medium whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
               )}
             >
               Occupancy
@@ -97,7 +97,7 @@ export default async function HostCheckInPage({
               href="/host"
               className={cn(
                 buttonVariants({ variant: 'outline' }),
-                'h-auto min-h-12 max-w-full gap-2 rounded-full border-border/80 bg-card px-4 py-2 text-center whitespace-normal shadow-2xs hover:border-primary/45 hover:bg-surface-subtle',
+                'h-auto min-h-12 max-w-full gap-2 rounded-lg border-foreground/15 bg-card px-4 py-2 text-center text-sm font-medium whitespace-normal hover:border-primary/40 hover:bg-surface-subtle',
               )}
             >
               <ArrowLeft className="size-4 shrink-0 text-primary" aria-hidden="true" />

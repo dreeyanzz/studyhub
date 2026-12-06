@@ -76,23 +76,33 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-6">
-      <CheckInResultBanner spaceId={spaceId} result={result} answerKey={answerCount} />
+    <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
+      <Card className="overflow-hidden rounded-xl border border-foreground/11 bg-card p-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+        <div className="flex items-center gap-3 border-b border-foreground/10 bg-surface-subtle/60 px-4 py-2.5">
+          <span className="flex gap-1.5" aria-hidden="true">
+            <span className="size-2.5 rounded-full bg-foreground/15" />
+            <span className="size-2.5 rounded-full bg-foreground/15" />
+            <span className="size-2.5 rounded-full bg-foreground/15" />
+          </span>
+          <span className="text-xs text-muted-foreground">
+            Host <span className="mx-1 opacity-50">/</span>{' '}
+            <strong className="font-medium text-foreground">Check-in desk</strong>
+          </span>
+        </div>
 
-      <Card className="rounded-3xl shadow-card">
-        <CardHeader className="space-y-1.5">
-          <CardTitle className="font-heading text-xl">
+        <CardHeader className="space-y-1 px-5 pt-5 pb-3">
+          <CardTitle className="font-heading text-lg font-medium tracking-[-0.015em]">
             Verify booking at {spaceName}
           </CardTitle>
           <CardDescription>Scan the QR code or enter the booking code.</CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-5">
+        <CardContent className="space-y-5 px-5 pb-6">
           {supportsScanner ? (
             <div
               role="tablist"
               aria-label="Check-in methods"
-              className="grid grid-cols-2 gap-1.5 rounded-full border border-border/75 bg-surface-subtle p-1"
+              className="grid grid-cols-2 gap-1 rounded-lg border border-foreground/12 bg-surface-subtle p-1"
             >
               <button
                 type="button"
@@ -102,9 +112,9 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
                 aria-controls="panel-camera-scanner"
                 onClick={() => setSelectedTab('scanner')}
                 className={cn(
-                  'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 py-2 text-center text-sm font-semibold whitespace-normal transition-all focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
+                  'inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-3 py-2 text-center text-sm font-medium whitespace-normal transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none',
                   activeTab === 'scanner'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'text-muted-foreground hover:bg-card hover:text-foreground',
                 )}
               >
@@ -120,9 +130,9 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
                 aria-controls="panel-manual-entry"
                 onClick={() => setSelectedTab('manual')}
                 className={cn(
-                  'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 py-2 text-center text-sm font-semibold whitespace-normal transition-all focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
+                  'inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-3 py-2 text-center text-sm font-medium whitespace-normal transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none',
                   activeTab === 'manual'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-2xs'
                     : 'text-muted-foreground hover:bg-card hover:text-foreground',
                 )}
               >
@@ -131,7 +141,7 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
               </button>
             </div>
           ) : (
-            <p className="rounded-2xl border border-border/80 bg-surface-subtle px-4 py-3 text-sm text-muted-foreground">
+            <p className="rounded-lg border border-foreground/10 bg-surface-subtle px-4 py-3 text-sm text-muted-foreground">
               This browser can&apos;t scan QR codes. Type the code instead.
             </p>
           )}
@@ -148,7 +158,7 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
                 isPending={isPending}
                 onUseManual={() => setSelectedTab('manual')}
               />
-              <div className="border-t border-border pt-4">
+              <div className="border-t border-foreground/10 pt-4">
                 <p className="mb-3 text-xs font-medium text-muted-foreground">
                   Or type the booking token manually
                 </p>
@@ -178,6 +188,36 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
           )}
         </CardContent>
       </Card>
+
+      <div className="space-y-4">
+        <CheckInResultBanner spaceId={spaceId} result={result} answerKey={answerCount} />
+
+        {!result ? (
+          <div className="rounded-xl border border-foreground/11 bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+            <h2 className="font-heading text-base font-medium text-foreground">
+              Arrival verification
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Checking in a Seeker&apos;s 12-character booking code marks their unit
+              Occupied and confirms their arrival within the wait window.
+            </p>
+            <dl className="mt-4 divide-y divide-foreground/8 border-t border-foreground/10 text-xs">
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-muted-foreground">Desk status</dt>
+                <dd className="font-mono font-medium text-foreground">
+                  Ready for arrival
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-muted-foreground">Accepted format</dt>
+                <dd className="font-mono font-medium text-foreground">
+                  QR or XXXX-XXXX-XXXX
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }
