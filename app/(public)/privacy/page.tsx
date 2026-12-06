@@ -216,6 +216,9 @@ export default function PrivacyPage() {
                   <Link prefetch={false} href="/spaces" className="link">
                     Find Verified Spaces
                   </Link>
+                  <Link prefetch={false} href="/" className="link">
+                    Back to home
+                  </Link>
                 </div>
               </section>
             </article>
