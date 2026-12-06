@@ -269,7 +269,7 @@ export function PhotoUploadForm({ spaceId }: PhotoUploadFormProps) {
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className={`flex flex-col items-center justify-center rounded-3xl border-2 border-dashed p-6 text-center shadow-card transition-colors sm:p-8 ${
+        className={`flex flex-col items-center justify-center rounded-3xl border-2 border-dashed p-4 text-center shadow-card transition-colors sm:p-8 ${
           isDragging
             ? 'border-primary bg-primary/8'
             : 'border-border bg-surface-subtle/75 hover:border-primary/45'
@@ -308,7 +308,7 @@ export function PhotoUploadForm({ spaceId }: PhotoUploadFormProps) {
             disabled={isPending}
             onClick={() => fileInputRef.current?.click()}
             // Wraps at 200% text instead of running past the drop zone's edge.
-            className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-full px-6 py-2 text-sm font-semibold whitespace-normal"
+            className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-full px-4 py-2 text-sm font-semibold whitespace-normal sm:px-6"
           >
             {isPending ? (
               <>

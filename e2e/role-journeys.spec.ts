@@ -281,7 +281,7 @@ test.describe('Role journey gap coverage (STORY-19, TSK-19.4)', () => {
       page.getByRole('heading', { level: 1, name: 'Privacy Policy' }),
     ).toBeVisible()
 
-    await page.getByRole('link', { name: 'Back to home' }).click()
+    await page.getByRole('link', { name: 'See Worq home' }).click()
     await expect(page).toHaveURL('/')
   })
 
