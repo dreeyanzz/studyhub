@@ -74,8 +74,8 @@ export function WorqFooter({
                       <Link
                         prefetch={false}
                         href={item.href}
-                        style={{ minHeight: 48 }}
-                        className="inline-flex min-h-12 items-center font-medium !text-white/80 transition-colors hover:!text-[#e7cb83] focus-visible:underline focus-visible:outline-none"
+                        style={{ minHeight: 48, minWidth: 48 }}
+                        className="inline-flex min-h-12 min-w-12 items-center font-medium !text-white/80 transition-colors hover:!text-[#e7cb83] focus-visible:underline focus-visible:outline-none"
                       >
                         {item.label}
                       </Link>

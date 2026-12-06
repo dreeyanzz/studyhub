@@ -183,7 +183,7 @@ export function HeroSeatMapCard() {
           <div
             role="group"
             aria-label="Floor plan units"
-            className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+            className="grid grid-cols-1 gap-2.5 sm:grid-cols-4"
           >
             {LAMP_UNITS.map((unit) => {
               const isSelected = unit.id === selected.id

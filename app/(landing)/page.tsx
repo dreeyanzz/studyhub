@@ -60,7 +60,7 @@ export default function Home() {
       {/* Section 1: Atmospheric Hero (White Gradient in Light Mode / Deep Pine in Dark Mode) + Study Lamp Seat Map */}
       <section
         aria-labelledby="hero-h"
-        className="relative overflow-hidden bg-[var(--l-bg,#ffffff)] pt-24 pb-10 text-[var(--l-hero-ink,#173c2d)] transition-colors duration-300 sm:pt-24 sm:pb-10 lg:pt-24 lg:pb-10"
+        className="relative overflow-x-clip bg-[var(--l-bg,#ffffff)] pt-24 pb-10 text-[var(--l-hero-ink,#173c2d)] transition-colors duration-300 sm:pt-24 sm:pb-10 lg:pt-24 lg:pb-10"
       >
         <Image
           src="/images/public-landing/hero-study-hall.jpg"
@@ -122,7 +122,7 @@ export default function Home() {
             />
             <a
               href="#spaces"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--l-hero-pill-border,rgba(23,60,45,0.18))] bg-[var(--l-hero-pill-bg,rgba(255,255,255,0.92))] px-4 py-2 font-heading text-xs font-medium text-[var(--l-hero-ink,#173c2d)] backdrop-blur-sm transition-opacity hover:opacity-85"
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-[var(--l-hero-pill-border,rgba(23,60,45,0.18))] bg-[var(--l-hero-pill-bg,rgba(255,255,255,0.92))] px-4 py-2 font-heading text-xs font-medium text-[var(--l-hero-ink,#173c2d)] backdrop-blur-sm transition-opacity hover:opacity-85"
             >
               <span>See Spaces near you</span>
               <ChevronDown className="size-3.5" aria-hidden="true" />
@@ -159,7 +159,7 @@ export default function Home() {
                 <Link
                   prefetch={false}
                   href="/spaces"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--l-accent,#215c3f)] underline-offset-4 hover:underline"
+                  className="inline-flex min-h-12 items-center gap-1.5 text-sm font-semibold text-[var(--l-accent,#215c3f)] underline-offset-4 hover:underline"
                 >
                   Search Spaces near you
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -196,7 +196,7 @@ export default function Home() {
             <Link
               prefetch={false}
               href="/spaces"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--l-accent,#215c3f)] underline-offset-4 hover:underline"
+              className="inline-flex min-h-12 items-center gap-1.5 text-sm font-semibold text-[var(--l-accent,#215c3f)] underline-offset-4 hover:underline"
             >
               Search Spaces with these filters
               <ArrowRight className="size-4" aria-hidden="true" />

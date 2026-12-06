@@ -66,7 +66,7 @@
 }
 
 .card.wq-card .btn {
-  min-height: 48px;
+  min-height: 48px !important;
 }
 
 .card.wq-card:hover,
@@ -87,7 +87,7 @@
 }
 
 [data-landing-theme='dark'] .card.wq-card .btn {
-  min-height: 48px;
+  min-height: 48px !important;
 }
 
 .card.wq-card:hover,

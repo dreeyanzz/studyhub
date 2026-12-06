@@ -64,7 +64,7 @@ export function SpacesShowcase() {
   const activeHub = FEATURED_HUBS.find((hub) => hub.name === activeName) ?? DEFAULT_HUB
 
   return (
-    <div className="grid grid-cols-1 overflow-hidden rounded-none border border-[var(--l-border,rgba(23,60,45,0.14))] bg-[var(--l-bg,#f8f9f3)] shadow-xl shadow-black/10 lg:grid-cols-12">
+    <div className="grid grid-cols-1 rounded-none border border-[var(--l-border,rgba(23,60,45,0.14))] bg-[var(--l-bg,#f8f9f3)] shadow-xl shadow-black/10 lg:grid-cols-12">
       <div
         className="min-w-0 divide-y divide-[var(--l-border,rgba(23,60,45,0.1))] bg-[var(--l-card,#ffffff)] lg:col-span-5"
         role="tablist"
@@ -154,7 +154,7 @@ export function SpacesShowcase() {
           <Link
             prefetch={false}
             href="/spaces"
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--l-accent,#215c3f)] px-4 font-heading text-xs font-semibold text-[var(--l-accent-ink,#f8f9f3)] transition-opacity hover:opacity-90"
+            className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-[var(--l-accent,#215c3f)] px-4 font-heading text-xs font-semibold text-[var(--l-accent-ink,#f8f9f3)] transition-opacity hover:opacity-90"
           >
             Open live map
             <ArrowRight className="size-3.5" aria-hidden="true" />

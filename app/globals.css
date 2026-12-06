@@ -154,20 +154,14 @@
   [data-landing-theme] {
     font-family: var(--font-eczar), Georgia, serif;
   }
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-family:
-      var(--font-libre-franklin),
-      system-ui,
-      -apple-system,
-      sans-serif;
-  }
-  button,
-  [role='button'] {
+  [data-landing-theme] h1,
+  [data-landing-theme] h2,
+  [data-landing-theme] h3,
+  [data-landing-theme] h4,
+  [data-landing-theme] h5,
+  [data-landing-theme] h6,
+  [data-landing-theme] button,
+  [data-landing-theme] [role='button'] {
     font-family:
       var(--font-libre-franklin),
       system-ui,
