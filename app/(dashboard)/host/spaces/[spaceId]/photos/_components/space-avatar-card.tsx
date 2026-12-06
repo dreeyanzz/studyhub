@@ -179,6 +179,8 @@ export function SpaceAvatarCard({
               accept="image/jpeg,image/png,image/webp"
               onChange={handleFileSelected}
               disabled={busy !== null}
+              tabIndex={-1}
+              aria-hidden="true"
               className="sr-only"
               aria-label={`Upload profile picture for ${spaceName}`}
             />

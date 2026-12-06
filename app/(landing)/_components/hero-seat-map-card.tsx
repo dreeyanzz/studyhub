@@ -195,7 +195,6 @@ export function HeroSeatMapCard() {
                   disabled={!isClickable}
                   onClick={() => isClickable && setSelectedId(unit.id)}
                   aria-pressed={isSelected}
-                  aria-label={`${unit.label} ${unit.zone}, ${STATE_LABEL[unit.state]}`}
                   className={`relative flex min-h-[64px] flex-col justify-between rounded-none border p-2.5 text-left transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83] ${SEAT_STYLE[unit.state]} hover:z-20 hover:-translate-y-1.5 hover:scale-[1.06] hover:shadow-[0_14px_26px_-8px_rgba(0,0,0,0.65),0_0_0_2px_rgba(231,203,131,0.8)] ${
                     isSelected
                       ? 'ring-2 ring-[#e7cb83] ring-offset-2 ring-offset-[#102b20]'
@@ -220,6 +219,7 @@ export function HeroSeatMapCard() {
                     />
                   </span>
                   <span className="text-[11px] font-medium opacity-85">{unit.zone}</span>
+                  <span className="sr-only">, {STATE_LABEL[unit.state]}</span>
                 </button>
               )
             })}
@@ -273,7 +273,7 @@ export function HeroSeatMapCard() {
                       type="button"
                       onClick={() => setWaitMinutes(mins)}
                       aria-pressed={waitMinutes === mins}
-                      className={`cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums transition-colors ${
+                      className={`inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center rounded-full border px-2.5 font-mono text-[11px] font-semibold tabular-nums transition-colors ${
                         waitMinutes === mins
                           ? 'border-[#e7cb83] bg-[#e7cb83]/22 text-[#f7e7b6]'
                           : 'border-white/15 bg-white/5 text-white/75 hover:text-white'
@@ -289,7 +289,7 @@ export function HeroSeatMapCard() {
 
           <Link
             href="/spaces"
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#e7cb83] px-5 font-heading text-sm font-bold text-[#173c2d] transition-colors hover:bg-[#f0d797] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83]"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#e7cb83] px-5 font-heading text-sm font-bold text-[#173c2d] transition-colors hover:bg-[#f0d797] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83]"
           >
             Hold {selected.label} · {waitMinutes}m
             <ArrowRight className="size-4" aria-hidden="true" />

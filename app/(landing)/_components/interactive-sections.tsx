@@ -216,7 +216,7 @@ export function InteractiveHostDesk() {
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
         {units.map((u) => {
           const isReserved = u.state === 'Reserved'
           const cls =

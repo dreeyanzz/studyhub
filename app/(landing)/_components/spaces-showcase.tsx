@@ -66,7 +66,7 @@ export function SpacesShowcase() {
   return (
     <div className="grid grid-cols-1 overflow-hidden rounded-none border border-[var(--l-border,rgba(23,60,45,0.14))] bg-[var(--l-bg,#f8f9f3)] shadow-xl shadow-black/10 lg:grid-cols-12">
       <div
-        className="divide-y divide-[var(--l-border,rgba(23,60,45,0.1))] bg-[var(--l-card,#ffffff)] lg:col-span-5"
+        className="min-w-0 divide-y divide-[var(--l-border,rgba(23,60,45,0.1))] bg-[var(--l-card,#ffffff)] lg:col-span-5"
         role="tablist"
         aria-label="Featured study Spaces"
       >

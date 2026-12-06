@@ -25,6 +25,7 @@ export function LampPullChainToggle({ className = '' }: { className?: string }) 
       }
       title={isDark ? 'Pull chain to turn lamp on' : 'Pull chain to dim lamp'}
       data-testid="nav-lamp-toggle"
+      style={{ minHeight: 48, minWidth: 48 }}
       className={`group pointer-events-auto absolute top-full right-6 z-40 flex min-h-12 min-w-12 cursor-pointer flex-col items-center focus-visible:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 ${
         isDark ? 'focus-visible:outline-[#e7cb83]' : 'focus-visible:outline-[#215c3f]'
       } sm:right-8 ${className}`}

@@ -53,7 +53,8 @@ export function WorqFooter({
           <div className="space-y-3">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2.5 font-heading text-xl font-bold tracking-tight !text-white transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83]"
+              style={{ minHeight: 48 }}
+              className="inline-flex min-h-12 items-center gap-2.5 font-heading text-xl font-bold tracking-tight !text-white transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83]"
             >
               <WorqMark className="size-7 shrink-0" />
               <span>Worq</span>
@@ -73,7 +74,8 @@ export function WorqFooter({
                       <Link
                         prefetch={false}
                         href={item.href}
-                        className="inline-flex min-h-9 items-center font-medium !text-white/80 transition-colors hover:!text-[#e7cb83] focus-visible:underline focus-visible:outline-none"
+                        style={{ minHeight: 48 }}
+                        className="inline-flex min-h-12 items-center font-medium !text-white/80 transition-colors hover:!text-[#e7cb83] focus-visible:underline focus-visible:outline-none"
                       >
                         {item.label}
                       </Link>
