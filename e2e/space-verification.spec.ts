@@ -48,7 +48,10 @@ async function createWizardSpace(
 
   await page.route('**/storage/v1/object/upload/sign/space-photos/**', storageHandler)
   try {
-    await page.getByRole('button', { name: 'Create a Space' }).click()
+    if (!page.url().includes('/host/spaces')) {
+      await page.goto('/host/spaces')
+    }
+    await page.getByRole('button', { name: 'Add a Space' }).click()
     const wizard = page.getByRole('dialog', {
       name: 'Create and verify a new Study Space',
     })
@@ -333,7 +336,7 @@ test.describe('Space verification portal (STORY-15)', () => {
     await expect(hostLogoutDialog).toBeVisible()
     await hostLogoutDialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(hostLogoutDialog).toBeHidden()
-    await expect(page).toHaveURL(/\/host(?:\?|$)/)
+    await expect(page).toHaveURL(/\/host(?:\/spaces)?(?:\?|$)/)
 
     await page.getByRole('button', { name: 'Log out' }).click()
     await expect(hostLogoutDialog).toBeVisible()
@@ -419,12 +422,14 @@ test.describe('Space verification portal (STORY-15)', () => {
     await adminLogoutDialog.getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL('/')
 
-    await page.goto('/login?returnUrl=%2Fhost')
+    await page.goto('/login?returnUrl=%2Fhost%2Fspaces')
     await page.getByLabel('Email').fill('host@example.test')
     await page.getByLabel('Password').fill(SEED_PASSWORD)
     await page.getByRole('button', { name: 'Log in' }).click()
-    await expect(page).toHaveURL(/\/host$/)
+    await expect(page).toHaveURL(/\/host\/spaces$/)
 
+    // Switch to All so status badges show on every card, then check Needs action tab.
+    await page.getByRole('button', { name: /^All \(/ }).click()
     const hostApprovedCard = page
       .locator('article, .rounded-lg, [data-slot="card"]')
       .filter({
@@ -433,10 +438,7 @@ test.describe('Space verification portal (STORY-15)', () => {
     await expect(hostApprovedCard.getByText('Verified', { exact: true })).toBeVisible()
 
     // Host portal reflects Rejected status for rejected space
-    const needsActionToggle = page.getByRole('button', { name: /Needs Action/ })
-    if ((await needsActionToggle.getAttribute('aria-expanded')) === 'false') {
-      await needsActionToggle.click()
-    }
+    await page.getByRole('button', { name: /^Needs action \(/ }).click()
     const hostRejectedCard = page
       .locator('article, .rounded-lg, [data-slot="card"]')
       .filter({

@@ -160,10 +160,9 @@ test.describe('Google OAuth onboarding and callback journey (STORY-21, D-095)', 
     await page.getByRole('button', { name: 'Continue to Worq' }).click()
 
     await expect(page).toHaveURL(/\/host$/)
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Manage Spaces' }),
-    ).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Create a Space' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+    await page.goto('/host/spaces')
+    await expect(page.getByRole('button', { name: 'Add a Space' })).toBeVisible()
 
     // Revisiting / or /choose-role once confirmed redirects straight back to /host (G13).
     await page.goto('/')

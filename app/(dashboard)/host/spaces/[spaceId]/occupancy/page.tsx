@@ -104,7 +104,7 @@ export default async function OccupancyPage({
           <div className="wq-hs-section-head">
             <div className="space-y-0.5">
               <h2 id="occupancy-console-heading" className="wq-hs-section-title">
-                Live seat map and unit controls
+                Seat map and unit controls
               </h2>
               <p className="text-[16px] text-pretty text-[#3c4d41]">
                 Select any unit on the snap grid or switch to list view to update seat

@@ -252,62 +252,62 @@ export default async function SeatMapPage({
             <div data-ui="seat-map-telemetry" className="grid min-w-0 gap-3.5">
               <dl className="wq-hs-kpi-grid" aria-label="Seat map inventory summary">
                 <div className="wq-hs-kpi wq-hs-kpi--accent">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Zones</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Zones</span>
                     <Layers
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={zones.length} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Ordered floor sections</p>
+                  <dd className="wq-hs-kpi__meta">Ordered floor sections</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Mapped units</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Mapped units</span>
                     <Grid2x2
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={totalUnits} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">6-column snap grid</p>
+                  <dd className="wq-hs-kpi__meta">6-column snap grid</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Seats and desks</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Seats and desks</span>
                     <Armchair
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={seatCount + standingCount} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">
+                  <dd className="wq-hs-kpi__meta">
                     {seatCount} {seatCount === 1 ? 'seat' : 'seats'} · {standingCount}{' '}
                     standing
-                  </p>
+                  </dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Whole rooms</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Whole rooms</span>
                     <DoorClosed
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={roomCount} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Multi-cell group spaces</p>
+                  <dd className="wq-hs-kpi__meta">Multi-cell group spaces</dd>
                 </div>
               </dl>
 

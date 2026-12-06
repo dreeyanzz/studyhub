@@ -205,57 +205,57 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
             <div data-ui="space-photos-summary" className="grid min-w-0 gap-3.5">
               <dl className="wq-hs-kpi-grid" aria-label="Space media summary">
                 <div className="wq-hs-kpi wq-hs-kpi--accent">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Gallery photos</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Gallery photos</span>
                     <Camera
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={photos.length} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Shown on profile &amp; cards</p>
+                  <dd className="wq-hs-kpi__meta">Shown on profile &amp; cards</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Profile picture</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Profile picture</span>
                     <Sparkles
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">{avatarUrl ? 'Custom' : 'Monogram'}</dd>
-                  <p className="wq-hs-kpi__meta">Square brand mark</p>
+                  <dd className="wq-hs-kpi__meta">Square brand mark</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Max file size</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Max file size</span>
                     <FileImage
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={5} suffix={'\u00a0MB'} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">JPEG, PNG, or WebP</p>
+                  <dd className="wq-hs-kpi__meta">JPEG, PNG, or WebP</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Batch limit</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Batch limit</span>
                     <Layers
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={10} suffix={'\u00a0files'} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Per upload session</p>
+                  <dd className="wq-hs-kpi__meta">Per upload session</dd>
                 </div>
               </dl>
 

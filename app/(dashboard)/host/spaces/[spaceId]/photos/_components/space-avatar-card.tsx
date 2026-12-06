@@ -127,9 +127,9 @@ export function SpaceAvatarCard({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
         <div className="wq-hs-section-head">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <h2 id="space-avatar-heading" className="wq-hs-section-title">
               Space profile picture
             </h2>
@@ -140,9 +140,9 @@ export function SpaceAvatarCard({
           </div>
         </div>
 
-        <div className="wq-st-split-7-5">
+        <div className="wq-st-split-7-5 min-w-0">
           {/* Left: Primary Avatar Controls */}
-          <div className="card wq-hs-panel flex h-full flex-col justify-between gap-6 p-6">
+          <div className="card wq-hs-panel flex h-full min-w-0 flex-col justify-between gap-6 p-[16px] sm:p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
@@ -178,7 +178,7 @@ export function SpaceAvatarCard({
 
             <div
               data-ui="avatar-storage-meta"
-              className="grid gap-3 rounded-[14px] border border-[#173c2d]/12 bg-[#f8f9f3] p-4 sm:grid-cols-2"
+              className="grid min-w-0 gap-3 rounded-[14px] border border-[#173c2d]/12 bg-[#f8f9f3] p-[12px] sm:grid-cols-2 sm:p-4"
             >
               <div className="space-y-0.5">
                 <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
@@ -298,9 +298,9 @@ export function SpaceAvatarCard({
           {/* Right: Live Compact Surface Preview (distinguishes brand mark from gallery) */}
           <div
             data-ui="avatar-surface-preview"
-            className="card flex h-full flex-col justify-between gap-4 rounded-[20px] border border-[#173c2d]/13 bg-[#f8f9f3] p-6"
+            className="card flex h-full min-w-0 flex-col justify-between gap-4 rounded-[20px] border border-[#173c2d]/13 bg-[#f8f9f3] p-[16px] sm:p-6"
           >
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <h3 className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
                 Compact surface previews
               </h3>
@@ -309,8 +309,8 @@ export function SpaceAvatarCard({
               </p>
             </div>
 
-            <div className="grid gap-3">
-              <div className="flex items-center gap-3 rounded-[14px] border border-[#173c2d]/12 bg-white px-4 py-3.5">
+            <div className="grid min-w-0 grid-cols-1 gap-3">
+              <div className="flex flex-wrap items-center gap-[12px] rounded-[14px] border border-[#173c2d]/12 bg-white px-[12px] py-3 sm:flex-nowrap sm:px-4 sm:py-3.5">
                 <SpaceAvatar
                   spaceId={spaceId}
                   spaceName={spaceName}
@@ -344,7 +344,7 @@ export function SpaceAvatarCard({
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 rounded-[14px] border border-[#215c3f]/22 bg-[#eff4e8] px-4 py-3">
+              <div className="flex flex-wrap items-center gap-[12px] rounded-[14px] border border-[#215c3f]/22 bg-[#eff4e8] px-[12px] py-3 sm:flex-nowrap sm:px-4">
                 <SpaceAvatar
                   spaceId={spaceId}
                   spaceName={spaceName}

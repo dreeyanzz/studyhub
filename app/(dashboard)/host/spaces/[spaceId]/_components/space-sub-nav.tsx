@@ -100,8 +100,8 @@ export function SpaceSubNav({
     <MotionConfig reducedMotion="user">
       <LayoutGroup id="host-space-subnav">
         <nav aria-label="Space sections" className="wq-hs-subnav" data-ui="space-sub-nav">
-          <div role="group" aria-label="Live Operations" className="wq-hs-subnav__group">
-            <span className="wq-hs-subnav__label">Live Operations</span>
+          <div role="group" aria-label="Daily Operations" className="wq-hs-subnav__group">
+            <span className="wq-hs-subnav__label">Daily Operations</span>
             <div className="wq-hs-subnav__items">{LIVE_OPS_SECTIONS.map(renderLink)}</div>
           </div>
 

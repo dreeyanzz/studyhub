@@ -1633,12 +1633,14 @@ html:has(.wq-hs-main) {
   display: grid;
   grid-template-columns: repeat(6, minmax(48px, 1fr));
   gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
 }
 
 @media (max-width: 639px) {
   .wq-op-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(6, minmax(48px, 1fr));
+    gap: 6px;
   }
 }
 
@@ -1673,7 +1675,7 @@ html:has(.wq-hs-main) {
 @media (max-width: 639px) {
   .wq-op-cell,
   .wq-op-tile {
-    min-width: 0;
+    min-width: 48px;
     padding-inline: 5px;
   }
 }

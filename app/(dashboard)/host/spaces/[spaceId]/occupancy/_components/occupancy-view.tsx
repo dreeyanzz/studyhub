@@ -223,7 +223,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
               )}
               aria-hidden="true"
             />
-            <span>{isRefreshing ? 'Refreshing…' : 'Refresh states'}</span>
+            <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
           </button>
         </div>
 

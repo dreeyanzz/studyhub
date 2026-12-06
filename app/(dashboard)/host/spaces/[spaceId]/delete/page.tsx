@@ -173,57 +173,57 @@ export default async function DeleteSpacePage({
             <div data-ui="delete-impact-summary" className="grid min-w-0 gap-3.5">
               <dl className="wq-hs-kpi-grid" aria-label="Records attached to this Space">
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Zones</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Zones</span>
                     <Layers
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={zoneCount} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Seat map sections</p>
+                  <dd className="wq-hs-kpi__meta">Seat map sections</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Mapped units</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Mapped units</span>
                     <Grid2x2
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={unitCount} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Seats, desks, and rooms</p>
+                  <dd className="wq-hs-kpi__meta">Seats, desks, and rooms</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Gallery photos</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Gallery photos</span>
                     <Camera
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={photoCount} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Deleted from storage</p>
+                  <dd className="wq-hs-kpi__meta">Deleted from storage</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Active holds guard</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Active holds guard</span>
                     <ShieldCheck
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">Protected</dd>
-                  <p className="wq-hs-kpi__meta">Blocks delete during holds</p>
+                  <dd className="wq-hs-kpi__meta">Blocks delete during holds</dd>
                 </div>
               </dl>
 
@@ -382,16 +382,17 @@ export default async function DeleteSpacePage({
               </div>
 
               <div className="rounded-[12px] border border-[#215c3f]/22 bg-[#eff4e8] px-4 py-3 text-[14px] text-[#173c2d]">
-                <strong className="font-semibold">Active hold safeguard:</strong> If any
-                unit currently has an active Seeker hold, deletion is refused until the
-                hold ends in the{' '}
+                <p>
+                  <strong className="font-semibold">Active hold safeguard:</strong> If any
+                  unit currently has an active Seeker hold, deletion is refused until the
+                  hold ends in the occupancy console.
+                </p>
                 <Link
                   href={`/host/spaces/${space.id}/occupancy`}
-                  className="font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
+                  className="mt-1 inline-flex min-h-12 min-w-12 items-center font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
                 >
                   Occupancy console
                 </Link>
-                .
               </div>
             </HostMotionTile>
 

@@ -171,59 +171,59 @@ export default async function EditSpacePage({
                 aria-label="Current Space configuration summary"
               >
                 <div className="wq-hs-kpi wq-hs-kpi--accent">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Verification</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Verification</span>
                     <ShieldCheck
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">{status.label}</dd>
-                  <p className="wq-hs-kpi__meta">
+                  <dd className="wq-hs-kpi__meta">
                     {space.status === 'verified'
                       ? 'Identity edits re-verify'
                       : 'Edits keep current status'}
-                  </p>
+                  </dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Daily hours</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Daily hours</span>
                     <Clock
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">{hoursLabel}</dd>
-                  <p className="wq-hs-kpi__meta">Applies every day</p>
+                  <dd className="wq-hs-kpi__meta">Applies every day</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Wait window limit</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Wait window limit</span>
                     <Hourglass
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={waitMinutes} suffix={'\u00a0min'} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Max Seeker travel hold</p>
+                  <dd className="wq-hs-kpi__meta">Max Seeker travel hold</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Pin and pricing</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Pin and pricing</span>
                     <MapPin
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">{tierLabel}</dd>
-                  <p className="wq-hs-kpi__meta">
+                  <dd className="wq-hs-kpi__meta">
                     {hasPin ? 'Map pin placed' : 'No map pin set'}
-                  </p>
+                  </dd>
                 </div>
               </dl>
 

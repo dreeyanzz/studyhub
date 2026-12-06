@@ -92,56 +92,56 @@ export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
         </div>
       </div>
 
-      {/* Live 4-state operational KPI strip + visual distribution panel */}
+      {/* 4-state operational KPI strip + visual distribution panel */}
       <div data-ui="occupancy-telemetry" className="grid min-w-0 gap-3.5">
-        <dl className="wq-hs-kpi-grid" aria-label="Live unit state summary">
+        <dl className="wq-hs-kpi-grid" aria-label="Unit state summary">
           <div className="wq-hs-kpi wq-hs-kpi--accent">
-            <div className="wq-hs-kpi__head">
-              <dt className="wq-hs-kpi__label">Available</dt>
+            <dt className="wq-hs-kpi__head">
+              <span className="wq-hs-kpi__label">Available</span>
               <CheckCircle2
                 className="size-4 shrink-0 text-[#215c3f]"
                 aria-hidden="true"
               />
-            </div>
+            </dt>
             <dd className="wq-hs-kpi__val">
               <RollingMetric value={availableUnits} />
             </dd>
-            <p className="wq-hs-kpi__meta">
+            <dd className="wq-hs-kpi__meta">
               {availablePct}% of {totalUnits} open for holds
-            </p>
+            </dd>
           </div>
 
           <div className="wq-hs-kpi wq-hs-kpi--brass">
-            <div className="wq-hs-kpi__head">
-              <dt className="wq-hs-kpi__label">Pending Payment</dt>
+            <dt className="wq-hs-kpi__head">
+              <span className="wq-hs-kpi__label">Pending Payment</span>
               <Hourglass className="size-4 shrink-0 text-[#8c691c]" aria-hidden="true" />
-            </div>
+            </dt>
             <dd className="wq-hs-kpi__val">
               <RollingMetric value={pendingUnits} />
             </dd>
-            <p className="wq-hs-kpi__meta">{pendingPct}% awaiting checkout</p>
+            <dd className="wq-hs-kpi__meta">{pendingPct}% awaiting checkout</dd>
           </div>
 
           <div className="wq-hs-kpi">
-            <div className="wq-hs-kpi__head">
-              <dt className="wq-hs-kpi__label">Reserved</dt>
+            <dt className="wq-hs-kpi__head">
+              <span className="wq-hs-kpi__label">Reserved</span>
               <Clock className="size-4 shrink-0 text-[#2c5275]" aria-hidden="true" />
-            </div>
+            </dt>
             <dd className="wq-hs-kpi__val">
               <RollingMetric value={reservedUnits} />
             </dd>
-            <p className="wq-hs-kpi__meta">{reservedPct}% in wait window</p>
+            <dd className="wq-hs-kpi__meta">{reservedPct}% in wait window</dd>
           </div>
 
           <div className="wq-hs-kpi">
-            <div className="wq-hs-kpi__head">
-              <dt className="wq-hs-kpi__label">Occupied</dt>
+            <dt className="wq-hs-kpi__head">
+              <span className="wq-hs-kpi__label">Occupied</span>
               <User className="size-4 shrink-0 text-[#3c4d41]" aria-hidden="true" />
-            </div>
+            </dt>
             <dd className="wq-hs-kpi__val">
               <RollingMetric value={occupiedUnits} />
             </dd>
-            <p className="wq-hs-kpi__meta">{occupiedPct}% currently seated</p>
+            <dd className="wq-hs-kpi__meta">{occupiedPct}% currently seated</dd>
           </div>
         </dl>
 
@@ -171,7 +171,7 @@ export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
             preserveAspectRatio="none"
             className="h-7 w-full overflow-hidden rounded-[8px] bg-[#eff4e8]"
             role="img"
-            aria-label={`Live occupancy breakdown: ${availableUnits} available, ${pendingUnits} pending payment, ${reservedUnits} reserved, ${occupiedUnits} occupied`}
+            aria-label={`Occupancy breakdown: ${availableUnits} available, ${pendingUnits} pending payment, ${reservedUnits} reserved, ${occupiedUnits} occupied`}
           >
             <rect x="0" y="0" width="480" height="28" rx="8" fill="#eff4e8" />
             {totalUnits > 0 ? (

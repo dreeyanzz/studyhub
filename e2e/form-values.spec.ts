@@ -85,6 +85,7 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     await page.getByLabel('Password').fill(SEED_PASSWORD)
     await page.getByRole('button', { name: 'Log in' }).click()
     await expect(page).toHaveURL(/\/host$/)
+    await page.goto('/host/spaces')
 
     const name = `Form values test ${Date.now()}`
     await page.route(
@@ -116,7 +117,7 @@ test.describe('A failed save keeps what was typed (#146)', () => {
       },
     )
 
-    await page.getByRole('button', { name: 'Create a Space' }).click()
+    await page.getByRole('button', { name: 'Add a Space' }).click()
     const wizard = page.getByRole('dialog', {
       name: 'Create and verify a new Study Space',
     })
@@ -149,24 +150,14 @@ test.describe('A failed save keeps what was typed (#146)', () => {
         .filter({ hasText: /Space created with seat map, photos, and tags/i }),
     ).toBeVisible({ timeout: 20_000 })
 
-    // Expand Pending Verification if collapsed, open Space details, then open the edit form.
-    const pendingToggle = page.getByRole('button', { name: /Pending Verification/ })
-    if (
-      (await pendingToggle.count()) > 0 &&
-      (await pendingToggle.getAttribute('aria-expanded')) === 'false'
-    ) {
-      await pendingToggle.click()
-    }
+    // Switch to the Pending tab and open the new Pending Space's edit form directly.
+    await page.getByRole('button', { name: /^Pending \(/ }).click()
     const spaceCard = page.locator('[data-slot="card"]').filter({
       has: page.getByRole('heading', { level: 3, name }),
     })
     await expect(spaceCard).toBeVisible({ timeout: 20_000 })
 
-    await spaceCard.getByRole('button', { name: /Manage & view details/ }).click()
-    await page
-      .getByRole('dialog')
-      .getByRole('link', { name: `Edit ${name}` })
-      .click()
+    await spaceCard.getByRole('link').first().click()
     await expect(page).toHaveURL(/\/edit$/)
     const otherTab = await context.newPage()
     await otherTab.goto(page.url().replace(/\/edit$/, '/delete'))

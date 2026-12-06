@@ -193,43 +193,43 @@ export default async function HostCheckInPage({
                   aria-label="Check-in station specifications"
                 >
                   <div className="wq-hs-kpi wq-hs-kpi--accent">
-                    <div className="wq-hs-kpi__head">
-                      <dt className="wq-hs-kpi__label">Token code</dt>
+                    <dt className="wq-hs-kpi__head">
+                      <span className="wq-hs-kpi__label">Token code</span>
                       <KeyRound
                         className="size-4 shrink-0 text-[#215c3f]"
                         aria-hidden="true"
                       />
-                    </div>
+                    </dt>
                     <dd className="wq-hs-kpi__val">
                       <RollingMetric value={12} />
                     </dd>
-                    <p className="wq-hs-kpi__meta">Crockford chars</p>
+                    <dd className="wq-hs-kpi__meta">Crockford chars</dd>
                   </div>
                   <div className="wq-hs-kpi">
-                    <div className="wq-hs-kpi__head">
-                      <dt className="wq-hs-kpi__label">Outcomes</dt>
+                    <dt className="wq-hs-kpi__head">
+                      <span className="wq-hs-kpi__label">Outcomes</span>
                       <ShieldCheck
                         className="size-4 shrink-0 text-[#215c3f]"
                         aria-hidden="true"
                       />
-                    </div>
+                    </dt>
                     <dd className="wq-hs-kpi__val">
                       <RollingMetric value={6} />
                     </dd>
-                    <p className="wq-hs-kpi__meta">Space-scoped</p>
+                    <dd className="wq-hs-kpi__meta">Space-scoped</dd>
                   </div>
                   <div className="wq-hs-kpi">
-                    <div className="wq-hs-kpi__head">
-                      <dt className="wq-hs-kpi__label">Scan rate</dt>
+                    <dt className="wq-hs-kpi__head">
+                      <span className="wq-hs-kpi__label">Scan rate</span>
                       <ScanLine
                         className="size-4 shrink-0 text-[#215c3f]"
                         aria-hidden="true"
                       />
-                    </div>
+                    </dt>
                     <dd className="wq-hs-kpi__val">
                       <RollingMetric value={200} suffix="ms" />
                     </dd>
-                    <p className="wq-hs-kpi__meta">Auto-submit</p>
+                    <dd className="wq-hs-kpi__meta">Auto-submit</dd>
                   </div>
                 </dl>
               </div>

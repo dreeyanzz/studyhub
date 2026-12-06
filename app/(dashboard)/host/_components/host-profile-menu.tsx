@@ -71,13 +71,13 @@ export function HostProfileMenu({
         <button
           ref={triggerRef}
           type="button"
-          aria-label={`Account for ${displayName}`}
+          aria-label={`Open profile menu for ${displayName}`}
           title={displayName}
           aria-expanded={open}
           aria-haspopup="true"
           onClick={() => setOpen((prev) => !prev)}
           className={cn(
-            'relative flex size-12 shrink-0 items-center justify-center rounded-full border border-[#173c2d]/22 bg-[#e5eddc] text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#ddebcc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
+            'relative flex size-[48px] shrink-0 items-center justify-center rounded-full border border-[#173c2d]/22 bg-[#e5eddc] text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#ddebcc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
             open && 'border-[#215c3f] bg-[#ddebcc]',
           )}
         >

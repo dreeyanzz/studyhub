@@ -161,54 +161,54 @@ export default async function SpaceTagsPage({
             <div data-ui="space-tags-summary" className="grid min-w-0 gap-3.5">
               <dl className="wq-hs-kpi-grid" aria-label="Space tag summary">
                 <div className="wq-hs-kpi wq-hs-kpi--accent">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Curated filters</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Curated filters</span>
                     <Filter
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={curatedIds.length} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Power Seeker search filters</p>
+                  <dd className="wq-hs-kpi__meta">Power Seeker search filters</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Categories</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Categories</span>
                     <Tag className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={4} />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Wi-Fi, power, noise, AC</p>
+                  <dd className="wq-hs-kpi__meta">Wi-Fi, power, noise, AC</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Custom display tags</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Custom display tags</span>
                     <Sparkles
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">
                     <RollingMetric value={customNames.length} suffix="/10" />
                   </dd>
-                  <p className="wq-hs-kpi__meta">Shown on profile only</p>
+                  <dd className="wq-hs-kpi__meta">Shown on profile only</dd>
                 </div>
 
                 <div className="wq-hs-kpi">
-                  <div className="wq-hs-kpi__head">
-                    <dt className="wq-hs-kpi__label">Verification</dt>
+                  <dt className="wq-hs-kpi__head">
+                    <span className="wq-hs-kpi__label">Verification</span>
                     <ShieldCheck
                       className="size-4 shrink-0 text-[#215c3f]"
                       aria-hidden="true"
                     />
-                  </div>
+                  </dt>
                   <dd className="wq-hs-kpi__val">Unchanged</dd>
-                  <p className="wq-hs-kpi__meta">Safe to update anytime</p>
+                  <dd className="wq-hs-kpi__meta">Safe to update anytime</dd>
                 </div>
               </dl>
 
