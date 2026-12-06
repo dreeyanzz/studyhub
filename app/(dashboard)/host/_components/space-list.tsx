@@ -11,23 +11,14 @@ import {
   Clock,
   ExternalLink,
   LayoutGrid,
-  MapPin,
   Pencil,
   QrCode,
   Tag,
   Trash2,
   Users,
-  X,
 } from 'lucide-react'
 
 import { SpaceAvatar } from '@/components/space/space-avatar'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import type { HostSpaceMetrics } from '@/lib/data/host-analytics'
 import { formatDateTime, formatOpeningHours } from '@/lib/space/format'
 import type { Database } from '@/lib/supabase/database.types'
@@ -183,7 +174,8 @@ function MorphingFloorPlanEmblem({ reducedMotion }: { reducedMotion: boolean | n
     return () => window.clearInterval(timer)
   }, [reducedMotion, step])
 
-  const activeLayout = FLOOR_PLAN_LAYOUTS[reducedMotion ? 0 : step]
+  const activeLayout =
+    FLOOR_PLAN_LAYOUTS[reducedMotion ? 0 : step] ?? FLOOR_PLAN_LAYOUTS[0]!
 
   return (
     <motion.button
@@ -290,21 +282,22 @@ function CompactSpaceCard({
   avatarUrl,
   setup,
   metrics,
-  isSelected,
-  onSelect,
+  showStatusBadge,
 }: {
   space: SpaceListItem
   avatarUrl?: string | null
   setup?: SpaceSetupStatus
   metrics?: HostSpaceMetrics
-  isSelected: boolean
-  onSelect: () => void
+  showStatusBadge: boolean
 }) {
   const shouldReduceMotion = useReducedMotion()
   const status = statusBadges[space.status]
   const reasonLabel = statusReasonLabel(space.status, space.status_reason)
   const isVerified = space.status === 'verified'
   const statusTone = toneForStatus(space.status)
+  const primaryHref = isVerified
+    ? `/host/spaces/${space.id}/occupancy`
+    : `/host/spaces/${space.id}/edit`
 
   const completedCount = setup
     ? [setup.hasUnits, setup.hasPhotos, setup.hasTags].filter(Boolean).length
@@ -325,127 +318,89 @@ function CompactSpaceCard({
   return (
     <motion.article
       data-slot="card"
-      data-selected={isSelected ? 'true' : undefined}
       whileHover={shouldReduceMotion ? undefined : { y: -2 }}
       transition={HOST_INTERACTIVE_SPRING}
       className="card wq-hs-space-card"
     >
-      {/* Left: Space Identity */}
-      <div className="wq-hs-space-card__identity">
-        <SpaceAvatar
-          spaceId={space.id}
-          spaceName={space.name}
-          avatarUrl={avatarUrl}
-          size="md"
-        />
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] wrap-anywhere text-[#173c2d]">
-              {space.name}
-            </h3>
-            <span className="wq-hs-status" data-tone={statusTone}>
-              <span aria-hidden="true" className="wq-hs-status-dot" />
-              {status.label}
-            </span>
-          </div>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] leading-snug text-[#3c4d41]">
-            <span className="inline-flex items-center gap-1 wrap-anywhere">
-              <MapPin className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+      <Link
+        href={primaryHref}
+        className="group wq-hs-space-card__link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+      >
+        {/* Left: Space Identity */}
+        <div className="wq-hs-space-card__identity">
+          <SpaceAvatar
+            spaceId={space.id}
+            spaceName={space.name}
+            avatarUrl={avatarUrl}
+            size="md"
+          />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-heading text-[18px] leading-snug font-semibold tracking-[-0.02em] wrap-anywhere text-[#173c2d] transition-colors group-hover:text-[#215c3f]">
+                {space.name}
+              </h3>
+              {showStatusBadge ? (
+                <span className="wq-hs-status" data-tone={statusTone}>
+                  <span aria-hidden="true" className="wq-hs-status-dot" />
+                  {status.label}
+                </span>
+              ) : null}
+            </div>
+            <p className="truncate text-[14px] leading-snug text-[#3c4d41]">
               {space.address}
-            </span>
-            <span className="inline-flex items-center gap-1 whitespace-nowrap">
-              <Clock className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-              {formatOpeningHours(space.opens_at, space.closes_at)}
-            </span>
-          </p>
+            </p>
+          </div>
         </div>
-      </div>
 
-      {/* Middle: Live Occupancy / Setup Visual Meter */}
-      <div className="wq-hs-space-card__meter" data-ui="space-occupancy">
-        <div className="flex items-center justify-between gap-3 text-[13px] font-medium whitespace-nowrap text-[#3c4d41]">
-          <span>{isVerified ? 'Occupancy' : 'Setup'}</span>
+        {/* Middle: Minimal Readout + Thin Bar */}
+        <div className="wq-hs-space-card__meter" data-ui="space-occupancy">
           {isVerified && metrics ? (
-            <span className="font-mono font-semibold text-[#173c2d] tabular-nums">
-              {metrics.availableUnits}/{metrics.totalUnits} open ·{' '}
-              {metrics.utilizationPercent}%
-            </span>
+            <div className="flex items-center justify-between gap-2 font-mono text-[13px] whitespace-nowrap tabular-nums">
+              <span className="font-semibold text-[#173c2d]">
+                {metrics.availableUnits}/{metrics.totalUnits} open
+              </span>
+              <span className="text-[#3c4d41]">{metrics.utilizationPercent}%</span>
+            </div>
           ) : completedCount !== null ? (
-            <span className="font-mono font-semibold text-[#173c2d] tabular-nums">
-              {completedCount}/3 steps
-            </span>
+            <div className="flex items-center justify-between gap-2 font-mono text-[13px] whitespace-nowrap tabular-nums">
+              <span className="font-semibold text-[#173c2d]">
+                {completedCount}/3 setup
+              </span>
+            </div>
           ) : null}
-        </div>
-        <svg
-          viewBox="0 0 220 12"
-          role="img"
-          aria-label={barLabel}
-          className="h-3 w-full"
-          preserveAspectRatio="none"
-        >
-          <rect x="0" y="2" width="220" height="8" rx="4" fill="#e5eddc" />
-          {barFillW > 0 && (
-            <rect
-              x="0"
-              y="2"
-              width={barFillW}
-              height="8"
-              rx="4"
-              fill={isVerified ? '#215c3f' : '#b79248'}
-            />
-          )}
-        </svg>
-      </div>
-
-      {/* Right: Focused Actions (all secondary management links live in Details) */}
-      <div className="wq-hs-space-card__ops">
-        {isVerified ? (
-          <>
-            <Link
-              href={`/host/spaces/${space.id}/occupancy`}
-              className="wq-hs-btn wq-hs-btn--primary"
-            >
-              <Users className="size-4 shrink-0" aria-hidden="true" />
-              <span>Occupancy</span>
-              <span className="sr-only"> for {space.name}</span>
-            </Link>
-
-            <Link
-              href={`/host/spaces/${space.id}/check-in`}
-              className="wq-hs-btn wq-hs-btn--outline"
-            >
-              <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-              <span>Check in</span>
-              <span className="sr-only"> for {space.name}</span>
-            </Link>
-          </>
-        ) : (
-          <Link
-            href={`/host/spaces/${space.id}/edit`}
-            className="wq-hs-btn wq-hs-btn--outline"
+          <svg
+            viewBox="0 0 220 8"
+            role="img"
+            aria-label={barLabel}
+            className="h-2 w-full"
+            preserveAspectRatio="none"
           >
-            <Pencil className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-            <span>Edit</span>
-            <span className="sr-only"> {space.name}</span>
-          </Link>
-        )}
+            <rect x="0" y="1" width="220" height="6" rx="3" fill="#e5eddc" />
+            {barFillW > 0 && (
+              <rect
+                x="0"
+                y="1"
+                width={barFillW}
+                height="6"
+                rx="3"
+                fill={isVerified ? '#215c3f' : '#b79248'}
+              />
+            )}
+          </svg>
+        </div>
 
-        <button
-          type="button"
-          onClick={onSelect}
-          aria-haspopup="dialog"
-          aria-expanded={isSelected}
-          className="wq-hs-action-link"
+        {/* Right: Single Open Cue */}
+        <span
+          aria-hidden="true"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#173c2d]/14 bg-white text-[#215c3f] transition-all group-hover:border-[#215c3f] group-hover:bg-[#215c3f] group-hover:text-[#f8f9f3]"
         >
-          <span>Details</span>
-          <span className="sr-only"> for {space.name}</span>
-          <ArrowUpRight className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-        </button>
-      </div>
+          <ArrowUpRight className="size-4.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </span>
+      </Link>
 
       {/* Full-Width Reason + Resubmit Row (only on Rejected / Taken down / Resubmitted) */}
       {(reasonLabel || canResubmit(space.status)) && (
-        <div className="col-span-full flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#173c2d]/10 px-[18px] py-3">
           {reasonLabel ? (
             <div className="min-w-0 flex-1 rounded-[12px] border border-[#ad2929]/35 bg-[#fdf3f2] px-3.5 py-2.5 text-[14px]">
               <p className="font-semibold text-[#7a1a12]">{reasonLabel}</p>
@@ -461,83 +416,6 @@ function CompactSpaceCard({
         </div>
       )}
     </motion.article>
-  )
-}
-
-/**
- * Light Worq Space Details Dialog (STORY-17, D-031, D-100):
- * Opens on /host when a Host chooses "See details", surfacing description, live
- * occupancy bar, setup checklist, public Space link, and all Space actions.
- */
-function SpaceDetailsFloatingDialog({
-  space,
-  avatarUrl,
-  setup,
-  metrics,
-  open,
-  onOpenChange,
-}: {
-  space: SpaceListItem | null
-  avatarUrl?: string | null
-  setup?: SpaceSetupStatus
-  metrics?: HostSpaceMetrics
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) {
-  if (!space) return null
-
-  const status = statusBadges[space.status]
-  const statusTone = toneForStatus(space.status)
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="flex max-h-[90vh] flex-col overflow-hidden rounded-[20px] border border-[#173c2d]/16 bg-white p-0 text-[#173c2d] shadow-hero sm:max-w-2xl"
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-[#173c2d]/12 bg-[#f8f9f3] px-5 py-4 text-[#173c2d]">
-          <div className="flex min-w-0 items-start gap-3.5">
-            <SpaceAvatar
-              spaceId={space.id}
-              spaceName={space.name}
-              avatarUrl={avatarUrl}
-              size="md"
-              tone="sage"
-              className="mt-0.5"
-            />
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="wq-hs-status" data-tone={statusTone}>
-                  <span aria-hidden="true" className="wq-hs-status-dot" />
-                  {status.label}
-                </span>
-              </div>
-              <DialogTitle className="font-heading text-[22px] leading-snug font-semibold wrap-anywhere text-[#173c2d]">
-                {space.name}
-              </DialogTitle>
-              <DialogDescription className="flex items-start gap-1.5 text-[14px] wrap-anywhere text-[#3c4d41]">
-                <MapPin
-                  className="mt-0.5 size-4 shrink-0 text-[#215c3f]"
-                  aria-hidden="true"
-                />
-                <span>{space.address}</span>
-              </DialogDescription>
-            </div>
-          </div>
-
-          <DialogClose
-            render={
-              <button type="button" className="wq-hs-btn wq-hs-btn--outline shrink-0">
-                <X aria-hidden="true" className="size-4" />
-                <span>Close</span>
-              </button>
-            }
-          />
-        </div>
-
-        <SpaceDetailsBody space={space} setup={setup} metrics={metrics} />
-      </DialogContent>
-    </Dialog>
   )
 }
 
@@ -767,7 +645,6 @@ export function SpaceList({
     (s) => s.status === 'rejected' || s.status === 'taken_down',
   )
 
-  const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<
     'all' | 'verified' | 'pending' | 'attention'
   >(() => {
@@ -814,8 +691,6 @@ export function SpaceList({
       </MotionConfig>
     )
   }
-
-  const selectedSpace = spaces.find((s) => s.id === selectedSpaceId) ?? null
 
   const tabs: ReadonlyArray<{
     key: 'all' | 'verified' | 'pending' | 'attention'
@@ -901,25 +776,17 @@ export function SpaceList({
                   avatarUrl={avatarUrlBySpaceId?.[space.id]}
                   setup={setupBySpaceId?.[space.id]}
                   metrics={analyticsBySpaceId?.[space.id]}
-                  isSelected={selectedSpaceId === space.id}
-                  onSelect={() => setSelectedSpaceId(space.id)}
+                  showStatusBadge={
+                    activeTab === 'all' ||
+                    space.status === 'rejected' ||
+                    space.status === 'taken_down'
+                  }
                 />
               ))}
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-
-      <SpaceDetailsFloatingDialog
-        space={selectedSpace}
-        avatarUrl={selectedSpace ? avatarUrlBySpaceId?.[selectedSpace.id] : undefined}
-        setup={selectedSpace ? setupBySpaceId?.[selectedSpace.id] : undefined}
-        metrics={selectedSpace ? analyticsBySpaceId?.[selectedSpace.id] : undefined}
-        open={selectedSpace !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelectedSpaceId(null)
-        }}
-      />
     </MotionConfig>
   )
 }

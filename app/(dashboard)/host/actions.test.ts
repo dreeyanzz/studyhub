@@ -167,7 +167,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
     it('creates space with default max_wait_window (60 minutes) when omitted', async () => {
       const fd = createValidSpaceFormData()
 
-      await expect(createSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=created')
+      await expect(createSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=created',
+      )
       expect(capturedInserts).toContainEqual(
         expect.objectContaining({
           table: 'spaces',
@@ -183,7 +185,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
     it('creates space with explicit max_wait_window (e.g. 30 minutes)', async () => {
       const fd = createValidSpaceFormData({ maxWaitWindowMinutes: '30' })
 
-      await expect(createSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=created')
+      await expect(createSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=created',
+      )
       expect(capturedInserts).toContainEqual(
         expect.objectContaining({
           table: 'spaces',
@@ -209,7 +213,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
         priceTier: 'standard',
       })
 
-      await expect(createSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=created')
+      await expect(createSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=created',
+      )
       expect(capturedInserts[0]?.values).toEqual(
         expect.objectContaining({
           latitude: 10.3157,
@@ -222,7 +228,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
     it('stores no pin as nulls and defaults the tier to budget (STORY-08, TSK-08.5)', async () => {
       const fd = createValidSpaceFormData({ latitude: '', longitude: '' })
 
-      await expect(createSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=created')
+      await expect(createSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=created',
+      )
       expect(capturedInserts[0]?.values).toEqual(
         expect.objectContaining({
           latitude: null,
@@ -252,7 +260,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
     it('never sends status or host_id, even when the form carries them', async () => {
       const fd = createValidSpaceFormData({ status: 'verified', host_id: 'someone-else' })
 
-      await expect(createSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=created')
+      await expect(createSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=created',
+      )
       const values = capturedInserts[0]?.values as Record<string, unknown>
       expect(values).not.toHaveProperty('status')
       expect(values).not.toHaveProperty('host_id')
@@ -280,7 +290,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
         maxWaitWindowMinutes: '45',
       })
 
-      await expect(updateSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=updated')
+      await expect(updateSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=updated',
+      )
       expect(capturedUpdates).toContainEqual(
         expect.objectContaining({
           table: 'spaces',
@@ -302,7 +314,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
         priceTier: 'premium',
       })
 
-      await expect(updateSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=updated')
+      await expect(updateSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=updated',
+      )
       expect(capturedUpdates[0]?.values).toEqual(
         expect.objectContaining({
           latitude: null,
@@ -360,7 +374,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
       statuses('verified', 'pending')
       const fd = createValidSpaceFormData({ spaceId: validSpaceId, name: 'New name' })
 
-      await expect(updateSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=reverify')
+      await expect(updateSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=reverify',
+      )
       expect(mockRevalidatePath).toHaveBeenCalledWith('/admin/verification')
       expect(mockRevalidatePath).toHaveBeenCalledWith('/host')
     })
@@ -369,7 +385,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
       statuses('verified', 'verified')
       const fd = createValidSpaceFormData({ spaceId: validSpaceId })
 
-      await expect(updateSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=updated')
+      await expect(updateSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=updated',
+      )
       expect(mockRevalidatePath).toHaveBeenCalledWith('/admin/verification')
     })
 
@@ -377,7 +395,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
       statuses('pending', 'pending')
       const fd = createValidSpaceFormData({ spaceId: validSpaceId, name: 'New name' })
 
-      await expect(updateSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=updated')
+      await expect(updateSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=updated',
+      )
     })
 
     it("reads the status and saves on the caller's own Space only, never sending status", async () => {
@@ -412,7 +432,7 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
       }
 
       await expect(resubmitSpaceAction({}, formWith(validSpaceId))).rejects.toThrow(
-        'REDIRECT:/host?notice=resubmitted',
+        'REDIRECT:/host/spaces?notice=resubmitted',
       )
       expect(capturedRpcCalls).toEqual([
         { fn: 'resubmit_space', args: { p_space_id: validSpaceId } },
@@ -511,7 +531,9 @@ describe('Host Space Actions (STORY-05, STORY-09 TSK-09.7)', () => {
       const fd = new FormData()
       fd.append('spaceId', validSpaceId)
 
-      await expect(deleteSpace({}, fd)).rejects.toThrow('REDIRECT:/host?notice=deleted')
+      await expect(deleteSpace({}, fd)).rejects.toThrow(
+        'REDIRECT:/host/spaces?notice=deleted',
+      )
       expect(capturedStorageRemoves).toContainEqual([
         `${validSpaceId}/photo1.jpg`,
         `${validSpaceId}/photo2.jpg`,

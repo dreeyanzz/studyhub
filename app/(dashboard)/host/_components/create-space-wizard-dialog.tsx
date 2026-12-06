@@ -725,7 +725,7 @@ export function CreateSpaceWizardDialog({
 
       resetWizard()
       setOpen(false)
-      router.push('/host?notice=created')
+      router.push('/host/spaces?notice=created')
       router.refresh()
     } catch {
       setSubmitError(

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
-import { Building2, Compass } from 'lucide-react'
+import { Building2, Compass, LayoutDashboard } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
@@ -20,9 +20,14 @@ function markToSpacesTransition() {
   }
 }
 
-function getSpacesCurrent(pathname: string): 'page' | 'true' | undefined {
+function getDashboardCurrent(pathname: string): 'page' | undefined {
   if (pathname === '/host') return 'page'
-  if (pathname.startsWith('/host/')) return 'true'
+  return undefined
+}
+
+function getSpacesCurrent(pathname: string): 'page' | 'true' | undefined {
+  if (pathname === '/host/spaces') return 'page'
+  if (pathname.startsWith('/host/spaces/')) return 'true'
   return undefined
 }
 
@@ -34,9 +39,17 @@ function getDiscoveryCurrent(pathname: string): 'page' | 'true' | undefined {
 
 const HOST_NAV_ITEMS = [
   {
-    id: 'spaces',
-    label: 'Spaces',
+    id: 'dashboard',
+    label: 'Dashboard',
     href: '/host',
+    icon: LayoutDashboard,
+    getCurrent: getDashboardCurrent,
+    onNavigate: undefined,
+  },
+  {
+    id: 'spaces',
+    label: 'Your Spaces',
+    href: '/host/spaces',
     icon: Building2,
     getCurrent: getSpacesCurrent,
     onNavigate: undefined,

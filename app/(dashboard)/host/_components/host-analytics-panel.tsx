@@ -1,7 +1,16 @@
 'use client'
 
-import { type ReactNode, useMemo, useRef, useState } from 'react'
+import {
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   AnimatePresence,
   MotionConfig,
@@ -15,12 +24,15 @@ import {
   ArrowUpRight,
   ChevronDown,
   ChevronUp,
+  Info,
   LayoutGrid,
   Star,
   Users,
+  X,
 } from 'lucide-react'
 
 import type { HostPortalAnalytics, HostSpaceMetrics } from '@/lib/data/host-analytics'
+import { spaceFallbackArt } from '@/lib/space/fallback-art'
 import { cn } from '@/lib/utils'
 
 import { HOST_INDICATOR_SPRING } from './host-motion'
@@ -29,9 +41,34 @@ interface HostAnalyticsPanelProps {
   analytics: HostPortalAnalytics
   section?: 'overview' | 'breakdown' | 'all'
   closingAction?: ReactNode
+  avatarUrlBySpaceId?: Record<string, string | null>
 }
 
 type BreakdownFilter = 'all' | 'verified' | 'pending' | 'attention'
+
+type InspectCardKey =
+  | 'occupancy-rate'
+  | 'reserved-held'
+  | 'mapped-units'
+  | 'average-rating'
+  | 'occupancy-by-space'
+  | 'unit-state-mix'
+
+interface InspectCardDetails {
+  kicker: string
+  title: string
+  headline: string
+  summary: string
+  formula: string
+  bullets: string[]
+}
+
+const INSPECT_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 30,
+  mass: 0.75,
+}
 
 const statusTone: Record<
   'verified' | 'pending' | 'rejected' | 'taken_down',
@@ -154,22 +191,93 @@ function WordHighlightSummary({
   )
 }
 
+const HOST_REFRESH_INTERVAL_MS = 30_000
+
 /**
  * Operational Host Analytics Suite (STORY-17, D-031, D-100):
  * Renders real Postgres occupancy, active holds, mapped units, and review averages
  * with tabular numerals, an interactive occupancy curve, a native-SVG seat-mix ring,
- * and a status-filtered Space breakdown with Framer Motion layoutId tabs.
+ * and a 30-second background refresh while the tab is visible and idle.
  */
 export function HostAnalyticsPanel({
   analytics,
   section = 'all',
   closingAction,
+  avatarUrlBySpaceId,
 }: HostAnalyticsPanelProps) {
+  const router = useRouter()
   const shouldReduceMotion = useReducedMotion()
   const [breakdownFilter, setBreakdownFilter] = useState<BreakdownFilter>('all')
   const [hoveredSpaceId, setHoveredSpaceId] = useState<string | null>(null)
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null)
   const [expandedSpaceIds, setExpandedSpaceIds] = useState<Record<string, boolean>>({})
+  const [inspectMenu, setInspectMenu] = useState<{
+    key: InspectCardKey
+    x: number
+    y: number
+  } | null>(null)
+  const inspectRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!inspectMenu) return
+    const handlePointerDown = (event: PointerEvent) => {
+      if (inspectRef.current && !inspectRef.current.contains(event.target as Node)) {
+        setInspectMenu(null)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setInspectMenu(null)
+      }
+    }
+    const handleScroll = () => setInspectMenu(null)
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('scroll', handleScroll, true)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('scroll', handleScroll, true)
+    }
+  }, [inspectMenu])
+
+  const openInspector = (key: InspectCardKey, event: ReactMouseEvent<HTMLElement>) => {
+    event.preventDefault()
+    const panelW = Math.min(360, window.innerWidth - 24)
+    const panelH = 300
+    const x = Math.max(12, Math.min(window.innerWidth - panelW - 12, event.clientX + 8))
+    const y = Math.max(12, Math.min(window.innerHeight - panelH - 12, event.clientY + 8))
+    setInspectMenu({ key, x, y })
+  }
+
+  useEffect(() => {
+    if (section === 'breakdown') return
+    let lastRefreshAt = Date.now()
+
+    const refreshIfSafe = () => {
+      if (document.visibilityState !== 'visible') return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      lastRefreshAt = Date.now()
+      router.refresh()
+    }
+
+    const timer = window.setInterval(refreshIfSafe, HOST_REFRESH_INTERVAL_MS)
+    const handleVisibility = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        Date.now() - lastRefreshAt >= HOST_REFRESH_INTERVAL_MS
+      ) {
+        refreshIfSafe()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [router, section])
 
   const spaceMetrics = useMemo(() => Object.values(analytics.bySpaceId), [analytics])
 
@@ -205,6 +313,9 @@ export function HostAnalyticsPanel({
         .map((row) => ({
           id: row.spaceId,
           label: shortSpaceLabel(row.spaceName),
+          initials: spaceFallbackArt({ id: row.spaceId, name: row.spaceName }).initials,
+          avatarUrl: avatarUrlBySpaceId?.[row.spaceId] ?? null,
+          isSpace: true,
           fullName: row.spaceName,
           utilization: row.utilizationPercent,
           occupiedAndHeld:
@@ -221,6 +332,9 @@ export function HostAnalyticsPanel({
       {
         id: `${single.spaceId}-mapped`,
         label: 'Mapped',
+        initials: 'MP',
+        avatarUrl: null,
+        isSpace: false,
         fullName: `${single.spaceName} · Total mapped`,
         utilization: 100,
         occupiedAndHeld: single.totalUnits,
@@ -230,6 +344,9 @@ export function HostAnalyticsPanel({
       {
         id: `${single.spaceId}-open`,
         label: 'Available',
+        initials: 'AV',
+        avatarUrl: null,
+        isSpace: false,
         fullName: `${single.spaceName} · Available`,
         utilization: Math.round((single.availableUnits / totalSafe) * 100),
         occupiedAndHeld: 0,
@@ -239,6 +356,9 @@ export function HostAnalyticsPanel({
       {
         id: `${single.spaceId}-in-use`,
         label: 'Occupied',
+        initials: 'OC',
+        avatarUrl: null,
+        isSpace: false,
         fullName: `${single.spaceName} · Occupied`,
         utilization: Math.round((single.occupiedUnits / totalSafe) * 100),
         occupiedAndHeld: single.occupiedUnits,
@@ -248,6 +368,9 @@ export function HostAnalyticsPanel({
       {
         id: `${single.spaceId}-held`,
         label: 'Held',
+        initials: 'HD',
+        avatarUrl: null,
+        isSpace: false,
         fullName: `${single.spaceName} · Reserved or pending`,
         utilization: Math.round((held / totalSafe) * 100),
         occupiedAndHeld: held,
@@ -255,14 +378,14 @@ export function HostAnalyticsPanel({
         total: single.totalUnits,
       },
     ]
-  }, [spaceMetrics])
+  }, [spaceMetrics, avatarUrlBySpaceId])
 
   const chartW = 600
-  const chartH = 208
+  const chartH = 224
   const padL = 44
   const padR = 40
   const padT = 32
-  const padB = 32
+  const padB = 48
   const plotW = chartW - padL - padR
   const plotH = chartH - padT - padB
 
@@ -307,6 +430,105 @@ export function HostAnalyticsPanel({
   const showOverview = section === 'overview' || section === 'all'
   const showBreakdown = section === 'breakdown' || section === 'all'
 
+  const engagedTotal =
+    analytics.occupiedUnits + analytics.reservedUnits + analytics.pendingPaymentUnits
+  const occupiedPct =
+    analytics.totalUnits > 0
+      ? Math.round((analytics.occupiedUnits / analytics.totalUnits) * 100)
+      : 0
+  const heldPct =
+    analytics.totalUnits > 0 ? Math.round((heldTotal / analytics.totalUnits) * 100) : 0
+  const availablePct =
+    analytics.totalUnits > 0
+      ? Math.round((analytics.availableUnits / analytics.totalUnits) * 100)
+      : 0
+
+  const inspectDetailsByKey: Record<InspectCardKey, InspectCardDetails> = {
+    'occupancy-rate': {
+      kicker: 'Metric inspector',
+      title: 'Occupancy rate',
+      headline: `${analytics.overallUtilizationPercent}% engaged`,
+      summary:
+        'Measures the share of your mapped units that are currently engaged — either physically occupied by a Seeker or actively held via reservation or checkout.',
+      formula: `${engagedTotal} engaged ÷ ${analytics.totalUnits} mapped units = ${analytics.overallUtilizationPercent}%`,
+      bullets: [
+        `Occupied: ${analytics.occupiedUnits} units (${occupiedPct}%)`,
+        `Reserved / pending payment: ${heldTotal} units (${heldPct}%)`,
+        `Available for immediate holds: ${analytics.availableUnits} units (${availablePct}%)`,
+        'Refreshes automatically from Supabase every 30 seconds.',
+      ],
+    },
+    'reserved-held': {
+      kicker: 'Metric inspector',
+      title: 'Reserved and held',
+      headline: `${heldTotal} active ${heldTotal === 1 ? 'hold' : 'holds'}`,
+      summary:
+        'Counts units locked by incoming Seekers who have either completed a paid reservation hold (waiting for front-desk QR check-in) or are mid-checkout.',
+      formula: `${analytics.reservedUnits} reserved + ${analytics.pendingPaymentUnits} pending payment = ${heldTotal}`,
+      bullets: [
+        `Reserved (in arrival wait window): ${analytics.reservedUnits} units`,
+        `Pending payment (Stripe checkout in progress): ${analytics.pendingPaymentUnits} units`,
+        'Units return to Available automatically if checkout expires or the wait window lapses.',
+      ],
+    },
+    'mapped-units': {
+      kicker: 'Metric inspector',
+      title: 'Mapped units',
+      headline: `${analytics.totalUnits} total units`,
+      summary:
+        'Total bookable seats, standing desks, and whole rooms placed across the 6-column snap-grid seat maps of all your Spaces.',
+      formula: `${analytics.totalSpaces} total ${analytics.totalSpaces === 1 ? 'Space' : 'Spaces'} across your Host portfolio`,
+      bullets: [
+        `Verified Spaces (live to Seekers): ${analytics.verifiedSpaces}`,
+        `Pending verification: ${analytics.pendingSpaces}`,
+        `Needs action (Rejected or Taken down): ${analytics.needsActionSpaces}`,
+        'Only units inside Verified Spaces can be discovered and held by Seekers.',
+      ],
+    },
+    'average-rating': {
+      kicker: 'Metric inspector',
+      title: 'Average rating',
+      headline:
+        analytics.averageRating !== null
+          ? `${analytics.averageRating} / 5 stars`
+          : 'No ratings yet',
+      summary:
+        'Mean star score calculated across every visible Seeker review left on your Spaces. Reviews hidden by an Administrator during moderation are excluded.',
+      formula: `Across ${analytics.totalReviews} visible ${analytics.totalReviews === 1 ? 'review' : 'reviews'}`,
+      bullets: [
+        'Seekers can submit a review after completing a check-in at one of your Spaces.',
+        'Ratings update automatically whenever new reviews are posted or moderated.',
+      ],
+    },
+    'occupancy-by-space': {
+      kicker: 'Chart inspector',
+      title: 'Occupancy by Space',
+      headline: `${coords.length} ${coords.length === 1 ? 'point' : 'Spaces'} plotted`,
+      summary:
+        'Compares live unit utilization across your top 5 busiest Spaces, ordered from highest engagement percentage on the left to lowest on the right. Each x-axis tile shows the Space logo or 2-letter monogram.',
+      formula: 'Per Space: (Occupied + Reserved + Pending Payment) ÷ Total mapped units',
+      bullets: coords.map(
+        (pt) =>
+          `${pt.fullName}: ${pt.utilization}% (${pt.occupiedAndHeld}/${pt.total} engaged, ${pt.open} open)`,
+      ),
+    },
+    'unit-state-mix': {
+      kicker: 'Chart inspector',
+      title: 'Unit state mix',
+      headline: `${analytics.overallUtilizationPercent}% used of ${analytics.totalUnits} units`,
+      summary:
+        'Proportional ring showing how all mapped units in your portfolio are currently distributed across live states.',
+      formula: `${analytics.occupiedUnits} occupied + ${heldTotal} held + ${analytics.availableUnits} available = ${analytics.totalUnits}`,
+      bullets: [
+        `Deep pine (Occupied): ${analytics.occupiedUnits} units (${occupiedPct}%) — checked in or host-marked`,
+        `Lamp brass (Reserved / held): ${heldTotal} units (${heldPct}%) — paid hold or checkout`,
+        `Emerald (Available): ${analytics.availableUnits} units (${availablePct}%) — open to book now`,
+      ],
+    },
+  }
+
+  const activeInspect = inspectMenu ? inspectDetailsByKey[inspectMenu.key] : null
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="grid gap-4">
@@ -314,7 +536,10 @@ export function HostAnalyticsPanel({
           <>
             {/* 4-Metric Operational KPI Strip (20px icons + SVG gauges) */}
             <dl className="wq-hs-kpi-grid">
-              <div className="wq-hs-kpi wq-hs-kpi--accent">
+              <div
+                onContextMenu={(e) => openInspector('occupancy-rate', e)}
+                className="wq-hs-kpi wq-hs-kpi--accent cursor-context-menu"
+              >
                 <dt className="wq-hs-kpi__head">
                   <span className="wq-hs-kpi__label">Occupancy rate</span>
                   <Activity
@@ -336,7 +561,10 @@ export function HostAnalyticsPanel({
                 </dd>
               </div>
 
-              <div className="wq-hs-kpi wq-hs-kpi--brass">
+              <div
+                onContextMenu={(e) => openInspector('reserved-held', e)}
+                className="wq-hs-kpi wq-hs-kpi--brass cursor-context-menu"
+              >
                 <dt className="wq-hs-kpi__head">
                   <span className="wq-hs-kpi__label">Reserved and held</span>
                   <Users aria-hidden="true" className="size-5 shrink-0 text-[#45360b]" />
@@ -356,7 +584,10 @@ export function HostAnalyticsPanel({
                 </dd>
               </div>
 
-              <div className="wq-hs-kpi">
+              <div
+                onContextMenu={(e) => openInspector('mapped-units', e)}
+                className="wq-hs-kpi cursor-context-menu"
+              >
                 <dt className="wq-hs-kpi__head">
                   <span className="wq-hs-kpi__label">Mapped units</span>
                   <LayoutGrid
@@ -382,7 +613,10 @@ export function HostAnalyticsPanel({
                 </dd>
               </div>
 
-              <div className="wq-hs-kpi">
+              <div
+                onContextMenu={(e) => openInspector('average-rating', e)}
+                className="wq-hs-kpi cursor-context-menu"
+              >
                 <dt className="wq-hs-kpi__head">
                   <span className="wq-hs-kpi__label">Average rating</span>
                   <Star aria-hidden="true" className="size-5 shrink-0 text-[#215c3f]" />
@@ -416,13 +650,16 @@ export function HostAnalyticsPanel({
 
             {/* Occupancy Line Chart + Unit State Mix Ring */}
             <div className="wq-hs-charts-grid">
-              <article className="card wq-hs-panel wq-hs-chart-main flex flex-col justify-between gap-3 p-4 sm:p-5">
+              <article
+                onContextMenu={(e) => openInspector('occupancy-by-space', e)}
+                className="group card wq-hs-panel wq-hs-chart-main flex cursor-context-menu flex-col justify-between gap-3 p-4 sm:p-5"
+              >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div className="min-w-0 space-y-0.5">
                     <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
                       Occupancy by Space
                     </p>
-                    <p className="text-[14px] text-[#3c4d41]">
+                    <p className="translate-y-1 text-[14px] text-[#3c4d41] opacity-0 transition-all duration-200 ease-out group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:translate-y-0">
                       {activeCoord
                         ? `${activeCoord.fullName}: ${activeCoord.utilization}% (${activeCoord.occupiedAndHeld} of ${activeCoord.total} units engaged)`
                         : 'Select or hover a point to inspect unit usage.'}
@@ -543,30 +780,95 @@ export function HostAnalyticsPanel({
                               strokeWidth="2"
                             />
 
-                            <text
-                              x={pt.x}
-                              y={chartH - 8}
-                              textAnchor="middle"
-                              className={cn(
-                                'font-mono text-[12px]',
-                                isActive
-                                  ? 'fill-[#173c2d] font-semibold'
-                                  : 'fill-[#3c4d41]',
-                              )}
-                            >
-                              {pt.label}
-                            </text>
+                            {pt.isSpace ? (
+                              <g>
+                                <defs>
+                                  <clipPath id={`space-logo-clip-${pt.id}`}>
+                                    <rect
+                                      x={pt.x - 15}
+                                      y={padT + plotH + 12}
+                                      width={30}
+                                      height={30}
+                                      rx={8}
+                                    />
+                                  </clipPath>
+                                </defs>
+                                <rect
+                                  x={pt.x - 15}
+                                  y={padT + plotH + 12}
+                                  width={30}
+                                  height={30}
+                                  rx={8}
+                                  fill={isActive ? '#215c3f' : '#e5eddc'}
+                                  stroke={isActive ? '#173c2d' : 'rgba(23, 60, 45, 0.16)'}
+                                  strokeWidth={isActive ? 1.75 : 1}
+                                />
+                                {pt.avatarUrl ? (
+                                  <>
+                                    <image
+                                      href={pt.avatarUrl}
+                                      x={pt.x - 15}
+                                      y={padT + plotH + 12}
+                                      width={30}
+                                      height={30}
+                                      preserveAspectRatio="xMidYMid slice"
+                                      clipPath={`url(#space-logo-clip-${pt.id})`}
+                                    />
+                                    <rect
+                                      x={pt.x - 15}
+                                      y={padT + plotH + 12}
+                                      width={30}
+                                      height={30}
+                                      rx={8}
+                                      fill="none"
+                                      stroke={
+                                        isActive ? '#173c2d' : 'rgba(23, 60, 45, 0.2)'
+                                      }
+                                      strokeWidth={isActive ? 2 : 1}
+                                    />
+                                  </>
+                                ) : (
+                                  <text
+                                    x={pt.x}
+                                    y={padT + plotH + 31}
+                                    textAnchor="middle"
+                                    className={cn(
+                                      'font-heading text-[11px] font-semibold tracking-[-0.02em]',
+                                      isActive ? 'fill-[#f8f9f3]' : 'fill-[#173c2d]',
+                                    )}
+                                  >
+                                    {pt.initials}
+                                  </text>
+                                )}
+                              </g>
+                            ) : (
+                              <text
+                                x={pt.x}
+                                y={chartH - 12}
+                                textAnchor="middle"
+                                className={cn(
+                                  'font-mono text-[12px]',
+                                  isActive
+                                    ? 'fill-[#173c2d] font-semibold'
+                                    : 'fill-[#3c4d41]',
+                                )}
+                              >
+                                {pt.label}
+                              </text>
+                            )}
 
                             <rect
                               x={bandLeft}
                               y={padT - 8}
                               width={bandWidth}
-                              height={plotH + 16}
+                              height={plotH + padB + 4}
                               fill="transparent"
                               className="cursor-pointer"
                               onMouseEnter={() => setHoveredSpaceId(pt.id)}
                               onClick={() => setSelectedSpaceId(pt.id)}
-                            />
+                            >
+                              <title>{pt.fullName}</title>
+                            </rect>
                           </g>
                         )
                       })}
@@ -580,12 +882,15 @@ export function HostAnalyticsPanel({
               </article>
 
               {/* Unit State Mix Ring */}
-              <article className="card wq-hs-panel wq-hs-chart-side flex flex-col justify-between gap-3 p-4 sm:p-5">
+              <article
+                onContextMenu={(e) => openInspector('unit-state-mix', e)}
+                className="group card wq-hs-panel wq-hs-chart-side flex cursor-context-menu flex-col justify-between gap-3 p-4 sm:p-5"
+              >
                 <div className="space-y-0.5">
                   <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
                     Unit state mix
                   </p>
-                  <p className="text-[14px] text-[#3c4d41]">
+                  <p className="translate-y-1 text-[14px] text-[#3c4d41] opacity-0 transition-all duration-200 ease-out group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:translate-y-0">
                     Live split across all {analytics.totalUnits} mapped units.
                   </p>
                 </div>
@@ -916,6 +1221,76 @@ export function HostAnalyticsPanel({
           </div>
         )}
       </div>
+
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {inspectMenu && activeInspect && (
+              <motion.div
+                key={inspectMenu.key}
+                ref={inspectRef}
+                role="dialog"
+                aria-label={`${activeInspect.title} explanation`}
+                initial={
+                  shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={
+                  shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.97 }
+                }
+                transition={shouldReduceMotion ? { duration: 0 } : INSPECT_SPRING}
+                style={{
+                  top: inspectMenu.y,
+                  left: inspectMenu.x,
+                  width: 'min(360px, calc(100vw - 24px))',
+                }}
+                className="fixed z-[70] overflow-hidden rounded-[16px] border border-[#173c2d]/18 bg-white text-[#173c2d] shadow-hero"
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-[#173c2d]/12 bg-[#f8f9f3] px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 font-mono text-[11px] font-medium tracking-[0.04em] text-[#3c4d41] uppercase">
+                      <Info aria-hidden="true" className="size-3.5 text-[#215c3f]" />
+                      {activeInspect.kicker}
+                    </p>
+                    <p className="mt-0.5 font-heading text-[17px] leading-snug font-semibold text-[#173c2d]">
+                      {activeInspect.title}
+                    </p>
+                    <p className="font-mono text-[12px] font-semibold text-[#215c3f] tabular-nums">
+                      {activeInspect.headline}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close metric explanation"
+                    onClick={() => setInspectMenu(null)}
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-[#173c2d]/14 bg-white text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-3 px-4 py-3.5 text-[13px] leading-relaxed text-[#3c4d41]">
+                  <p>{activeInspect.summary}</p>
+                  <p className="rounded-[10px] border border-[#173c2d]/12 bg-[#f8f9f3] px-3 py-2 font-mono text-[12px] font-medium text-[#173c2d] tabular-nums">
+                    {activeInspect.formula}
+                  </p>
+                  <ul className="space-y-1.5">
+                    {activeInspect.bullets.map((line) => (
+                      <li key={line} className="flex items-start gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#215c3f]"
+                        />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
     </MotionConfig>
   )
 }

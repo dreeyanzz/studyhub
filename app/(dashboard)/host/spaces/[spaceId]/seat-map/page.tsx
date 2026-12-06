@@ -179,7 +179,7 @@ export default async function SeatMapPage({
             <nav aria-label="Breadcrumb">
               <ol className="wq-op-crumb">
                 <li>
-                  <Link href="/host" className="wq-op-crumb__link">
+                  <Link href="/host/spaces" className="wq-op-crumb__link">
                     Your Spaces
                   </Link>
                   <span aria-hidden="true"> /</span>

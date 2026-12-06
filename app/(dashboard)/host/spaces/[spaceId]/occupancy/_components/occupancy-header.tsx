@@ -52,7 +52,7 @@ export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
       <nav aria-label="Breadcrumb">
         <ol className="wq-op-crumb">
           <li>
-            <Link href="/host" className="wq-op-crumb__link">
+            <Link href="/host/spaces" className="wq-op-crumb__link">
               Your Spaces
             </Link>
             <span aria-hidden="true"> /</span>
@@ -78,7 +78,7 @@ export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
         </div>
 
         <div className="wq-hs-header__actions">
-          <Link href="/host" className="wq-hs-btn wq-hs-btn--outline">
+          <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
             <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
             Back to Spaces
           </Link>

@@ -232,8 +232,8 @@ export function SeatMapListView({
                     <button
                       id={`move-up-${zone.id}`}
                       type="submit"
-                      aria-label={`Move ${zone.name} up`}
                       disabled={zoneIndex === 0 || isPending}
+                      aria-label={`Move ${zone.name} up`}
                       className="wq-hs-btn wq-hs-btn--outline px-2.5 disabled:opacity-40"
                     >
                       <ArrowUp className="size-4" aria-hidden="true" />
@@ -253,8 +253,8 @@ export function SeatMapListView({
                     <button
                       id={`move-down-${zone.id}`}
                       type="submit"
-                      aria-label={`Move ${zone.name} down`}
                       disabled={zoneIndex === zones.length - 1 || isPending}
+                      aria-label={`Move ${zone.name} down`}
                       className="wq-hs-btn wq-hs-btn--outline px-2.5 disabled:opacity-40"
                     >
                       <ArrowDown className="size-4" aria-hidden="true" />

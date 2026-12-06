@@ -111,7 +111,7 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
             <li>
               {/* A 48 x 48 px target, not just the text (SRS §3.2.2, #376). */}
               <Link
-                href="/host"
+                href="/host/spaces"
                 className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
               >
                 Your Spaces
@@ -140,7 +140,7 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
           </div>
 
           <Link
-            href="/host"
+            href="/host/spaces"
             // Wraps at 200% text, so the page never scrolls sideways at 360 px (§3).
             // cn() lets these win over the button's shrink-0 and whitespace-nowrap.
             className={cn(

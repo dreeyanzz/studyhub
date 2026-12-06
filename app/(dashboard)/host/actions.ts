@@ -99,7 +99,8 @@ export async function createSpace(
   }
 
   revalidatePath('/host')
-  redirect('/host?notice=created')
+  revalidatePath('/host/spaces')
+  redirect('/host/spaces?notice=created')
 }
 
 export async function updateSpace(
@@ -155,6 +156,7 @@ export async function updateSpace(
   }
 
   revalidatePath('/host')
+  revalidatePath('/host/spaces')
   revalidatePath('/spaces')
   revalidatePath(`/spaces/${spaceId.data}`)
   // A name, address or map pin change can move the Space between /admin's lists
@@ -162,7 +164,7 @@ export async function updateSpace(
   revalidatePath('/admin/verification')
   revalidatePath('/admin')
   const reverified = before?.status === 'verified' && updated.status === 'pending'
-  redirect(reverified ? '/host?notice=reverify' : '/host?notice=updated')
+  redirect(reverified ? '/host/spaces?notice=reverify' : '/host/spaces?notice=updated')
 }
 
 export type ResubmitSpaceState = {
@@ -193,9 +195,10 @@ export async function resubmitSpaceAction(
   if (error) return { formError: resubmitFailed }
 
   revalidatePath('/host')
+  revalidatePath('/host/spaces')
   revalidatePath('/admin/verification')
   revalidatePath('/admin')
-  redirect('/host?notice=resubmitted')
+  redirect('/host/spaces?notice=resubmitted')
 }
 
 // Every failed delete says the same, whatever the cause: a Space that is gone, one
@@ -274,9 +277,10 @@ export async function deleteSpace(
   }
 
   revalidatePath('/host')
+  revalidatePath('/host/spaces')
   revalidatePath('/spaces')
   revalidatePath(`/spaces/${spaceId.data}`)
-  redirect('/host?notice=deleted')
+  redirect('/host/spaces?notice=deleted')
 }
 
 export interface WizardSignedUploadInfo {
@@ -573,6 +577,7 @@ export async function finalizeCompleteSpaceAction(spaceIdInput: string): Promise
   }
 
   revalidatePath('/host')
+  revalidatePath('/host/spaces')
   revalidatePath('/admin/verification')
   revalidatePath('/admin')
   revalidatePath('/spaces')

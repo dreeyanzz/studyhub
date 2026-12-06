@@ -146,7 +146,7 @@ export function HostProfileMenu({
 
                 <div className="mt-2 space-y-0.5">
                   <Link
-                    href="/host"
+                    href="/host/spaces"
                     onClick={() => setOpen(false)}
                     className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
                   >
@@ -154,7 +154,7 @@ export function HostProfileMenu({
                       aria-hidden="true"
                       className="size-4 shrink-0 text-[#215c3f]"
                     />
-                    <span>Manage Spaces</span>
+                    <span>Your Spaces</span>
                   </Link>
                   <Link
                     href="/spaces"

@@ -273,7 +273,7 @@ export function TagForm({
           {pending ? 'Saving tags…' : 'Save tags'}
         </Button>
         <Link
-          href="/host"
+          href="/host/spaces"
           className={buttonVariants({
             variant: 'outline',
             className: 'rounded-full px-5',

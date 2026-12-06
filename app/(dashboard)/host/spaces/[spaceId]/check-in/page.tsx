@@ -142,7 +142,7 @@ export default async function HostCheckInPage({
             <nav aria-label="Breadcrumb">
               <ol className="wq-op-crumb">
                 <li>
-                  <Link href="/host" className="wq-op-crumb__link">
+                  <Link href="/host/spaces" className="wq-op-crumb__link">
                     Your Spaces
                   </Link>
                   <span aria-hidden="true"> /</span>
@@ -181,7 +181,7 @@ export default async function HostCheckInPage({
                     />
                     Occupancy
                   </Link>
-                  <Link href="/host" className="wq-hs-btn wq-hs-btn--outline">
+                  <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
                     <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
                     Back to Spaces
                   </Link>
@@ -290,7 +290,7 @@ export default async function HostCheckInPage({
                 <LayoutGrid className="size-4 shrink-0" aria-hidden="true" />
                 Occupancy
               </Link>
-              <Link href="/host" className="wq-hs-btn wq-hs-btn--outline">
+              <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
                 <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
                 Back to Spaces
               </Link>
