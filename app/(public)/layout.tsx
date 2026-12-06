@@ -2,11 +2,11 @@ import type { Metadata } from 'next'
 import { DM_Mono } from 'next/font/google'
 
 import { KitStylesheets } from '@/components/kit/kit-stylesheets'
-import { PublicTopBar } from '@/components/nav/public-top-bar'
 import { WorqThemeProvider } from '@/components/theme/worq-theme'
 
-import { PublicFooter } from './_components/public-footer'
 import { PublicKit } from './_components/public-kit'
+import { SiteFooter } from './_components/site-footer'
+import { SiteHeader } from './_components/site-header'
 import './public-kit.css'
 
 const dmMono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'] })
@@ -53,9 +53,11 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
       <KitStylesheets withWindow />
       <style>{PALETTE}</style>
       <PublicKit />
-      <PublicTopBar skipHref="#top" />
-      {children}
-      <PublicFooter />
+      <SiteHeader />
+      <main id="main-content" tabIndex={-1} className="flex-1 pt-6 outline-none">
+        {children}
+      </main>
+      <SiteFooter />
     </WorqThemeProvider>
   )
 }
