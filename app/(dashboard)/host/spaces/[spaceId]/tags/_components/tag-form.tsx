@@ -153,7 +153,7 @@ export function TagForm({
             return (
               <fieldset
                 key={category.id}
-                className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border/80 bg-card p-5 shadow-card"
+                className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border/80 bg-card p-[12px] shadow-card sm:p-5"
               >
                 <legend className="px-1 text-sm font-medium">{category.heading}</legend>
                 {options.map((tag) => (
@@ -187,7 +187,7 @@ export function TagForm({
 
       <section
         aria-labelledby="custom-tags-heading"
-        className="space-y-4 rounded-2xl border border-border/80 bg-card p-6 shadow-card"
+        className="space-y-4 rounded-2xl border border-border/80 bg-card p-[12px] shadow-card sm:p-6"
       >
         <div className="space-y-1">
           <h2

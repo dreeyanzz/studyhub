@@ -253,7 +253,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
         {/* Main Workspace Body */}
         {viewMode === 'seat_map' ? (
           <div className="grid lg:grid-cols-[1fr_360px] lg:items-start">
-            <div className="host-stage min-w-0 p-3 sm:p-6">
+            <div className="host-stage min-w-0 p-[8px] sm:p-6">
               <SeatMapGrid
                 zones={initialZones}
                 renderUnit={(unit) => {
@@ -278,7 +278,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
 
             <aside
               aria-label="Selected unit control"
-              className="space-y-3 border-t border-foreground/10 bg-card p-5 lg:sticky lg:top-[72px] lg:border-t-0 lg:border-l"
+              className="space-y-3 border-t border-foreground/10 bg-card p-[12px] sm:p-5 lg:sticky lg:top-[72px] lg:border-t-0 lg:border-l"
             >
               <h2 className="text-sm font-medium tracking-tight text-foreground">
                 Selected Unit Control
@@ -290,14 +290,14 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
                   onStateTap={handleStateTap}
                 />
               ) : (
-                <Card className="rounded-xl border border-foreground/10 p-6 text-center text-sm text-muted-foreground">
+                <Card className="rounded-xl border border-foreground/10 p-[12px] text-center text-sm text-muted-foreground sm:p-6">
                   Select a unit to set its occupancy.
                 </Card>
               )}
             </aside>
           </div>
         ) : (
-          <div className="p-4 sm:p-6">
+          <div className="p-[8px] sm:p-6">
             <OccupancyList
               zones={initialZones}
               isPending={isPending}

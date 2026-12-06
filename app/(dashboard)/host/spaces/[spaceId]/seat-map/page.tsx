@@ -225,7 +225,7 @@ export default async function SeatMapPage({
           </div>
         </div>
 
-        <div className="p-3 sm:p-6">
+        <div className="p-[8px] sm:p-6">
           {isListView ? (
             <SeatMapListView
               spaceId={space.id}

@@ -174,7 +174,7 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
 
         <section
           aria-labelledby="venue-gallery-heading"
-          className="space-y-5 rounded-[20px] border border-foreground/11 bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)] sm:p-8"
+          className="space-y-5 rounded-[20px] border border-foreground/11 bg-card p-[12px] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)] sm:p-8"
         >
           <div className="space-y-1 border-b border-foreground/10 pb-4">
             <h2

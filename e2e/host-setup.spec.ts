@@ -368,7 +368,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
       .getByRole('dialog')
       .getByRole('link', { name: `Seat map for ${name}` })
       .click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Seat map' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
     await expect(page.getByText('Pending verification')).toBeVisible()
   })
 
@@ -499,7 +499,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     )
     await page.goto(`/host/spaces/${id}/photos`)
     await page
-      .locator('input[type="file"]')
+      .locator('#photo-file-input')
       .setInputFiles({ name: 'journey.png', mimeType: 'image/png', buffer: PNG })
     await expect(page.getByText('Success', { exact: true })).toBeVisible({
       timeout: 20_000,
