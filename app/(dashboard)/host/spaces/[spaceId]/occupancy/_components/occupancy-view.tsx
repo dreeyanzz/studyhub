@@ -270,76 +270,72 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
           ) : null}
         </AnimatePresence>
 
-        {/* Main View Area */}
-        <AnimatePresence mode="wait" initial={false}>
-          {viewMode === 'seat_map' ? (
-            <motion.div
-              key="seat-map-panel"
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={HOST_SPRING}
-              className="wq-op-console"
-            >
-              <div data-ui="occupancy-map">
-                <HostSnapGrid
-                  zones={initialZones}
-                  selectedUnitId={selectedUnit?.id ?? null}
-                  layoutGroupId="host-occupancy-grid"
-                  renderUnit={(unit) => {
-                    const isSelected = selectedUnit?.id === unit.id
-                    return (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedUnitId(unit.id)}
-                        className="flex h-full w-full rounded-[8px] p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
-                        aria-label={`Select ${unit.label} (${unit.seatState.replace('_', ' ')}) to manage occupancy`}
-                        aria-pressed={isSelected}
-                      >
-                        <HostSeatTile unit={unit} interactive className="h-full w-full" />
-                      </button>
-                    )
-                  }}
-                />
-              </div>
-
-              <aside
-                aria-label="Selected unit control"
-                data-ui="occupancy-inspector"
-                className="space-y-2.5"
-              >
-                <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
-                  Selected Unit Control
-                </p>
-                {selectedUnit ? (
-                  <UnitControlCard
-                    unit={selectedUnit}
-                    isPending={isPending}
-                    onStateTap={handleStateTap}
-                  />
-                ) : (
-                  <div className="wq-hs-panel p-6 text-center text-[15px] text-[#3c4d41]">
-                    Select a unit to set its occupancy.
-                  </div>
-                )}
-              </aside>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="list-panel"
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={HOST_SPRING}
-            >
-              <OccupancyList
+        {/* Main View Area — mounts immediately on view switch so keyboard Tab enters List View on the next keystroke (D-031) */}
+        {viewMode === 'seat_map' ? (
+          <motion.div
+            key="seat-map-panel"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={HOST_SPRING}
+            className="wq-op-console"
+          >
+            <div data-ui="occupancy-map">
+              <HostSnapGrid
                 zones={initialZones}
-                isPending={isPending}
-                onStateTap={handleStateTap}
+                selectedUnitId={selectedUnit?.id ?? null}
+                layoutGroupId="host-occupancy-grid"
+                renderUnit={(unit) => {
+                  const isSelected = selectedUnit?.id === unit.id
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedUnitId(unit.id)}
+                      className="flex h-full w-full rounded-[8px] p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+                      aria-label={`Select ${unit.label} (${unit.seatState.replace('_', ' ')}) to manage occupancy`}
+                      aria-pressed={isSelected}
+                    >
+                      <HostSeatTile unit={unit} interactive className="h-full w-full" />
+                    </button>
+                  )
+                }}
               />
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+
+            <aside
+              aria-label="Selected unit control"
+              data-ui="occupancy-inspector"
+              className="space-y-2.5"
+            >
+              <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
+                Selected Unit Control
+              </p>
+              {selectedUnit ? (
+                <UnitControlCard
+                  unit={selectedUnit}
+                  isPending={isPending}
+                  onStateTap={handleStateTap}
+                />
+              ) : (
+                <div className="wq-hs-panel p-6 text-center text-[15px] text-[#3c4d41]">
+                  Select a unit to set its occupancy.
+                </div>
+              )}
+            </aside>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="list-panel"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={HOST_SPRING}
+          >
+            <OccupancyList
+              zones={initialZones}
+              isPending={isPending}
+              onStateTap={handleStateTap}
+            />
+          </motion.div>
+        )}
 
         {pendingOverride ? (
           <OverrideWarningDialog

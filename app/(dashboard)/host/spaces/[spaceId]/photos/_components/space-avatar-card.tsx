@@ -318,7 +318,7 @@ export function SpaceAvatarCard({
                   size="lg"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-heading text-[17px] font-semibold text-[#173c2d]">
+                  <p className="font-heading text-[17px] font-semibold wrap-anywhere text-[#173c2d]">
                     {spaceName}
                   </p>
                   <p className="font-mono text-[13px] text-[#3c4d41]">
@@ -335,7 +335,7 @@ export function SpaceAvatarCard({
                   size="md"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-heading text-[16px] font-semibold text-[#173c2d]">
+                  <p className="font-heading text-[16px] font-semibold wrap-anywhere text-[#173c2d]">
                     {spaceName}
                   </p>
                   <p className="font-mono text-[13px] text-[#3c4d41]">
@@ -352,7 +352,7 @@ export function SpaceAvatarCard({
                   size="sm"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold text-[#173c2d]">
+                  <p className="text-[15px] font-semibold wrap-anywhere text-[#173c2d]">
                     {spaceName}
                   </p>
                   <p className="font-mono text-[13px] text-[#3c4d41]">

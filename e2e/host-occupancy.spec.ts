@@ -768,7 +768,7 @@ test.describe('Host live occupancy control journeys (STORY-12, TSK-12.7)', () =>
     const selectedUnit = page.getByRole('complementary', {
       name: 'Selected unit control',
     })
-    await expect(selectedUnit.getByText('Seeker hold')).toBeVisible()
+    await expect(selectedUnit.getByText('Seeker hold', { exact: true })).toBeVisible()
     await expect(selectedUnit.getByText('Pending Payment')).toBeVisible()
   })
 

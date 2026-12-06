@@ -1549,6 +1549,7 @@ html:has(.wq-hs-main) {
 /* ----------------------------------------------------- Architectural Dot-Grid Canvas */
 .wq-op-canvas {
   display: grid;
+  min-width: 0;
   gap: 16px;
   padding: 18px;
   border-radius: var(--wq-r-lg);
@@ -1596,6 +1597,7 @@ html:has(.wq-hs-main) {
 
 .wq-op-zone {
   display: grid;
+  min-width: 0;
   gap: 10px;
   padding: 14px;
   border-radius: var(--wq-r-md);
@@ -1673,7 +1675,10 @@ html:has(.wq-hs-main) {
 }
 
 @media (max-width: 639px) {
-  .wq-op-cell,
+  .wq-op-cell {
+    min-width: 48px;
+  }
+
   .wq-op-tile {
     min-width: 48px;
     padding-inline: 5px;

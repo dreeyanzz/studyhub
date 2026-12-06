@@ -156,7 +156,9 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
       ).toBeVisible()
 
       await hostPage.goto(`/host/spaces/${SULOK_SPACE_ID}/occupancy`)
-      await expect(hostPage.getByText(/1\s*\/\s*3\s*units occupied/)).toBeVisible()
+      await expect(
+        hostPage.getByText(/1\s*\/\s*3\s*units occupied/).first(),
+      ).toBeVisible()
       await expect(
         hostPage.getByText(/Wait:\s+(?:<\s*1\s*min|\d+\s+min\s+left|expired)/i),
       ).toHaveCount(0)
@@ -173,7 +175,9 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
 
       // 6. Unit returns to Available (0/3 occupied) on Host occupancy view
       await hostPage.reload()
-      await expect(hostPage.getByText(/0\s*\/\s*3\s*units occupied/)).toBeVisible()
+      await expect(
+        hostPage.getByText(/0\s*\/\s*3\s*units occupied/).first(),
+      ).toBeVisible()
     } finally {
       await hostContext.close()
     }
