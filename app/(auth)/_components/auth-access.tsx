@@ -19,6 +19,7 @@ export interface AuthNotice {
 }
 
 const TAB_SPRING = { type: 'spring' as const, stiffness: 480, damping: 34 }
+const SWAP_SPRING = { type: 'spring' as const, stiffness: 260, damping: 28, mass: 0.9 }
 
 const STAGE_SLIDES = [
   {
@@ -112,192 +113,204 @@ export function AuthAccess({
       data-enter=""
     >
       <div className="wrap">
-        <div className="hero-text hero__grid wq-auth-grid grid">
-          <div className="hero__text span-5 wq-auth-form-col">
-            <div className="wq-auth-head">
-              <h1 id="auth-title" className="wq-auth-title">
-                {copy.title}
-              </h1>
-              <p className="wq-auth-sub">{copy.subtitle}</p>
-            </div>
+        <LayoutGroup id="auth-swap-layout">
+          <div className="hero-text hero__grid wq-auth-grid grid" data-auth-mode={mode}>
+            <motion.div
+              layout={shouldReduceMotion ? false : 'position'}
+              transition={shouldReduceMotion ? { duration: 0 } : SWAP_SPRING}
+              className="hero__text span-5 wq-auth-form-col"
+            >
+              <div className="wq-auth-head">
+                <h1 id="auth-title" className="wq-auth-title">
+                  {copy.title}
+                </h1>
+                <p className="wq-auth-sub">{copy.subtitle}</p>
+              </div>
 
-            <div className="wq-auth-body">
-              <div className="wq-auth-stack wq-auth-stack--compact">
-                <LayoutGroup id="auth-mode-tabs">
-                  <div
-                    className="wq-auth-tabs"
-                    role="tablist"
-                    aria-label="Account access mode"
-                  >
-                    {(
-                      [
-                        { id: 'login', label: 'Sign in' },
-                        { id: 'register', label: 'Create account' },
-                      ] as const
-                    ).map((tab) => {
-                      const selected = mode === tab.id
-                      return (
-                        <button
-                          key={tab.id}
+              <div className="wq-auth-body">
+                <div className="wq-auth-stack wq-auth-stack--compact">
+                  <LayoutGroup id="auth-mode-tabs">
+                    <div
+                      className="wq-auth-tabs"
+                      role="tablist"
+                      aria-label="Account access mode"
+                    >
+                      {(
+                        [
+                          { id: 'login', label: 'Sign in' },
+                          { id: 'register', label: 'Create account' },
+                        ] as const
+                      ).map((tab) => {
+                        const selected = mode === tab.id
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            onClick={() => switchMode(tab.id)}
+                            className={
+                              selected ? 'wq-auth-tab wq-auth-tab--active' : 'wq-auth-tab'
+                            }
+                          >
+                            {selected && (
+                              <motion.span
+                                layoutId="wq-auth-mode-pill"
+                                className="wq-auth-tab__pill"
+                                transition={
+                                  shouldReduceMotion ? { duration: 0 } : TAB_SPRING
+                                }
+                              />
+                            )}
+                            <span className="wq-auth-tab__label">{tab.label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </LayoutGroup>
+
+                  {notice && (
+                    <Alert
+                      variant={notice.variant}
+                      role={notice.role}
+                      className={
+                        notice.variant === 'destructive'
+                          ? 'wq-auth-alert wq-auth-alert--error'
+                          : 'wq-auth-alert'
+                      }
+                    >
+                      <AlertDescription>{notice.message}</AlertDescription>
+                    </Alert>
+                  )}
+
+                  <GoogleAuthButton
+                    source={mode === 'login' ? '/login' : '/register'}
+                    returnUrl={returnUrl}
+                    defaultRole={mode === 'register' ? defaultRole : undefined}
+                  />
+
+                  <AnimatePresence mode="wait" initial={false}>
+                    {mode === 'login' ? (
+                      <motion.div
+                        key="mode-login"
+                        role="tabpanel"
+                        initial={shouldReduceMotion ? false : { opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 10 }}
+                        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <LoginForm returnUrl={returnUrl} />
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="mode-register"
+                        role="tabpanel"
+                        initial={shouldReduceMotion ? false : { opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={
+                          shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -10 }
+                        }
+                        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <RegisterForm returnUrl={returnUrl} defaultRole={defaultRole} />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              layout={shouldReduceMotion ? false : 'position'}
+              transition={shouldReduceMotion ? { duration: 0 } : SWAP_SPRING}
+              className="hero__media span-6 wq-auth-stage start-7"
+              onMouseEnter={() => setPaused(true)}
+              onMouseLeave={() => setPaused(false)}
+              onFocus={() => setPaused(true)}
+              onBlur={() => setPaused(false)}
+            >
+              {STAGE_SLIDES.map((item, idx) => {
+                const isCurrent = idx === slideIndex
+                return (
+                  <motion.img
+                    key={item.src}
+                    src={item.src}
+                    alt={item.alt}
+                    width={item.width}
+                    height={item.height}
+                    aria-hidden={!isCurrent}
+                    className="wq-auth-stage__img"
+                    initial={false}
+                    animate={{
+                      opacity: isCurrent ? 1 : 0,
+                      scale: shouldReduceMotion ? 1 : isCurrent ? 1 : 1.03,
+                    }}
+                    transition={{
+                      duration: shouldReduceMotion ? 0 : 0.65,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    style={{ zIndex: isCurrent ? 1 : 0 }}
+                  />
+                )
+              })}
+              <LayoutGroup id="auth-stage-pill">
+                <motion.div
+                  layout={!shouldReduceMotion}
+                  transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
+                  className="ly-float wq-auth-float"
+                >
+                  <div className="wq-auth-float__row">
+                    <div className="wq-auth-float__name-wrap">
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        <motion.span
+                          key={slide.name}
+                          layout={shouldReduceMotion ? false : 'position'}
+                          className="ly-float__title"
+                          initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={
+                            shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }
+                          }
+                          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        >
+                          {slide.name}
+                        </motion.span>
+                      </AnimatePresence>
+                    </div>
+                    <motion.div
+                      layout={shouldReduceMotion ? false : 'position'}
+                      className="wq-auth-dots"
+                      role="tablist"
+                      aria-label="Featured Spaces"
+                    >
+                      {STAGE_SLIDES.map((item, idx) => (
+                        <motion.button
+                          key={item.name}
                           type="button"
                           role="tab"
-                          aria-selected={selected}
-                          onClick={() => switchMode(tab.id)}
+                          layout={!shouldReduceMotion}
+                          aria-selected={idx === slideIndex}
+                          aria-label={item.name}
+                          onClick={() => {
+                            setSlideIndex(idx)
+                            setStopped(true)
+                          }}
+                          whileTap={shouldReduceMotion ? undefined : { scale: 0.85 }}
+                          transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
                           className={
-                            selected ? 'wq-auth-tab wq-auth-tab--active' : 'wq-auth-tab'
+                            idx === slideIndex
+                              ? 'wq-auth-dot wq-auth-dot--active'
+                              : 'wq-auth-dot'
                           }
-                        >
-                          {selected && (
-                            <motion.span
-                              layoutId="wq-auth-mode-pill"
-                              className="wq-auth-tab__pill"
-                              transition={
-                                shouldReduceMotion ? { duration: 0 } : TAB_SPRING
-                              }
-                            />
-                          )}
-                          <span className="wq-auth-tab__label">{tab.label}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </LayoutGroup>
-
-                {notice && (
-                  <Alert
-                    variant={notice.variant}
-                    role={notice.role}
-                    className={
-                      notice.variant === 'destructive'
-                        ? 'wq-auth-alert wq-auth-alert--error'
-                        : 'wq-auth-alert'
-                    }
-                  >
-                    <AlertDescription>{notice.message}</AlertDescription>
-                  </Alert>
-                )}
-
-                <GoogleAuthButton
-                  source={mode === 'login' ? '/login' : '/register'}
-                  returnUrl={returnUrl}
-                  defaultRole={mode === 'register' ? defaultRole : undefined}
-                />
-
-                <AnimatePresence mode="wait" initial={false}>
-                  {mode === 'login' ? (
-                    <motion.div
-                      key="mode-login"
-                      role="tabpanel"
-                      initial={shouldReduceMotion ? false : { opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 10 }}
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                      <LoginForm returnUrl={returnUrl} />
+                        />
+                      ))}
                     </motion.div>
-                  ) : (
-                    <motion.div
-                      key="mode-register"
-                      role="tabpanel"
-                      initial={shouldReduceMotion ? false : { opacity: 0, x: 10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                      <RegisterForm returnUrl={returnUrl} defaultRole={defaultRole} />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="hero__media span-6 wq-auth-stage start-7"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onFocus={() => setPaused(true)}
-            onBlur={() => setPaused(false)}
-          >
-            {STAGE_SLIDES.map((item, idx) => {
-              const isCurrent = idx === slideIndex
-              return (
-                <motion.img
-                  key={item.src}
-                  src={item.src}
-                  alt={item.alt}
-                  width={item.width}
-                  height={item.height}
-                  aria-hidden={!isCurrent}
-                  className="wq-auth-stage__img"
-                  initial={false}
-                  animate={{
-                    opacity: isCurrent ? 1 : 0,
-                    scale: shouldReduceMotion ? 1 : isCurrent ? 1 : 1.03,
-                  }}
-                  transition={{
-                    duration: shouldReduceMotion ? 0 : 0.65,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  style={{ zIndex: isCurrent ? 1 : 0 }}
-                />
-              )
-            })}
-            <LayoutGroup id="auth-stage-pill">
-              <motion.div
-                layout={!shouldReduceMotion}
-                transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
-                className="ly-float wq-auth-float"
-              >
-                <div className="wq-auth-float__row">
-                  <div className="wq-auth-float__name-wrap">
-                    <AnimatePresence mode="popLayout" initial={false}>
-                      <motion.span
-                        key={slide.name}
-                        layout={shouldReduceMotion ? false : 'position'}
-                        className="ly-float__title"
-                        initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                      >
-                        {slide.name}
-                      </motion.span>
-                    </AnimatePresence>
                   </div>
-                  <motion.div
-                    layout={shouldReduceMotion ? false : 'position'}
-                    className="wq-auth-dots"
-                    role="tablist"
-                    aria-label="Featured Spaces"
-                  >
-                    {STAGE_SLIDES.map((item, idx) => (
-                      <motion.button
-                        key={item.name}
-                        type="button"
-                        role="tab"
-                        layout={!shouldReduceMotion}
-                        aria-selected={idx === slideIndex}
-                        aria-label={item.name}
-                        onClick={() => {
-                          setSlideIndex(idx)
-                          setStopped(true)
-                        }}
-                        whileTap={shouldReduceMotion ? undefined : { scale: 0.85 }}
-                        transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
-                        className={
-                          idx === slideIndex
-                            ? 'wq-auth-dot wq-auth-dot--active'
-                            : 'wq-auth-dot'
-                        }
-                      />
-                    ))}
-                  </motion.div>
-                </div>
-              </motion.div>
-            </LayoutGroup>
+                </motion.div>
+              </LayoutGroup>
+            </motion.div>
           </div>
-        </div>
+        </LayoutGroup>
       </div>
     </section>
   )

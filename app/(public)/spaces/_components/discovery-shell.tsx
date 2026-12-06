@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createClient } from '@/lib/supabase/client'
 import { FilterDrawer } from './filter-drawer'
 import { FilterPanel, toggleFilterValue } from './filter-panel'
@@ -753,6 +754,16 @@ export function DiscoveryShell({
           )}
         >
           <div className="wq-disc__map-frame">
+            <div className="wq-map-hud wq-map-hud--top" aria-hidden="true">
+              <span className="wq-map-hud__pill">
+                <span className="wq-map-hud__dot" />
+                <span>
+                  {displayedSpaces.length}{' '}
+                  {displayedSpaces.length === 1 ? 'Space' : 'Spaces'} on map
+                </span>
+              </span>
+            </div>
+
             <DiscoveryMap
               spaces={displayedSpaces}
               activeSpaceId={activeSpaceId}
@@ -766,79 +777,120 @@ export function DiscoveryShell({
               center={mapCenter}
               zoom={mapZoom}
             />
+
+            <div className="wq-map-hud wq-map-hud--bottom" aria-hidden="true">
+              <div className="wq-map-hud__pill wq-map-hud__legend">
+                <span className="wq-map-hud__legend-item">
+                  <span
+                    className="wq-map-hud__swatch"
+                    style={{ background: '#215c3f' }}
+                  />
+                  Free
+                </span>
+                <span className="wq-map-hud__legend-item">
+                  <span
+                    className="wq-map-hud__swatch"
+                    style={{ background: '#2b5d7c' }}
+                  />
+                  Budget
+                </span>
+                <span className="wq-map-hud__legend-item">
+                  <span
+                    className="wq-map-hud__swatch"
+                    style={{ background: '#9a7428' }}
+                  />
+                  Standard
+                </span>
+                <span className="wq-map-hud__legend-item">
+                  <span
+                    className="wq-map-hud__swatch"
+                    style={{ background: '#173c2d' }}
+                  />
+                  Premium
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <AnimatePresence>
-        {authPrompt && (
-          <div className="wq-auth-modal-portal">
-            <motion.button
-              type="button"
-              tabIndex={-1}
-              aria-label="Close login prompt"
-              onClick={() => setAuthPrompt(null)}
-              className="wq-drawer-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
-            />
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="wq-auth-modal-title"
-              data-testid="discovery-login-prompt"
-              className="wq-auth-modal"
-              initial={
-                shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 16 }
-              }
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={
-                shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }
-              }
-              transition={
-                shouldReduceMotion
-                  ? { duration: 0.12 }
-                  : { type: 'spring', stiffness: 380, damping: 28 }
-              }
-            >
-              <div className="wq-auth-modal__head">
-                <div className="wq-auth-modal__badge">
-                  <Lock className="size-4" aria-hidden="true" />
-                  <span>Account required</span>
-                </div>
-                <button
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {authPrompt && (
+              <div className="wq-auth-modal-portal">
+                <motion.button
                   type="button"
+                  tabIndex={-1}
                   aria-label="Close login prompt"
                   onClick={() => setAuthPrompt(null)}
-                  className="wq-drawer-sheet__close"
+                  className="wq-drawer-backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+                />
+                <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="wq-auth-modal-title"
+                  data-testid="discovery-login-prompt"
+                  className="wq-auth-modal"
+                  initial={
+                    shouldReduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.95, y: 16 }
+                  }
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={
+                    shouldReduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.96, y: 10 }
+                  }
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0.12 }
+                      : { type: 'spring', stiffness: 380, damping: 28 }
+                  }
                 >
-                  <X className="size-5" aria-hidden="true" />
-                </button>
+                  <div className="wq-auth-modal__head">
+                    <div className="wq-auth-modal__badge">
+                      <Lock className="size-4" aria-hidden="true" />
+                      <span>Account required</span>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Close login prompt"
+                      onClick={() => setAuthPrompt(null)}
+                      className="wq-drawer-sheet__close"
+                    >
+                      <X className="size-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <h3 id="wq-auth-modal-title" className="wq-auth-modal__title">
+                    {authPrompt.title}
+                  </h3>
+                  <p className="wq-auth-modal__body">{authPrompt.description}</p>
+                  <div className="wq-auth-modal__actions">
+                    <Link
+                      href={`/login?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
+                      className="btn btn--primary"
+                    >
+                      Log in{arrow}
+                    </Link>
+                    <Link
+                      href={`/register?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
+                      className="btn btn--secondary"
+                    >
+                      Create an account
+                    </Link>
+                  </div>
+                </motion.div>
               </div>
-              <h3 id="wq-auth-modal-title" className="wq-auth-modal__title">
-                {authPrompt.title}
-              </h3>
-              <p className="wq-auth-modal__body">{authPrompt.description}</p>
-              <div className="wq-auth-modal__actions">
-                <Link
-                  href={`/login?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
-                  className="btn btn--primary"
-                >
-                  Log in{arrow}
-                </Link>
-                <Link
-                  href={`/register?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
-                  className="btn btn--secondary"
-                >
-                  Create an account
-                </Link>
-              </div>
-            </motion.div>
-          </div>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </div>
   )
 }

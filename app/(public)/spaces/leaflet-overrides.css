@@ -83,3 +83,13 @@
 .leaflet-container .leaflet-control-attribution a {
   color: #173c2d;
 }
+
+@media (max-width: 639px) {
+  /* Keep zoom controls out of the top-left corner so open marker popups stay unobstructed. */
+  .leaflet-container .leaflet-top.leaflet-left {
+    top: auto;
+    bottom: 28px;
+    left: auto;
+    right: 10px;
+  }
+}

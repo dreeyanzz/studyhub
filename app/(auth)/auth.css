@@ -10,9 +10,250 @@
   flex: none;
 }
 
+.nav__bar {
+  position: relative;
+}
+
+[data-landing-theme='dark'] {
+  --surface: #1b1f29;
+  --line: rgba(248, 249, 243, 0.14);
+}
+
+[data-landing-theme='dark'] .nav {
+  background: rgba(14, 35, 26, 0.94);
+  border-bottom-color: rgba(248, 249, 243, 0.14);
+  color: #f8f9f3;
+}
+
+[data-landing-theme='dark'] .nav__logo,
+[data-landing-theme='dark'] .nav__link {
+  color: #f8f9f3;
+}
+
+[data-landing-theme='dark'] .wq-auth-tabs {
+  background: #1b1f29;
+  border-color: rgba(248, 249, 243, 0.14);
+}
+
+[data-landing-theme='dark'] .wq-auth-tab {
+  color: #b8c2cf;
+}
+
+[data-landing-theme='dark'] .wq-auth-tab--active,
+[data-landing-theme='dark'] .wq-auth-tab[aria-selected='true'] {
+  color: #f8f9f3;
+}
+
+[data-landing-theme='dark'] .wq-auth-tab__pill {
+  background: #151b23;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+[data-landing-theme='dark'] .wq-google__btn {
+  background: #151b23 !important;
+  color: #f8f9f3 !important;
+  border-color: rgba(248, 249, 243, 0.2) !important;
+}
+
+[data-landing-theme='dark'] .wq-google__btn:hover:not(:disabled) {
+  background: #1b1f29 !important;
+  border-color: #e7cb83 !important;
+}
+
+[data-landing-theme='dark'] .wq-google__sep {
+  color: #b8c2cf;
+}
+
+[data-landing-theme='dark'] .wq-role-card__title {
+  color: #f8f9f3 !important;
+}
+
+[data-landing-theme='dark'] .wq-role-card__text {
+  color: #b8c2cf !important;
+}
+
 .wq-auth-main {
+  padding-top: 0 !important;
   outline: none;
 }
+
+.hero.hero--split.wq-auth-hero {
+  position: relative;
+  min-height: 0 !important;
+  padding-top: 1.75rem !important;
+  padding-bottom: 2.25rem !important;
+  background-color: var(--l-bg, #f8f9f3);
+  background-image:
+    radial-gradient(
+      ellipse 60% 55% at 85% 15%,
+      rgba(231, 203, 131, 0.34),
+      transparent 68%
+    ),
+    radial-gradient(ellipse 55% 50% at 12% 82%, rgba(33, 92, 63, 0.16), transparent 68%),
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(248, 249, 243, 0.82) 55%,
+      rgba(229, 237, 220, 0.86) 100%
+    ),
+    url('/images/public-landing/hero-study-hall.jpg');
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    cover;
+  background-position: center;
+}
+
+.hero.hero--split.wq-auth-hero .wq-auth-title {
+  font-size: clamp(26px, 2.2vw, 32px) !important;
+  line-height: 1.14 !important;
+  margin-bottom: 6px !important;
+}
+
+.hero.hero--split.wq-auth-hero .wq-auth-sub {
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+  margin-bottom: 14px !important;
+}
+
+.hero.hero--split.wq-auth-hero .wq-auth-tabs {
+  margin-bottom: 14px !important;
+}
+
+.hero.hero--split.wq-auth-hero .wq-google {
+  gap: 10px !important;
+  margin-bottom: 12px !important;
+}
+
+.hero.hero--split.wq-auth-hero .wq-field__msg {
+  min-height: 0 !important;
+}
+
+.hero.hero--split.wq-auth-hero .wq-auth-stage {
+  max-height: calc(100vh - 140px);
+}
+
+@media (min-width: 1024px) {
+  .hero--split .wq-auth-grid[data-auth-mode='login'] .wq-auth-form-col {
+    grid-column: 1 / span 5;
+    grid-row: 1;
+  }
+
+  .hero--split .wq-auth-grid[data-auth-mode='login'] .wq-auth-stage {
+    grid-column: 7 / span 6;
+    grid-row: 1;
+  }
+
+  .hero--split .wq-auth-grid[data-auth-mode='register'] .wq-auth-stage {
+    grid-column: 1 / span 6;
+    grid-row: 1;
+  }
+
+  .hero--split .wq-auth-grid[data-auth-mode='register'] .wq-auth-form-col {
+    grid-column: 8 / span 5;
+    grid-row: 1;
+  }
+}
+
+[data-landing-theme='dark'] .hero.hero--split.wq-auth-hero {
+  background-color: #0d1117;
+  background-image:
+    radial-gradient(
+      ellipse 60% 55% at 85% 15%,
+      rgba(231, 203, 131, 0.18),
+      transparent 68%
+    ),
+    radial-gradient(ellipse 55% 50% at 12% 82%, rgba(33, 92, 63, 0.26), transparent 68%),
+    linear-gradient(
+      125deg,
+      rgba(13, 17, 23, 0.92) 0%,
+      rgba(19, 24, 31, 0.86) 55%,
+      rgba(16, 28, 24, 0.88) 100%
+    ),
+    url('/images/public-landing/hero-study-hall.jpg');
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    cover;
+  background-position: center;
+}
+
+.hero--split .wq-auth-grid .wq-auth-stage,
+.hero--split .wq-auth-grid .wq-auth-stage .frame {
+  border-radius: 10px !important;
+  clip-path: inset(0 round 10px) !important;
+}
+
+@media (max-width: 767px) {
+  .hero.hero--split.wq-auth-hero {
+    padding-top: 2.75rem !important;
+    padding-bottom: 2.5rem !important;
+  }
+}
+
+.wrap {
+  max-width: 1280px;
+}
+
+.hero--split .wq-auth-grid .wq-auth-form-col {
+  border-radius: 10px;
+  border: 1px solid var(--line, rgba(23, 60, 45, 0.12));
+  background: #ffffff;
+  padding: 24px 28px;
+  box-shadow: 0 16px 38px -20px rgba(23, 60, 45, 0.18);
+}
+
+[data-landing-theme='dark'] .hero--split .wq-auth-grid .wq-auth-form-col {
+  background: #151b23;
+  border-color: rgba(248, 249, 243, 0.14);
+  box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.55);
+}
+
+.btn,
+.wq-auth-submit,
+.wq-google__btn {
+  border-radius: 9999px !important;
+  font-family:
+    var(--font-libre-franklin),
+    system-ui,
+    -apple-system,
+    sans-serif !important;
+}
+
+.wq-field__input,
+.wq-auth-tabs,
+.wq-auth-tab__pill {
+  border-radius: 0 !important;
+}
+
+[data-landing-theme='dark'] .wq-field__input {
+  background: #0d1117 !important;
+  color: #f8f9f3 !important;
+  border-color: rgba(248, 249, 243, 0.2) !important;
+}
+
+[data-landing-theme='dark'] .wq-field__input::placeholder {
+  color: #b5c4b9 !important;
+  opacity: 1;
+}
+
+[data-landing-theme='dark'] .wq-field__pw-toggle {
+  color: #c3d3c7 !important;
+}
+
+[data-landing-theme='dark'] .wq-field__pw-toggle:hover {
+  color: #f8f9f3 !important;
+}
+
+[data-landing-theme='dark'] .wq-field__input:focus-visible {
+  outline-color: #e7cb83;
+  border-color: #e7cb83;
+  box-shadow: 0 0 0 4px rgba(231, 203, 131, 0.16);
+}
+
+/* Removed duplicate .wq-auth-main rule */
 
 /* ------------------------------------------------------------- Hero split layout */
 .hero--split .wq-auth-grid {
@@ -465,7 +706,8 @@
   height: 100%;
   min-height: 0;
   border-radius: var(--r-lg, 16px);
-  border: 1px solid var(--line, rgba(23, 60, 45, 0.14));
+  border: 1px solid color-mix(in oklab, var(--ink, #173c2d) 16%, transparent);
+  box-shadow: 0 22px 48px -22px rgba(23, 60, 45, 0.24);
   background: var(--surface, #e5eddc);
   /* clip-path, not overflow: the photos zoom 1.03 as they fade, which would make the frame a
      scroll box (STORY-17) */
@@ -502,6 +744,7 @@
   font-weight: 400;
   letter-spacing: 0.01em;
   color: inherit;
+  white-space: nowrap;
 }
 
 .wq-auth-float__row {

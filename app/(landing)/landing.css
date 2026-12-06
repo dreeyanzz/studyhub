@@ -1,25 +1,749 @@
 /*
-  The landing page's own CSS (STORY-17): only what sits inside a visual, as the taste-skill kit
-  allows. Next keeps an imported stylesheet after a client navigation, so every selector here is
-  scoped to a class only the landing page uses (wq-*, and the kit's app frame .app.ui).
+  Worq Landing Page (/, STORY-17): bespoke Spatial Studio layout built on the Worq
+  Botanical Emerald & Lamp Brass palette (D-031). Scoped to .wq2-* and the inner
+  product-ui fragments (.wq-unit, .wq-builder, .app.ui) so nothing leaks.
 */
 
-/* ------------------------------------------------------------- the Worq mark beside the name */
 .nav__logo .wq-logo {
   width: 28px;
   height: 28px;
   flex: none;
 }
 
-.hero--split .wq-hero-centered .hero__text {
-  align-self: center;
+.wq2-main {
+  background: var(--p-bg, #f8f9f3);
+  color: var(--p-ink, #173c2d);
 }
 
-/* ------------------------------------------------------------- the app frame (sections-library) */
+main.wq2-main > section.wq2-hero,
+main.wq2-main > section.wq2-sec {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------- Section 1: Hero */
+main.wq2-main > section.wq2-hero {
+  position: relative;
+  padding-top: calc(var(--nav-h, 72px) + clamp(32px, 5vw, 64px));
+  padding-bottom: clamp(48px, 6vw, 84px);
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 78% 18%,
+      rgba(221, 235, 204, 0.72),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 50% 45% at 15% 85%,
+      rgba(231, 203, 131, 0.16),
+      transparent 70%
+    ),
+    var(--p-bg, #f8f9f3);
+  border-bottom: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 10%, transparent);
+}
+
+main.wq2-main .wq2-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5.2fr) minmax(0, 6.8fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
+}
+
+.wq2-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.wq2-hero__title {
+  margin: 0;
+  font-family: var(--font-display, 'Outfit', system-ui, sans-serif);
+  font-size: clamp(2.4rem, 4.3vw, 3.85rem);
+  font-weight: 600;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+  color: var(--p-ink, #173c2d);
+  text-wrap: balance;
+}
+
+.wq2-hero__lead {
+  margin: 0;
+  max-width: 44ch;
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  line-height: 1.55;
+  color: color-mix(in oklab, var(--p-ink, #173c2d) 82%, transparent);
+}
+
+.wq2-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.wq2-btn-lg {
+  min-height: 48px;
+  padding-inline: 22px;
+}
+
+.wq2-hero__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 6px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 12%, transparent);
+}
+
+.wq2-hero__facts dt {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--p-muted, #536356);
+}
+
+.wq2-hero__facts dd {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink, #173c2d);
+}
+
+/* ------------------------------------------------------------- Interactive Hero Seat Map Card */
+.wq2-hero__stage {
+  min-width: 0;
+}
+
+.wq2-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(18px, 2.4vw, 26px);
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1.5px solid color-mix(in oklab, var(--p-ink, #173c2d) 14%, transparent);
+  box-shadow:
+    0 10px 28px -12px rgba(23, 60, 45, 0.12),
+    0 32px 64px -24px rgba(23, 60, 45, 0.22);
+}
+
+.wq2-hero-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.wq2-hero-card__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wq2-hero-card__name {
+  font-family: var(--font-display, 'Outfit', system-ui, sans-serif);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--p-ink, #173c2d);
+}
+
+.wq2-hero-card__meta {
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-muted, #536356);
+}
+
+.wq2-fresh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(33, 92, 63, 0.2);
+  background: #e5eddc;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 500;
+  color: #173c2d;
+  white-space: nowrap;
+}
+
+.wq2-fresh-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #215c3f;
+}
+
+.wq2-hero-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wq2-hero-card__tags > span {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 12%, transparent);
+  background: #f8f9f3;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #173c2d;
+}
+
+.wq2-hero-card__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 12.5px;
+  color: var(--p-muted, #536356);
+}
+
+.wq2-hero-card__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wq2-hero-card__legend > span::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--wq-fill);
+  box-shadow: inset 0 0 0 1px var(--wq-edge);
+}
+
+:is(
+  .wq2-hero-card__legend > span,
+  .wq2-seat-tile,
+  .wq2-state-badge
+)[data-st='available'] {
+  --wq-fill: #e3efd6;
+  --wq-edge: #215c3f;
+  --wq-ink: #173c2d;
+}
+:is(.wq2-hero-card__legend > span, .wq2-seat-tile, .wq2-state-badge)[data-st='pending'] {
+  --wq-fill: #f7ecc9;
+  --wq-edge: #a5802c;
+  --wq-ink: #4d380c;
+}
+:is(.wq2-hero-card__legend > span, .wq2-seat-tile, .wq2-state-badge)[data-st='reserved'] {
+  --wq-fill: #dfe9f3;
+  --wq-edge: #4c7499;
+  --wq-ink: #1f3a54;
+}
+:is(.wq2-hero-card__legend > span, .wq2-seat-tile, .wq2-state-badge)[data-st='occupied'] {
+  --wq-fill: #173c2d;
+  --wq-edge: #173c2d;
+  --wq-ink: #f8f9f3;
+}
+
+.wq2-seat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wq2-seat-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 68px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--wq-edge);
+  background: var(--wq-fill);
+  color: var(--wq-ink);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wq2-seat-tile[data-st='pending'] {
+  border-style: dashed;
+}
+
+.wq2-seat-tile:disabled {
+  cursor: default;
+  opacity: 0.86;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wq2-seat-tile:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px -10px rgba(23, 60, 45, 0.35);
+  }
+}
+
+.wq2-seat-tile:focus-visible {
+  outline: 2.5px solid #215c3f;
+  outline-offset: 2px;
+}
+
+.wq2-seat-tile[data-selected='true'] {
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4.5px #215c3f;
+}
+
+.wq2-seat-tile__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.wq2-seat-tile__top b {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.wq2-seat-tile__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wq-edge);
+}
+
+.wq2-seat-tile[data-st='occupied'] .wq2-seat-tile__dot {
+  background: #e7cb83;
+}
+
+.wq2-seat-tile__zone {
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.88;
+  line-height: 1.2;
+}
+
+.wq2-hero-card__ticket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f8f9f3;
+  border: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 14%, transparent);
+}
+
+.wq2-hero-card__ticket-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.wq2-hero-card__ticket-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wq2-hero-card__ticket-head b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--p-ink, #173c2d);
+}
+
+.wq2-state-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--wq-edge);
+  background: var(--wq-fill);
+  color: var(--wq-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wq2-hero-card__ticket-sub {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-muted, #536356);
+}
+
+.wq2-hero-card__cta {
+  min-height: 44px;
+  flex: none;
+}
+
+/* ------------------------------------------------------------- Shared Section Cadence */
+main.wq2-main > section.wq2-sec {
+  padding-block: clamp(56px, 7vw, 96px);
+  border-bottom: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 10%, transparent);
+}
+
+.wq2-sec--white {
+  background: #ffffff;
+}
+
+.wq2-sec--sage {
+  background: #e5eddc;
+}
+
+.wq2-sec--pine {
+  background:
+    radial-gradient(ellipse 65% 75% at 85% 20%, rgba(33, 92, 63, 0.55), transparent 70%),
+    #173c2d;
+  color: #f8f9f3;
+  border-bottom: 0;
+}
+
+.wq2-sec__head {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: 16px 32px;
+  align-items: end;
+  margin-bottom: clamp(28px, 3.6vw, 44px);
+}
+
+.wq2-sec__title {
+  margin: 0;
+  font-family: var(--font-display, 'Outfit', system-ui, sans-serif);
+  font-size: clamp(1.85rem, 3.1vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--p-ink, #173c2d);
+  text-wrap: balance;
+}
+
+.wq2-sec__title--inv {
+  color: #f8f9f3;
+}
+
+.wq2-muted {
+  color: var(--p-muted, #536356);
+  font-weight: 400;
+}
+
+.wq2-sec__sub {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.wq2-sec__sub p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--p-muted, #536356);
+}
+
+/* ------------------------------------------------------------- Spaces App Shell */
+.wq2-app-shell .app.ui {
+  margin-top: 0;
+  border-radius: 18px;
+  border: 1.5px solid color-mix(in oklab, var(--p-ink, #173c2d) 14%, transparent);
+  box-shadow: 0 22px 48px -24px rgba(23, 60, 45, 0.22);
+}
+
+/* ------------------------------------------------------------- Filter Bento */
+.wq2-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.wq2-bento-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 14%, transparent);
+  transition:
+    border-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wq2-bento-card:hover {
+    border-color: rgba(33, 92, 63, 0.36);
+    box-shadow: 0 18px 36px -22px rgba(23, 60, 45, 0.2);
+  }
+}
+
+.wq2-bento-card__copy h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display, 'Outfit', system-ui, sans-serif);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--p-ink, #173c2d);
+}
+
+.wq2-bento-card__copy p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--p-muted, #536356);
+}
+
+.wq2-bento-card__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f8f9f3;
+  border: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 10%, transparent);
+  overflow: hidden;
+}
+
+.wq2-bento-card__stage > .ui-panel {
+  width: 100%;
+  max-width: 360px;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------- 3-Step Hold Flow */
+.wq2-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.wq2-step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 14%, transparent);
+}
+
+.wq2-step-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.wq2-step-card__num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #215c3f;
+  color: #f8f9f3;
+  font-family: var(--font-mono, monospace);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.wq2-step-card__head h3 {
+  margin: 0;
+  font-family: var(--font-display, 'Outfit', system-ui, sans-serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--p-ink, #173c2d);
+}
+
+.wq2-step-card__body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--p-muted, #536356);
+}
+
+.wq2-step-card__visual {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.wq2-step-card__visual > .wq-step {
+  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 14%, transparent);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------- Deep Pine Host Section */
+main.wq2-main .wq2-hosts__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
+}
+
+.wq2-hosts__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.wq2-hosts__lead {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: rgba(248, 249, 243, 0.86);
+}
+
+.wq2-hosts__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.wq2-hosts__list li {
+  padding-top: 10px;
+  border-top: 1px solid rgba(248, 249, 243, 0.16);
+  font-size: 15px;
+  color: #f8f9f3;
+}
+
+.wq2-brass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: #e7cb83;
+  color: #173c2d;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.wq2-brass-btn:hover {
+  background: #f0d797;
+}
+
+.wq2-brass-btn:focus-visible {
+  outline: 2.5px solid #e7cb83;
+  outline-offset: 3px;
+}
+
+.wq2-hosts__builder {
+  min-width: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(248, 249, 243, 0.18);
+  box-shadow: 0 24px 56px -22px rgba(0, 0, 0, 0.45);
+}
+
+/* ------------------------------------------------------------- FAQ + Receipt */
+main.wq2-main .wq2-faq__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: start;
+}
+
+.wq2-faq__side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.wq2-receipt-wrap {
+  padding: 24px;
+  border-radius: 18px;
+  background: #e5eddc;
+  border: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 14%, transparent);
+  display: flex;
+  justify-content: center;
+}
+
+.wq2-faq__list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 14%, transparent);
+}
+
+.wq2-faq-item {
+  border-bottom: 1px solid color-mix(in oklab, var(--p-ink, #173c2d) 14%, transparent);
+}
+
+.wq2-faq-item__q {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 16px 4px;
+  font-family: var(--font-display, 'Outfit', system-ui, sans-serif);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--p-ink, #173c2d);
+  cursor: pointer;
+}
+
+.wq2-faq-item__q::-webkit-details-marker {
+  display: none;
+}
+
+.wq2-faq-item__icon {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.wq2-faq-item__icon::before,
+.wq2-faq-item__icon::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto 0;
+  height: 1.75px;
+  background: currentColor;
+  transform: translateY(-50%);
+  transition: transform 160ms ease;
+}
+
+.wq2-faq-item__icon::after {
+  transform: translateY(-50%) rotate(90deg);
+}
+
+.wq2-faq-item[open] .wq2-faq-item__icon::after {
+  transform: translateY(-50%) rotate(0deg);
+}
+
+.wq2-faq-item__a {
+  margin: 0;
+  padding: 0 4px 18px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--p-muted, #536356);
+}
+
+/* ------------------------------------------------------------- Inner product-ui fragments */
 .app.ui {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  margin-top: var(--s-7);
   background: var(--u-bg);
   border: 1px solid var(--u-border);
   border-radius: var(--u-r);
@@ -40,34 +764,8 @@
   border-radius: 0;
   box-shadow: none;
 }
-.app > .app__pane::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 64px;
-  background: linear-gradient(transparent, var(--u-bg));
-  pointer-events: none;
-}
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .app.ui {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  }
-}
 @media (max-width: 1023px) {
   .app.ui {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .app > .app__pane--list {
-    max-height: 252px;
-  }
-  .app > .app__pane--list::after {
-    display: none;
-  }
-  .app .ui-win__side {
-    display: none;
-  }
-  .app .ui-win__body {
     grid-template-columns: minmax(0, 1fr);
   }
   .app > .app__pane + .app__pane {
@@ -75,19 +773,7 @@
     border-top: 1px solid var(--u-line);
   }
 }
-@media (max-width: 639px) {
-  .app.ui {
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .app > .app__pane--list {
-    display: none;
-  }
-  .app > .app__pane + .app__pane {
-    border-top: 0;
-  }
-}
 
-/* ------------------------------------------------------------- a drawn window */
 .wq-window,
 .wq-open,
 .wq-step,
@@ -126,8 +812,6 @@
   font-size: 13px;
   color: var(--u-muted);
 }
-
-/* the four unit states (STORY-07): green, brass, blue and forest */
 .wq-legend {
   display: flex;
   flex-wrap: wrap;
@@ -168,7 +852,6 @@
   --wq-edge: #173c2d;
   --wq-ink: #f8f9f3;
 }
-
 .wq-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) 18px minmax(0, 1fr);
@@ -186,6 +869,7 @@
   background: var(--wq-fill);
   color: var(--wq-ink);
   box-shadow: inset 0 0 0 1px var(--wq-edge);
+  font-variant-numeric: tabular-nums;
 }
 .wq-unit[data-st='pending'] {
   box-shadow: none;
@@ -197,7 +881,6 @@
   font-size: 14px;
   line-height: 1;
 }
-/* the state's mark in the tile's lower corner; the legend names the states */
 .wq-unit::after {
   content: '';
   align-self: flex-end;
@@ -214,8 +897,6 @@
     inset 0 0 0 2px var(--wq-edge),
     0 0 0 3px color-mix(in oklab, var(--wq-edge) 28%, transparent);
 }
-
-/* the hold panel */
 .wq-hold {
   display: flex;
   flex-direction: column;
@@ -234,65 +915,13 @@
 .wq-hold__row b {
   color: var(--u-ink);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .wq-hold__act {
   border-bottom: 0;
   padding-bottom: 0;
 }
 
-/* ------------------------------------------------------------- the hero's window */
-.wq-hero-media {
-  display: flex;
-  align-items: flex-start;
-  padding: 40px 0 0 40px;
-}
-.wq-hero-media > .wq-window {
-  width: calc(100% + 1px);
-  min-height: calc(100% + 40px);
-  border-radius: var(--u-r) 0 0 0;
-}
-.wq-hero-media > .wq-window .wq-grid {
-  grid-auto-rows: 76px;
-}
-/* the float card sits on the window, 24px in from its left edge */
-.wq-hero-media > .ly-float {
-  left: 64px;
-}
-@media (max-width: 1023px) {
-  .wq-hero-media {
-    padding: 24px 0 0 24px;
-  }
-  .wq-hero-media > .ly-float {
-    left: 48px;
-  }
-  .wq-hero-media > .wq-window .wq-grid {
-    grid-auto-rows: 56px;
-  }
-}
-@media (max-width: 639px) {
-  .wq-hero-media {
-    padding: 16px 0 0 16px;
-  }
-  .wq-hero-media > .ly-float {
-    left: 32px;
-    right: 16px;
-  }
-  .wq-hero-media .wq-tags {
-    display: none;
-  }
-  .wq-hero-media > .wq-window .wq-grid {
-    grid-auto-rows: 40px;
-    gap: 6px;
-  }
-}
-
-/* ------------------------------------------------------------- the filter panels */
-.wq-fit {
-  --fit-max: 400px;
-  --ax: max(24px, 50% - 200px);
-  --ay: 40px;
-  --ay-sm: 24px;
-}
 .wq-mini {
   display: flex;
   flex-direction: column;
@@ -347,19 +976,20 @@
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  width: var(--v);
-  border-radius: inherit;
+  width: 24%;
+  border-radius: 3px;
   background: var(--u-accent);
 }
-.wq-range i {
+.wq-range::after {
+  content: '';
   position: absolute;
   top: 50%;
-  left: var(--v);
-  width: 18px;
-  height: 18px;
+  left: 24%;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: var(--u-bg);
-  box-shadow: 0 0 0 2px var(--u-accent);
+  background: #fff;
+  border: 2px solid var(--u-accent);
   transform: translate(-50%, -50%);
 }
 .wq-mini__list {
@@ -419,104 +1049,161 @@
 .wq-stars svg {
   width: 22px;
   height: 22px;
+  flex: none;
   fill: var(--u-fill-3);
 }
 .wq-stars svg[data-on] {
   fill: #b79248;
 }
 
-/* ------------------------------------------------------------- the hold, step by step */
-.mo-pc__visual > .wq-step {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  border-radius: inherit;
+.wq-radius__line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--u-muted);
 }
-[data-moment='pinned-chapters']:not(.is-live) .mo-pc__visual > .wq-step {
-  aspect-ratio: 4 / 3;
-  max-height: 30svh;
+.wq-radius__line b {
+  color: var(--u-ink);
+  font-weight: 500;
 }
-@media (max-width: 639px) {
-  [data-moment='pinned-chapters']:not(.is-live) .mo-pc__visual > .wq-step {
-    aspect-ratio: auto;
-    max-height: none;
-  }
-  /* a phone stacks the three steps, so each window is drawn tighter to keep the section at two
-     screens: no legend, shorter seat rows, a smaller clock and QR */
-  .mo-pc__visual .wq-legend {
-    display: none;
-  }
-  .mo-pc__visual .wq-window__body {
-    gap: 10px;
-    padding: 14px;
-  }
-  .mo-pc__visual .wq-grid {
-    grid-auto-rows: 44px;
-  }
-  .mo-pc__visual .wq-pay__clock {
-    font-size: 40px;
-  }
-  .mo-pc__visual .wq-qr {
-    width: 96px;
-    height: 96px;
-  }
-  .mo-pc__visual .wq-ticket__token {
-    font-size: 18px;
-  }
+.wq-radius__track {
+  position: relative;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--u-line);
 }
-.wq-pay,
-.wq-ticket {
-  align-items: flex-start;
+.wq-radius__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24%;
+  border-radius: 99px;
+  background: var(--u-accent);
+}
+.wq-radius__thumb {
+  position: absolute;
+  top: 50%;
+  left: 24%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--u-accent);
+  transform: translate(-50%, -50%);
+}
+.wq-radius__stops {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--u-muted);
+}
+.wq-review__stars {
+  color: #b79248;
+  letter-spacing: 0.08em;
+}
+.wq-review__quote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--u-ink);
+}
+.wq-review__by {
+  font-size: 12px;
+  color: var(--u-muted);
+}
+
+.wq-step__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--u-line);
+  font-size: 12px;
+  color: var(--u-muted);
+}
+.wq-step__top b {
+  color: var(--u-ink);
+  font-weight: 500;
+}
+.wq-step__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.wq-step__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 52px;
+}
+.wq-pay__amount {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--u-ink);
+}
+.wq-pay__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--u-muted);
 }
 .wq-pay__state {
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 99px;
   background: var(--wq-fill);
   color: var(--wq-ink);
-  box-shadow: inset 0 0 0 1px var(--wq-edge);
+  font-size: 12px;
+  font-weight: 500;
 }
-.wq-pay__clock {
-  font-family: var(--font-mono);
-  font-size: 56px;
-  line-height: 1;
-  letter-spacing: -0.02em;
+.wq-pay__track {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--u-line);
+  overflow: hidden;
+}
+.wq-pay__track > span {
+  display: block;
+  width: 68%;
+  height: 100%;
+  background: #b79248;
+}
+.wq-arrive__ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--u-surface);
+  font-size: 12px;
+  color: var(--u-muted);
+}
+.wq-arrive__ticket b {
   color: var(--u-ink);
+  font-weight: 500;
 }
-.wq-pay .wq-hold,
-.wq-ticket .wq-hold {
-  align-self: stretch;
-}
-.wq-pay__btn {
-  height: 36px;
-  padding: 0 14px;
-  font-size: 14px;
+.wq-arrive__qr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--u-line);
+  font-size: 12px;
+  color: var(--u-muted);
 }
 .wq-qr {
-  width: 132px;
-  height: 132px;
-  fill: var(--u-ink);
-}
-.wq-ticket__token {
-  font-family: var(--font-mono);
-  font-size: 22px;
-  letter-spacing: 0.08em;
+  width: 44px;
+  height: 44px;
+  flex: none;
   color: var(--u-ink);
 }
 
-/* ------------------------------------------------------------- the Host's builder */
-.wq-builder-frame {
-  padding: 48px 0 0 48px;
-}
-.wq-builder-frame > .wq-builder {
-  position: relative;
-  height: calc(100% + 1px);
-  border-radius: var(--u-r) 0 0 0;
-}
 .wq-builder__body {
   display: flex;
   flex: 1 1 auto;
@@ -552,6 +1239,7 @@
   background-color: var(--u-fill);
   background-image: radial-gradient(circle, var(--u-line-2) 1px, transparent 1.2px);
   background-size: 18px 18px;
+  overflow: hidden;
 }
 .wq-builder__canvas .wq-grid {
   grid-auto-rows: 52px;
@@ -563,224 +1251,86 @@
   left: calc(12px + 50%);
   width: 64px;
   height: 52px;
-  display: grid;
-  place-items: center;
   border-radius: 8px;
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--u-accent-text);
-  outline: 1.5px dashed var(--u-accent);
-  background: color-mix(in oklab, var(--u-accent) 10%, transparent);
-}
-.wq-note {
-  position: absolute;
-  right: 24px;
-  bottom: 24px;
+  border: 1.5px dashed #4f8a5f;
+  background: color-mix(in oklab, #e3efd6 55%, transparent);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--u-bg);
-  box-shadow:
-    0 0 0 1px var(--u-line),
-    0 8px 24px color-mix(in oklab, var(--u-sh) 40%, transparent);
-  font-size: 13px;
-}
-.wq-note > span:last-child {
-  display: flex;
-  flex-direction: column;
-}
-.wq-note b {
+  justify-content: center;
+  font-size: 12px;
   font-weight: 500;
-  color: var(--u-ink);
+  color: #173c2d;
 }
-.wq-note i {
-  font-style: normal;
+.wq-note {
+  font-size: 12px;
   color: var(--u-muted);
 }
-@media (max-width: 1023px) {
-  .wq-builder-frame {
-    padding: 24px 0 0 24px;
-  }
-  .wq-builder__tools {
-    display: none;
-  }
+.wq-builder__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--u-line);
+  font-size: 13px;
+  color: var(--u-muted);
 }
-@media (max-width: 639px) {
-  .wq-note {
-    display: none;
-  }
-}
-
-/* ------------------------------------------------------------- the Host section's facts */
-.wq-facts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-.wq-facts li {
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-/* ------------------------------------------------------------- the hold's receipt beside the FAQ */
-.wq-receipt-frame {
-  margin-top: var(--s-6);
-  padding: 32px;
-}
-/* one screen of content at 1024 and up (100svh less the section's 120px top and 72px bottom), so the
-   gaps above and below the FAQ match the page's other sections */
-@media (min-width: 1024px) {
-  .wq-faq-grid {
-    min-height: calc(100svh - 192px);
-  }
-  .wq-faq-side {
-    display: flex;
-    flex-direction: column;
-  }
-  .wq-faq-side > .wq-receipt-frame {
-    flex: 1 1 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .wq-builder-frame {
-    height: calc(100svh - 192px);
-  }
-  /* the builder's canvas fills its window: taller rows, the ghost unit one row lower */
-  .wq-builder__canvas .wq-grid {
-    grid-auto-rows: 72px;
-    grid-template-rows: repeat(4, 72px);
-  }
-  .wq-builder__canvas .wq-ghost {
-    top: calc(12px + 3 * 80px);
-    height: 72px;
-  }
-  /* the filter fragments a size up, so a stretched panel holds its fragment rather than ground */
-  #filters .wq-fit {
-    --ax: max(24px, 50% - 250px);
-    --ay: 72px;
-  }
-  #filters .wq-fit > .ui {
-    zoom: 1.25;
-  }
+.wq-builder__foot b {
+  color: var(--u-ink);
+  font-weight: 500;
 }
 .wq-receipt {
+  width: 100%;
   max-width: 400px;
 }
-@media (max-width: 639px) {
-  .wq-receipt-frame {
-    padding: 16px;
-  }
-}
-
-/* the Spaces list's "Full" chip in ink, so it reads at 4.5:1 */
 .app .ui-win__st.is-done {
   color: var(--u-text-2);
 }
 
-/* on a phone the filter fragments run out through their short panels (four stacked cards stay in two
-   screens), under the fade */
+/* ------------------------------------------------------------- Responsive */
+@media (max-width: 1023px) {
+  main.wq2-main .wq2-hero__grid,
+  .wq2-sec__head,
+  main.wq2-main .wq2-hosts__grid,
+  main.wq2-main .wq2-faq__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wq-builder__tools {
+    display: none;
+  }
+  .wq2-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wq2-bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 639px) {
-  #filters .panel {
-    --p-h: 200px;
+  .wq2-hero__facts {
+    grid-template-columns: minmax(0, 1fr);
   }
-  #filters .wq-fit {
-    --ay-sm: 28px;
-  }
-}
-
-/* a link in a section head keeps its own width, not the head's */
-.section-head > .link {
-  justify-self: start;
-}
-
-/* a phone stacks the filter cards and the hold's steps into two screens each: exactly two, so the next
-   section's heading never shows in the second screen (the moment's own CSS asks for one screen) */
-@media (max-width: 639px) {
-  main > #how-it-works:not(.is-live) {
-    min-height: 200vh;
-    min-height: 200lvh;
-  }
-}
-
-/* a tablet (640-1023): the moment is not live, so the hold's steps stack in the section's two screens
-   (the moment's own CSS asks for one), each window at its own height rather than clipped to 4:3; the
-   filter rows stretch to their screens as they do from 1024; the FAQ's questions run two-up */
-@media (min-width: 640px) and (max-width: 1023px) {
-  main > #how-it-works:not(.is-live) {
-    min-height: 200vh;
-    min-height: 200svh;
-  }
-  [data-moment='pinned-chapters']:not(.is-live) .mo-pc__visual > .wq-step {
-    aspect-ratio: auto;
-    max-height: none;
-  }
-  #filters > .wrap > .grid:last-child,
-  #filters > .wrap > .group > .grid:last-child {
-    align-self: stretch;
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  #faq .faq {
-    display: grid;
+  .wq2-seat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
-    column-gap: var(--gut);
   }
-  #faq .faq > .faq__item:nth-child(2) {
-    padding-top: 0;
+  .wq2-hero-card__cta {
+    width: 100%;
   }
-  /* the steps spread through the two screens, and the receipt's frame takes the FAQ's spare height,
-     so neither section ends on a band of empty ground */
-  #how-it-works > .wrap,
-  #how-it-works .mo-pc__text,
-  #faq > .wrap,
-  #faq .wq-faq-side {
-    display: flex;
-    flex-direction: column;
+  .wq-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 10px minmax(0, 1fr);
+    gap: 5px;
   }
-  #how-it-works .mo-pc__text,
-  #how-it-works .mo-pc__steps,
-  #faq .wq-faq-grid,
-  #faq .wq-faq-side,
-  #faq .wq-receipt-frame {
-    flex: 1 1 auto;
-  }
-  #how-it-works .mo-pc__steps {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-evenly;
-  }
-  #faq .wq-faq-grid {
-    grid-template-rows: 1fr auto;
-  }
-  #faq .wq-receipt-frame {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  /* and the Host's builder takes the Hosts section's */
-  #hosts > .wrap {
-    display: flex;
-    flex-direction: column;
-  }
-  #hosts > .wrap > .grid {
-    flex: 1 1 auto;
-    grid-template-rows: auto 1fr;
-  }
-  #hosts .wq-builder-frame {
-    min-height: 360px;
+  .wq-unit {
+    padding: 6px;
   }
 }
 
-/* a small laptop (1024-1279): the hero's window is shorter, so its seat rows are too, and the float
-   card sits under the grid rather than over its units */
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .wq-hero-media > .wq-window .wq-grid {
-    grid-auto-rows: 56px;
+@media (prefers-reduced-motion: reduce) {
+  .wq2-seat-tile,
+  .wq2-bento-card,
+  .wq2-brass-btn,
+  .wq2-faq-item__icon::after {
+    transition: none;
   }
 }

@@ -1,5 +1,5 @@
-import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
+import type { Metadata } from 'next'
 import { connection } from 'next/server'
 
 import { DiscoveryShell } from '@/app/(public)/spaces/_components/discovery-shell'
@@ -72,49 +72,53 @@ export default async function SpacesPage() {
       </section>
 
       <section
-        className="section ground-surface statement wq-fresh-section"
+        className="wq-fresh-section"
         id="host-updated"
-        style={{ '--h': 1, '--hm': 1 } as CSSProperties}
         aria-labelledby="freshness-h"
       >
-        <div className="wrap">
-          <h2
-            id="freshness-h"
-            className="mo-lt__type"
-            data-moment="liquid-type"
-            data-moment-opts='{"strength": 0.9}'
-          >
-            Host-updated seat maps
-          </h2>
-          <div className="wq-fresh-grid grid">
-            <p className="span-5 wq-fresh-lead">
+        <div className="wrap wq-fresh-wrap">
+          <div className="wq-fresh-head">
+            <div className="wq-fresh-title-col">
+              <span className="wq-fresh-eyebrow">
+                <span className="wq-fresh-dot" aria-hidden="true" />
+                Live availability
+              </span>
+              <h2 id="freshness-h" className="wq-fresh-h2">
+                Host-updated seat maps
+              </h2>
+            </div>
+            <p className="wq-fresh-lead">
               Each timestamp records when the Host last confirmed that unit. Holds, lapses
               and check-ins never move it, so you know how recent the map is before you
               travel.
             </p>
-            <ul className="span-6 wq-fresh-rows start-7">
-              <li>
-                <b>Availability source</b>
-                <span>
-                  Hosts update walk-ins in one tap; active holds lock units automatically.
-                </span>
-              </li>
-              <li>
-                <b>Curated filters</b>
-                <span>
-                  Match Wi-Fi speed, outlets, noise level, air conditioning, hours, price
-                  tier and unit type.
-                </span>
-              </li>
-              <li>
-                <b>Hold terms</b>
-                <span>
-                  ₱50 reservation fee, 10-minute payment window, and a 15 to 120-minute
-                  wait window.
-                </span>
-              </li>
-            </ul>
           </div>
+
+          <ul className="wq-fresh-cards">
+            <li className="wq-fresh-card">
+              <span className="wq-fresh-card__num">01 · SOURCE</span>
+              <h3>Availability source</h3>
+              <p>
+                Hosts update walk-ins in one tap; active holds lock units automatically.
+              </p>
+            </li>
+            <li className="wq-fresh-card">
+              <span className="wq-fresh-card__num">02 · FILTERS</span>
+              <h3>Curated filters</h3>
+              <p>
+                Match Wi-Fi speed, outlets, noise level, air conditioning, hours, price
+                tier and unit type.
+              </p>
+            </li>
+            <li className="wq-fresh-card">
+              <span className="wq-fresh-card__num">03 · TERMS</span>
+              <h3>Hold terms</h3>
+              <p>
+                ₱50 reservation fee, 10-minute payment window, and a 15 to 120-minute wait
+                window.
+              </p>
+            </li>
+          </ul>
         </div>
       </section>
     </main>

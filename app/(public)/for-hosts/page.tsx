@@ -69,19 +69,12 @@ export default function ForHostsPage() {
         aria-labelledby="hosts-hero-title"
         className="relative overflow-hidden border-b border-border/80 bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,rgba(221,235,204,0.72),transparent_70%)]"
       >
-        <div className="mx-auto grid w-full grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12 lg:px-8 lg:py-20">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 sm:py-18 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14 lg:px-8 lg:py-24">
           <div className="min-w-0 space-y-6">
-            <EditorialReveal immediate y={10}>
-              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-white/85 px-3.5 py-1.5 font-mono text-xs font-semibold tracking-wider text-primary uppercase shadow-2xs backdrop-blur-sm">
-                <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
-                <span>For study &amp; co-working Hosts</span>
-              </p>
-            </EditorialReveal>
-
-            <EditorialReveal immediate delay={0.07} y={14}>
+            <EditorialReveal immediate delay={0.04} y={14}>
               <h1
                 id="hosts-hero-title"
-                className="max-w-[16ch] font-heading text-4xl leading-[1.06] font-bold tracking-[-0.03em] text-balance text-foreground sm:text-5xl lg:text-[3.4rem]"
+                className="max-w-[16ch] font-heading text-4xl leading-[1.04] font-bold tracking-[-0.03em] text-balance text-foreground sm:text-5xl lg:text-[3.5rem]"
               >
                 Your Space, mapped <span className="text-primary">for focused work.</span>
               </h1>
@@ -94,54 +87,50 @@ export default function ForHostsPage() {
               </p>
             </EditorialReveal>
 
-            <EditorialReveal immediate delay={0.19} y={10}>
-              <div className="flex flex-wrap items-center gap-3">
-                <EditorialInteractive lift={-1.5}>
-                  <Link
-                    href="/register?role=host"
-                    className="group inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl bg-brass px-6 py-3 text-sm font-bold whitespace-normal text-brass-foreground shadow-sm transition-colors hover:bg-brass-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    Become a Host
-                    <ArrowRight
-                      className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </EditorialInteractive>
-                <EditorialInteractive lift={-1.5}>
-                  <Link
-                    href="/login"
-                    className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-border bg-white/90 px-5 py-3 text-sm font-semibold whitespace-normal text-foreground shadow-2xs transition-colors hover:border-primary/45 hover:bg-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    Host sign in
-                  </Link>
-                </EditorialInteractive>
-              </div>
-            </EditorialReveal>
-
-            <EditorialReveal immediate delay={0.24} y={8}>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border/80 pt-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <EditorialInteractive lift={-1.5}>
                 <Link
-                  href="/spaces"
-                  className="group inline-flex min-h-12 min-w-12 items-center gap-1.5 text-sm font-semibold whitespace-normal text-primary underline-offset-4 hover:underline focus-visible:rounded-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  href="/register?role=host"
+                  className="group inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-brass px-6 py-3 text-sm font-bold whitespace-normal text-brass-foreground shadow-sm transition-colors hover:bg-brass-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  See Verified Spaces on the map
+                  Become a Host
                   <ArrowRight
                     className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
                     aria-hidden="true"
                   />
                 </Link>
-                {/* Honest about verification (D-037). */}
-                <p className="text-sm text-muted-foreground">
-                  Reviewed by an Administrator before going public.
-                </p>
-              </div>
-            </EditorialReveal>
+              </EditorialInteractive>
+              <EditorialInteractive lift={-1.5}>
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold whitespace-normal text-foreground shadow-2xs transition-colors hover:border-primary/45 hover:bg-surface-subtle focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Host sign in
+                </Link>
+              </EditorialInteractive>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border/80 pt-5">
+              <Link
+                href="/spaces"
+                className="group inline-flex min-h-12 min-w-12 items-center gap-1.5 text-sm font-semibold whitespace-normal text-primary underline-offset-4 hover:underline focus-visible:rounded-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                See Verified Spaces on the map
+                <ArrowRight
+                  className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+              {/* Honest about verification (D-037). */}
+              <p className="text-sm text-muted-foreground">
+                Reviewed by an Administrator before going public.
+              </p>
+            </div>
           </div>
 
           <EditorialReveal immediate delay={0.12} y={18} className="min-w-0">
-            <figure className="rounded-3xl border border-white/95 bg-white/92 p-3 shadow-hero backdrop-blur-xl">
-              <div className="overflow-hidden rounded-2xl bg-secondary">
+            <figure className="rounded-none border border-white/95 bg-white/92 p-3 shadow-hero backdrop-blur-xl">
+              <div className="overflow-hidden rounded-none bg-secondary">
                 <Image
                   src="/images/public-landing/library.webp"
                   alt="Rows of study desks inside a quiet, well-lit reading room"
@@ -161,7 +150,7 @@ export default function ForHostsPage() {
                     Works on any phone or laptop.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-accent px-3 py-1 font-mono text-xs font-semibold text-accent-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-none border border-primary/20 bg-accent px-3 py-1 font-mono text-xs font-semibold text-accent-foreground">
                   <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
                   Verified Spaces
                 </span>
@@ -173,12 +162,9 @@ export default function ForHostsPage() {
 
       {/* Section 2: Interactive Host Front-Desk Preview */}
       <section aria-labelledby="host-desk-title" className="py-16 lg:py-24">
-        <div className="mx-auto w-full space-y-12 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
           <EditorialReveal className="grid grid-cols-1 items-end gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div className="min-w-0 space-y-3">
-              <p className="inline-block rounded-full bg-accent px-3 py-0.5 font-mono text-xs font-semibold tracking-wider text-accent-foreground uppercase">
-                01 / The Host portal
-              </p>
+            <div className="min-w-0">
               <h2
                 id="host-desk-title"
                 className="max-w-[20ch] font-heading text-3xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-foreground sm:text-4xl"
@@ -202,11 +188,8 @@ export default function ForHostsPage() {
         aria-labelledby="host-onboarding-title"
         className="border-y border-border/80 bg-surface-subtle/75 py-16 lg:py-24"
       >
-        <div className="mx-auto w-full space-y-10 px-4 sm:px-6 lg:px-8">
-          <EditorialReveal className="space-y-3">
-            <p className="inline-block rounded-full bg-accent px-3 py-0.5 font-mono text-xs font-semibold tracking-wider text-accent-foreground uppercase">
-              02 / From sign-up to Verified
-            </p>
+        <div className="mx-auto w-full max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
+          <EditorialReveal>
             <h2
               id="host-onboarding-title"
               className="max-w-[24ch] font-heading text-3xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-foreground sm:text-4xl"
@@ -224,11 +207,11 @@ export default function ForHostsPage() {
               <EditorialStaggerItem
                 key={step.number}
                 as="li"
-                className="space-y-3 rounded-3xl border border-border/80 bg-card p-6 shadow-card"
+                className="space-y-3 rounded-none border border-border/80 bg-card p-6 shadow-card"
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-10 items-center justify-center rounded-xl bg-accent font-mono text-sm font-bold text-primary"
+                  className="inline-flex size-10 items-center justify-center rounded-none bg-accent font-mono text-sm font-bold text-primary"
                 >
                   {step.number}
                 </span>
@@ -246,11 +229,8 @@ export default function ForHostsPage() {
 
       {/* Section 4: Honest Host Ground Rules / FAQ */}
       <section aria-labelledby="host-faq-title" className="py-16 lg:py-24">
-        <div className="mx-auto w-full space-y-10 px-4 sm:px-6 lg:px-8">
-          <EditorialReveal className="space-y-3">
-            <p className="inline-block rounded-full bg-accent px-3 py-0.5 font-mono text-xs font-semibold tracking-wider text-accent-foreground uppercase">
-              03 / Ground rules
-            </p>
+        <div className="mx-auto w-full max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
+          <EditorialReveal>
             <h2
               id="host-faq-title"
               className="max-w-[22ch] font-heading text-3xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-foreground sm:text-4xl"
@@ -267,7 +247,7 @@ export default function ForHostsPage() {
             {HOST_FAQ.map((item) => (
               <EditorialStaggerItem
                 key={item.question}
-                className="space-y-2.5 rounded-3xl border border-border/80 bg-card p-6 shadow-card"
+                className="space-y-2.5 rounded-none border border-border/80 bg-card p-6 shadow-card"
               >
                 <dt className="font-heading text-lg font-semibold text-foreground">
                   {item.question}
@@ -290,11 +270,8 @@ export default function ForHostsPage() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_80%_20%,rgba(33,92,63,0.45),transparent_70%)]"
         />
-        <EditorialReveal className="relative mx-auto flex w-full flex-col items-start justify-between gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+        <EditorialReveal className="relative mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
           <div className="max-w-2xl space-y-3">
-            <p className="font-mono text-xs font-semibold tracking-widest text-brass uppercase">
-              Ready to host
-            </p>
             <h2
               id="hosts-cta-title"
               className="font-heading text-3xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-white sm:text-4xl"
@@ -310,7 +287,7 @@ export default function ForHostsPage() {
             <EditorialInteractive lift={-1.5}>
               <Link
                 href="/register?role=host"
-                className="group inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl bg-brass px-6 py-3 text-sm font-bold whitespace-normal text-brass-foreground shadow-md transition-colors hover:bg-brass-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brass"
+                className="group inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-none bg-brass px-6 py-3 text-sm font-bold whitespace-normal text-brass-foreground shadow-md transition-colors hover:bg-brass-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brass"
               >
                 Create your Host account
                 <ArrowRight
@@ -322,7 +299,7 @@ export default function ForHostsPage() {
             <EditorialInteractive lift={-1.5}>
               <Link
                 href="/spaces"
-                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold whitespace-normal text-white backdrop-blur transition-colors hover:border-brass/60 hover:bg-white/18 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-none border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold whitespace-normal text-white backdrop-blur transition-colors hover:border-brass/60 hover:bg-white/18 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Explore Seeker map
               </Link>

@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-12 sm:px-6 lg:py-16">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <div className="space-y-3 border-b border-border/80 pb-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
+        <span className="inline-flex items-center gap-1.5 rounded-none bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
           <ShieldCheck className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           Privacy &amp; Data Protection
         </span>
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
         </p>
       </div>
 
-      <div className="divide-y divide-border/80 rounded-3xl border border-border/80 bg-card shadow-card">
+      <div className="divide-y divide-border/80 rounded-none border border-border/80 bg-card shadow-card">
         <section className="space-y-3 p-6 sm:p-8">
           <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
             01
@@ -54,15 +54,15 @@ export default function PrivacyPage() {
           <p className="text-base leading-relaxed text-muted-foreground">
             When you sign in with Google, Worq requests only standard basic profile scopes
             (
-            <code className="rounded-md bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-foreground">
+            <code className="rounded-none bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-foreground">
               openid
             </code>
             ,{' '}
-            <code className="rounded-md bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-foreground">
+            <code className="rounded-none bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-foreground">
               email
             </code>
             , and{' '}
-            <code className="rounded-md bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-foreground">
+            <code className="rounded-none bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-foreground">
               profile
             </code>
             ) through Supabase Auth to verify your identity and pre-fill your display
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
           href="/"
           className={buttonVariants({
             variant: 'outline',
-            className: 'rounded-xl px-5',
+            className: 'rounded-none px-5',
           })}
         >
           <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />

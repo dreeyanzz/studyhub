@@ -103,7 +103,7 @@ export function HostDeskPreview() {
       className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-8"
     >
       {/* Panel A: One-Tap Walk-In Occupancy (STORY-12) */}
-      <div className="min-w-0 rounded-3xl border border-border/80 bg-card p-5 shadow-card sm:p-7">
+      <div className="min-w-0 rounded-none border border-border/80 bg-card p-5 shadow-card sm:p-7">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/80 pb-4">
           <div>
             <p className="font-mono text-xs font-semibold tracking-wider text-primary uppercase">
@@ -123,7 +123,7 @@ export function HostDeskPreview() {
             }
             animate={{ scale: 1, opacity: 1 }}
             transition={EDITORIAL_SPRING}
-            className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-secondary/75 px-3 py-1 font-mono text-xs font-medium text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-none border border-primary/20 bg-secondary/75 px-3 py-1 font-mono text-xs font-medium text-foreground"
           >
             <Clock className="size-3.5 text-primary" aria-hidden="true" />
             {freshnessLabel}
@@ -140,10 +140,10 @@ export function HostDeskPreview() {
           {/* GPU-accelerated availability meter */}
           <div
             aria-hidden="true"
-            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+            className="h-1.5 w-full overflow-hidden rounded-none bg-muted"
           >
             <motion.div
-              className="h-full origin-left rounded-full bg-primary"
+              className="h-full origin-left rounded-none bg-primary"
               initial={false}
               animate={{ scaleX: availabilityRatio }}
               transition={EDITORIAL_SPRING}
@@ -170,7 +170,7 @@ export function HostDeskPreview() {
                     animate={{ scale: 1 }}
                     transition={EDITORIAL_SPRING}
                     className={cn(
-                      'inline-flex size-10 shrink-0 items-center justify-center rounded-xl border transition-colors',
+                      'inline-flex size-10 shrink-0 items-center justify-center rounded-none border transition-colors',
                       isAvailable
                         ? 'border-emerald-700/35 bg-emerald-50 text-emerald-800'
                         : 'border-amber-600/35 bg-amber-50 text-amber-800',
@@ -213,7 +213,7 @@ export function HostDeskPreview() {
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
                   transition={EDITORIAL_SPRING}
                   className={cn(
-                    'inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center rounded-full border px-4 py-2 text-sm font-medium whitespace-normal transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    'inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center rounded-none border px-4 py-2 text-sm font-medium whitespace-normal transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring',
                     isAvailable
                       ? 'border-border/80 bg-background text-foreground hover:border-primary/45 hover:bg-surface-subtle'
                       : 'border-primary/25 bg-accent text-accent-foreground hover:bg-secondary',
@@ -228,7 +228,7 @@ export function HostDeskPreview() {
       </div>
 
       {/* Panel B: QR Check-In Desk (STORY-10) */}
-      <div className="min-w-0 overflow-hidden rounded-3xl border border-border/80 bg-card shadow-card">
+      <div className="min-w-0 overflow-hidden rounded-none border border-border/80 bg-card shadow-card">
         <div className="bg-forest-deep px-5 py-5 text-white sm:px-6">
           <p className="font-mono text-xs font-semibold tracking-widest text-brass uppercase">
             Check-In Desk
@@ -243,7 +243,7 @@ export function HostDeskPreview() {
           <LayoutGroup id="host-checkin-stepper">
             <ol
               aria-label="Check-in lifecycle"
-              className="grid grid-cols-3 gap-1.5 rounded-full border border-border/80 bg-surface-subtle p-1"
+              className="grid grid-cols-3 gap-1.5 rounded-none border border-border/80 bg-surface-subtle p-1"
             >
               {CHECKIN_STAGES.map((stage) => {
                 const active = stage.id === checkInStage
@@ -252,7 +252,7 @@ export function HostDeskPreview() {
                     key={stage.id}
                     aria-current={active ? 'step' : undefined}
                     className={cn(
-                      'relative rounded-full px-2 py-1.5 text-center font-mono text-[11px] font-semibold transition-colors',
+                      'relative rounded-none px-2 py-1.5 text-center font-mono text-[11px] font-semibold transition-colors',
                       active ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
@@ -261,7 +261,7 @@ export function HostDeskPreview() {
                         layoutId="host-checkin-step"
                         transition={EDITORIAL_SPRING}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-full border border-border bg-card shadow-xs"
+                        className="absolute inset-0 rounded-none border border-border bg-card shadow-xs"
                       />
                     )}
                     <span className="relative z-10">{stage.label}</span>
@@ -271,7 +271,7 @@ export function HostDeskPreview() {
             </ol>
           </LayoutGroup>
 
-          <div className="rounded-2xl border border-border/80 bg-surface-subtle/80 p-4">
+          <div className="rounded-none border border-border/80 bg-surface-subtle/80 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-sm font-semibold text-foreground">
                 <QrCode className="size-4 text-primary" aria-hidden="true" />
@@ -330,7 +330,7 @@ export function HostDeskPreview() {
             whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
             transition={EDITORIAL_SPRING}
             className={cn(
-              'inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3 text-center text-sm font-bold whitespace-normal shadow-sm transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring',
+              'inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-none px-5 py-3 text-center text-sm font-bold whitespace-normal shadow-sm transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring',
               checkInStage === 'reserved' &&
                 'bg-brass text-brass-foreground hover:bg-brass-hover',
               checkInStage === 'occupied' &&
