@@ -1,11 +1,17 @@
-// STORY-11, TSK-11.2: Host photo grid component (D-031, D-063).
-// Displays uploaded photos with previews, metadata, and accessible delete actions.
+'use client'
+
+// STORY-11, TSK-11.2, STORY-17: Host photo grid component (D-031, D-063, D-100).
+// Displays uploaded interior workspace photos with zero captions under images,
+// crisp top file metadata headers, hover zoom inside frames, and 48px delete links.
 
 import Link from 'next/link'
-import { Calendar, HardDrive, ImageOff, Trash2 } from 'lucide-react'
+import { MotionConfig, motion, useReducedMotion } from 'framer-motion'
+import { ImageOff, Trash2 } from 'lucide-react'
 
-import { buttonVariants } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import {
+  HOST_INTERACTIVE_SPRING,
+  HOST_SPRING,
+} from '@/app/(dashboard)/host/_components/host-motion'
 import { formatDateTime } from '@/lib/space/format'
 
 export interface PhotoItem {
@@ -29,83 +35,223 @@ function formatBytes(bytes?: number): string {
 }
 
 export function PhotoGrid({ spaceId, spaceName, photos }: PhotoGridProps) {
+  const shouldReduceMotion = useReducedMotion()
+
   if (photos.length === 0) {
     return (
-      <Card className="rounded-3xl border-2 border-dashed border-border bg-surface-subtle/75 shadow-card">
-        <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-border/80 bg-card text-primary shadow-2xs">
-            <ImageOff className="h-6 w-6" aria-hidden="true" />
+      <div className="grid gap-6">
+        <div className="wq-hs-section-head">
+          <div className="space-y-1">
+            <h2 className="wq-hs-section-title">No Space photos uploaded yet</h2>
+            <p className="text-[16px] text-pretty text-[#3c4d41]">
+              Add photos so Seekers know what to expect.
+            </p>
           </div>
-          <h2 className="font-heading text-lg font-semibold text-foreground">
-            No Space photos uploaded yet
-          </h2>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            Add photos so Seekers know what to expect.
-          </p>
-        </CardContent>
-      </Card>
+          <a href="#photo-upload-zone" className="wq-hs-btn wq-hs-btn--primary">
+            Upload photos
+          </a>
+        </div>
+
+        <div className="wq-st-split-7-5">
+          <div
+            data-ui="gallery-empty-preview"
+            className="card flex h-full min-h-[340px] flex-col justify-between gap-5 rounded-[20px] border border-dashed border-[#173c2d]/22 bg-[#f8f9f3] p-6"
+            style={{
+              backgroundImage:
+                'radial-gradient(rgba(23, 60, 45, 0.12) 1px, transparent 1px)',
+              backgroundSize: '20px 20px',
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-[#173c2d]/14 bg-white text-[#215c3f]">
+                <ImageOff className="size-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="font-heading text-[18px] font-semibold text-[#173c2d]">
+                  Gallery grid preview
+                </h3>
+                <p className="text-[14px] text-[#3c4d41]">
+                  Uploaded photos appear here in chronological order across a 3-column
+                  grid.
+                </p>
+              </div>
+            </div>
+
+            <svg
+              viewBox="0 0 480 180"
+              className="h-auto w-full"
+              role="img"
+              aria-label="Empty three-column Space photo gallery preview"
+            >
+              <rect
+                x="0"
+                y="0"
+                width="148"
+                height="180"
+                rx="14"
+                fill="#ffffff"
+                stroke="#173c2d"
+                strokeOpacity="0.16"
+              />
+              <rect x="12" y="14" width="44" height="10" rx="5" fill="#e5eddc" />
+              <rect x="12" y="34" width="124" height="92" rx="10" fill="#eff4e8" />
+              <rect
+                x="12"
+                y="138"
+                width="124"
+                height="28"
+                rx="8"
+                fill="#f8f9f3"
+                stroke="#173c2d"
+                strokeOpacity="0.14"
+              />
+
+              <rect
+                x="166"
+                y="0"
+                width="148"
+                height="180"
+                rx="14"
+                fill="#ffffff"
+                stroke="#173c2d"
+                strokeOpacity="0.16"
+              />
+              <rect x="178" y="14" width="44" height="10" rx="5" fill="#e5eddc" />
+              <rect x="178" y="34" width="124" height="92" rx="10" fill="#eff4e8" />
+              <rect
+                x="178"
+                y="138"
+                width="124"
+                height="28"
+                rx="8"
+                fill="#f8f9f3"
+                stroke="#173c2d"
+                strokeOpacity="0.14"
+              />
+
+              <rect
+                x="332"
+                y="0"
+                width="148"
+                height="180"
+                rx="14"
+                fill="#ffffff"
+                stroke="#173c2d"
+                strokeOpacity="0.16"
+              />
+              <rect x="344" y="14" width="44" height="10" rx="5" fill="#e5eddc" />
+              <rect x="344" y="34" width="124" height="92" rx="10" fill="#eff4e8" />
+              <rect
+                x="344"
+                y="138"
+                width="124"
+                height="28"
+                rx="8"
+                fill="#f8f9f3"
+                stroke="#173c2d"
+                strokeOpacity="0.14"
+              />
+            </svg>
+          </div>
+
+          <div className="card wq-hs-panel flex h-full flex-col justify-between gap-5 p-6">
+            <div className="space-y-2">
+              <h3 className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                Ready for your first upload
+              </h3>
+              <p className="text-[16px] leading-relaxed text-[#3c4d41]">
+                Your first uploaded photo becomes the lead card image on the discovery map
+                and your public Space profile.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <a href="#photo-upload-zone" className="wq-hs-btn wq-hs-btn--primary">
+                Add gallery photos
+              </a>
+              <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
+                Back to Spaces
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
     )
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="font-heading text-xl font-semibold tracking-tight text-foreground">
-          Uploaded Photos ({photos.length})
-        </h2>
-      </div>
+    <MotionConfig reducedMotion="user">
+      <div className="grid gap-5">
+        <div className="wq-hs-section-head">
+          <div className="space-y-0.5">
+            <h2 className="wq-hs-section-title">Uploaded Photos ({photos.length})</h2>
+            <p className="text-[16px] text-pretty text-[#3c4d41]">
+              Interior and workspace shots shown on your Space profile and discovery
+              cards.
+            </p>
+          </div>
+          <a href="#photo-upload-zone" className="wq-hs-btn wq-hs-btn--outline">
+            Add more photos
+          </a>
+        </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {photos.map((photo, index) => (
-          <Card key={photo.name} className="gap-0 rounded-3xl py-0 shadow-card">
-            <div className="relative aspect-video w-full overflow-hidden rounded-t-3xl bg-surface-subtle">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={photo.url}
-                // Design §2/§3: generic alt text, numbered in upload order. No "Photo of":
-                // screen readers already say "image" (jsx-a11y/img-redundant-alt).
-                alt={`${spaceName}, ${index + 1} of ${photos.length}`}
-                className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                loading="lazy"
-              />
-            </div>
-            <CardContent className="space-y-3 p-4">
-              <div className="space-y-1 text-xs text-muted-foreground">
-                {photo.sizeBytes !== undefined && (
-                  <div className="flex items-center gap-1.5">
-                    <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{formatBytes(photo.sizeBytes)}</span>
-                  </div>
-                )}
-                {photo.createdAt && (
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Uploaded {formatDateTime(photo.createdAt)}</span>
-                  </div>
-                )}
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {photos.map((photo, index) => (
+            <motion.article
+              key={photo.name}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0 }
+                  : { ...HOST_SPRING, delay: Math.min(index * 0.04, 0.24) }
+              }
+              className="card wq-hs-panel wq-st-photo-card flex flex-col gap-3 p-4"
+            >
+              {/* Metadata header sits above the image frame — zero captions under images */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-mono text-[13px] font-semibold text-[#173c2d] tabular-nums">
+                  #{index + 1} of {photos.length}
+                </h3>
+                <span className="font-mono text-[13px] font-medium text-[#173c2d] tabular-nums">
+                  {photo.sizeBytes !== undefined ? formatBytes(photo.sizeBytes) : null}
+                  {photo.sizeBytes !== undefined && photo.createdAt ? ' · ' : null}
+                  {photo.createdAt ? `Uploaded ${formatDateTime(photo.createdAt)}` : null}
+                </span>
               </div>
 
-              <div className="pt-1">
+              <div className="wq-st-photo-frame">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo.url}
+                  // Design §2/§3: generic alt text, numbered in upload order. No "Photo of":
+                  // screen readers already say "image" (jsx-a11y/img-redundant-alt).
+                  alt={`${spaceName}, ${index + 1} of ${photos.length}`}
+                  loading="lazy"
+                />
+              </div>
+
+              <motion.div
+                whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
+                transition={HOST_INTERACTIVE_SPRING}
+              >
                 <Link
                   href={`/host/spaces/${spaceId}/photos?remove=${encodeURIComponent(photo.name)}#confirm`}
-                  className={buttonVariants({
-                    variant: 'destructive',
-                    className:
-                      'h-auto min-h-12 w-full min-w-12 justify-center rounded-full px-4 py-2 text-sm font-semibold whitespace-normal',
-                  })}
+                  className="wq-hs-btn wq-hs-btn--outline w-full text-[14px]"
                 >
-                  <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                  <Trash2 className="size-4 shrink-0 text-[#7a1a12]" aria-hidden="true" />
                   Delete photo
                   <span className="sr-only">
                     {' '}
                     {index + 1} of {photos.length}
                   </span>
                 </Link>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </motion.div>
+            </motion.article>
+          ))}
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   )
 }

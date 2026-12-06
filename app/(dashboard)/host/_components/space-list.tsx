@@ -527,48 +527,52 @@ export function SpaceDetailsBody({
         ) : null}
       </div>
 
-      {/* Action Footer */}
-      <div className="flex flex-col items-stretch gap-3 border-t border-[#173c2d]/12 bg-[#f8f9f3] px-5 py-4">
+      {/* Action Footer — Mirrors Live Operations vs. Space Settings grouping */}
+      <div className="flex flex-col items-stretch gap-3.5 border-t border-[#173c2d]/12 bg-[#f8f9f3] px-5 py-4">
         {canResubmit(space.status) ? (
           <ResubmitSpaceButton spaceId={space.id} spaceName={space.name} />
         ) : null}
 
-        {isVerified ? (
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/host/spaces/${space.id}/seat-map`}
-              className="wq-hs-btn wq-hs-btn--outline"
-            >
-              <LayoutGrid className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-              Seat map<span className="sr-only"> for {space.name}</span>
-            </Link>
-            <Link
-              href={`/host/spaces/${space.id}/occupancy`}
-              className="wq-hs-btn wq-hs-btn--primary flex-1"
-            >
-              <Users className="size-4 shrink-0" aria-hidden="true" />
-              Occupancy<span className="sr-only"> for {space.name}</span>
-            </Link>
-            <Link
-              href={`/host/spaces/${space.id}/check-in`}
-              className="wq-hs-btn wq-hs-btn--outline flex-1"
-            >
-              <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-              Check-in desk<span className="sr-only"> for {space.name}</span>
-            </Link>
-            <Link href={`/spaces/${space.id}`} className="wq-hs-btn wq-hs-btn--outline">
-              <ExternalLink
-                className="size-4 shrink-0 text-[#215c3f]"
-                aria-hidden="true"
-              />
-              View public Space<span className="sr-only"> for {space.name}</span>
-            </Link>
-          </div>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {!isVerified && (
-            <>
+        <div role="group" aria-label="Live Operations" className="space-y-2">
+          <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
+            Live Operations
+          </p>
+          {isVerified ? (
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/host/spaces/${space.id}/seat-map`}
+                className="wq-hs-btn wq-hs-btn--outline"
+              >
+                <LayoutGrid
+                  className="size-4 shrink-0 text-[#215c3f]"
+                  aria-hidden="true"
+                />
+                Seat map<span className="sr-only"> for {space.name}</span>
+              </Link>
+              <Link
+                href={`/host/spaces/${space.id}/occupancy`}
+                className="wq-hs-btn wq-hs-btn--primary flex-1"
+              >
+                <Users className="size-4 shrink-0" aria-hidden="true" />
+                Occupancy<span className="sr-only"> for {space.name}</span>
+              </Link>
+              <Link
+                href={`/host/spaces/${space.id}/check-in`}
+                className="wq-hs-btn wq-hs-btn--outline flex-1"
+              >
+                <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                Check-in desk<span className="sr-only"> for {space.name}</span>
+              </Link>
+              <Link href={`/spaces/${space.id}`} className="wq-hs-btn wq-hs-btn--outline">
+                <ExternalLink
+                  className="size-4 shrink-0 text-[#215c3f]"
+                  aria-hidden="true"
+                />
+                View public Space<span className="sr-only"> for {space.name}</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <Link
                 href={`/host/spaces/${space.id}/seat-map`}
                 className="wq-hs-action-link"
@@ -593,27 +597,39 @@ export function SpaceDetailsBody({
                 <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
                 Check-in desk<span className="sr-only"> for {space.name}</span>
               </Link>
-            </>
+            </div>
           )}
-          <Link href={`/host/spaces/${space.id}/photos`} className="wq-hs-action-link">
-            <Camera className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-            Photos<span className="sr-only"> for {space.name}</span>
-          </Link>
-          <Link href={`/host/spaces/${space.id}/tags`} className="wq-hs-action-link">
-            <Tag className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-            Tags<span className="sr-only"> for {space.name}</span>
-          </Link>
-          <Link href={`/host/spaces/${space.id}/edit`} className="wq-hs-action-link">
-            <Pencil className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-            Edit<span className="sr-only"> {space.name}</span>
-          </Link>
-          <Link
-            href={`/host/spaces/${space.id}/delete`}
-            className="wq-hs-action-link wq-hs-action-link--danger"
-          >
-            <Trash2 className="size-4 shrink-0" aria-hidden="true" />
-            Delete<span className="sr-only"> {space.name}</span>
-          </Link>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Space Settings"
+          className="space-y-1.5 border-t border-[#173c2d]/12 pt-3"
+        >
+          <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
+            Space Settings
+          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link href={`/host/spaces/${space.id}/edit`} className="wq-hs-action-link">
+              <Pencil className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+              Edit details<span className="sr-only"> for {space.name}</span>
+            </Link>
+            <Link href={`/host/spaces/${space.id}/photos`} className="wq-hs-action-link">
+              <Camera className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+              Photos<span className="sr-only"> for {space.name}</span>
+            </Link>
+            <Link href={`/host/spaces/${space.id}/tags`} className="wq-hs-action-link">
+              <Tag className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+              Tags<span className="sr-only"> for {space.name}</span>
+            </Link>
+            <Link
+              href={`/host/spaces/${space.id}/delete`}
+              className="wq-hs-action-link wq-hs-action-link--danger sm:ml-auto"
+            >
+              <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+              Delete<span className="sr-only"> {space.name}</span>
+            </Link>
+          </div>
         </div>
       </div>
     </>

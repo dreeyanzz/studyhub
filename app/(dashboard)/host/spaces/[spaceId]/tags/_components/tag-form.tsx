@@ -2,10 +2,27 @@
 
 import Link from 'next/link'
 import { useActionState, useState, type KeyboardEvent } from 'react'
-import { X } from 'lucide-react'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
+import {
+  CheckCircle2,
+  PlugZap,
+  Plus,
+  Save,
+  Sparkles,
+  Volume2,
+  Wifi,
+  Wind,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 
+import {
+  HOST_INTERACTIVE_SPRING,
+  HOST_SPRING,
+  HostMotionStack,
+  HostMotionTile,
+} from '@/app/(dashboard)/host/_components/host-motion'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { spaceTagsSchema } from '@/lib/validation/tags'
@@ -23,12 +40,14 @@ export type CuratedTagOption = {
 // The four curated categories, in the order the form shows them, with the heading
 // for each (STORY-08 design §3). Hours, price tier and unit type are not tags: they
 // come from the Space and its units.
-const categories: { id: string; heading: string }[] = [
-  { id: 'wifi', heading: 'Wi-Fi' },
-  { id: 'power', heading: 'Power outlets' },
-  { id: 'noise', heading: 'Noise level' },
-  { id: 'ac', heading: 'Air conditioning' },
+const categories: { id: string; heading: string; icon: LucideIcon }[] = [
+  { id: 'wifi', heading: 'Wi-Fi', icon: Wifi },
+  { id: 'power', heading: 'Power outlets', icon: PlugZap },
+  { id: 'noise', heading: 'Noise level', icon: Volume2 },
+  { id: 'ac', heading: 'Air conditioning', icon: Wind },
 ]
+
+const MAX_CUSTOM_TAGS = 10
 
 type TagFormProps = {
   spaceId: string
@@ -38,10 +57,9 @@ type TagFormProps = {
 }
 
 /**
- * The Host's tagging form (STORY-08 design §3): curated amenity checkboxes by
- * category, and display-only custom tags as removable pills. spaceTagsSchema's
- * custom-tag rule runs here as each tag is added, and the Server Action runs the
- * whole schema again.
+ * The Host's tagging form (STORY-08 design §3, STORY-17): tactile 48px curated
+ * amenity chips grouped by category, cleanly separated from display-only custom
+ * tags with live count feedback and Framer Motion spring micro-interactions.
  */
 export function TagForm({
   spaceId,
@@ -49,6 +67,7 @@ export function TagForm({
   initialCuratedTagIds,
   initialCustomTagNames,
 }: TagFormProps) {
+  const shouldReduceMotion = useReducedMotion()
   const [dirty, setDirty] = useState(false)
   const [state, formAction, pending] = useActionState<SpaceTagsState, FormData>(
     saveSpaceTagsAction,
@@ -113,175 +132,304 @@ export function TagForm({
   const saved = !pending && !dirty && state.success
   const customError = draftError ?? fieldErrors.customTagNames?.[0]
   const customErrorId = 'custom-tags-error'
+  const remainingCustom = Math.max(0, MAX_CUSTOM_TAGS - customNames.length)
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
-      <input type="hidden" name="spaceId" value={spaceId} />
+    <MotionConfig reducedMotion="user">
+      <form action={formAction} className="min-w-0">
+        <input type="hidden" name="spaceId" value={spaceId} />
 
-      {formError && (
-        <Alert variant="destructive">
-          <AlertDescription>{formError}</AlertDescription>
-        </Alert>
-      )}
-      {saved && (
-        <Alert role="status">
-          <AlertTitle>Tags saved.</AlertTitle>
-        </Alert>
-      )}
-
-      <section aria-labelledby="curated-tags-heading" className="space-y-4">
-        <div className="space-y-1">
-          <h2
-            id="curated-tags-heading"
-            className="font-heading text-2xl font-semibold tracking-tight text-foreground"
-          >
-            Amenities
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Seekers filter by these, so tick only what&apos;s always true.
-          </p>
-          {fieldErrors.curatedTagIds?.[0] && (
-            <p className="text-sm text-destructive">{fieldErrors.curatedTagIds[0]}</p>
+        <HostMotionStack className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6">
+          {formError && (
+            <Alert
+              variant="destructive"
+              className="rounded-[14px] border border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12] shadow-none"
+            >
+              <AlertDescription className="text-[15px] font-medium text-[#7a1a12]">
+                {formError}
+              </AlertDescription>
+            </Alert>
           )}
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {categories.map((category) => {
-            const options = catalog.filter((tag) => tag.category === category.id)
-            if (options.length === 0) return null
-            // min-w-0: a fieldset is as wide as its content by default, which made the
-            // page scroll sideways at 360 px with 200% text (D-031).
-            return (
-              <fieldset
-                key={category.id}
-                className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border/80 bg-card p-5 shadow-card"
-              >
-                <legend className="px-1 text-sm font-medium">{category.heading}</legend>
-                {options.map((tag) => (
-                  <label
-                    key={tag.id}
-                    className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-surface-subtle"
+          {saved && (
+            <Alert
+              role="status"
+              className="rounded-[14px] border border-[#215c3f]/28 bg-[#e3efd6] text-[#173c2d] shadow-none"
+            >
+              <CheckCircle2 className="size-4 text-[#215c3f]" aria-hidden="true" />
+              <AlertTitle className="text-[15px] font-semibold text-[#173c2d]">
+                Tags saved.
+              </AlertTitle>
+            </Alert>
+          )}
+
+          {/* Zone 1: Curated Discovery Filter Tags */}
+          <HostMotionTile className="grid min-w-0 gap-2.5 sm:gap-4">
+            <div className="wq-hs-section-head">
+              <div className="space-y-0.5 sm:space-y-1">
+                <h2 id="curated-tags-heading" className="wq-hs-section-title">
+                  Amenities
+                </h2>
+                <p className="hidden text-[16px] text-pretty text-[#3c4d41] sm:block">
+                  Seekers filter by these, so tick only what&apos;s always true.
+                </p>
+              </div>
+              <span className="wq-hs-status" data-tone="verified">
+                <span className="wq-hs-status-dot" aria-hidden="true" />
+                <span className="tabular-nums">
+                  {curated.size} of {catalog.length} selected
+                </span>
+              </span>
+            </div>
+
+            {fieldErrors.curatedTagIds?.[0] && (
+              <p className="text-[14px] font-medium text-[#7a1a12]">
+                {fieldErrors.curatedTagIds[0]}
+              </p>
+            )}
+
+            <div
+              data-ui="curated-tags-grid"
+              className="grid gap-2.5 md:grid-cols-2 md:gap-5"
+            >
+              {categories.map((category) => {
+                const options = catalog.filter((tag) => tag.category === category.id)
+                if (options.length === 0) return null
+                const selectedInCat = options.filter((tag) => curated.has(tag.id)).length
+                const CategoryIcon = category.icon
+                const fillW = Math.round((selectedInCat / options.length) * 240)
+                // min-w-0: a fieldset is as wide as its content by default, which made the
+                // page scroll sideways at 360 px with 200% text (D-031).
+                return (
+                  <fieldset
+                    key={category.id}
+                    className="card flex min-w-0 flex-col gap-1.5 rounded-[20px] border border-[#173c2d]/13 bg-white p-3 sm:gap-3 sm:p-5"
                   >
-                    <input
-                      type="checkbox"
-                      name="curatedTagIds"
-                      value={tag.id}
-                      checked={curated.has(tag.id)}
-                      onChange={(event) => toggleCurated(tag.id, event.target.checked)}
-                      className="mt-0.5 size-5 shrink-0 accent-primary"
-                    />
-                    <span className="flex flex-col">
-                      <span className="text-sm font-medium">{tag.label}</span>
-                      {tag.description && (
-                        <span className="text-sm text-muted-foreground">
-                          {tag.description}
+                    <div className="grid gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <CategoryIcon
+                            className="size-4 shrink-0 text-[#215c3f]"
+                            aria-hidden="true"
+                          />
+                          <legend className="px-1 text-sm font-medium">
+                            {category.heading}
+                          </legend>
+                        </div>
+                        <span className="font-mono text-[13px] font-medium text-[#3c4d41] tabular-nums">
+                          {selectedInCat}/{options.length}
                         </span>
-                      )}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            )
-          })}
-        </div>
-      </section>
+                      </div>
 
-      <section
-        aria-labelledby="custom-tags-heading"
-        className="space-y-4 rounded-2xl border border-border/80 bg-card p-6 shadow-card"
-      >
-        <div className="space-y-1">
-          <h2
-            id="custom-tags-heading"
-            className="font-heading text-2xl font-semibold tracking-tight text-foreground"
-          >
-            Custom display tags
-          </h2>
-          {/* D-006, FR-1.3: custom tags are shown, never filtered on. */}
-          <p className="text-sm text-muted-foreground">
-            Custom tags show on your profile but aren&apos;t searchable.
-          </p>
-        </div>
+                      <svg
+                        viewBox="0 0 240 6"
+                        preserveAspectRatio="none"
+                        className="hidden h-1.5 w-full overflow-hidden rounded-full bg-[#e5eddc] sm:block"
+                        role="img"
+                        aria-label={`${category.heading}: ${selectedInCat} of ${options.length} options active`}
+                      >
+                        <rect x="0" y="0" width="240" height="6" rx="3" fill="#e5eddc" />
+                        {fillW > 0 ? (
+                          <rect
+                            x="0"
+                            y="0"
+                            width={fillW}
+                            height="6"
+                            rx="3"
+                            fill="#215c3f"
+                          />
+                        ) : null}
+                      </svg>
+                    </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="custom-tag-draft">Add a custom tag</Label>
-          <div className="flex flex-wrap gap-2">
-            <Input
-              id="custom-tag-draft"
-              value={draft}
-              onChange={(event) => {
-                setDraft(event.target.value)
-                setDraftError(undefined)
-              }}
-              onKeyDown={onDraftKeyDown}
-              maxLength={30}
-              placeholder="For example, Pet friendly"
-              aria-invalid={customError ? true : undefined}
-              aria-describedby={
-                ['custom-tag-hint', customError && customErrorId]
-                  .filter(Boolean)
-                  .join(' ') || undefined
-              }
-              className="max-w-sm min-w-0 flex-1"
-            />
-            <Button type="button" variant="outline" onClick={addCustomTag}>
-              Add
-            </Button>
-          </div>
-          <p id="custom-tag-hint" className="text-sm text-muted-foreground">
-            Up to 10 tags, 30 characters each. Press Enter or Add.
-          </p>
-          {customError && (
-            <p id={customErrorId} className="text-sm text-destructive">
-              {customError}
-            </p>
-          )}
-        </div>
+                    <div className="grid gap-1.5 sm:gap-2.5">
+                      {options.map((tag) => {
+                        const isChecked = curated.has(tag.id)
+                        return (
+                          <motion.label
+                            key={tag.id}
+                            data-selected={isChecked}
+                            whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+                            whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
+                            transition={HOST_INTERACTIVE_SPRING}
+                            className="wq-st-chip"
+                          >
+                            <input
+                              type="checkbox"
+                              name="curatedTagIds"
+                              value={tag.id}
+                              checked={isChecked}
+                              onChange={(event) =>
+                                toggleCurated(tag.id, event.target.checked)
+                              }
+                              className="mt-0.5 size-5 shrink-0 accent-[#215c3f]"
+                            />
+                            <span className="flex min-w-0 flex-col gap-0.5">
+                              <span className="text-[14px] leading-snug font-semibold text-[#173c2d] sm:text-[15px]">
+                                {tag.label}
+                              </span>
+                              {tag.description && (
+                                <span className="text-[13px] leading-snug text-[#3c4d41] sm:text-[14px]">
+                                  {tag.description}
+                                </span>
+                              )}
+                            </span>
+                          </motion.label>
+                        )
+                      })}
+                    </div>
+                  </fieldset>
+                )
+              })}
+            </div>
+          </HostMotionTile>
 
-        {customNames.length > 0 ? (
-          <ul aria-label="Custom tags" className="flex flex-wrap gap-2">
-            {customNames.map((name) => (
-              <li
-                key={name}
-                className="flex items-center gap-1 rounded-full border border-dashed border-border py-1 pr-1 pl-3 text-sm"
-              >
-                <span className="wrap-anywhere">{name}</span>
-                <input type="hidden" name="customTagNames" value={name} />
-                <button
-                  type="button"
-                  onClick={() => removeCustomTag(name)}
-                  aria-label={`Remove tag ${name}`}
-                  className="inline-flex size-12 items-center justify-center rounded-full hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+          {/* Zone 2: Display-Only Custom Tags */}
+          <HostMotionTile className="card min-w-0 rounded-[20px] border border-[#173c2d]/13 bg-[#f8f9f3] p-3.5 sm:p-6">
+            <div data-ui="custom-tags-panel" className="grid min-w-0 gap-3 sm:gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Sparkles
+                      className="size-4.5 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                    <h3
+                      id="custom-tags-heading"
+                      className="font-heading text-[22px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]"
+                    >
+                      Custom display tags
+                    </h3>
+                  </div>
+                  {/* D-006, FR-1.3: custom tags are shown, never filtered on. */}
+                  <p className="text-[15px] text-[#3c4d41]">
+                    Custom tags show on your profile but aren&apos;t searchable.
+                  </p>
+                </div>
+
+                <span
+                  className="wq-hs-status"
+                  data-tone={remainingCustom === 0 ? 'pending' : 'neutral'}
                 >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">No custom tags yet.</p>
-        )}
-      </section>
+                  <span className="wq-hs-status-dot" aria-hidden="true" />
+                  <span className="tabular-nums">
+                    {customNames.length} / {MAX_CUSTOM_TAGS} used
+                  </span>
+                </span>
+              </div>
 
-      <div className="sticky bottom-0 flex flex-wrap gap-3 border-t border-border/80 bg-background/95 py-4 backdrop-blur-md">
-        <Button
-          type="submit"
-          variant="brass"
-          disabled={pending}
-          focusableWhenDisabled
-          className="rounded-full px-6"
-        >
-          {pending ? 'Saving tags…' : 'Save tags'}
-        </Button>
-        <Link
-          href="/host/spaces"
-          className={buttonVariants({
-            variant: 'outline',
-            className: 'rounded-full px-5',
-          })}
-        >
-          Discard changes
-        </Link>
-      </div>
-    </form>
+              <div className="flex flex-col gap-2">
+                <Label
+                  htmlFor="custom-tag-draft"
+                  className="text-[14px] font-semibold text-[#173c2d]"
+                >
+                  Add a custom tag
+                </Label>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Input
+                    id="custom-tag-draft"
+                    value={draft}
+                    onChange={(event) => {
+                      setDraft(event.target.value)
+                      setDraftError(undefined)
+                    }}
+                    onKeyDown={onDraftKeyDown}
+                    maxLength={30}
+                    placeholder="For example, Pet friendly"
+                    aria-invalid={customError ? true : undefined}
+                    aria-describedby={
+                      ['custom-tag-hint', customError && customErrorId]
+                        .filter(Boolean)
+                        .join(' ') || undefined
+                    }
+                    className="wq-st-input max-w-md min-w-0 flex-1 shadow-none"
+                  />
+                  <motion.button
+                    type="button"
+                    onClick={addCustomTag}
+                    disabled={customNames.length >= MAX_CUSTOM_TAGS}
+                    whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                    transition={HOST_INTERACTIVE_SPRING}
+                    className="wq-hs-btn wq-hs-btn--outline"
+                  >
+                    <Plus className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                    <span>Add</span>
+                  </motion.button>
+                </div>
+                <p id="custom-tag-hint" className="text-[14px] text-[#3c4d41]">
+                  Up to 10 tags, 30 characters each ({remainingCustom} remaining). Press
+                  Enter or Add.
+                </p>
+                {customError && (
+                  <p
+                    id={customErrorId}
+                    className="text-[14px] font-medium text-[#7a1a12]"
+                  >
+                    {customError}
+                  </p>
+                )}
+              </div>
+
+              {customNames.length > 0 ? (
+                <ul aria-label="Custom tags" className="flex flex-wrap gap-2.5">
+                  <AnimatePresence initial={false}>
+                    {customNames.map((name) => (
+                      <motion.li
+                        key={name}
+                        layout={!shouldReduceMotion}
+                        initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={
+                          shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }
+                        }
+                        transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
+                        className="inline-flex min-h-12 items-center gap-1 rounded-[10px] border border-dashed border-[#173c2d]/28 bg-white pl-3.5 text-[15px] font-medium text-[#173c2d]"
+                      >
+                        <span className="wrap-anywhere">{name}</span>
+                        <input type="hidden" name="customTagNames" value={name} />
+                        <button
+                          type="button"
+                          onClick={() => removeCustomTag(name)}
+                          aria-label={`Remove tag ${name}`}
+                          className="inline-flex size-12 items-center justify-center rounded-[8px] text-[#3c4d41] transition-colors hover:bg-[#fdf3f2] hover:text-[#7a1a12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+                        >
+                          <X className="size-4" aria-hidden="true" />
+                        </button>
+                      </motion.li>
+                    ))}
+                  </AnimatePresence>
+                </ul>
+              ) : (
+                <p className="rounded-[12px] border border-dashed border-[#173c2d]/20 bg-white px-4 py-3 text-[14px] text-[#3c4d41]">
+                  No custom tags yet.
+                </p>
+              )}
+            </div>
+          </HostMotionTile>
+
+          {/* Bottom Save Action Bar */}
+          <HostMotionTile className="flex min-w-0 flex-wrap items-center justify-between gap-3 pt-1 sm:gap-4">
+            <p className="hidden text-[14px] text-[#3c4d41] sm:block">
+              {dirty
+                ? 'You have unsaved tag changes.'
+                : 'Tag updates apply immediately on your public Space profile.'}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
+                Discard changes
+              </Link>
+              <button
+                type="submit"
+                disabled={pending}
+                className="wq-hs-btn wq-hs-btn--primary"
+              >
+                <Save className="size-4 shrink-0" aria-hidden="true" />
+                <span>{pending ? 'Saving tags…' : 'Save tags'}</span>
+              </button>
+            </div>
+          </HostMotionTile>
+        </HostMotionStack>
+      </form>
+    </MotionConfig>
   )
 }

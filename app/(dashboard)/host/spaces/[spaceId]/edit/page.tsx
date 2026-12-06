@@ -1,23 +1,64 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Clock, Hourglass, MapPin, ShieldCheck, Users } from 'lucide-react'
 
-import { updateSpace } from '@/app/(dashboard)/host/actions'
 import { SpaceForm } from '@/app/(dashboard)/host/_components/space-form'
-import { SpaceSubNav } from '../_components/space-sub-nav'
-import { buttonVariants } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
+import { updateSpace } from '@/app/(dashboard)/host/actions'
+import { formatOpeningHours } from '@/lib/space/format'
 import { createClient } from '@/lib/supabase/server'
-import { cn } from '@/lib/utils'
 import { parseIntervalToMinutes } from '@/lib/validation/reservation'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-export const metadata: Metadata = { title: 'Edit Space' }
+import { RollingMetric } from '../_components/host-spatial-grid'
+import { SpaceSubNav } from '../_components/space-sub-nav'
+
+export const metadata: Metadata = {
+  title: 'Edit Space',
+  description:
+    'Update your Worq Space identity, daily operating hours, wait window limit, pricing tier, and map pin.',
+  openGraph: {
+    title: 'Edit Space — Worq',
+    description:
+      'Update your Worq Space identity, daily operating hours, wait window limit, pricing tier, and map pin.',
+    type: 'website',
+    images: ['/images/public-landing/share.jpg'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Edit Space — Worq',
+    description:
+      'Update your Worq Space identity, daily operating hours, wait window limit, pricing tier, and map pin.',
+    images: ['/images/public-landing/share.jpg'],
+  },
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#f8f9f3',
+}
+
+function statusTone(status: string): 'verified' | 'pending' | 'attention' | 'neutral' {
+  if (status === 'verified') return 'verified'
+  if (status === 'pending') return 'pending'
+  if (status === 'rejected' || status === 'taken_down') return 'attention'
+  return 'neutral'
+}
+
+const PRICE_TIER_LABELS: Record<string, string> = {
+  free: 'Free',
+  budget: 'Budget',
+  standard: 'Standard',
+  premium: 'Premium',
+}
 
 /**
- * Edit one of the signed-in Host's own Spaces (STORY-05 design §1.3 and §3.1). A
- * malformed id, a missing Space and another Host's Space all get the same not-found
+ * Edit one of the signed-in Host's own Spaces (STORY-05 design §1.3 and §3.1, STORY-17).
+ * A malformed id, a missing Space and another Host's Space all get the same not-found
  * page, so the page never confirms that someone else's Space exists.
  */
 export default async function EditSpacePage({
@@ -46,56 +87,198 @@ export default async function EditSpacePage({
     .maybeSingle()
   if (!space) notFound()
 
-  return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-            <li>
-              <Link
-                href="/host/spaces"
-                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
-              >
-                Your Spaces
-              </Link>
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li className="wrap-anywhere">
-              {space.name}
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li aria-current="page">Edit Space</li>
-          </ol>
-        </nav>
+  const status = statusBadges[space.status]
+  const waitMinutes = parseIntervalToMinutes(space.max_wait_window)
+  const hasPin = space.latitude !== null && space.longitude !== null
+  const hoursLabel = formatOpeningHours(space.opens_at, space.closes_at)
+  const tierLabel = PRICE_TIER_LABELS[space.price_tier] ?? space.price_tier
+  const configuredFields = [
+    Boolean(space.name),
+    Boolean(space.address),
+    Boolean(space.description),
+    Boolean(space.opens_at && space.closes_at),
+    hasPin,
+  ].filter(Boolean).length
 
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl space-y-1">
-            <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              Edit Space
-            </h1>
-            {/* V6 and V4 (STORY-20 design §3, D-079). The form also warns before such a
-                save, and this line says it even without JavaScript. */}
-            <p className="text-sm wrap-anywhere text-muted-foreground">
-              {space.status === 'verified'
-                ? "Changing this Space's name, address, or map pin sends it back to Pending verification. Other edits keep it Verified."
-                : `Saving changes to ${space.name} doesn't change its Verification status.`}
-            </p>
+  return (
+    <>
+      <section
+        id="edit-overview"
+        className="hero wq-op-hero wq-st-hero wrap-anywhere"
+        data-enter
+        aria-labelledby="edit-page-title"
+      >
+        <div className="wrap wq-op-hero__wrap">
+          <div className="hero-text grid gap-3.5">
+            <nav aria-label="Breadcrumb">
+              <ol className="wq-op-crumb">
+                <li>
+                  <Link href="/host/spaces" className="wq-op-crumb__link">
+                    Your Spaces
+                  </Link>
+                  <span aria-hidden="true"> /</span>
+                </li>
+                <li className="wrap-anywhere">{space.name}</li>
+                <li aria-hidden="true">/</li>
+                <li aria-current="page" className="font-medium text-[#173c2d]">
+                  Edit details
+                </li>
+              </ol>
+            </nav>
+
+            <div className="wq-hs-header">
+              <div className="wq-hs-header__main">
+                <p className="wq-hs-kicker">Space settings</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 id="edit-page-title" className="wq-hs-title">
+                    Edit Space
+                  </h1>
+                  <span className="wq-hs-status" data-tone={statusTone(space.status)}>
+                    <span className="wq-hs-status-dot" aria-hidden="true" />
+                    <span>{status.label}</span>
+                  </span>
+                </div>
+                {/* V6 and V4 (STORY-20 design §3, D-079). The form also warns before such a
+                    save, and this line says it even without JavaScript. */}
+                <p className="wq-hs-lead">
+                  {space.name} ·{' '}
+                  {hoursLabel.startsWith('Open') ? hoursLabel : `Open ${hoursLabel}`} with
+                  a {waitMinutes} min wait window.{' '}
+                  {space.status === 'verified'
+                    ? "Changing this Space's name, address, or map pin sends it back to Pending verification. Other edits keep it Verified."
+                    : "Saving changes doesn't change its Verification status."}
+                </p>
+              </div>
+
+              <div className="wq-hs-header__actions">
+                <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
+                  <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Back to Spaces</span>
+                </Link>
+                <Link
+                  href={`/host/spaces/${space.id}/occupancy`}
+                  className="wq-hs-btn wq-hs-btn--primary"
+                >
+                  <Users className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Open occupancy</span>
+                </Link>
+              </div>
+            </div>
+
+            <div data-ui="space-settings-summary" className="grid min-w-0 gap-3.5">
+              <dl
+                className="wq-hs-kpi-grid"
+                aria-label="Current Space configuration summary"
+              >
+                <div className="wq-hs-kpi wq-hs-kpi--accent">
+                  <div className="wq-hs-kpi__head">
+                    <dt className="wq-hs-kpi__label">Verification</dt>
+                    <ShieldCheck
+                      className="size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dd className="wq-hs-kpi__val">{status.label}</dd>
+                  <p className="wq-hs-kpi__meta">
+                    {space.status === 'verified'
+                      ? 'Identity edits re-verify'
+                      : 'Edits keep current status'}
+                  </p>
+                </div>
+
+                <div className="wq-hs-kpi">
+                  <div className="wq-hs-kpi__head">
+                    <dt className="wq-hs-kpi__label">Daily hours</dt>
+                    <Clock
+                      className="size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dd className="wq-hs-kpi__val">{hoursLabel}</dd>
+                  <p className="wq-hs-kpi__meta">Applies every day</p>
+                </div>
+
+                <div className="wq-hs-kpi">
+                  <div className="wq-hs-kpi__head">
+                    <dt className="wq-hs-kpi__label">Wait window limit</dt>
+                    <Hourglass
+                      className="size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dd className="wq-hs-kpi__val">
+                    <RollingMetric value={waitMinutes} suffix={'\u00a0min'} />
+                  </dd>
+                  <p className="wq-hs-kpi__meta">Max Seeker travel hold</p>
+                </div>
+
+                <div className="wq-hs-kpi">
+                  <div className="wq-hs-kpi__head">
+                    <dt className="wq-hs-kpi__label">Pin and pricing</dt>
+                    <MapPin
+                      className="size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dd className="wq-hs-kpi__val">{tierLabel}</dd>
+                  <p className="wq-hs-kpi__meta">
+                    {hasPin ? 'Map pin placed' : 'No map pin set'}
+                  </p>
+                </div>
+              </dl>
+
+              <div className="wq-hs-panel hidden gap-3 px-4 py-3.5 sm:grid sm:px-5 sm:py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <span className="font-mono text-[13px] font-medium text-[#173c2d] tabular-nums">
+                    Profile fields configured: {configuredFields} / 5
+                  </span>
+                  <span className="font-mono text-[13px] text-[#3c4d41]">
+                    Identity · Hours · Wait limit · {tierLabel} tier ·{' '}
+                    {hasPin ? 'Pin active' : 'No pin'}
+                  </span>
+                </div>
+                <svg
+                  viewBox="0 0 480 22"
+                  preserveAspectRatio="none"
+                  className="h-5.5 w-full overflow-hidden rounded-[8px] bg-[#eff4e8]"
+                  role="img"
+                  aria-label={`${configuredFields} of 5 Space configuration fields completed`}
+                >
+                  <rect x="0" y="0" width="480" height="22" rx="8" fill="#eff4e8" />
+                  <rect
+                    x="0"
+                    y="0"
+                    width={(configuredFields / 5) * 480}
+                    height="22"
+                    rx="8"
+                    fill="#215c3f"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            <SpaceSubNav spaceId={space.id} current="edit" />
           </div>
-          <Link
-            href="/host/spaces"
-            className={cn(
-              buttonVariants({ variant: 'outline' }),
-              'h-auto min-h-12 max-w-full min-w-12 shrink gap-2 rounded-full border-border/80 bg-card px-4 py-2 text-sm font-medium whitespace-normal text-foreground shadow-2xs transition-colors hover:border-primary/45 hover:bg-surface-subtle',
-            )}
-          >
-            <ArrowLeft className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>Back to Spaces</span>
-          </Link>
         </div>
-      </div>
-      <SpaceSubNav spaceId={space.id} current="edit" />
-      <Card className="max-w-2xl rounded-3xl shadow-card">
-        <CardContent className="pt-6">
+      </section>
+
+      <section
+        id="edit-workspace"
+        className="section wq-st-section wq-st-section--2h wrap-anywhere"
+        aria-labelledby="edit-workspace-heading"
+      >
+        <div className="wrap wq-st-section__wrap">
+          <div className="wq-hs-section-head">
+            <div className="space-y-1">
+              <h2 id="edit-workspace-heading" className="wq-hs-section-title">
+                Space details, schedule, and location pin
+              </h2>
+              <p className="hidden text-[16px] text-pretty text-[#3c4d41] sm:block">
+                Keep your Space profile accurate for Seekers browsing the discovery map.
+              </p>
+            </div>
+          </div>
+
           <SpaceForm
             mode="edit"
             action={updateSpace}
@@ -108,15 +291,15 @@ export default async function EditSpacePage({
               // Postgres returns HH:mm:ss, and a time input takes HH:mm.
               opensAt: space.opens_at.slice(0, 5),
               closesAt: space.closes_at.slice(0, 5),
-              maxWaitWindowMinutes: String(parseIntervalToMinutes(space.max_wait_window)),
+              maxWaitWindowMinutes: String(waitMinutes),
               // A Space with no pin shows two empty fields (STORY-08 design §3).
               latitude: space.latitude === null ? '' : String(space.latitude),
               longitude: space.longitude === null ? '' : String(space.longitude),
               priceTier: space.price_tier,
             }}
           />
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </section>
+    </>
   )
 }

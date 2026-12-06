@@ -38,8 +38,13 @@ export function SpaceFormField({
     .join(' ')
 
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+    <div className="flex min-w-0 flex-col gap-1 sm:gap-1.5">
+      <Label
+        htmlFor={id}
+        className="text-[14px] leading-snug font-semibold text-[#173c2d]"
+      >
+        {label}
+      </Label>
       {children({
         id,
         name,
@@ -47,12 +52,15 @@ export function SpaceFormField({
         'aria-describedby': describedBy || undefined,
       })}
       {hint && (
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+        <p
+          id={`${id}-hint`}
+          className="text-[13px] leading-tight text-[#3c4d41] sm:text-[14px] sm:leading-snug"
+        >
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-sm text-destructive">
+        <p id={`${id}-error`} className="text-[14px] font-medium text-[#7a1a12]">
           {error}
         </p>
       )}
