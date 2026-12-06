@@ -7,11 +7,15 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { getSpaceAvatarPublicUrl, SPACE_AVATARS_BUCKET } from '@/lib/space/avatar'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 import {
   type ALLOWED_PHOTO_MIME_TYPES,
   deletePhotoSchema,
+  removeSpaceAvatarSchema,
+  saveSpaceAvatarSchema,
+  uploadAvatarRequestSchema,
   uploadPhotosRequestSchema,
 } from '@/lib/validation/space-photos'
 
@@ -215,4 +219,216 @@ export async function deletePhoto(
   revalidatePath('/spaces')
   revalidatePath(`/spaces/${spaceId}`)
   redirect(`/host/spaces/${spaceId}/photos`)
+}
+
+function revalidateAvatarRoutes(spaceId: string) {
+  revalidatePath('/host')
+  revalidatePath(`/host/spaces/${spaceId}/photos`)
+  revalidatePath('/spaces')
+  revalidatePath(`/spaces/${spaceId}`)
+  revalidatePath('/seeker')
+  revalidatePath('/seeker/reservations')
+}
+
+/**
+ * Validates a single Space profile picture (<= 5 MB, JPEG/PNG/WebP), verifies Space
+ * ownership, and returns a signed upload URL in the dedicated `space-avatars` bucket.
+ */
+export async function createSpaceAvatarUploadUrl(
+  payload: unknown,
+): Promise<PhotoActionState<{ upload: SignedUploadInfo }>> {
+  const parsed = uploadAvatarRequestSchema.safeParse(payload)
+  if (!parsed.success) {
+    return {
+      success: false,
+      fieldErrors: parsed.error.flatten().fieldErrors,
+      formError: parsed.error.issues[0]?.message ?? 'Invalid profile picture metadata.',
+    }
+  }
+
+  const { spaceId, file } = parsed.data
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return {
+      success: false,
+      formError: 'You must be signed in to update this profile picture.',
+    }
+  }
+
+  const isOwner = await verifySpaceOwner(supabase, spaceId, user.id)
+  if (!isOwner) {
+    return {
+      success: false,
+      formError: 'You do not have permission to update this Space.',
+    }
+  }
+
+  const ext = PHOTO_EXTENSIONS[file.type as keyof typeof PHOTO_EXTENSIONS]
+  const fileName = `${crypto.randomUUID()}.${ext}`
+  const destinationPath = `${spaceId}/${fileName}`
+
+  const { data, error } = await supabase.storage
+    .from(SPACE_AVATARS_BUCKET)
+    .createSignedUploadUrl(destinationPath)
+
+  if (error || !data) {
+    return {
+      success: false,
+      formError: `Failed to prepare profile picture upload: ${error?.message ?? 'Storage error'}`,
+    }
+  }
+
+  return {
+    success: true,
+    data: {
+      upload: {
+        fileName,
+        path: destinationPath,
+        signedUrl: data.signedUrl,
+        token: data.token,
+      },
+    },
+  }
+}
+
+/**
+ * Persists a newly uploaded `space-avatars` path on `public.spaces.avatar_path`,
+ * deletes the previous profile picture file if one existed, and revalidates all
+ * Space identity surfaces.
+ */
+export async function saveSpaceAvatar(
+  payload: unknown,
+): Promise<PhotoActionState<{ avatarUrl: string | null }>> {
+  const parsed = saveSpaceAvatarSchema.safeParse(payload)
+  if (!parsed.success) {
+    return {
+      success: false,
+      formError: parsed.error.issues[0]?.message ?? 'Invalid profile picture path.',
+    }
+  }
+
+  const { spaceId, path } = parsed.data
+  const segments = path.split('/')
+  if (segments.length !== 2 || segments[0] !== spaceId || !segments[1]) {
+    return {
+      success: false,
+      formError: 'Invalid profile picture storage path.',
+    }
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return {
+      success: false,
+      formError: 'You must be signed in to update this profile picture.',
+    }
+  }
+
+  const { data: existing, error: readError } = await supabase
+    .from('spaces')
+    .select('id, avatar_path')
+    .eq('id', spaceId)
+    .eq('host_id', user.id)
+    .maybeSingle()
+
+  if (readError || !existing) {
+    return {
+      success: false,
+      formError: 'You do not have permission to update this Space.',
+    }
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from('spaces')
+    .update({ avatar_path: path })
+    .eq('id', spaceId)
+    .eq('host_id', user.id)
+    .select('id, avatar_path')
+    .maybeSingle()
+
+  if (updateError || !updated) {
+    return {
+      success: false,
+      formError: 'Could not save the new profile picture. Please try again.',
+    }
+  }
+
+  if (existing.avatar_path && existing.avatar_path !== path) {
+    await supabase.storage.from(SPACE_AVATARS_BUCKET).remove([existing.avatar_path])
+  }
+
+  revalidateAvatarRoutes(spaceId)
+  return {
+    success: true,
+    data: { avatarUrl: getSpaceAvatarPublicUrl(supabase, updated.avatar_path) },
+  }
+}
+
+/**
+ * Clears `public.spaces.avatar_path` and removes the stored file from `space-avatars`
+ * so the Space cleanly returns to its 2-letter monogram fallback.
+ */
+export async function removeSpaceAvatar(payload: unknown): Promise<PhotoActionState> {
+  const parsed = removeSpaceAvatarSchema.safeParse(payload)
+  if (!parsed.success) {
+    return {
+      success: false,
+      formError: 'Invalid Space ID.',
+    }
+  }
+
+  const { spaceId } = parsed.data
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return {
+      success: false,
+      formError: 'You must be signed in to update this profile picture.',
+    }
+  }
+
+  const { data: existing, error: readError } = await supabase
+    .from('spaces')
+    .select('id, avatar_path')
+    .eq('id', spaceId)
+    .eq('host_id', user.id)
+    .maybeSingle()
+
+  if (readError || !existing) {
+    return {
+      success: false,
+      formError: 'You do not have permission to update this Space.',
+    }
+  }
+
+  const { error: updateError } = await supabase
+    .from('spaces')
+    .update({ avatar_path: null })
+    .eq('id', spaceId)
+    .eq('host_id', user.id)
+
+  if (updateError) {
+    return {
+      success: false,
+      formError: 'Could not remove the profile picture. Please try again.',
+    }
+  }
+
+  if (existing.avatar_path) {
+    await supabase.storage.from(SPACE_AVATARS_BUCKET).remove([existing.avatar_path])
+  }
+
+  revalidateAvatarRoutes(spaceId)
+  return { success: true }
 }

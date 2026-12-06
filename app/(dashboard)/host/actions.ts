@@ -237,22 +237,24 @@ export async function deleteSpace(
     return { formError: deleteHeldError }
   }
 
-  // The photos go first (D-063): once the row is gone, no storage policy matches
-  // them, and the bucket is public. If one won't go, the Space stays. Photos sit one
-  // folder deep (the bucket's insert policy), so listing the folder finds them all.
-  // A listing returns at most 100 names, so this repeats until the folder is empty.
-  const photos = supabase.storage.from('space-photos')
-  while (true) {
-    const { data: files, error: listError } = await photos.list(spaceId.data, {
-      limit: 100,
-    })
-    if (listError) return { formError: deleteFailed }
-    if (files.length === 0) break
+  // The photos and profile picture go first (D-063): once the row is gone, no storage
+  // policy matches them, and both buckets are public. If one won't go, the Space stays.
+  // Files sit one folder deep (each bucket's insert policy), so listing the folder finds
+  // them all. A listing returns at most 100 names, so this repeats until empty.
+  for (const bucketName of ['space-photos', 'space-avatars'] as const) {
+    const bucket = supabase.storage.from(bucketName)
+    while (true) {
+      const { data: files, error: listError } = await bucket.list(spaceId.data, {
+        limit: 100,
+      })
+      if (listError) return { formError: deleteFailed }
+      if (files.length === 0) break
 
-    const paths = files.map((file) => `${spaceId.data}/${file.name}`)
-    const { data: removed, error: removeError } = await photos.remove(paths)
-    if (removeError || removed.length !== paths.length) {
-      return { formError: deleteFailed }
+      const paths = files.map((file) => `${spaceId.data}/${file.name}`)
+      const { data: removed, error: removeError } = await bucket.remove(paths)
+      if (removeError || removed.length !== paths.length) {
+        return { formError: deleteFailed }
+      }
     }
   }
 
@@ -305,10 +307,12 @@ async function cleanupSpaceFolderAndRow(
   spaceId: string,
   hostId: string,
 ) {
-  const photos = supabase.storage.from('space-photos')
-  const { data: listed } = await photos.list(spaceId, { limit: 100 })
-  if (listed && listed.length > 0) {
-    await photos.remove(listed.map((file) => `${spaceId}/${file.name}`))
+  for (const bucketName of ['space-photos', 'space-avatars'] as const) {
+    const bucket = supabase.storage.from(bucketName)
+    const { data: listed } = await bucket.list(spaceId, { limit: 100 })
+    if (listed && listed.length > 0) {
+      await bucket.remove(listed.map((file) => `${spaceId}/${file.name}`))
+    }
   }
   await supabase
     .from('spaces')

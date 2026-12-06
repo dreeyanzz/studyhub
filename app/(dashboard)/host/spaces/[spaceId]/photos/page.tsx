@@ -9,6 +9,7 @@ import { ArrowLeft } from 'lucide-react'
 import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
+import { getSpaceAvatarPublicUrl, isMissingAvatarColumnError } from '@/lib/space/avatar'
 import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 import { spaceIdSchema } from '@/lib/validation/space'
@@ -17,6 +18,7 @@ import { SpaceSubNav } from '../_components/space-sub-nav'
 import { ConfirmPhotoRemoval } from './_components/confirm-photo-removal'
 import { PhotoGrid, type PhotoItem } from './_components/photo-grid'
 import { PhotoUploadForm } from './_components/photo-upload-form'
+import { SpaceAvatarCard } from './_components/space-avatar-card'
 
 export const metadata: Metadata = {
   title: 'Space Photos',
@@ -46,16 +48,29 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
   const spaceId = spaceIdParsed.data
 
   // Owner-scoped check: other hosts or admins receive notFound() (matches STORY-05 & STORY-07)
-  const { data: space } = await supabase
+  let { data: space, error: spaceError } = await supabase
     .from('spaces')
-    .select('id, name, status')
+    .select('id, name, status, avatar_path')
     .eq('id', spaceId)
     .eq('host_id', user.id)
     .maybeSingle()
 
+  if (spaceError && isMissingAvatarColumnError(spaceError)) {
+    const fallback = await supabase
+      .from('spaces')
+      .select('id, name, status')
+      .eq('id', spaceId)
+      .eq('host_id', user.id)
+      .maybeSingle()
+    space = fallback.data ? { ...fallback.data, avatar_path: null } : null
+    spaceError = fallback.error
+  }
+
   if (!space) {
     notFound()
   }
+
+  const avatarUrl = getSpaceAvatarPublicUrl(supabase, space.avatar_path)
 
   const query = await searchParams
   const removeTarget = typeof query.remove === 'string' ? query.remove : undefined
@@ -141,20 +156,41 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
 
       <SpaceSubNav spaceId={space.id} current="photos" />
 
-      {photoToRemove && (
-        <ConfirmPhotoRemoval
-          spaceId={space.id}
-          spaceName={space.name}
-          fileName={photoToRemove.name}
-          photoUrl={photoToRemove.url}
-          position={removeIndex + 1}
-          total={photos.length}
-        />
-      )}
+      <SpaceAvatarCard
+        spaceId={space.id}
+        spaceName={space.name}
+        initialAvatarUrl={avatarUrl}
+      />
 
-      <PhotoUploadForm spaceId={space.id} />
+      <section aria-labelledby="venue-gallery-heading" className="space-y-4">
+        <div className="space-y-1">
+          <h2
+            id="venue-gallery-heading"
+            className="font-heading text-xl font-semibold tracking-tight text-foreground"
+          >
+            Venue gallery photos
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Interior and workspace photos shown on your public Space profile and discovery
+            cards.
+          </p>
+        </div>
 
-      <PhotoGrid spaceId={space.id} spaceName={space.name} photos={photos} />
+        {photoToRemove && (
+          <ConfirmPhotoRemoval
+            spaceId={space.id}
+            spaceName={space.name}
+            fileName={photoToRemove.name}
+            photoUrl={photoToRemove.url}
+            position={removeIndex + 1}
+            total={photos.length}
+          />
+        )}
+
+        <PhotoUploadForm spaceId={space.id} />
+
+        <PhotoGrid spaceId={space.id} spaceName={space.name} photos={photos} />
+      </section>
     </div>
   )
 }

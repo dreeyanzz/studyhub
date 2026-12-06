@@ -1,12 +1,14 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, Clock } from 'lucide-react'
+import { ArrowLeft, MapPin } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { getMyReservation } from '@/lib/data/reservations'
 import { formatPeso } from '@/lib/reservations/format'
 import { createClient } from '@/lib/supabase/server'
+
+import './reservation.css'
 
 import { PaymentCountdown } from './_components/payment-countdown'
 import {
@@ -17,10 +19,35 @@ import {
   HoldStatusBadge,
   ManilaTime,
   PaymentActions,
+  ReservationProgress,
   ReservedView,
 } from './_components/reservation-status-view'
 
-export const metadata: Metadata = { title: 'Your hold' }
+export const metadata: Metadata = {
+  title: 'Your hold · Worq',
+  description:
+    'Live seat hold status, payment window countdown, and front-desk check-in pass on Worq.',
+  openGraph: {
+    title: 'Your hold · Worq',
+    description:
+      'Live seat hold status, payment window countdown, and front-desk check-in pass on Worq.',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Your hold · Worq',
+    description:
+      'Live seat hold status, payment window countdown, and front-desk check-in pass on Worq.',
+  },
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#f8f9f3',
+}
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -44,110 +71,187 @@ export default async function HoldPage({
   if (!reservation) notFound()
 
   const confirmingCancel = query.cancel === '1'
-  const backLink = (
-    <nav aria-label="Breadcrumb">
-      <Link
-        href="/seeker"
-        className="inline-flex min-h-12 min-w-12 items-center gap-2 rounded-full border border-border/80 bg-card px-4 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary/45 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-      >
-        <ArrowLeft className="size-4 shrink-0 text-primary" aria-hidden="true" />
+  const unitDisplay = reservation.zoneName
+    ? `${reservation.unitLabel} · ${reservation.zoneName}`
+    : reservation.unitLabel
+
+  const topBar = (
+    <nav aria-label="Breadcrumb" className="wq-res-topbar">
+      <Link href="/seeker" className="wq-res-back">
+        <ArrowLeft className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
         <span>Back to dashboard</span>
       </Link>
+      {!reservation.cancelledByTakeDown && (
+        <Link href={`/spaces/${reservation.spaceId}`} className="wq-res-toplink">
+          View {reservation.spaceName}
+        </Link>
+      )}
     </nav>
   )
 
-  const notices = (
-    <>
+  const hasNotices =
+    query.notice === 'payment-won' ||
+    query.error === 'cancel' ||
+    query.error === 'checkout'
+
+  const notices = hasNotices ? (
+    <div className="wq-res-notices">
       {query.notice === 'payment-won' && (
-        <Alert className="rounded-2xl border-0 bg-card">
+        <Alert className="wq-res-notice">
           <AlertDescription>
             Your payment was confirmed just now, so your hold wasn&apos;t cancelled.
           </AlertDescription>
         </Alert>
       )}
       {query.error === 'cancel' && (
-        <Alert variant="destructive" className="rounded-2xl border-destructive/30">
+        <Alert variant="destructive" className="wq-res-notice wq-res-notice--error">
           <AlertDescription>
             We could not cancel your hold. Check your connection and try again.
           </AlertDescription>
         </Alert>
       )}
-    </>
-  )
+      {query.error === 'checkout' && (
+        // W14 (seeker-payment-failure-retry).
+        <Alert variant="destructive" className="wq-res-notice wq-res-notice--error">
+          <AlertDescription>
+            We could not open the payment page. Try again, or cancel your hold.
+          </AlertDescription>
+        </Alert>
+      )}
+    </div>
+  ) : null
 
   switch (reservation.status) {
     case 'pending_payment':
       return (
-        <div className="space-y-6">
-          {backLink}
-          {notices}
-          {query.error === 'checkout' && (
-            // W14 (seeker-payment-failure-retry).
-            <Alert variant="destructive" className="rounded-2xl border-destructive/30">
-              <AlertDescription>
-                We could not open the payment page. Try again, or cancel your hold.
-              </AlertDescription>
-            </Alert>
-          )}
-          <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <section className="space-y-5 rounded-3xl border border-border/60 bg-card p-6 shadow-[0_4px_20px_-8px_rgba(23,60,45,0.08)]">
-              <div className="space-y-2">
-                <HoldStatusBadge status="pending_payment" />
-                <h1 className="font-heading text-2xl font-bold tracking-tight">
-                  Hold {reservation.unitLabel}
-                </h1>
-                <HoldPlace reservation={reservation} />
-              </div>
-              <div className="space-y-1.5 rounded-2xl bg-secondary/55 px-4 py-3.5">
-                <p className="text-lg font-medium text-foreground">
-                  Pay {formatPeso(reservation.feeAmount)} by{' '}
-                  <ManilaTime iso={reservation.paymentWindowEndsAt} />{' '}
-                  <PaymentCountdown deadline={reservation.paymentWindowEndsAt} />
-                </p>
-                <p className="flex items-center gap-2 text-muted-foreground">
-                  <Clock className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span>
-                    We&apos;ll keep {reservation.unitLabel} for{' '}
-                    {reservation.waitWindowMinutes} min after you pay.
-                  </span>
-                </p>
-              </div>
-            </section>
+        <div className="wq-res-page wrap">
+          <section className="wq-res-section" data-enter>
+            {topBar}
+            {notices}
 
-            <section className="flex flex-col justify-between gap-4 rounded-3xl bg-secondary/75 p-6">
-              <p className="text-xs font-semibold tracking-wider text-primary uppercase">
-                Next step
-              </p>
-              {confirmingCancel ? (
-                <CancelConfirmation reservation={reservation} className="bg-card" />
-              ) : (
-                <div className="space-y-3">
-                  <PaymentActions reservation={reservation} />
-                  <CheckPaymentStatusLink reservation={reservation} />
+            <div className="wq-res-grid">
+              <div className="wq-res-sheet">
+                <div>
+                  <ReservationProgress stage="pending_payment" />
+
+                  <div className="wq-res-head">
+                    <div>
+                      <HoldStatusBadge status="pending_payment" />
+                    </div>
+                    <h1 className="wq-res-title">Hold {reservation.unitLabel}</h1>
+                    <HoldPlace reservation={reservation} />
+                    <p className="wq-res-address">
+                      <MapPin
+                        className="mt-0.5 size-4 shrink-0 text-[#215c3f]"
+                        aria-hidden="true"
+                      />
+                      <span>{reservation.spaceAddress}</span>
+                    </p>
+                  </div>
+
+                  <dl className="wq-res-ledger mt-6">
+                    <div className="wq-res-ledger__row">
+                      <dt>Unit</dt>
+                      <dd>{unitDisplay}</dd>
+                    </div>
+                    <div className="wq-res-ledger__row">
+                      <dt>Space</dt>
+                      <dd>{reservation.spaceName}</dd>
+                    </div>
+                    <div className="wq-res-ledger__row">
+                      <dt>Reservation fee</dt>
+                      <dd>{formatPeso(reservation.feeAmount)}</dd>
+                    </div>
+                    <div className="wq-res-ledger__row">
+                      <dt>Arrival wait window</dt>
+                      <dd>{reservation.waitWindowMinutes} min after payment</dd>
+                    </div>
+                    <div className="wq-res-ledger__row">
+                      <dt>Pay before</dt>
+                      <dd>
+                        <ManilaTime iso={reservation.paymentWindowEndsAt} />
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
-              )}
-            </section>
-          </div>
+
+                <p className="wq-res-rail__note">
+                  We&apos;ll keep {reservation.unitLabel} for{' '}
+                  {reservation.waitWindowMinutes} min after you pay.
+                </p>
+              </div>
+
+              <aside className="wq-res-rail" aria-label="Payment window and actions">
+                <div className="wq-res-rail__group">
+                  <p className="wq-res-kicker">Payment window</p>
+                  <PaymentCountdown
+                    deadline={reservation.paymentWindowEndsAt}
+                    variant="display"
+                  />
+                  <p className="text-base font-medium text-[#173c2d]">
+                    Pay {formatPeso(reservation.feeAmount)} by{' '}
+                    <ManilaTime iso={reservation.paymentWindowEndsAt} />.
+                  </p>
+                </div>
+
+                <hr className="wq-res-rail__rule" />
+
+                <div className="wq-res-rail__group">
+                  <p className="wq-res-kicker">Next step</p>
+                  {confirmingCancel ? (
+                    <CancelConfirmation reservation={reservation} />
+                  ) : (
+                    <>
+                      <PaymentActions reservation={reservation} />
+                      <ul className="wq-res-rail__list">
+                        <li>
+                          <span className="wq-res-rail__dot" aria-hidden="true" />
+                          <span>
+                            Instant QR check-in pass and booking token after Stripe
+                            confirms.
+                          </span>
+                        </li>
+                        <li>
+                          <span className="wq-res-rail__dot" aria-hidden="true" />
+                          <span>
+                            Unit {reservation.unitLabel} returns to Available if the
+                            10-minute window ends unpaid.
+                          </span>
+                        </li>
+                      </ul>
+                      <CheckPaymentStatusLink reservation={reservation} />
+                    </>
+                  )}
+                </div>
+              </aside>
+            </div>
+          </section>
         </div>
       )
 
     case 'reserved':
       return (
-        <div className="space-y-6">
-          {backLink}
-          {notices}
-          <ReservedView reservation={reservation} confirmingCancel={confirmingCancel} />
+        <div className="wq-res-page wrap">
+          <section className="wq-res-section" data-enter>
+            {topBar}
+            {notices}
+            <ReservedView reservation={reservation} confirmingCancel={confirmingCancel} />
+          </section>
         </div>
       )
 
     case 'expired':
     case 'cancelled':
       return (
-        <div className="space-y-6">
-          {backLink}
-          {notices}
-          <section className="max-w-3xl rounded-3xl bg-card p-6">
-            <EndedView reservation={reservation} />
+        <div className="wq-res-page wrap">
+          <section className="wq-res-section" data-enter>
+            {topBar}
+            {notices}
+            <div className="wq-res-ended-card">
+              <ReservationProgress stage="ended" />
+              <HoldPlace reservation={reservation} />
+              <EndedView reservation={reservation} />
+            </div>
           </section>
         </div>
       )

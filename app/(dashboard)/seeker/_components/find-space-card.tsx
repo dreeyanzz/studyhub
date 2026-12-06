@@ -1,133 +1,105 @@
+'use client'
+
 import Link from 'next/link'
-import { ArrowRight, Clock, Compass, MapPin, Search } from 'lucide-react'
+import { ArrowRight, Clock, Moon, Plug, Search, VolumeX, Wifi } from 'lucide-react'
 
-import { buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { MotionLink } from './bento-motion'
 
-import { WRAPPING_BUTTON } from '../reservations/[id]/_components/reservation-status-view'
-
-const QUICK_CAMPUSES = [
-  { label: 'USC TC', query: 'USC TC' },
-  { label: 'USC Main', query: 'USC Main' },
-  { label: 'UP Cebu', query: 'UP Cebu' },
-  { label: 'CIT-U', query: 'CIT-U' },
-  { label: 'UC Main', query: 'UC Main' },
-  { label: 'USJ-R', query: 'USJ-R' },
-] as const
-
-const QUICK_FILTERS = [
-  { label: 'Open now', href: '/spaces?open_now=true' },
-  { label: 'Open late', href: '/spaces?open_late=true' },
-  { label: 'Budget (₱)', href: '/spaces?price_tier=budget' },
+const INTENT_PRESETS = [
+  {
+    label: 'Open now',
+    href: '/spaces?hours=open_now',
+    icon: Clock,
+  },
+  {
+    label: 'Quiet zone',
+    href: '/spaces?tags=noise_quiet',
+    icon: VolumeX,
+  },
+  {
+    label: 'Fast Wi-Fi',
+    href: '/spaces?tags=wifi_fast',
+    icon: Wifi,
+  },
+  {
+    label: 'Power outlets',
+    href: '/spaces?tags=outlets_all',
+    icon: Plug,
+  },
+  {
+    label: 'Late night',
+    href: '/spaces?hours=open_late',
+    icon: Moon,
+  },
 ] as const
 
 /**
- * The way from /seeker to the discovery map (STORY-04, FR-1.1, STORY-17).
- * The page shows it while the Seeker has no hold: a Seeker holds one unit at a time,
- * so with a hold there is nothing new to find.
+ * Intent-first Quick-Launch Bar on /seeker (STORY-04, FR-1.1, STORY-17).
+ * Rendered in the Hero Left Bento tile while the Seeker has no active hold.
+ * Pairs a working GET search bar with one-tap preset chips wired to real /spaces
+ * query parameters (`hours`, `tags`).
  */
 export function FindSpaceCard() {
   return (
-    <section
-      aria-labelledby="find-space-heading"
-      className="relative overflow-hidden rounded-3xl border border-primary/20 bg-[radial-gradient(circle_at_92%_14%,rgba(231,203,131,0.26),transparent_44%),linear-gradient(135deg,var(--primary)_0%,var(--forest-mid)_58%,var(--forest-deep)_100%)] p-6 text-white shadow-hero sm:p-8"
-    >
-      <div className="relative space-y-5">
-        <div className="space-y-2.5">
-          <h2
-            id="find-space-heading"
-            className="font-heading text-3xl leading-[1.08] font-bold tracking-[-0.03em] text-white sm:text-4xl"
-          >
-            Ready for your next study day?
-          </h2>
-          <p className="max-w-xl text-sm leading-relaxed text-white/88">
-            Find a seat near you and hold it before you go.
-          </p>
-        </div>
+    <section aria-labelledby="find-space-heading" className="card wq-bento-launch">
+      <div className="wq-bento-head">
+        <h2 id="find-space-heading" className="wq-bento-title">
+          Where are you working today?
+        </h2>
 
-        {/* Embedded working GET search capsule routing straight to /spaces?q=... */}
-        <form
-          action="/spaces"
-          method="get"
-          role="search"
-          aria-label="Search study Spaces from dashboard"
-          className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/25 bg-white/95 p-1.5 shadow-float backdrop-blur-md"
-        >
-          <div className="relative min-w-0 flex-1 basis-48">
-            <label htmlFor="seeker-dashboard-search" className="sr-only">
-              Search by campus, city, or Space name
-            </label>
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-primary"
-            />
+        <Link href="/spaces" className="wq-sk-inline-link whitespace-normal">
+          <span>Find a Space</span>
+          <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
+      </div>
+
+      <form
+        action="/spaces"
+        method="get"
+        role="search"
+        aria-label="Search Spaces from dashboard"
+        className="wq-bento-search"
+      >
+        <label htmlFor="seeker-dashboard-search" className="sr-only">
+          Area, district, or Space name
+        </label>
+        <div className="wq-bento-search__capsule">
+          <div className="wq-bento-search__input-wrap">
+            <Search aria-hidden="true" className="wq-sk-search-icon" />
             <input
               id="seeker-dashboard-search"
               name="q"
               type="search"
               maxLength={100}
-              placeholder="Search campus, city, or Space..."
-              className="min-h-12 w-full min-w-0 rounded-xl bg-transparent pr-3 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              placeholder="Search area, district, or Space name..."
+              className="wq-sk-search-input"
             />
           </div>
           <button
             type="submit"
-            className={cn(
-              buttonVariants({ variant: 'default' }),
-              WRAPPING_BUTTON,
-              'shrink-0 rounded-xl bg-gradient-to-r from-primary to-forest-mid px-5 font-semibold text-white hover:from-primary-hover hover:to-forest-deep',
-            )}
+            className="wq-sk-btn wq-sk-btn--primary shrink-0 whitespace-normal max-sm:w-full"
           >
-            Search
-            <ArrowRight aria-hidden="true" className="size-4" />
+            <span>Find a seat</span>
+            <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </button>
-        </form>
-
-        {/* Quick campus jump pills */}
-        <div className="space-y-2">
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-brass uppercase">
-            <MapPin aria-hidden="true" className="size-3.5" />
-            <span>Jump near a campus</span>
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            {QUICK_CAMPUSES.map((campus) => (
-              <Link
-                key={campus.query}
-                href={`/spaces?q=${encodeURIComponent(campus.query)}`}
-                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold whitespace-normal text-white backdrop-blur-xs transition-all hover:border-brass/60 hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 focus-visible:ring-offset-forest-deep focus-visible:outline-none"
-              >
-                {campus.label}
-              </Link>
-            ))}
-          </div>
         </div>
+      </form>
 
-        {/* Primary CTA + quick filter shortcuts */}
-        <div className="flex flex-wrap items-center gap-2.5 border-t border-white/15 pt-4">
-          <Link
-            href="/spaces"
-            className={cn(
-              buttonVariants({ variant: 'brass' }),
-              WRAPPING_BUTTON,
-              'rounded-xl px-6 font-bold shadow-sm',
-            )}
-          >
-            <Compass aria-hidden="true" className="size-4" /> Find a Space
-          </Link>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {QUICK_FILTERS.map((filter) => (
-              <Link
-                key={filter.href}
-                href={filter.href}
-                className="inline-flex min-h-12 min-w-12 items-center gap-1.5 rounded-xl border border-white/20 bg-white/8 px-3.5 py-2 text-xs font-semibold whitespace-normal text-white/92 transition-all hover:border-white/40 hover:bg-white/16 focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 focus-visible:ring-offset-forest-deep focus-visible:outline-none"
-              >
-                <Clock aria-hidden="true" className="size-3.5 text-brass" />
-                <span>{filter.label}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
+      <div className="wq-bento-intents__list" aria-label="Quick filter presets">
+        {INTENT_PRESETS.map((preset) => {
+          const Icon = preset.icon
+          return (
+            <MotionLink
+              key={preset.href}
+              href={preset.href}
+              lift={-2}
+              className="wq-intent-chip"
+            >
+              <Icon aria-hidden="true" className="size-4 shrink-0 text-[#215c3f]" />
+              <span>{preset.label}</span>
+            </MotionLink>
+          )
+        })}
       </div>
     </section>
   )

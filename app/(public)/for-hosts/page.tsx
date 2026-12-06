@@ -1,312 +1,320 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
+import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowRight, ShieldCheck } from 'lucide-react'
-
-import {
-  EditorialInteractive,
-  EditorialReveal,
-  EditorialStagger,
-  EditorialStaggerItem,
-} from '@/components/motion/editorial-motion'
 
 import { HostDeskPreview } from './_components/host-desk-preview'
+import {
+  HostBuilderHeroWindow,
+  HostHoldTermsCard,
+  OccupancyCardMock,
+  ProfileTagsCardMock,
+  ProtectionPaymentMock,
+  ProtectionReleaseMock,
+  ProtectionWaitMock,
+  SnapGridCardMock,
+  VerificationProfileMock,
+  VerifiedReviewsCardMock,
+} from './_components/host-product-ui'
 
+// Worq /for-hosts marketing page (STORY-17, D-100): rebuilt on the Worq taste-skill kit.
+// Deal: hero centred (HostBuilderHeroWindow), nav, footer-columns + close-type (liquid-type),
+// rhythm surface-pairs, buttons tonal, WorqMark, lit ground sage, pinned-chapters on
+// #hold-protection. Every fact comes from the codebase (₱50 fee, 10-minute payment window,
+// 15–120 minute wait window, Administrator verification before listing).
 export const metadata: Metadata = {
-  title: 'For Hosts',
-  description: 'List your study or co-working Space on Worq and fill empty seats.',
+  title: { absolute: 'Worq for Hosts: seat maps and holds for study Spaces' },
+  description:
+    'Turn your study or co-working Space into a snap-grid seat map with ₱50 reserve-now holds, one-tap occupancy updates, and QR check-in.',
+  openGraph: {
+    type: 'website',
+    title: 'Worq for Hosts: seat maps and holds for study Spaces',
+    description:
+      'Map every unit on a snap grid, update walk-in occupancy in one tap, and verify Seeker holds with QR check-in.',
+    images: [
+      {
+        url: '/images/public-landing/share.jpg',
+        width: 1440,
+        height: 900,
+        alt: 'Worq Host snap-grid seat-map builder',
+      },
+    ],
+  },
+  twitter: { card: 'summary_large_image' },
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+    'theme-color': '#f8f9f3',
+  },
 }
 
-const ONBOARDING_STEPS = [
+const arrow = (
+  <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+    <path className="m-arrow__stem" d="M1 6h8" />
+    <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+  </svg>
+)
+
+const CAPABILITIES = [
   {
-    number: '01',
-    title: 'Create your Space',
-    text: 'Add your name, map pin, hours and price.',
+    title: 'Build a snap-grid seat map',
+    body: 'Arrange seats, standing desks, and group rooms into named zones without editing code.',
+    placement: 'at-corner fit wq-fh-fit',
+    panel: <SnapGridCardMock />,
   },
   {
-    number: '02',
-    title: 'Build your Seat map',
-    text: 'Lay out your seats, then add photos and tags.',
+    title: 'Publish curated Space filters',
+    body: 'Set opening hours, Wi-Fi speed, outlet coverage, and noise level so Seekers find the right room.',
+    placement: 'at-rise fit wq-fh-fit',
+    panel: <ProfileTagsCardMock />,
   },
   {
-    number: '03',
-    title: 'Get Verified',
-    text: 'We review your Space before it goes live.',
+    title: 'Update seat states in one tap',
+    body: 'Switch any unit between Available and Occupied and refresh your Host-updated timestamp at once.',
+    placement: 'at-right fit wq-fh-fit',
+    panel: <OccupancyCardMock />,
   },
   {
-    number: '04',
-    title: 'Welcome Seekers',
-    text: 'Update walk-ins and scan Seekers in.',
+    title: 'Earn checked-in Seeker reviews',
+    body: 'Only Seekers who completed check-in can rate quietness, Wi-Fi reliability, cleanliness, and comfort.',
+    placement: 'at-rise fit wq-fh-fit wq-fh-fit--low',
+    panel: <VerifiedReviewsCardMock />,
   },
 ] as const
 
+const PROTECTION_STEPS = [
+  {
+    title: 'Lock the seat for a 10-minute payment window',
+    body: 'The unit moves to Pending Payment during checkout. Unpaid holds release back to Available.',
+    visual: <ProtectionPaymentMock />,
+  },
+  {
+    title: 'Hold the seat for 15 to 120 minutes',
+    body: 'Paid holds stay Reserved while the Seeker travels to your Space.',
+    visual: <ProtectionWaitMock />,
+  },
+  {
+    title: 'Scan booking tokens at the desk',
+    body: 'Verify the QR code to mark Occupied. Missed wait windows reopen the unit and forfeit the fee.',
+    visual: <ProtectionReleaseMock />,
+  },
+] as const
+
+const ONBOARDING_STEPS = [
+  [
+    '01 · Create your Space',
+    'Add your name, address, map pin, opening hours, and price tier.',
+  ],
+  [
+    '02 · Build your seat map',
+    'Place seats, standing desks, and rooms on the snap grid with tags.',
+  ],
+  ['03 · Pass Space verification', 'Reviewed by an Administrator before going public.'],
+  [
+    '04 · Run your front desk',
+    'Toggle walk-ins in one tap and scan arriving Seekers in.',
+  ],
+] as const
+
 const HOST_FAQ = [
-  {
-    question: 'Do I need occupancy sensors or special hardware?',
-    answer: 'No. Worq runs in any browser at your front desk.',
-  },
-  {
-    question: 'What happens when a Seeker does not show up?',
-    answer:
-      'When their wait window runs out, the seat opens up again and the fee is forfeited.',
-  },
-  {
-    question: 'How do reservation fees work?',
-    answer: 'Seekers pay a small fee through Stripe to hold a seat. No-shows forfeit it.',
-  },
-  {
-    question: 'Why do new Spaces start as Pending verification?',
-    answer:
-      'We review new Spaces, and changes to a name, address or pin, so Seekers only see real places.',
-  },
+  [
+    'Do I need occupancy sensors or hardware?',
+    'No. Worq runs in any phone or laptop browser at your desk.',
+  ],
+  [
+    'What happens to a seat on a no-show?',
+    'When the wait window ends, the unit reopens and the ₱50 fee is forfeited.',
+  ],
+  [
+    'How does the ₱50 seat hold fee work?',
+    'Seekers pay a ₱50 fee through Stripe to hold an open unit.',
+  ],
+  [
+    'Why do new Spaces start as Pending?',
+    'An Administrator reviews new Spaces and map-pin edits before they go public.',
+  ],
 ] as const
 
 export default function ForHostsPage() {
   return (
-    <div className="bg-background wrap-anywhere text-foreground">
-      {/* Section 1: Luminous Botanical Glass Host Hero */}
+    <main id="top" className="wq-fh-page">
       <section
+        className="hero hero--centred"
+        data-enter
         aria-labelledby="hosts-hero-title"
-        className="relative overflow-hidden border-b border-border/80 bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,rgba(221,235,204,0.72),transparent_70%)]"
       >
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 sm:py-18 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14 lg:px-8 lg:py-24">
-          <div className="min-w-0 space-y-6">
-            <EditorialReveal immediate delay={0.04} y={14}>
-              <h1
-                id="hosts-hero-title"
-                className="max-w-[16ch] font-heading text-4xl leading-[1.04] font-bold tracking-[-0.03em] text-balance text-foreground sm:text-5xl lg:text-[3.5rem]"
-              >
-                Your Space, mapped <span className="text-primary">for focused work.</span>
-              </h1>
-            </EditorialReveal>
-
-            <EditorialReveal immediate delay={0.13} y={12}>
-              <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Fill empty desks. Keep your seat map current and check Seekers in with a
-                QR scan.
+        <div className="wrap">
+          <div className="hero-text">
+            <div className="hero__c">
+              <h1 id="hosts-hero-title">Host seat maps for study Spaces</h1>
+              <p className="hero__lead">
+                Map every unit on a snap grid, guarantee arrivals with ₱50 reserve-now
+                holds, and update walk-in occupancy from any front-desk browser.
               </p>
-            </EditorialReveal>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <EditorialInteractive lift={-1.5}>
-                <Link
-                  href="/register?role=host"
-                  className="group inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-brass px-6 py-3 text-sm font-bold whitespace-normal text-brass-foreground shadow-sm transition-colors hover:bg-brass-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  Become a Host
-                  <ArrowRight
-                    className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
+              <div className="btn-row">
+                <Link className="btn btn--primary" href="/register?role=host">
+                  List your Space{arrow}
                 </Link>
-              </EditorialInteractive>
-              <EditorialInteractive lift={-1.5}>
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold whitespace-normal text-foreground shadow-2xs transition-colors hover:border-primary/45 hover:bg-surface-subtle focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  Host sign in
+                <Link className="btn btn--secondary" href="/login">
+                  Sign in as Host
                 </Link>
-              </EditorialInteractive>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border/80 pt-5">
-              <Link
-                href="/spaces"
-                className="group inline-flex min-h-12 min-w-12 items-center gap-1.5 text-sm font-semibold whitespace-normal text-primary underline-offset-4 hover:underline focus-visible:rounded-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                See Verified Spaces on the map
-                <ArrowRight
-                  className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-              {/* Honest about verification (D-037). */}
-              <p className="text-sm text-muted-foreground">
-                Reviewed by an Administrator before going public.
-              </p>
-            </div>
-          </div>
-
-          <EditorialReveal immediate delay={0.12} y={18} className="min-w-0">
-            <figure className="rounded-none border border-white/95 bg-white/92 p-3 shadow-hero backdrop-blur-xl">
-              <div className="overflow-hidden rounded-none bg-secondary">
-                <Image
-                  src="/images/public-landing/library.webp"
-                  alt="Rows of study desks inside a quiet, well-lit reading room"
-                  width={1600}
-                  height={1067}
-                  sizes="(min-width: 64rem) 40vw, 100vw"
-                  loading="eager"
-                  className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.02] lg:aspect-[4/5]"
-                />
               </div>
-              <figcaption className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-border/80 px-1 pt-3">
-                <div className="space-y-0.5">
-                  <p className="font-mono text-xs font-semibold tracking-wider text-primary uppercase">
-                    Host Portal
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Works on any phone or laptop.
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-none border border-primary/20 bg-accent px-3 py-1 font-mono text-xs font-semibold text-accent-foreground">
-                  <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
-                  Verified Spaces
-                </span>
-              </figcaption>
-            </figure>
-          </EditorialReveal>
-        </div>
-      </section>
-
-      {/* Section 2: Interactive Host Front-Desk Preview */}
-      <section aria-labelledby="host-desk-title" className="py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
-          <EditorialReveal className="grid grid-cols-1 items-end gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div className="min-w-0">
-              <h2
-                id="host-desk-title"
-                className="max-w-[20ch] font-heading text-3xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-foreground sm:text-4xl"
-              >
-                Run your floor without extra hardware.
-              </h2>
             </div>
-            <p className="min-w-0 text-base leading-relaxed text-muted-foreground">
-              Try it: toggle a seat or verify a booking.
-            </p>
-          </EditorialReveal>
-
-          <EditorialReveal delay={0.08}>
-            <HostDeskPreview />
-          </EditorialReveal>
-        </div>
-      </section>
-
-      {/* Section 3: 4-Stage Host Onboarding Grid */}
-      <section
-        aria-labelledby="host-onboarding-title"
-        className="border-y border-border/80 bg-surface-subtle/75 py-16 lg:py-24"
-      >
-        <div className="mx-auto w-full max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
-          <EditorialReveal>
-            <h2
-              id="host-onboarding-title"
-              className="max-w-[24ch] font-heading text-3xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-foreground sm:text-4xl"
-            >
-              Four steps to welcome your first Seeker.
-            </h2>
-          </EditorialReveal>
-
-          <EditorialStagger
-            as="ol"
-            stagger={0.08}
-            className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            {ONBOARDING_STEPS.map((step) => (
-              <EditorialStaggerItem
-                key={step.number}
-                as="li"
-                className="space-y-3 rounded-none border border-border/80 bg-card p-6 shadow-card"
-              >
-                <span
-                  aria-hidden="true"
-                  className="inline-flex size-10 items-center justify-center rounded-none bg-accent font-mono text-sm font-bold text-primary"
-                >
-                  {step.number}
-                </span>
-                <h3 className="font-heading text-xl font-semibold text-foreground">
-                  {step.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {step.text}
-                </p>
-              </EditorialStaggerItem>
-            ))}
-          </EditorialStagger>
-        </div>
-      </section>
-
-      {/* Section 4: Honest Host Ground Rules / FAQ */}
-      <section aria-labelledby="host-faq-title" className="py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
-          <EditorialReveal>
-            <h2
-              id="host-faq-title"
-              className="max-w-[22ch] font-heading text-3xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-foreground sm:text-4xl"
-            >
-              Straight answers before you list.
-            </h2>
-          </EditorialReveal>
-
-          <EditorialStagger
-            as="dl"
-            stagger={0.07}
-            className="grid grid-cols-1 gap-5 md:grid-cols-2"
-          >
-            {HOST_FAQ.map((item) => (
-              <EditorialStaggerItem
-                key={item.question}
-                className="space-y-2.5 rounded-none border border-border/80 bg-card p-6 shadow-card"
-              >
-                <dt className="font-heading text-lg font-semibold text-foreground">
-                  {item.question}
-                </dt>
-                <dd className="text-sm leading-relaxed text-muted-foreground">
-                  {item.answer}
-                </dd>
-              </EditorialStaggerItem>
-            ))}
-          </EditorialStagger>
-        </div>
-      </section>
-
-      {/* Section 5: Deep-Pine & Brass Closing Host CTA Band */}
-      <section
-        aria-labelledby="hosts-cta-title"
-        className="relative overflow-hidden bg-forest-deep py-16 text-white lg:py-20"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_80%_20%,rgba(33,92,63,0.45),transparent_70%)]"
-        />
-        <EditorialReveal className="relative mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
-          <div className="max-w-2xl space-y-3">
-            <h2
-              id="hosts-cta-title"
-              className="font-heading text-3xl leading-[1.12] font-bold tracking-[-0.025em] text-balance text-white sm:text-4xl"
-            >
-              Put your study Space on the map.
-            </h2>
-            <p className="text-sm leading-relaxed text-white/85 sm:text-base">
-              Set up in minutes.
-            </p>
+            <HostBuilderHeroWindow />
           </div>
-
-          <div className="flex flex-wrap gap-3">
-            <EditorialInteractive lift={-1.5}>
-              <Link
-                href="/register?role=host"
-                className="group inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-none bg-brass px-6 py-3 text-sm font-bold whitespace-normal text-brass-foreground shadow-md transition-colors hover:bg-brass-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brass"
-              >
-                Create your Host account
-                <ArrowRight
-                  className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            </EditorialInteractive>
-            <EditorialInteractive lift={-1.5}>
-              <Link
-                href="/spaces"
-                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-none border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold whitespace-normal text-white backdrop-blur transition-colors hover:border-brass/60 hover:bg-white/18 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                Explore Seeker map
-              </Link>
-            </EditorialInteractive>
-          </div>
-        </EditorialReveal>
+        </div>
       </section>
-    </div>
+
+      <section className="section" id="desk-controls" aria-labelledby="desk-h">
+        <div className="wrap">
+          <div className="grid">
+            <h2 id="desk-h" className="span-5">
+              Front-desk occupancy and QR check-in
+            </h2>
+            <div className="span-6 stack-4 start-7">
+              <p>
+                Toggle any unit for walk-ins and verify booking tokens in one browser.
+                Each change updates your Host-updated timestamp.
+              </p>
+              <Link prefetch={false} className="link" href="/spaces">
+                See Verified Spaces on the map
+              </Link>
+            </div>
+          </div>
+          <HostDeskPreview />
+        </div>
+      </section>
+
+      <section
+        className="section g2"
+        id="capabilities"
+        style={{ '--hm': 2 } as CSSProperties}
+        aria-labelledby="capabilities-h"
+      >
+        <div className="wrap">
+          <div className="group">
+            <div className="section-head">
+              <h2 id="capabilities-h">
+                Seat-map tools for daily operations.{' '}
+                <span className="muted">Built for cafes and study Spaces.</span>
+              </h2>
+              <a className="link" href="#hold-protection">
+                See how hold windows work
+              </a>
+            </div>
+            <div className="grid">
+              {CAPABILITIES.slice(0, 2).map((item) => (
+                <CapabilityCard key={item.title} {...item} />
+              ))}
+            </div>
+          </div>
+          <div className="grid">
+            {CAPABILITIES.slice(2).map((item) => (
+              <CapabilityCard key={item.title} {...item} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section
+        className="section ground-surface"
+        id="hold-protection"
+        style={{ '--h': 2 } as CSSProperties}
+        data-moment="pinned-chapters"
+        aria-labelledby="protection-h"
+      >
+        <div className="wrap mo-pc__grid">
+          <div className="mo-pc__text">
+            <h2 id="protection-h">How hold windows protect seats</h2>
+            <ol className="mo-pc__steps">
+              {PROTECTION_STEPS.map((step) => (
+                <li key={step.title} className="mo-pc__step">
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
+                  <figure className="mo-pc__visual">{step.visual}</figure>
+                </li>
+              ))}
+            </ol>
+            <a className="link" href="#onboarding">
+              See verification steps
+            </a>
+          </div>
+          <div className="mo-pc__visuals frame" />
+        </div>
+      </section>
+
+      <section
+        className="section ground-surface"
+        id="onboarding"
+        aria-labelledby="onboarding-h"
+      >
+        <div className="wrap">
+          <div className="grid">
+            <div className="span-5 stack-5">
+              <h2 id="onboarding-h">Four steps to a Verified Space</h2>
+              <p className="t-lead">
+                Set up your Space profile and snap-grid seat map in minutes. Every listing
+                is reviewed by an Administrator before going public.
+              </p>
+              <ol className="wq-fh-facts">
+                {ONBOARDING_STEPS.map(([step, detail]) => (
+                  <li key={step}>
+                    <strong>{step}</strong>
+                    <span>{detail}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="frame frame--split frame--lit span-6 wq-fh-verify-frame start-7">
+              <VerificationProfileMock />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" id="faq" aria-labelledby="faq-h">
+        <div className="wrap">
+          <div className="wq-fh-faq-grid grid">
+            <div className="span-5 stack-4 wq-fh-faq-side">
+              <h2 id="faq-h">Questions about Host terms</h2>
+              <div className="frame frame--lit wq-fh-terms-frame">
+                <HostHoldTermsCard />
+              </div>
+            </div>
+            <div className="faq span-6 start-7">
+              {HOST_FAQ.map(([question, answer]) => (
+                <div key={question} className="faq__item">
+                  <h3>{question}</h3>
+                  <p>{answer}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  )
+}
+
+function CapabilityCard({
+  title,
+  body,
+  placement,
+  panel,
+}: {
+  title: string
+  body: string
+  placement: string
+  panel: ReactNode
+}) {
+  return (
+    <article className="card card--row card--open span-6">
+      <h3>{title}</h3>
+      <p>{body}</p>
+      <div className="panel">
+        <div className="stage stage--fade-b">
+          <div className={placement}>{panel}</div>
+        </div>
+      </div>
+    </article>
   )
 }

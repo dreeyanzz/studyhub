@@ -430,8 +430,8 @@ export function DiscoveryShell({
   const promptForSpaceInspect = useCallback(
     (space: Pick<VerifiedSpaceSearchResult, 'id' | 'name'>) => {
       setAuthPrompt({
-        title: `Log in to inspect seats`,
-        description: `Sign in to view ${space.name}'s Host-updated seat map and hold an exact unit for ₱50.`,
+        title: 'Log in to inspect seats',
+        description: `Sign in to view ${space.name}'s seat map and hold a seat.`,
         returnUrl: `/spaces/${space.id}`,
       })
     },
@@ -440,8 +440,8 @@ export function DiscoveryShell({
 
   const promptForFeature = useCallback((featureLabel: string) => {
     setAuthPrompt({
-      title: 'Log in for full access',
-      description: `Sign in to use ${featureLabel}, filter by Wi-Fi, outlets and hours, and inspect Host-updated seat maps.`,
+      title: 'Log in to continue',
+      description: `Sign in to use ${featureLabel} and filter Spaces.`,
       returnUrl: '/spaces',
     })
   }, [])
@@ -703,25 +703,7 @@ export function DiscoveryShell({
               trailingControl={mobileToggleControl}
             />
           ) : (
-            <div className="wq-auth-gate-bar" role="region" aria-label="Member features">
-              <div className="wq-auth-gate-bar__text">
-                <Lock className="size-4 shrink-0" aria-hidden="true" />
-                <span>
-                  You can search Spaces as a guest. Log in to filter by amenities and
-                  inspect seats.
-                </span>
-              </div>
-              <div className="wq-auth-gate-bar__actions">
-                <button
-                  type="button"
-                  onClick={() => promptForFeature('filters and seat maps')}
-                  className="btn btn--secondary wq-auth-gate-bar__btn"
-                >
-                  Log in for full access
-                </button>
-                <div className="wq-drawer-wrap">{mobileToggleControl}</div>
-              </div>
-            </div>
+            <div className="wq-drawer-wrap">{mobileToggleControl}</div>
           )}
         </div>
 

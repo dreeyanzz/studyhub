@@ -733,8 +733,8 @@
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(16, 43, 32, 0.48);
-  color: rgba(248, 249, 243, 0.92);
+  background: rgba(16, 43, 32, 0.88);
+  color: #f8f9f3;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }

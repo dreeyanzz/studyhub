@@ -42,11 +42,11 @@ describe('SeekerNav (STORY-17)', () => {
     const html = renderToStaticMarkup(<SeekerNav />)
 
     expect(html).toContain('<nav aria-label="Seeker portal"')
-    expect(html).toMatch(/<a[^>]*href="\/seeker"[^>]*>.*Dashboard<\/a>/)
+    expect(html).toMatch(/<a[^>]*href="\/seeker"[^>]*>.*?Dashboard.*?<\/a>/)
     expect(html).toMatch(
-      /<a[^>]*href="\/seeker\/reservations"[^>]*>.*My reservations<\/a>/,
+      /<a[^>]*href="\/seeker\/reservations"[^>]*>.*?My reservations.*?<\/a>/,
     )
-    expect(html).toMatch(/<a[^>]*href="\/spaces"[^>]*>.*Find a Space<\/a>/)
+    expect(html).toMatch(/<a[^>]*href="\/spaces"[^>]*>.*?Find a Space.*?<\/a>/)
   })
 
   it('gives every link a 48 x 48 px target (SRS §3.2.2)', () => {

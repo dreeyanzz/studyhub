@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { getSpaceAvatarPublicUrl } from '@/lib/space/avatar'
 import type { Database } from '@/lib/supabase/database.types'
 import { reservationIdSchema } from '@/lib/validation/reservation'
 import { spaceIdSchema } from '@/lib/validation/space'
@@ -22,6 +23,7 @@ export interface MyReservation {
   spaceId: string
   spaceName: string
   spaceAddress: string
+  spaceAvatarUrl?: string | null
   /** Null once the unit is deleted after the hold ended (D-052). */
   unitId: string | null
   unitLabel: string
@@ -72,6 +74,7 @@ export async function getMyReservation(
     spaceId: data.space_id,
     spaceName: data.space_name,
     spaceAddress: data.space_address,
+    spaceAvatarUrl: getSpaceAvatarPublicUrl(supabase, data.space_avatar_path),
     unitId: data.unit_id ?? null,
     unitLabel: data.unit_label,
     zoneName: data.zone_name ?? null,

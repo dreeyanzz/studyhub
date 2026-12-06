@@ -30,9 +30,11 @@ const THRESHOLDS = ANNOUNCEMENTS.map((item) => item.atSeconds)
 export function WaitCountdown({
   deadline,
   reservationId,
+  variant = 'inline',
 }: {
   deadline: string
   reservationId: string
+  variant?: 'inline' | 'pass'
 }) {
   const router = useRouter()
   const [remaining, setRemaining] = useState(() => secondsRemaining(deadline))
@@ -62,9 +64,26 @@ export function WaitCountdown({
     return () => clearInterval(timer)
   }, [deadline, reservationId, router])
 
+  if (variant === 'pass') {
+    return (
+      <div className="wq-res-wait__row">
+        <span className="flex items-center gap-2 text-sm font-medium text-[#1b3753]">
+          <Clock className="size-4 shrink-0 text-[#4c7499]" aria-hidden="true" />
+          <span>Time remaining to check in:</span>
+        </span>
+        <span className="wq-res-wait__digits" suppressHydrationWarning>
+          {formatCountdown(remaining)}
+        </span>
+        <span className="sr-only" aria-live="polite">
+          {announcement}
+        </span>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-      <Clock className="size-4 shrink-0 text-blue-700" aria-hidden="true" />
+      <Clock className="size-4 shrink-0 text-[#4c7499]" aria-hidden="true" />
       <span>
         Time remaining to check in:{' '}
         <span className="font-mono tabular-nums" suppressHydrationWarning>

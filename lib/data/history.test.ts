@@ -48,6 +48,7 @@ describe('getReservationHistory (STORY-16 design §2 & §3)', () => {
           spaceId: fakeRow.space_id,
           spaceName: fakeRow.space_name,
           spaceListed: fakeRow.space_listed,
+          spaceAvatarUrl: null,
           unitId: fakeRow.unit_id,
           unitLabel: fakeRow.unit_label,
           paymentStatus: fakeRow.payment_status,

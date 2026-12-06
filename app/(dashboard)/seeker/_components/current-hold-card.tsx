@@ -1,4 +1,4 @@
-// The "Your hold" card at the top of /seeker (STORY-09 design §3, STORY-10 design §3).
+// The "Your hold" card at the top of /seeker (STORY-09 design §3, STORY-10 design §3, STORY-17).
 import Link from 'next/link'
 import { Clock, MapPin, User } from 'lucide-react'
 
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { MyReservation } from '@/lib/data/reservations'
 import { formatPeso } from '@/lib/reservations/format'
+import { cn } from '@/lib/utils'
 
 import { checkOutAction } from '../actions'
 import { PaymentCountdown } from '../reservations/[id]/_components/payment-countdown'
@@ -39,81 +40,110 @@ export function CurrentHoldCard({
     return (
       <section
         aria-labelledby="current-hold-heading"
-        className="space-y-4 rounded-2xl border border-l-4 border-border border-l-purple-600 bg-card p-6 shadow-card"
+        className="wq-sk-hold-sheet wq-sk-hold-sheet--pending"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="current-hold-heading" className="font-heading text-2xl font-medium">
-            Your hold
-          </h2>
-          <HoldStatusBadge status={hold.status} />
+        <div className="wq-sk-hold-head">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="current-hold-heading" className="wq-sk-hold-title">
+              Your hold
+            </h2>
+            <HoldStatusBadge status={hold.status} />
+          </div>
+
+          <p className="wq-sk-hold-meta">
+            <span className="font-semibold text-[#173c2d]">
+              {hold.unitLabel} at {hold.spaceName}
+            </span>
+            <span aria-hidden="true" className="text-[#3c4d41]">
+              ·
+            </span>
+            <span className="text-[#3c4d41]">
+              Pay by <ManilaTime iso={hold.paymentWindowEndsAt} />{' '}
+              <PaymentCountdown deadline={hold.paymentWindowEndsAt} />
+            </span>
+          </p>
         </div>
-        <p className="flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-surface-subtle px-4 py-3">
-          <span className="font-medium text-foreground">
-            {hold.unitLabel} at {hold.spaceName}
-          </span>
-          <span aria-hidden="true" className="text-muted-foreground">
-            ·
-          </span>
-          <span className="text-muted-foreground">
-            Pay by <ManilaTime iso={hold.paymentWindowEndsAt} />{' '}
-            <PaymentCountdown deadline={hold.paymentWindowEndsAt} />
-          </span>
-        </p>
-        <Link href={`/seeker/reservations/${hold.id}`} className={buttonLinkClass()}>
-          View your hold
-        </Link>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={`/seeker/reservations/${hold.id}`} className={buttonLinkClass()}>
+            View your hold
+          </Link>
+        </div>
       </section>
     )
   }
 
   if (hold.status === 'reserved') {
+    const unitWithZone = hold.zoneName
+      ? `${hold.unitLabel} · ${hold.zoneName}`
+      : hold.unitLabel
+
     return (
       <section
         aria-labelledby="current-hold-heading"
-        className="space-y-4 rounded-2xl border border-l-4 border-border border-l-primary bg-card p-6 shadow-card"
+        className={cn(hold.bookingToken ? 'wq-sk-hold-split' : 'block')}
       >
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <HoldStatusBadge status="reserved" />
-            <Badge
-              variant="secondary"
-              className="h-auto min-h-7 max-w-full rounded-full px-3 py-1 text-sm whitespace-normal"
-            >
-              {hold.zoneName ? `${hold.unitLabel} · ${hold.zoneName}` : hold.unitLabel}
-            </Badge>
-          </div>
-          <h2 id="current-hold-heading" className="font-heading text-2xl font-medium">
-            {hold.spaceName}
-          </h2>
-          <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>{hold.spaceAddress}</span>
-          </p>
-        </div>
+        <div className="wq-sk-hold-sheet">
+          <div className="wq-sk-hold-head">
+            <div className="flex flex-wrap items-center gap-2">
+              <HoldStatusBadge status="reserved" />
+              <Badge
+                variant="secondary"
+                className="h-auto min-h-7 max-w-full rounded-[8px] border border-[#173c2d]/14 bg-[#eff4e8] px-3 py-1 text-sm font-medium whitespace-normal text-[#173c2d]"
+              >
+                {unitWithZone}
+              </Badge>
+            </div>
 
-        {hold.waitWindowEndsAt && (
-          <div className="space-y-1 rounded-2xl border border-blue-200/80 bg-blue-50/75 px-4 py-3.5">
-            <WaitCountdown deadline={hold.waitWindowEndsAt} reservationId={hold.id} />
-            <p className="text-sm text-muted-foreground">
-              Check in by <ManilaTime iso={hold.waitWindowEndsAt} />.
+            <h2 id="current-hold-heading" className="wq-sk-hold-title">
+              {hold.spaceName}
+            </h2>
+
+            <p className="flex items-start gap-2 text-[15px] leading-relaxed text-[#3c4d41]">
+              <MapPin
+                className="mt-1 size-4 shrink-0 text-[#215c3f]"
+                aria-hidden="true"
+              />
+              <span>{hold.spaceAddress}</span>
             </p>
+
+            {hold.waitWindowEndsAt && (
+              <div className="wq-sk-hold-wait mt-1">
+                <WaitCountdown deadline={hold.waitWindowEndsAt} reservationId={hold.id} />
+                <p className="m-0 text-sm text-[#173c2d]">
+                  Check in by <ManilaTime iso={hold.waitWindowEndsAt} />.
+                </p>
+              </div>
+            )}
           </div>
-        )}
 
-        {hold.bookingToken && <ReservedQrCard token={hold.bookingToken} />}
-
-        <div className="flex flex-wrap gap-3 pt-1">
-          <DirectionsLink spaceName={hold.spaceName} spaceAddress={hold.spaceAddress} />
-          <Link href={`/spaces/${hold.spaceId}`} className={buttonLinkClass('outline')}>
-            View Space details
-          </Link>
-          <Link
-            href={`/seeker/reservations/${hold.id}?cancel=1`}
-            className={buttonLinkClass('outline')}
-          >
-            Cancel reservation
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <DirectionsLink spaceName={hold.spaceName} spaceAddress={hold.spaceAddress} />
+            <Link href={`/spaces/${hold.spaceId}`} className={buttonLinkClass('outline')}>
+              View Space details
+            </Link>
+            <Link
+              href={`/seeker/reservations/${hold.id}?cancel=1`}
+              className={buttonLinkClass('outline')}
+            >
+              Cancel reservation
+            </Link>
+          </div>
         </div>
+
+        {hold.bookingToken && (
+          <aside className="wq-sk-hold-pass" aria-label="Check-in pass">
+            <div className="wq-sk-hold-pass__head">
+              <p className="wq-sk-hold-pass__kicker">Check-in pass</p>
+              <span className="font-heading text-sm font-semibold text-[#f8f9f3] tabular-nums">
+                Unit {hold.unitLabel}
+              </span>
+            </div>
+            <div className="wq-sk-hold-pass__body">
+              <ReservedQrCard token={hold.bookingToken} />
+            </div>
+          </aside>
+        )}
       </section>
     )
   }
@@ -126,40 +156,50 @@ export function CurrentHoldCard({
     return (
       <section
         aria-labelledby="current-hold-heading"
-        className="space-y-4 rounded-2xl border border-l-4 border-border border-l-amber-600 bg-card p-6 shadow-card"
+        className="wq-sk-hold-sheet wq-sk-hold-sheet--occupied"
       >
         {checkOutError && (
-          <Alert variant="destructive" className="rounded-2xl border-destructive/30">
+          <Alert
+            variant="destructive"
+            className="rounded-[14px] border-destructive/40 bg-[#fdf3f2] text-[#7a1a12]"
+          >
             <AlertDescription>
               We could not check you out. Check your connection and try again.
             </AlertDescription>
           </Alert>
         )}
 
-        <div className="space-y-2">
+        <div className="wq-sk-hold-head">
           {/* The seat map's Occupied icon and colour (components/seat-map/seat-map-tile.tsx),
               as HoldStatusBadge does for Pending Payment and Reserved. */}
-          <Badge
-            variant="outline"
-            className="h-auto min-h-7 max-w-full gap-1.5 rounded-full border-amber-600/40 bg-amber-50 px-3 py-1 text-sm whitespace-normal text-amber-950"
-          >
-            <User aria-hidden="true" className="text-amber-700" />
-            {unitWithZone}
-          </Badge>
-          <h2 id="current-hold-heading" className="font-heading text-xl font-semibold">
+          <div>
+            <Badge
+              variant="outline"
+              className="h-auto min-h-7 max-w-full gap-1.5 rounded-[8px] border-amber-700/40 bg-amber-50 px-3 py-1 text-sm font-medium whitespace-normal text-amber-950"
+            >
+              <User aria-hidden="true" className="text-amber-800" />
+              {unitWithZone}
+            </Badge>
+          </div>
+
+          <h2 id="current-hold-heading" className="wq-sk-hold-title">
             {hold.spaceName}
           </h2>
-          <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+
+          <p className="flex items-start gap-2 text-[15px] leading-relaxed text-[#3c4d41]">
+            <MapPin className="mt-1 size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
             <span>{hold.spaceAddress}</span>
           </p>
+
           {hold.checkedInAt && (
-            <p className="inline-flex items-center gap-2 rounded-full bg-secondary/65 px-3.5 py-2 text-sm text-foreground">
-              <Clock className="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span>
-                Arrived at <ManilaTime iso={hold.checkedInAt} />
-              </span>
-            </p>
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-[10px] border border-[#173c2d]/14 bg-[#eff4e8] px-3.5 py-2 text-sm font-medium text-[#173c2d]">
+                <Clock className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                <span>
+                  Arrived at <ManilaTime iso={hold.checkedInAt} />
+                </span>
+              </p>
+            </div>
           )}
         </div>
 
@@ -167,19 +207,19 @@ export function CurrentHoldCard({
           <div
             role="region"
             aria-labelledby="checkout-confirm-heading"
-            className="space-y-3 rounded-2xl bg-muted/65 p-5"
+            className="wq-sk-hold-confirm"
           >
             <h3
               id="checkout-confirm-heading"
-              className="font-heading text-base font-semibold"
+              className="font-heading text-base font-semibold text-[#173c2d]"
             >
               Check out of {hold.unitLabel}?
             </h3>
-            <p className="text-sm text-muted-foreground">
+            <p className="m-0 text-sm leading-relaxed text-[#3c4d41]">
               Are you ready to leave? This will release unit {hold.unitLabel} for other
               Seekers.
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 pt-1">
               <form action={checkOutAction.bind(null, hold.id)}>
                 <Button type="submit" className={WRAPPING_BUTTON}>
                   Check Out
@@ -205,32 +245,34 @@ export function CurrentHoldCard({
 
   if (hold.status === 'no_show') {
     return (
-      <section
-        aria-labelledby="current-hold-heading"
-        className="space-y-3.5 rounded-3xl bg-card p-6"
-      >
-        <h2 id="current-hold-heading" className="font-heading text-xl font-semibold">
-          Wait window lapsed · Unit released
-        </h2>
-        <HoldPlace reservation={hold} />
-        <p className="text-sm">Your {formatPeso(hold.feeAmount)} fee was forfeited.</p>
-        <Link href={`/spaces/${hold.spaceId}`} className={buttonLinkClass()}>
-          Back to {hold.spaceName}
-        </Link>
+      <section aria-labelledby="current-hold-heading" className="wq-sk-hold-sheet">
+        <div className="wq-sk-hold-head">
+          <h2 id="current-hold-heading" className="wq-sk-hold-title">
+            Wait window lapsed · Unit released
+          </h2>
+          <HoldPlace reservation={hold} />
+          <p className="m-0 text-[15px] text-[#3c4d41]">
+            Your {formatPeso(hold.feeAmount)} fee was forfeited.
+          </p>
+        </div>
+        <div>
+          <Link href={`/spaces/${hold.spaceId}`} className={buttonLinkClass()}>
+            Back to {hold.spaceName}
+          </Link>
+        </div>
       </section>
     )
   }
 
   if (hold.status === 'completed') {
     return (
-      <section
-        aria-labelledby="current-hold-heading"
-        className="space-y-3.5 rounded-3xl bg-card p-6"
-      >
-        <h2 id="current-hold-heading" className="font-heading text-xl font-semibold">
-          Visit completed
-        </h2>
-        <HoldPlace reservation={hold} />
+      <section aria-labelledby="current-hold-heading" className="wq-sk-hold-sheet">
+        <div className="wq-sk-hold-head">
+          <h2 id="current-hold-heading" className="wq-sk-hold-title">
+            Visit completed
+          </h2>
+          <HoldPlace reservation={hold} />
+        </div>
         <div className="flex flex-wrap gap-3">
           <Link
             href={`/spaces/${hold.spaceId}#reviews-heading`}
@@ -247,10 +289,7 @@ export function CurrentHoldCard({
   }
 
   return (
-    <section
-      aria-labelledby="current-hold-heading"
-      className="space-y-3.5 rounded-3xl bg-card p-6"
-    >
+    <section aria-labelledby="current-hold-heading" className="wq-sk-hold-sheet">
       <EndedView reservation={hold} headingLevel="h2" headingId="current-hold-heading" />
     </section>
   )

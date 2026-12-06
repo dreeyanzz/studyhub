@@ -1,128 +1,227 @@
 import type { Metadata } from 'next'
+import type { CSSProperties } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ShieldCheck } from 'lucide-react'
 
-import { buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-
+// Worq /privacy legal page (STORY-21, STORY-17, D-100): rebuilt on the Worq taste-skill kit
+// with an editorial document layout preserving all existing policy statements verbatim.
 export const metadata: Metadata = {
-  title: 'Privacy Policy',
-  description: 'How Worq handles account, Google sign-in, and reservation data.',
+  title: { absolute: 'Worq: privacy policy for Seekers and Hosts' },
+  description:
+    'How Worq collects, uses, and protects account, Google sign-in, and reservation data for study and co-working Spaces.',
+  openGraph: {
+    type: 'website',
+    title: 'Worq: privacy policy for Seekers and Hosts',
+    description:
+      'How Worq handles account profiles, Google sign-in scopes, Supabase Row-Level Security, and Stripe reservation fees.',
+    images: [
+      {
+        url: '/images/public-landing/share.jpg',
+        width: 1440,
+        height: 900,
+        alt: 'Worq Privacy Policy',
+      },
+    ],
+  },
+  twitter: { card: 'summary_large_image' },
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+    'theme-color': '#f8f9f3',
+  },
 }
+
+const arrow = (
+  <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+    <path className="m-arrow__stem" d="M1 6h8" />
+    <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+  </svg>
+)
+
+const SUMMARY_ROWS = [
+  ['Account profile', 'Email, display name, role, optional phone'],
+  ['Google OAuth scopes', 'openid, email, profile only'],
+  ['Database protection', 'Supabase Postgres with Row-Level Security'],
+  ['Reservation fees', 'Processed by Stripe; card details never stored'],
+] as const
+
+const SCOPE_ROWS = [
+  ['Requested scopes', 'openid · email · profile'],
+  ['Not requested', 'Gmail · Contacts · Calendar · Drive'],
+  ['Access boundary', 'Row-Level Security in Supabase Postgres'],
+  ['Payment processor', 'Stripe (no card numbers stored)'],
+] as const
+
+const POLICY_NAV = [
+  ['#collects', '1. What Worq collects'],
+  ['#google-scope', '2. Google sign-in scope'],
+  ['#protection', '3. How your data is used and protected'],
+  ['#policy-contact', '4. Contact'],
+] as const
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <div className="space-y-3 border-b border-border/80 pb-6">
-        <span className="inline-flex items-center gap-1.5 rounded-none bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
-          <ShieldCheck className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          Privacy &amp; Data Protection
-        </span>
-        <h1 className="font-heading text-4xl font-bold tracking-[-0.03em] text-foreground sm:text-5xl">
-          Privacy Policy
-        </h1>
-        <p className="font-mono text-xs text-muted-foreground">
-          Last updated: November 24, 2026
-        </p>
-      </div>
+    <main id="top" className="wq-pr-page">
+      <section
+        className="hero hero--split wq-pr-hero"
+        data-enter
+        aria-labelledby="privacy-h"
+      >
+        <div className="wrap">
+          <div className="hero-text hero__grid wq-pr-hero-grid grid">
+            <div className="hero__text span-5">
+              <h1 id="privacy-h">Worq Privacy Policy</h1>
+              <p className="hero__lead">
+                Last updated November 24, 2026. How Worq handles account, Google sign-in,
+                and reservation data for Seekers and Hosts.
+              </p>
+              <div className="btn-row">
+                <Link className="btn btn--primary" href="/spaces">
+                  Find a seat{arrow}
+                </Link>
+                <Link className="btn btn--secondary" href="/">
+                  See Worq home
+                </Link>
+              </div>
+            </div>
 
-      <div className="divide-y divide-border/80 rounded-none border border-border/80 bg-card shadow-card">
-        <section className="space-y-3 p-6 sm:p-8">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-            01
-          </p>
-          <h2 className="font-heading text-2xl font-medium text-foreground">
-            1. What Worq collects
-          </h2>
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Worq is a study and co-working seat discovery and reserve-now web application.
-            When you create an account using email and password or{' '}
-            <strong className="font-medium text-foreground">Continue with Google</strong>,
-            we collect only your email address, display name, and the account role you
-            choose (Seeker or Host). You may optionally add a phone number in your
-            profile.
-          </p>
-        </section>
-
-        <section className="space-y-3 p-6 sm:p-8">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-            02
-          </p>
-          <h2 className="font-heading text-2xl font-medium text-foreground">
-            2. Google sign-in scope
-          </h2>
-          <p className="text-base leading-relaxed text-muted-foreground">
-            When you sign in with Google, Worq requests only standard basic profile scopes
-            (
-            <code className="rounded-none bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-foreground">
-              openid
-            </code>
-            ,{' '}
-            <code className="rounded-none bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-foreground">
-              email
-            </code>
-            , and{' '}
-            <code className="rounded-none bg-surface-subtle px-1.5 py-0.5 font-mono text-sm text-foreground">
-              profile
-            </code>
-            ) through Supabase Auth to verify your identity and pre-fill your display
-            name. Worq never requests access to your Gmail messages, contacts, calendar,
-            or Google Drive files.
-          </p>
-        </section>
-
-        <section className="space-y-3 p-6 sm:p-8">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-            03
-          </p>
-          <h2 className="font-heading text-2xl font-medium text-foreground">
-            3. How your data is used and protected
-          </h2>
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Your account profile, Space listings, seat holds, check-ins, and reviews are
-            stored in Supabase Postgres protected by Row-Level Security so only you (and
-            platform Administrators where moderation requires it) can access private
-            account records. Reservation fees are processed by Stripe; Worq never sees or
-            stores your card details.
-          </p>
-        </section>
-
-        <section className="space-y-3 p-6 sm:p-8">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-            04
-          </p>
-          <h2 className="font-heading text-2xl font-medium text-foreground">
-            4. Contact
-          </h2>
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Questions or account deletion requests can be sent to the Worq team by email:
-          </p>
-          <div>
-            <a
-              href="mailto:worq.team.ph@gmail.com"
-              className={cn(
-                buttonVariants({ variant: 'link' }),
-                'h-auto min-h-12 max-w-full justify-start px-0 py-2 text-left font-medium break-all whitespace-normal',
-              )}
-            >
-              worq.team.ph@gmail.com
-            </a>
+            <div className="hero__media span-6 wq-pr-hero-media start-7" data-visual="">
+              <div
+                className="ui ui-panel wq-pr-summary"
+                data-ui="window"
+                role="img"
+                aria-label="Summary of Worq privacy practices: collects email, display name, role, and optional phone; requests only openid, email, and profile scopes for Google sign-in; stores records in Supabase Postgres with Row-Level Security; processes reservation fees via Stripe without storing card details."
+              >
+                <span className="ui-win__bar">
+                  <span className="ui-dots" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span className="ui-win__crumb">
+                    Worq <i>/</i> <b>Data handling summary</b>
+                  </span>
+                  <span className="ui-spacer" />
+                </span>
+                <span className="wq-pr-summary__body">
+                  <span className="wq-pr-summary__head">
+                    <span className="wq-pr-summary__title">
+                      Privacy &amp; Data Protection
+                    </span>
+                    <span className="ui-chip ui-chip--accent">Updated Nov 24, 2026</span>
+                  </span>
+                  <span className="wq-fh-rows">
+                    {SUMMARY_ROWS.map(([label, detail]) => (
+                      <span key={label} className="wq-fh-row">
+                        <span>{label}</span>
+                        <b>{detail}</b>
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              </div>
+            </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
 
-      <div className="pt-1">
-        <Link
-          href="/"
-          className={buttonVariants({
-            variant: 'outline',
-            className: 'rounded-none px-5',
-          })}
-        >
-          <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-          Back to home
-        </Link>
-      </div>
-    </div>
+      <section
+        className="section wq-pr-doc"
+        id="policy"
+        style={{ '--hm': 2 } as CSSProperties}
+        aria-labelledby="policy-h"
+      >
+        <div className="wrap">
+          <div className="wq-pr-doc-grid grid">
+            <div className="span-5 wq-pr-rail">
+              <h2 id="policy-h">Policy clauses</h2>
+              <p>
+                Account fields, Google sign-in scopes, Postgres safeguards, and deletion
+                contact in one document.
+              </p>
+              <nav aria-label="Privacy Policy sections" className="wq-pr-toc">
+                {POLICY_NAV.map(([href, label]) => (
+                  <a key={href} href={href} className="link">
+                    {label}
+                  </a>
+                ))}
+              </nav>
+              <div className="frame frame--lit wq-pr-scope-frame" data-visual="">
+                <div
+                  className="ui ui-panel wq-fh-mini wq-pr-scope-card"
+                  role="img"
+                  aria-label="Worq OAuth and storage boundary summary: requests openid, email, and profile only; never requests Gmail, Contacts, Calendar, or Drive; enforces Row-Level Security in Supabase Postgres and processes fees via Stripe."
+                >
+                  <span className="wq-fh-mini__label">
+                    <span>Data boundaries</span>
+                    <span className="ui-chip ui-chip--accent">Minimal scope</span>
+                  </span>
+                  <span className="wq-fh-rows">
+                    {SCOPE_ROWS.map(([label, value]) => (
+                      <span key={label} className="wq-fh-row">
+                        <span>{label}</span>
+                        <b>{value}</b>
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <article className="span-6 wq-pr-clauses start-7">
+              <section id="collects" className="wq-pr-clause">
+                <h3>1. What Worq collects</h3>
+                <p>
+                  Worq is a study and co-working seat discovery and reserve-now web
+                  application. When you create an account using email and password or{' '}
+                  <strong>Continue with Google</strong>, we collect only your email
+                  address, display name, and the account role you choose (Seeker or Host).
+                  You may optionally add a phone number in your profile.
+                </p>
+              </section>
+
+              <section id="google-scope" className="wq-pr-clause">
+                <h3>2. Google sign-in scope</h3>
+                <p>
+                  When you sign in with Google, Worq requests only standard basic profile
+                  scopes (<code className="wq-pr-code">openid</code>,{' '}
+                  <code className="wq-pr-code">email</code>, and{' '}
+                  <code className="wq-pr-code">profile</code>) through Supabase Auth to
+                  verify your identity and pre-fill your display name. Worq never requests
+                  access to your Gmail messages, contacts, calendar, or Google Drive
+                  files.
+                </p>
+              </section>
+
+              <section id="protection" className="wq-pr-clause">
+                <h3>3. How your data is used and protected</h3>
+                <p>
+                  Your account profile, Space listings, seat holds, check-ins, and reviews
+                  are stored in Supabase Postgres protected by Row-Level Security so only
+                  you (and platform Administrators where moderation requires it) can
+                  access private account records. Reservation fees are processed by
+                  Stripe; Worq never sees or stores your card details.
+                </p>
+              </section>
+
+              <section id="policy-contact" className="wq-pr-clause">
+                <h3>4. Contact</h3>
+                <p>
+                  Questions or account deletion requests can be sent to the Worq team by
+                  email:
+                </p>
+                <div className="wq-pr-contact-links">
+                  <a href="mailto:worq.team.ph@gmail.com" className="link">
+                    worq.team.ph@gmail.com
+                  </a>
+                  <Link prefetch={false} href="/spaces" className="link">
+                    Find Verified Spaces
+                  </Link>
+                </div>
+              </section>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
   )
 }
