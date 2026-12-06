@@ -53,6 +53,12 @@
   color: var(--ink);
 }
 
+/* Keep muted and accent text inside .ui fragments >= 4.5:1 on tinted grounds (WCAG 2.1 AA) */
+.wq-fh-page .ui {
+  --u-muted: color-mix(in oklab, var(--u-ink) 74%, var(--u-bg));
+  --u-accent-text: color-mix(in oklab, var(--u-accent) 45%, var(--u-ink));
+}
+
 /* ------------------------------------------------------------- Shared unit state palette */
 .wq-fh-page :is(.wq-fh-legend > span, .wq-fh-unit, .wq-fh-status)[data-st='available'] {
   --wq-fill: #e3efd6;
@@ -264,6 +270,13 @@
   .wq-fh-hero-win__side,
   .wq-fh-win__meta {
     display: none;
+  }
+  .wq-fh-desk .ui-win__bar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 44px;
+    padding-block: 8px;
+    gap: 6px 10px;
   }
   .wq-fh-hero-win__canvas {
     padding: 12px 14px 20px;

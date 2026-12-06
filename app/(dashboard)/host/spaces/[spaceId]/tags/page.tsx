@@ -136,7 +136,7 @@ export default async function SpaceTagsPage({
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="max-w-4xl rounded-[20px] border border-foreground/11 bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)] sm:p-8">
+        <div className="max-w-4xl rounded-[20px] border border-foreground/11 bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)] sm:p-8">
           <TagForm
             spaceId={space.id}
             catalog={catalogResult.data ?? []}

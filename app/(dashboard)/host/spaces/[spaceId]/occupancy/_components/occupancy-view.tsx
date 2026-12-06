@@ -183,9 +183,9 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
         </Alert>
       ) : null}
 
-      <div className="overflow-hidden rounded-xl border border-foreground/11 bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
+      <div className="rounded-xl border border-foreground/11 bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
         {/* Window top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/10 bg-surface-subtle/60 px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-foreground/10 bg-surface-subtle/60 px-4 py-2.5">
           <div className="flex items-center gap-3">
             <span className="flex gap-1.5" aria-hidden="true">
               <span className="size-2.5 rounded-full bg-foreground/15" />
@@ -253,7 +253,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
         {/* Main Workspace Body */}
         {viewMode === 'seat_map' ? (
           <div className="grid lg:grid-cols-[1fr_360px] lg:items-start">
-            <div className="host-stage p-4 sm:p-6">
+            <div className="host-stage min-w-0 p-3 sm:p-6">
               <SeatMapGrid
                 zones={initialZones}
                 renderUnit={(unit) => {

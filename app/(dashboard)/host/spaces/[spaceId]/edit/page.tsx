@@ -101,7 +101,7 @@ export default async function EditSpacePage({
       </div>
       <SpaceSubNav spaceId={space.id} current="edit" />
       <Card className="max-w-4xl rounded-[20px] border border-foreground/11 bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(23,60,45,0.05)]">
-        <CardContent className="p-6 sm:p-8">
+        <CardContent className="p-4 sm:p-8">
           <SpaceForm
             mode="edit"
             action={updateSpace}
