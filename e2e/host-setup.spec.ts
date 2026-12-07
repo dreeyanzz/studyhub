@@ -356,7 +356,8 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     await page.goto('/host/spaces')
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
-    await hostCard(page, name).getByRole('link').first().click()
+    // The whole card is one link, named by the Space's heading.
+    await hostCard(page, name).getByRole('link', { name }).click()
     await page
       .getByRole('navigation', { name: 'Space sections' })
       .getByRole('link', { name: 'Seat map' })

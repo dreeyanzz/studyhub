@@ -157,7 +157,8 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     })
     await expect(spaceCard).toBeVisible({ timeout: 20_000 })
 
-    await spaceCard.getByRole('link').first().click()
+    // A Pending Space's card is one link, named by its heading, that opens the edit form.
+    await spaceCard.getByRole('link', { name }).click()
     await expect(page).toHaveURL(/\/edit$/)
     const otherTab = await context.newPage()
     await otherTab.goto(page.url().replace(/\/edit$/, '/delete'))
