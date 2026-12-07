@@ -25,20 +25,6 @@ export const metadata: Metadata = {
   title: 'Check-In Desk',
   description:
     'Scan QR booking tokens or enter 12-character arrival codes to check Seekers into your Worq Space.',
-  openGraph: {
-    title: 'Check-In Desk — Worq',
-    description:
-      'Scan QR booking tokens or enter 12-character arrival codes to check Seekers into your Worq Space.',
-    type: 'website',
-    images: ['/images/public-landing/share.jpg'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Check-In Desk — Worq',
-    description:
-      'Scan QR booking tokens or enter 12-character arrival codes to check Seekers into your Worq Space.',
-    images: ['/images/public-landing/share.jpg'],
-  },
   other: {
     'page-type': 'software',
     'site-kind': 'software',

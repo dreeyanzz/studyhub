@@ -16,20 +16,6 @@ export const metadata: Metadata = {
   title: 'Amenities & Tags',
   description:
     'Configure curated discovery filter tags and display-only custom tags for your Worq Space.',
-  openGraph: {
-    title: 'Amenities & Tags — Worq',
-    description:
-      'Configure curated discovery filter tags and display-only custom tags for your Worq Space.',
-    type: 'website',
-    images: ['/images/public-landing/share.jpg'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Amenities & Tags — Worq',
-    description:
-      'Configure curated discovery filter tags and display-only custom tags for your Worq Space.',
-    images: ['/images/public-landing/share.jpg'],
-  },
   other: {
     'page-type': 'software',
     'site-kind': 'software',

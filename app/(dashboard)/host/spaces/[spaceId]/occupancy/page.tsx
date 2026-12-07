@@ -15,20 +15,6 @@ export const metadata: Metadata = {
   title: 'Space Occupancy',
   description:
     'Monitor and update live seat states, active Seeker holds, and wait-window timers across your Worq Space.',
-  openGraph: {
-    title: 'Space Occupancy — Worq',
-    description:
-      'Monitor and update live seat states, active Seeker holds, and wait-window timers across your Worq Space.',
-    type: 'website',
-    images: ['/images/public-landing/share.jpg'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Space Occupancy — Worq',
-    description:
-      'Monitor and update live seat states, active Seeker holds, and wait-window timers across your Worq Space.',
-    images: ['/images/public-landing/share.jpg'],
-  },
   other: {
     'page-type': 'software',
     'site-kind': 'software',

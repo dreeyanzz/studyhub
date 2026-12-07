@@ -18,20 +18,6 @@ export const metadata: Metadata = {
   title: 'Edit Space',
   description:
     'Update your Worq Space identity, daily operating hours, wait window limit, pricing tier, and map pin.',
-  openGraph: {
-    title: 'Edit Space — Worq',
-    description:
-      'Update your Worq Space identity, daily operating hours, wait window limit, pricing tier, and map pin.',
-    type: 'website',
-    images: ['/images/public-landing/share.jpg'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Edit Space — Worq',
-    description:
-      'Update your Worq Space identity, daily operating hours, wait window limit, pricing tier, and map pin.',
-    images: ['/images/public-landing/share.jpg'],
-  },
   other: {
     'page-type': 'software',
     'site-kind': 'software',

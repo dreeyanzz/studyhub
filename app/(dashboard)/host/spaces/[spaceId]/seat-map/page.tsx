@@ -27,20 +27,6 @@ export const metadata: Metadata = {
   title: 'Seat map',
   description:
     'Design and organize your Worq Space on a 6-column snap grid with zones, seats, standing desks, and whole rooms.',
-  openGraph: {
-    title: 'Seat map — Worq',
-    description:
-      'Design and organize your Worq Space on a 6-column snap grid with zones, seats, standing desks, and whole rooms.',
-    type: 'website',
-    images: ['/images/public-landing/share.jpg'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Seat map — Worq',
-    description:
-      'Design and organize your Worq Space on a 6-column snap grid with zones, seats, standing desks, and whole rooms.',
-    images: ['/images/public-landing/share.jpg'],
-  },
   other: {
     'page-type': 'software',
     'site-kind': 'software',

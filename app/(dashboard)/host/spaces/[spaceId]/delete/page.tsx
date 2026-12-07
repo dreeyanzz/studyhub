@@ -29,20 +29,6 @@ export const metadata: Metadata = {
   title: 'Delete Space',
   description:
     'Review linked zones, units, photos, and tags before permanently deleting your Worq Space.',
-  openGraph: {
-    title: 'Delete Space — Worq',
-    description:
-      'Review linked zones, units, photos, and tags before permanently deleting your Worq Space.',
-    type: 'website',
-    images: ['/images/public-landing/share.jpg'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Delete Space — Worq',
-    description:
-      'Review linked zones, units, photos, and tags before permanently deleting your Worq Space.',
-    images: ['/images/public-landing/share.jpg'],
-  },
   other: {
     'page-type': 'software',
     'site-kind': 'software',

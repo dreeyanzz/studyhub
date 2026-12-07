@@ -31,20 +31,6 @@ export const metadata: Metadata = {
   title: 'Space Photos',
   description:
     'Manage your Worq Space profile picture and interior workspace gallery photos shown to Seekers.',
-  openGraph: {
-    title: 'Space Photos — Worq',
-    description:
-      'Manage your Worq Space profile picture and interior workspace gallery photos shown to Seekers.',
-    type: 'website',
-    images: ['/images/public-landing/share.jpg'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Space Photos — Worq',
-    description:
-      'Manage your Worq Space profile picture and interior workspace gallery photos shown to Seekers.',
-    images: ['/images/public-landing/share.jpg'],
-  },
   other: {
     'page-type': 'software',
     'site-kind': 'software',
