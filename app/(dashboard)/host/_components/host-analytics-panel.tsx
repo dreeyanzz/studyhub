@@ -194,6 +194,36 @@ function WordHighlightSummary({
 const HOST_REFRESH_INTERVAL_MS = 30_000
 
 /**
+ * A 48 x 48 px button around a tile's icon that opens the same Metric Inspector as
+ * right-click, so keyboard and touch users reach it too (WCAG 2.1.1, SRS §3.2.2).
+ * Negative margins keep the tile's layout as it was around the 20 px icon.
+ */
+function InspectTrigger({
+  label,
+  expanded,
+  onOpen,
+  children,
+}: {
+  label: string
+  expanded: boolean
+  onOpen: (trigger: HTMLButtonElement) => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`Explain ${label}`}
+      aria-haspopup="dialog"
+      aria-expanded={expanded}
+      onClick={(event) => onOpen(event.currentTarget)}
+      className="-m-[14px] inline-grid size-[48px] shrink-0 place-items-center rounded-[10px] transition-colors hover:bg-[#173c2d]/6 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#215c3f]"
+    >
+      {children}
+    </button>
+  )
+}
+
+/**
  * Operational Host Analytics Suite (STORY-17, D-031, D-100):
  * Renders real Postgres occupancy, active holds, mapped units, and review averages
  * with tabular numerals, an interactive occupancy curve, a native-SVG seat-mix ring,
@@ -217,11 +247,23 @@ export function HostAnalyticsPanel({
     y: number
   } | null>(null)
   const inspectRef = useRef<HTMLDivElement>(null)
+  const inspectCloseRef = useRef<HTMLButtonElement>(null)
+  // The button that opened the inspector, so Escape and Close hand focus back to it.
+  const inspectTriggerRef = useRef<HTMLButtonElement | null>(null)
+
+  const closeInspector = () => {
+    setInspectMenu(null)
+    inspectTriggerRef.current?.focus({ preventScroll: true })
+    inspectTriggerRef.current = null
+  }
 
   useEffect(() => {
     if (!inspectMenu) return
     const handlePointerDown = (event: PointerEvent) => {
-      if (inspectRef.current && !inspectRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      // The trigger's own click toggles the panel; don't close it here first.
+      if (inspectTriggerRef.current?.contains(target)) return
+      if (inspectRef.current && !inspectRef.current.contains(target)) {
         setInspectMenu(null)
       }
     }
@@ -229,9 +271,13 @@ export function HostAnalyticsPanel({
       if (event.key === 'Escape') {
         event.preventDefault()
         setInspectMenu(null)
+        inspectTriggerRef.current?.focus({ preventScroll: true })
+        inspectTriggerRef.current = null
       }
     }
     const handleScroll = () => setInspectMenu(null)
+    // Opened from a button (keyboard or touch): move focus into the panel.
+    if (inspectTriggerRef.current) inspectCloseRef.current?.focus({ preventScroll: true })
     document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
     window.addEventListener('scroll', handleScroll, true)
@@ -242,13 +288,29 @@ export function HostAnalyticsPanel({
     }
   }, [inspectMenu])
 
-  const openInspector = (key: InspectCardKey, event: ReactMouseEvent<HTMLElement>) => {
-    event.preventDefault()
+  const placeInspector = (key: InspectCardKey, anchorX: number, anchorY: number) => {
     const panelW = Math.min(360, window.innerWidth - 24)
     const panelH = 300
-    const x = Math.max(12, Math.min(window.innerWidth - panelW - 12, event.clientX + 8))
-    const y = Math.max(12, Math.min(window.innerHeight - panelH - 12, event.clientY + 8))
+    const x = Math.max(12, Math.min(window.innerWidth - panelW - 12, anchorX + 8))
+    const y = Math.max(12, Math.min(window.innerHeight - panelH - 12, anchorY + 8))
     setInspectMenu({ key, x, y })
+  }
+
+  // Right-click stays as a shortcut; the Explain buttons are the keyboard and touch path (WCAG 2.1.1).
+  const openInspector = (key: InspectCardKey, event: ReactMouseEvent<HTMLElement>) => {
+    event.preventDefault()
+    inspectTriggerRef.current = null
+    placeInspector(key, event.clientX, event.clientY)
+  }
+
+  const openInspectorFrom = (key: InspectCardKey, trigger: HTMLButtonElement) => {
+    if (inspectMenu?.key === key && inspectTriggerRef.current === trigger) {
+      closeInspector()
+      return
+    }
+    const rect = trigger.getBoundingClientRect()
+    inspectTriggerRef.current = trigger
+    placeInspector(key, rect.left - 8, rect.bottom)
   }
 
   useEffect(() => {
@@ -542,10 +604,16 @@ export function HostAnalyticsPanel({
               >
                 <dt className="wq-hs-kpi__head">
                   <span className="wq-hs-kpi__label">Occupancy rate</span>
-                  <Activity
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-[#215c3f]"
-                  />
+                  <InspectTrigger
+                    label="Occupancy rate"
+                    expanded={inspectMenu?.key === 'occupancy-rate'}
+                    onOpen={(el) => openInspectorFrom('occupancy-rate', el)}
+                  >
+                    <Activity
+                      aria-hidden="true"
+                      className="size-5 shrink-0 text-[#215c3f]"
+                    />
+                  </InspectTrigger>
                 </dt>
                 <dd className="wq-hs-kpi__val">{analytics.overallUtilizationPercent}%</dd>
                 <dd className="m-0">
@@ -567,7 +635,16 @@ export function HostAnalyticsPanel({
               >
                 <dt className="wq-hs-kpi__head">
                   <span className="wq-hs-kpi__label">Reserved and held</span>
-                  <Users aria-hidden="true" className="size-5 shrink-0 text-[#45360b]" />
+                  <InspectTrigger
+                    label="Reserved and held"
+                    expanded={inspectMenu?.key === 'reserved-held'}
+                    onOpen={(el) => openInspectorFrom('reserved-held', el)}
+                  >
+                    <Users
+                      aria-hidden="true"
+                      className="size-5 shrink-0 text-[#45360b]"
+                    />
+                  </InspectTrigger>
                 </dt>
                 <dd className="wq-hs-kpi__val">{heldTotal}</dd>
                 <dd className="m-0">
@@ -590,10 +667,16 @@ export function HostAnalyticsPanel({
               >
                 <dt className="wq-hs-kpi__head">
                   <span className="wq-hs-kpi__label">Mapped units</span>
-                  <LayoutGrid
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-[#215c3f]"
-                  />
+                  <InspectTrigger
+                    label="Mapped units"
+                    expanded={inspectMenu?.key === 'mapped-units'}
+                    onOpen={(el) => openInspectorFrom('mapped-units', el)}
+                  >
+                    <LayoutGrid
+                      aria-hidden="true"
+                      className="size-5 shrink-0 text-[#215c3f]"
+                    />
+                  </InspectTrigger>
                 </dt>
                 <dd className="wq-hs-kpi__val">{analytics.totalUnits}</dd>
                 <dd className="m-0">
@@ -619,7 +702,13 @@ export function HostAnalyticsPanel({
               >
                 <dt className="wq-hs-kpi__head">
                   <span className="wq-hs-kpi__label">Average rating</span>
-                  <Star aria-hidden="true" className="size-5 shrink-0 text-[#215c3f]" />
+                  <InspectTrigger
+                    label="Average rating"
+                    expanded={inspectMenu?.key === 'average-rating'}
+                    onOpen={(el) => openInspectorFrom('average-rating', el)}
+                  >
+                    <Star aria-hidden="true" className="size-5 shrink-0 text-[#215c3f]" />
+                  </InspectTrigger>
                 </dt>
                 <dd className="wq-hs-kpi__val">
                   {analytics.averageRating !== null
@@ -656,9 +745,21 @@ export function HostAnalyticsPanel({
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div className="min-w-0 space-y-0.5">
-                    <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
-                      Occupancy by Space
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                        Occupancy by Space
+                      </p>
+                      <InspectTrigger
+                        label="Occupancy by Space"
+                        expanded={inspectMenu?.key === 'occupancy-by-space'}
+                        onOpen={(el) => openInspectorFrom('occupancy-by-space', el)}
+                      >
+                        <Info
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-[#215c3f]"
+                        />
+                      </InspectTrigger>
+                    </div>
                     <p className="translate-y-1 text-[14px] text-[#3c4d41] opacity-0 transition-all duration-200 ease-out group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:translate-y-0">
                       {activeCoord
                         ? `${activeCoord.fullName}: ${activeCoord.utilization}% (${activeCoord.occupiedAndHeld} of ${activeCoord.total} units engaged)`
@@ -887,9 +988,21 @@ export function HostAnalyticsPanel({
                 className="group card wq-hs-panel wq-hs-chart-side flex cursor-context-menu flex-col justify-between gap-3 p-4 sm:p-5"
               >
                 <div className="space-y-0.5">
-                  <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
-                    Unit state mix
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                      Unit state mix
+                    </p>
+                    <InspectTrigger
+                      label="Unit state mix"
+                      expanded={inspectMenu?.key === 'unit-state-mix'}
+                      onOpen={(el) => openInspectorFrom('unit-state-mix', el)}
+                    >
+                      <Info
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-[#215c3f]"
+                      />
+                    </InspectTrigger>
+                  </div>
                   <p className="translate-y-1 text-[14px] text-[#3c4d41] opacity-0 transition-all duration-200 ease-out group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:translate-y-0">
                     Live split across all {analytics.totalUnits} mapped units.
                   </p>
@@ -1260,9 +1373,10 @@ export function HostAnalyticsPanel({
                     </p>
                   </div>
                   <button
+                    ref={inspectCloseRef}
                     type="button"
                     aria-label="Close metric explanation"
-                    onClick={() => setInspectMenu(null)}
+                    onClick={closeInspector}
                     className="inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-[#173c2d]/14 bg-white text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
                   >
                     <X aria-hidden="true" className="size-4" />
