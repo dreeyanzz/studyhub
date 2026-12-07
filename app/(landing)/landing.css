@@ -152,7 +152,7 @@ main > #spaces > .wrap > .app.ui.fill {
   color: var(--u-muted);
 }
 
-/* the four unit states (STORY-07): green, purple, blue and forest — aligned with components/seat-map */
+/* the four unit states (STORY-07): green, brass, blue and forest, as on the Seeker seat map */
 .wq-legend {
   display: flex;
   flex-wrap: wrap;
@@ -179,9 +179,9 @@ main > #spaces > .wrap > .app.ui.fill {
   --wq-ink: #173c2d;
 }
 :is(.wq-legend > span, .wq-unit, .wq-pay__state)[data-st='pending'] {
-  --wq-fill: #f3ecfc;
-  --wq-edge: #7c4db8;
-  --wq-ink: #3b1764;
+  --wq-fill: #f7ecc9;
+  --wq-edge: #b79248;
+  --wq-ink: #5a4316;
 }
 :is(.wq-legend > span, .wq-unit, .wq-pay__state)[data-st='reserved'] {
   --wq-fill: #dfe9f3;

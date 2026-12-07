@@ -108,10 +108,6 @@ const QUESTIONS = [
     'What if I miss my hold’s wait window?',
     'The unit is released and the fee is forfeited.',
   ],
-  [
-    'What if a Host cannot honor my hold?',
-    'Contact an Administrator from your reservation page; they review the hold and refund your ₱50 reservation fee.',
-  ],
   ['Can I hold two seats at once?', 'No. One active hold per Seeker.'],
   ['Who verifies each study Space?', 'An Administrator, before it shows on the map.'],
 ]

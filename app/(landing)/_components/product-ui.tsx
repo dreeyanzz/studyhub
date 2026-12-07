@@ -5,7 +5,8 @@ import type { CSSProperties } from 'react'
 // (lib/space/freshness.ts, D-051), discovery filters (STORY-08), the hold panel and its windows
 // (STORY-09, D-049, D-067) and the Host's layout builder (STORY-05, STORY-12). Names are synthetic
 // (D-013). Every window is one picture to assistive tech (role="img"), so its parts stay silent.
-// Pending Payment uses purple here to match the live seat map in components/seat-map/seat-map-tile.tsx.
+// Pending Payment is drawn in brass here, as on the live Seeker seat map (space-profile.css), not the
+// Host portal's purple: the landing page keeps violet out of its palette (taste-skill house rule).
 
 export type UnitState = 'available' | 'pending' | 'reserved' | 'occupied'
 
