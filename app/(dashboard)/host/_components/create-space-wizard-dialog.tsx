@@ -1172,19 +1172,22 @@ export function CreateSpaceWizardDialog({
                             ))}
                           </div>
 
-                          <div className="flex gap-2">
+                          {/* Stacked, as in Luke's #496: side by side, the narrow column cut the
+                              placeholder off. */}
+                          <div className="flex flex-col gap-2">
                             <Input
                               value={newZoneName}
                               onChange={(e) => setNewZoneName(e.target.value)}
                               placeholder="New zone name (e.g. Quiet Loft)"
                               aria-label="New zone name"
                               maxLength={60}
+                              className="w-full min-w-0"
                             />
                             <Button
                               type="button"
                               variant="outline"
                               onClick={handleAddZone}
-                              className="shrink-0"
+                              className="min-h-12 w-full"
                             >
                               Add zone
                             </Button>
