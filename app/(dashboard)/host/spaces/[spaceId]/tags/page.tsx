@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, Filter, ShieldCheck, Sparkles, Tag, Users } from 'lucide-react'
+import { ArrowLeft, Filter, ShieldCheck, Sparkles, Tag } from 'lucide-react'
 
 import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
 import { RollingMetric } from '../_components/host-spatial-grid'
-import { SpaceSubNav } from '../_components/space-sub-nav'
+import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
 import { TagForm } from './_components/tag-form'
 
 export const metadata: Metadata = {
@@ -88,61 +88,39 @@ export default async function SpaceTagsPage({
     <>
       <section
         id="tags-overview"
-        className="hero wq-op-hero wq-st-hero wrap-anywhere"
+        className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
         data-enter
         aria-labelledby="tags-page-title"
       >
         <div className="wrap wq-op-hero__wrap">
           <div className="hero-text grid gap-3.5">
-            <nav aria-label="Breadcrumb">
-              <ol className="wq-op-crumb">
-                <li>
-                  <Link href="/host/spaces" className="wq-op-crumb__link">
-                    Your Spaces
-                  </Link>
-                  <span aria-hidden="true"> /</span>
-                </li>
-                <li className="wrap-anywhere">{space.name}</li>
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" className="font-medium text-[#173c2d]">
-                  Amenities &amp; Tags
-                </li>
-              </ol>
-            </nav>
-
-            <div className="wq-hs-header">
-              <div className="wq-hs-header__main">
-                <p className="wq-hs-kicker">Space discovery tags</p>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 id="tags-page-title" className="wq-hs-title">
-                    Space Amenities &amp; Tags
-                  </h1>
-                  <span className="wq-hs-status" data-tone={statusTone(space.status)}>
-                    <span className="wq-hs-status-dot" aria-hidden="true" />
-                    <span>{status.label}</span>
-                  </span>
-                </div>
-                <p className="wq-hs-lead">
+            <SpaceWorkspaceHeader
+              spaceId={space.id}
+              spaceName={space.name}
+              crumb="Amenities & Tags"
+              current="tags"
+              titleId="tags-page-title"
+              title="Space Amenities & Tags"
+              badge={
+                <span className="wq-hs-status" data-tone={statusTone(space.status)}>
+                  <span className="wq-hs-status-dot" aria-hidden="true" />
+                  <span>{status.label}</span>
+                </span>
+              }
+              lead={
+                <>
                   {space.name} · {curatedIds.length} curated filters across 4 categories
                   and {customNames.length} of 10 custom tags. Saving tags doesn&apos;t
                   change your Space&apos;s Verification status.
-                </p>
-              </div>
-
-              <div className="wq-hs-header__actions">
+                </>
+              }
+              actions={
                 <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
                   <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
                   <span>Back to Spaces</span>
                 </Link>
-                <Link
-                  href={`/host/spaces/${space.id}/occupancy`}
-                  className="wq-hs-btn wq-hs-btn--primary"
-                >
-                  <Users className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Open occupancy</span>
-                </Link>
-              </div>
-            </div>
+              }
+            />
 
             <div data-ui="space-tags-summary" className="grid min-w-0 gap-3.5">
               <dl className="wq-hs-kpi-grid" aria-label="Space tag summary">
@@ -236,8 +214,6 @@ export default async function SpaceTagsPage({
                 </svg>
               </div>
             </div>
-
-            <SpaceSubNav spaceId={space.id} current="tags" />
           </div>
         </div>
       </section>

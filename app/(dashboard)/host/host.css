@@ -2668,3 +2668,18 @@ html:has(.wq-hs-main) {
     padding: 12px;
   }
 }
+
+/* Tiles on a workspace page (Tags, Delete, the check-in station specifications) keep their meta line
+   visible, as the settings pages' tiles did: it says what the number counts. */
+.wq-op-hero--workspace .wq-hs-kpi__meta {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 767px) {
+  .wq-op-hero--workspace .wq-hs-kpi__meta {
+    display: block;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+}

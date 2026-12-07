@@ -23,7 +23,7 @@ import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
 import { RollingMetric } from '../_components/host-spatial-grid'
-import { SpaceSubNav } from '../_components/space-sub-nav'
+import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
 
 export const metadata: Metadata = {
   title: 'Delete Space',
@@ -99,62 +99,52 @@ export default async function DeleteSpacePage({
     <>
       <section
         id="delete-overview"
-        className="hero wq-op-hero wq-st-hero wrap-anywhere"
+        className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
         data-enter
         aria-labelledby="delete-page-title"
       >
         <div className="wrap wq-op-hero__wrap">
           <div className="hero-text grid gap-3.5">
-            <nav aria-label="Breadcrumb">
-              <ol className="wq-op-crumb">
-                <li>
-                  <Link href="/host/spaces" className="wq-op-crumb__link">
-                    Your Spaces
-                  </Link>
-                  <span aria-hidden="true"> /</span>
-                </li>
-                <li className="wrap-anywhere">{space.name}</li>
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" className="font-medium text-[#7a1a12]">
-                  Delete Space
-                </li>
-              </ol>
-            </nav>
-
-            <div className="wq-hs-header">
-              <div className="wq-hs-header__main">
-                <p className="wq-hs-kicker">Space settings · Danger zone</p>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 id="delete-page-title" className="wq-hs-title">
-                    Delete Space
-                  </h1>
-                  <span className="wq-hs-status" data-tone={statusTone(space.status)}>
-                    <span className="wq-hs-status-dot" aria-hidden="true" />
-                    <span>{status.label}</span>
-                  </span>
-                </div>
-                <p className="wq-hs-lead">
+            <SpaceWorkspaceHeader
+              spaceId={space.id}
+              spaceName={space.name}
+              crumb="Delete Space"
+              current="delete"
+              titleId="delete-page-title"
+              title="Delete Space"
+              badge={
+                <span className="wq-hs-status" data-tone={statusTone(space.status)}>
+                  <span className="wq-hs-status-dot" aria-hidden="true" />
+                  <span>{status.label}</span>
+                </span>
+              }
+              lead={
+                <>
                   {space.name} · {zoneCount} {zoneCount === 1 ? 'zone' : 'zones'},{' '}
                   {unitCount} mapped {unitCount === 1 ? 'unit' : 'units'}, and{' '}
                   {photoCount} gallery {photoCount === 1 ? 'photo' : 'photos'} linked.
                   Opening this page changes nothing on its own.
-                </p>
-              </div>
-
-              <div className="wq-hs-header__actions">
-                <Link
-                  href={`/host/spaces/${space.id}/edit`}
-                  className="wq-hs-btn wq-hs-btn--outline"
-                >
-                  <Pencil className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-                  <span>Edit details</span>
-                </Link>
-                <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
-                  <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Back to Spaces</span>
-                </Link>
-              </div>
-            </div>
+                </>
+              }
+              actions={
+                <>
+                  <Link
+                    href={`/host/spaces/${space.id}/edit`}
+                    className="wq-hs-btn wq-hs-btn--outline"
+                  >
+                    <Pencil
+                      className="size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                    <span>Edit details</span>
+                  </Link>
+                  <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
+                    <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                    <span>Back to Spaces</span>
+                  </Link>
+                </>
+              }
+            />
 
             <div data-ui="delete-impact-summary" className="grid min-w-0 gap-3.5">
               <dl className="wq-hs-kpi-grid" aria-label="Records attached to this Space">
@@ -261,8 +251,6 @@ export default async function DeleteSpacePage({
                 </svg>
               </div>
             </div>
-
-            <SpaceSubNav spaceId={space.id} current="delete" />
           </div>
         </div>
       </section>
