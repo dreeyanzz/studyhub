@@ -1,9 +1,14 @@
 'use client'
 
 import type * as LeafletType from 'leaflet'
+import { LocateFixed } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
-import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  getManilaMinutesFromDate,
+  isSpaceOpenNow,
+  type VerifiedSpaceSearchResult,
+} from '@/lib/data/spaces'
 import type { PriceTier } from '@/lib/validation/search'
 
 export interface UnverifiedFocusSpace {
@@ -73,37 +78,34 @@ export function planMapMove({
 }
 
 /**
- * Worq palette pin colours by price tier — Botanical Emerald, Coastal Slate,
- * Lamp Brass, and Deep Pine (zero violet/purple).
- */
-export function getPinColor(tier: PriceTier): string {
-  switch (tier) {
-    case 'free':
-      return '#215c3f'
-    case 'budget':
-      return '#2b5d7c'
-    case 'standard':
-      return '#9a7428'
-    case 'premium':
-    default:
-      return '#173c2d'
-  }
-}
-
-/**
  * Creates a refined Worq signature badge-pin DivIcon with a minimalist desk-lamp
  * glyph, clean hover lift, and deep-pine/lamp-brass active selection state.
  */
 function createSvgPin(
   L: typeof LeafletType,
-  _space: Pick<VerifiedSpaceSearchResult, 'price_tier'>,
+  space: Pick<
+    VerifiedSpaceSearchResult,
+    'price_tier' | 'available_units' | 'total_units' | 'opens_at' | 'closes_at'
+  >,
   isActive: boolean,
   isHovered: boolean,
 ) {
-  const zIndex = isActive ? 1000 : isHovered ? 900 : 500
-  const fill = isActive || isHovered ? '#173c2d' : '#215c3f'
+  const isFull =
+    typeof space.total_units === 'number' &&
+    space.total_units > 0 &&
+    space.available_units === 0
+  const isClosed = !isSpaceOpenNow(
+    space.opens_at,
+    space.closes_at,
+    getManilaMinutesFromDate(new Date()),
+  )
+  const isMuted = !isActive && !isHovered && (isFull || isClosed)
+
+  const zIndex = isActive ? 1000 : isHovered ? 900 : isMuted ? 400 : 500
+  const fill = isActive || isHovered ? '#173c2d' : isMuted ? '#6b7b70' : '#215c3f'
   const ring = isActive ? '#e7cb83' : '#f8f9f3'
   const lampFill = isActive ? '#e7cb83' : '#f8f9f3'
+  const opacity = isMuted ? 0.84 : 1
   const scale = isActive ? 1.18 : isHovered ? 1.09 : 1.0
   const translateY = isActive ? -3 : isHovered ? -2 : 0
   const shadow = isActive
@@ -113,7 +115,7 @@ function createSvgPin(
       : 'drop-shadow(0 2px 5px rgba(16, 43, 32, 0.28))'
 
   const html = `
-    <div style="width: 48px; height: 48px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; z-index: ${zIndex}; transform: translateY(${translateY}px) scale(${scale}); transform-origin: 24px 46px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);">
+    <div style="width: 48px; height: 48px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; z-index: ${zIndex}; opacity: ${opacity}; transform: translateY(${translateY}px) scale(${scale}); transform-origin: 24px 46px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;">
       <svg width="34" height="42" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: ${shadow}; overflow: visible;">
         ${
           isActive
@@ -149,15 +151,51 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch)
 }
 
-/** The pin popup (D-003): the Space's name and address and the way into its seats, its one control
- *  at the 48 px minimum (D-031). Host-written text is escaped. */
+const POPUP_PRICE_LABELS: Record<PriceTier, string> = {
+  free: 'Free',
+  budget: '₱ Budget',
+  standard: '₱₱ Standard',
+  premium: '₱₱₱ Premium',
+}
+
+/** The pin popup (D-003): the Space's name, price tier, seat availability, address and the way
+ *  into its seats, its one control at the 48 px minimum (D-031). Host-written text is escaped. */
 export function buildPopupHtml(
-  space: Pick<VerifiedSpaceSearchResult, 'id' | 'name' | 'address'>,
+  space: Pick<VerifiedSpaceSearchResult, 'id' | 'name' | 'address'> &
+    Partial<
+      Pick<VerifiedSpaceSearchResult, 'price_tier' | 'available_units' | 'total_units'>
+    >,
 ): string {
+  const metaPills: string[] = []
+  if (space.price_tier) {
+    metaPills.push(
+      `<span style="display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px; background: #eef1e8; color: #173c2d; font-size: 13px; font-weight: 500;">${escapeHtml(POPUP_PRICE_LABELS[space.price_tier])}</span>`,
+    )
+  }
+  if (
+    typeof space.total_units === 'number' &&
+    space.total_units > 0 &&
+    typeof space.available_units === 'number'
+  ) {
+    const availText =
+      space.available_units === 0
+        ? 'Full'
+        : `${space.available_units}/${space.total_units} open`
+    const availBg = space.available_units === 0 ? '#eef1e8' : '#e3efd6'
+    metaPills.push(
+      `<span style="display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px; background: ${availBg}; color: #173c2d; font-size: 13px; font-weight: 500;">${escapeHtml(availText)}</span>`,
+    )
+  }
+  const metaRow =
+    metaPills.length > 0
+      ? `<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">${metaPills.join('')}</div>`
+      : ''
+
   return `
-    <div style="font-family: var(--font-text, var(--font-outfit, system-ui, sans-serif)); min-width: 200px; max-width: 240px; padding: 2px;">
-      <h3 style="margin: 0; font-family: var(--font-display, var(--font-outfit, system-ui, sans-serif)); font-size: 16px; font-weight: 500; color: #173c2d; line-height: 1.25; letter-spacing: -0.02em;">${escapeHtml(space.name)}</h3>
+    <div style="font-family: var(--font-text, var(--font-outfit, system-ui, sans-serif)); min-width: 210px; max-width: 250px; padding: 2px;">
+      <h2 style="margin: 0; font-family: var(--font-display, var(--font-outfit, system-ui, sans-serif)); font-size: 16px; font-weight: 500; color: #173c2d; line-height: 1.25; letter-spacing: -0.02em;">${escapeHtml(space.name)}</h2>
       <div style="font-size: 13px; color: #536356; margin-top: 3px; line-height: 1.35;">${escapeHtml(space.address)}</div>
+      ${metaRow}
       <div style="margin-top: 10px;">
         <a href="/spaces/${encodeURIComponent(space.id)}" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-align: center; background: #215c3f; color: #f8f9f3; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; text-decoration: none;">Inspect seats</a>
       </div>
@@ -288,9 +326,28 @@ export default function DiscoveryMap({
       let marker = currentMarkers.get(space.id)
 
       if (!marker) {
+        const isFull =
+          typeof space.total_units === 'number' &&
+          space.total_units > 0 &&
+          space.available_units === 0
+        const openNow = isSpaceOpenNow(
+          space.opens_at,
+          space.closes_at,
+          getManilaMinutesFromDate(new Date()),
+        )
+        const statusSummary = !openNow
+          ? 'Closed'
+          : isFull
+            ? 'Full'
+            : typeof space.available_units === 'number' &&
+                typeof space.total_units === 'number' &&
+                space.total_units > 0
+              ? `${space.available_units} of ${space.total_units} seats open`
+              : 'Open'
+
         marker = L.marker([space.latitude, space.longitude], {
           icon,
-          title: space.name,
+          title: `${space.name} — ${statusSummary}`,
           riseOnHover: true,
           zIndexOffset,
         }).addTo(map)
@@ -356,7 +413,7 @@ export default function DiscoveryMap({
       const popupHtml = `
         <div style="min-width: 220px; max-width: 260px; font-family: var(--font-text, system-ui, sans-serif);">
           <span style="display: inline-block; padding: 2px 8px; border-radius: 6px; background: #faf3de; color: #523c10; font-size: 13px; font-weight: 500; margin-bottom: 6px;">${escapeHtml(unverifiedPin.statusLabel)}</span>
-          <h3 style="margin: 0 0 4px; font-size: 16px; font-weight: 500; color: #173c2d;">${escapeHtml(unverifiedPin.name)}</h3>
+          <h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 500; color: #173c2d;">${escapeHtml(unverifiedPin.name)}</h2>
           <p style="margin: 0; font-size: 13px; color: #173c2d;">${escapeHtml(unverifiedPin.address)}</p>
         </div>
       `
@@ -417,16 +474,21 @@ export default function DiscoveryMap({
     }
     const target: [number, number] = [activeSpace.latitude, activeSpace.longitude]
 
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
     if (move.kind === 'pan') {
       openPopup()
-      map.panTo(target, { animate: true, duration: 0.45 })
+      map.panTo(target, { animate: !reduceMotion, duration: 0.45 })
       return
     }
 
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const hidden = map.getSize().x === 0
-    if (reduceMotion || hidden) {
-      map.setView(target, move.zoom, { animate: false })
+    const alreadyCentered =
+      map.getCenter().distanceTo(target) < 5 && map.getZoom() === move.zoom
+    if (reduceMotion || hidden || alreadyCentered) {
+      if (!alreadyCentered) {
+        map.setView(target, move.zoom, { animate: false })
+      }
       openPopup()
       return
     }
@@ -488,8 +550,42 @@ export default function DiscoveryMap({
     if (prev.lat === lat && prev.lng === lng && prev.zoom === zoom) return
 
     prevViewRef.current = { lat, lng, zoom }
-    map.setView([lat, lng], zoom, { animate: true })
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    map.setView([lat, lng], zoom, { animate: !reduceMotion })
   }, [mapReady, center, zoom])
+
+  const handleFitResults = useCallback(() => {
+    const map = mapRef.current
+    const L = leafletModuleRef.current
+    if (!map || !L) return
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    const coords: [number, number][] = []
+    for (const space of spaces) {
+      if (space.latitude !== null && space.longitude !== null) {
+        coords.push([space.latitude, space.longitude])
+      }
+    }
+    if (
+      unverifiedPin &&
+      unverifiedPin.latitude !== null &&
+      unverifiedPin.longitude !== null
+    ) {
+      coords.push([unverifiedPin.latitude, unverifiedPin.longitude])
+    }
+
+    if (coords.length === 0) {
+      map.setView(center, zoom, { animate: !reduceMotion })
+      return
+    }
+    const first = coords[0]
+    if (coords.length === 1 && first) {
+      map.setView(first, Math.max(zoom, 15), { animate: !reduceMotion })
+      return
+    }
+    const bounds = L.latLngBounds(coords)
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15, animate: !reduceMotion })
+  }, [spaces, unverifiedPin, center, zoom])
 
   return (
     <div className="wq-map">
@@ -498,6 +594,40 @@ export default function DiscoveryMap({
         className={className}
         ref={containerRef}
       />
+      <div className="wq-map__floating-controls">
+        <button
+          type="button"
+          onClick={handleFitResults}
+          data-testid="map-fit-results"
+          className="btn btn--secondary wq-map__fit-btn"
+        >
+          <LocateFixed className="size-4" aria-hidden="true" />
+          <span>Fit results</span>
+        </button>
+      </div>
+      <div className="wq-map__legend-pill" role="group" aria-label="Map pin legend">
+        <span className="wq-map__legend-entry">
+          <span
+            className="wq-map__legend-swatch wq-map__legend-swatch--open"
+            aria-hidden="true"
+          />
+          Open
+        </span>
+        <span className="wq-map__legend-entry">
+          <span
+            className="wq-map__legend-swatch wq-map__legend-swatch--muted"
+            aria-hidden="true"
+          />
+          Full / closed
+        </span>
+        <span className="wq-map__legend-entry">
+          <span
+            className="wq-map__legend-swatch wq-map__legend-swatch--active"
+            aria-hidden="true"
+          />
+          Selected
+        </span>
+      </div>
     </div>
   )
 }

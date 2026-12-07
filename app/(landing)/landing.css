@@ -16,6 +16,21 @@
 }
 
 /* ------------------------------------------------------------- the app frame (sections-library) */
+/* Let #spaces grow past 100svh on shorter laptop viewports so .wq-open's hold rows are never clipped.
+   Keep #spaces a flex column and reset .fill's flex-basis to auto so .app.ui never collapses to 0px. */
+main > #spaces {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+main > #spaces > .wrap {
+  flex: 1 1 auto;
+}
+main > #spaces > .wrap > .app.ui.fill {
+  flex: 0 0 auto;
+}
 .app.ui {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -40,7 +55,14 @@
   border-radius: 0;
   box-shadow: none;
 }
-.app > .app__pane::after {
+/* Let .app__pane--open set the desktop frame height while .app__pane--list fills it and fades at the bottom. */
+@media (min-width: 1024px) {
+  .app > .app__pane--list > .ui-panel {
+    position: absolute;
+    inset: 0;
+  }
+}
+.app > .app__pane--list::after {
   content: '';
   position: absolute;
   inset: auto 0 0 0;
@@ -67,7 +89,7 @@
   .app .ui-win__side {
     display: none;
   }
-  .app .ui-win__body {
+  .app.ui .ui-win__body {
     grid-template-columns: minmax(0, 1fr);
   }
   .app > .app__pane + .app__pane {
@@ -77,13 +99,16 @@
 }
 @media (max-width: 639px) {
   .app.ui {
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
   .app > .app__pane--list {
-    display: none;
+    max-height: none;
   }
-  .app > .app__pane + .app__pane {
-    border-top: 0;
+  .app .ui-win__body {
+    min-height: 0;
+  }
+  .app .ui-win__row:nth-child(n + 4) {
+    display: none;
   }
 }
 
@@ -127,7 +152,7 @@
   color: var(--u-muted);
 }
 
-/* the four unit states (STORY-07): green, brass, blue and forest */
+/* the four unit states (STORY-07): green, purple, blue and forest — aligned with components/seat-map */
 .wq-legend {
   display: flex;
   flex-wrap: wrap;
@@ -154,9 +179,9 @@
   --wq-ink: #173c2d;
 }
 :is(.wq-legend > span, .wq-unit, .wq-pay__state)[data-st='pending'] {
-  --wq-fill: #f7ecc9;
-  --wq-edge: #b79248;
-  --wq-ink: #5a4316;
+  --wq-fill: #f3ecfc;
+  --wq-edge: #7c4db8;
+  --wq-ink: #3b1764;
 }
 :is(.wq-legend > span, .wq-unit, .wq-pay__state)[data-st='reserved'] {
   --wq-fill: #dfe9f3;
@@ -213,6 +238,10 @@
   box-shadow:
     inset 0 0 0 2px var(--wq-edge),
     0 0 0 3px color-mix(in oklab, var(--wq-edge) 28%, transparent);
+}
+/* Keep the dashed Pending Payment outline visible when selected instead of covering it with a solid inset ring. */
+.wq-unit[data-st='pending'][data-selected] {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--wq-edge) 28%, transparent);
 }
 
 /* the hold panel */
@@ -281,8 +310,11 @@
     display: none;
   }
   .wq-hero-media > .wq-window .wq-grid {
-    grid-auto-rows: 40px;
+    grid-auto-rows: 46px;
     gap: 6px;
+  }
+  .wq-hero-media .wq-unit {
+    padding: 5px 7px;
   }
 }
 
@@ -441,10 +473,11 @@
     aspect-ratio: auto;
     max-height: none;
   }
-  /* a phone stacks the three steps, so each window is drawn tighter to keep the section at two
-     screens: no legend, shorter seat rows, a smaller clock and QR */
+  /* a phone stacks the three steps, so each window is drawn tighter while keeping the 4-state
+     legend readable: compact legend, shorter seat rows, a smaller clock and QR */
   .mo-pc__visual .wq-legend {
-    display: none;
+    gap: 4px 10px;
+    font-size: 11px;
   }
   .mo-pc__visual .wq-window__body {
     gap: 10px;
@@ -682,29 +715,35 @@
   color: var(--u-text-2);
 }
 
-/* on a phone the filter fragments run out through their short panels (four stacked cards stay in two
-   screens), under the fade */
+/* Mockups are static illustrations (role="img"): disable pointer/selection across the whole frame
+   and keep buttons/toggles visually tonal so they do not compete with real page CTAs. */
+[role='img'].ui {
+  pointer-events: none;
+  user-select: none;
+}
+[role='img'] .ui-btn--accent {
+  background: color-mix(in oklab, var(--u-accent) 14%, var(--u-bg));
+  color: var(--u-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--u-accent) 36%, transparent);
+  cursor: default;
+}
+[role='img'] .wq-toggle[data-on] i {
+  background: color-mix(in oklab, var(--u-accent) 65%, var(--u-bg));
+}
+
+/* on a phone give filter panels enough height so bottom toggles and actions sit above the fade */
 @media (max-width: 639px) {
   #filters .panel {
-    --p-h: 200px;
+    --p-h: 320px;
   }
   #filters .wq-fit {
-    --ay-sm: 28px;
+    --ay-sm: 16px;
   }
 }
 
 /* a link in a section head keeps its own width, not the head's */
 .section-head > .link {
   justify-self: start;
-}
-
-/* a phone stacks the filter cards and the hold's steps into two screens each: exactly two, so the next
-   section's heading never shows in the second screen (the moment's own CSS asks for one screen) */
-@media (max-width: 639px) {
-  main > #how-it-works:not(.is-live) {
-    min-height: 200vh;
-    min-height: 200lvh;
-  }
 }
 
 /* a tablet (640-1023): the moment is not live, so the hold's steps stack in the section's two screens

@@ -1,14 +1,33 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { List, Map as MapIcon, X } from 'lucide-react'
+import { ArrowUpDown, ChevronDown, List, Map as MapIcon, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import { createPortal } from 'react-dom'
+
+const emptySubscribe = () => () => {}
 import { createClient } from '@/lib/supabase/client'
 import { FilterDrawer } from './filter-drawer'
-import { FilterPanel, toggleFilterValue } from './filter-panel'
+import {
+  CURATED_TAG_GROUPS,
+  FilterPanel,
+  HOURS_FILTER_OPTIONS,
+  PRICE_TIER_FILTER_OPTIONS,
+  UNIT_TYPE_FILTER_OPTIONS,
+  toggleCategoryTag,
+  toggleFilterValue,
+} from './filter-panel'
 import { SearchBar } from './search-bar'
 import { SpaceCardList } from './space-card-list'
 import type { MapFocusRequest, UnverifiedFocusSpace } from './discovery-map'
@@ -378,10 +397,20 @@ export function DiscoveryShell({
 }: DiscoveryShellProps) {
   const pathname = usePathname()
   const shouldReduceMotion = useReducedMotion()
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  )
   const navigateRef = useRef<((queryString: string) => void) | null>(null)
   const lastWrittenQsRef = useRef<string | null>(null)
-  const [isAuthenticated, setIsAuthenticated] = useState(initialAuthenticated)
+  const [authStatus, setAuthStatus] = useState<
+    'loading' | 'authenticated' | 'unauthenticated'
+  >(initialAuthenticated ? 'authenticated' : 'loading')
+  const canInspectSeats = authStatus !== 'unauthenticated'
   const [authPrompt, setAuthPrompt] = useState<AuthPromptState | null>(null)
+  const authModalRef = useRef<HTMLDivElement>(null)
+  const authReturnFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (initialAuthenticated) return
@@ -394,11 +423,11 @@ export function DiscoveryShell({
         const {
           data: { session },
         } = await supabase.auth.getSession()
-        if (active) setIsAuthenticated(Boolean(session))
+        if (active) setAuthStatus(session ? 'authenticated' : 'unauthenticated')
         const {
           data: { subscription },
         } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-          if (active) setIsAuthenticated(Boolean(nextSession))
+          if (active) setAuthStatus(nextSession ? 'authenticated' : 'unauthenticated')
         })
         if (!active) {
           subscription.unsubscribe()
@@ -406,7 +435,7 @@ export function DiscoveryShell({
         }
         unsubscribe = () => subscription.unsubscribe()
       } catch {
-        if (active) setIsAuthenticated(false)
+        if (active) setAuthStatus('unauthenticated')
       }
     }
 
@@ -419,11 +448,41 @@ export function DiscoveryShell({
 
   useEffect(() => {
     if (!authPrompt) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    authReturnFocusRef.current = document.activeElement as HTMLElement | null
+
+    const dialog = authModalRef.current
+    dialog?.querySelector<HTMLElement>('.wq-auth-modal__close')?.focus()
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAuthPrompt(null)
+      if (event.key === 'Escape') {
+        setAuthPrompt(null)
+        return
+      }
+      if (event.key !== 'Tab' || !dialog) return
+      const focusables = dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      if (!first || !last) return
+
+      const focusInside = dialog.contains(document.activeElement)
+      if (event.shiftKey && (!focusInside || document.activeElement === first)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (!focusInside || document.activeElement === last)) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+      authReturnFocusRef.current?.focus()
+    }
   }, [authPrompt])
 
   const promptForSpaceInspect = useCallback(
@@ -436,14 +495,6 @@ export function DiscoveryShell({
     },
     [],
   )
-
-  const promptForFeature = useCallback((featureLabel: string) => {
-    setAuthPrompt({
-      title: 'Log in to continue',
-      description: `Sign in to use ${featureLabel} and filter Spaces.`,
-      returnUrl: '/spaces',
-    })
-  }, [])
 
   const [query, setQuery] = useState<DiscoverySearchQuery>(() =>
     normalizeDiscoveryQuery(initialQuery),
@@ -465,14 +516,18 @@ export function DiscoveryShell({
   const [mobileView, setMobileView] = useState<'list' | 'map'>(
     resolvedInitialFocusId ? 'map' : 'list',
   )
+  const [sortBy, setSortBy] = useState<DiscoverySortOption>('default')
 
-  const applyNextQuery = (nextQuery: DiscoverySearchQuery) => {
-    setInitialTargetActive(false)
-    setQuery(nextQuery)
-    const qs = buildDiscoveryQueryString(nextQuery)
-    onQueryChange?.(nextQuery, qs)
-    navigateRef.current?.(qs)
-  }
+  const applyNextQuery = useCallback(
+    (nextQuery: DiscoverySearchQuery) => {
+      setInitialTargetActive(false)
+      setQuery(nextQuery)
+      const qs = buildDiscoveryQueryString(nextQuery)
+      onQueryChange?.(nextQuery, qs)
+      navigateRef.current?.(qs)
+    },
+    [onQueryChange],
+  )
 
   const handleSearchChange = (q: string) => {
     applyNextQuery({
@@ -486,6 +541,7 @@ export function DiscoveryShell({
   const handleLocationSelect = (lat: number, lng: number) => {
     applyNextQuery({
       ...query,
+      q: undefined,
       lat,
       lng,
       radiusKm: 2,
@@ -504,7 +560,7 @@ export function DiscoveryShell({
   const handleToggleTag = (tagId: string) => {
     applyNextQuery({
       ...query,
-      tags: toggleFilterValue(query.tags, tagId),
+      tags: toggleCategoryTag(query.tags, tagId),
     })
   }
 
@@ -529,6 +585,16 @@ export function DiscoveryShell({
     })
   }
 
+  const handleClearFiltersOnly = () => {
+    applyNextQuery({
+      ...query,
+      tags: [],
+      price: [],
+      hours: [],
+      unitType: [],
+    })
+  }
+
   const handleClearAllFilters = () => {
     applyNextQuery({
       q: undefined,
@@ -544,6 +610,13 @@ export function DiscoveryShell({
 
   const displayedSpaces = useMemo(() => {
     const filtered = filterSpacesClientSide(spaces, query)
+    if (sortBy === 'default') {
+      return filtered
+    }
+    if (sortBy === 'open_now' || sortBy === 'rating') {
+      return sortSpacesClientSide(filtered, sortBy)
+    }
+
     const [refLat, refLng] = resolveDiscoveryMapCenter(query).center
 
     return [...filtered].sort((a, b) => {
@@ -559,7 +632,7 @@ export function DiscoveryShell({
           : Number.POSITIVE_INFINITY)
       return aDist - bDist
     })
-  }, [spaces, query])
+  }, [spaces, query, sortBy])
 
   const { center: mapCenter, zoom: mapZoom } = useMemo(() => {
     if (initialTargetActive) {
@@ -599,19 +672,72 @@ export function DiscoveryShell({
     [query.tags, query.price, query.hours, query.unitType],
   )
 
-  const handleSelectSpace = (id: string) => {
+  const activeFilterChips = useMemo(() => {
+    const tagLabelMap = new Map<string, string>()
+    for (const group of CURATED_TAG_GROUPS) {
+      for (const opt of group.options) {
+        tagLabelMap.set(opt.id, opt.shortLabel)
+      }
+    }
+    const priceLabelMap = new Map(PRICE_TIER_FILTER_OPTIONS.map((o) => [o.id, o.label]))
+    const hoursLabelMap = new Map(HOURS_FILTER_OPTIONS.map((o) => [o.id, o.label]))
+    const unitLabelMap = new Map(UNIT_TYPE_FILTER_OPTIONS.map((o) => [o.id, o.label]))
+
+    const chips: Array<
+      | { key: string; kind: 'tag'; value: string; label: string }
+      | { key: string; kind: 'price'; value: PriceTier; label: string }
+      | { key: string; kind: 'hours'; value: HoursFilter; label: string }
+      | { key: string; kind: 'unit'; value: UnitTypeFilter; label: string }
+    > = []
+    for (const tagId of query.tags) {
+      chips.push({
+        key: `tag-${tagId}`,
+        kind: 'tag',
+        value: tagId,
+        label: tagLabelMap.get(tagId) ?? tagId,
+      })
+    }
+    for (const tier of query.price) {
+      chips.push({
+        key: `price-${tier}`,
+        kind: 'price',
+        value: tier,
+        label: priceLabelMap.get(tier) ?? tier,
+      })
+    }
+    for (const hour of query.hours) {
+      chips.push({
+        key: `hours-${hour}`,
+        kind: 'hours',
+        value: hour,
+        label: hoursLabelMap.get(hour) ?? hour,
+      })
+    }
+    for (const unit of query.unitType) {
+      chips.push({
+        key: `unit-${unit}`,
+        kind: 'unit',
+        value: unit,
+        label: unitLabelMap.get(unit) ?? unit,
+      })
+    }
+    return chips
+  }, [query.tags, query.price, query.hours, query.unitType])
+
+  const handleSelectSpace = useCallback((id: string) => {
     setInitialTargetActive(false)
     setActiveSpaceId(id)
-  }
+  }, [])
 
-  const handleSelectSpaceFromCard = (id: string) => {
+  const handleSelectSpaceFromCard = useCallback((id: string) => {
     setActiveSpaceId(id)
     setMapFocus((prev) => nextMapFocus(prev, id))
-  }
+    setMobileView('map')
+  }, [])
 
-  const handleHoverSpace = (id: string | null) => {
+  const handleHoverSpace = useCallback((id: string | null) => {
     setHoveredSpaceId(id)
-  }
+  }, [])
 
   const toggleMobileView = () => {
     setMobileView((prev) => (prev === 'list' ? 'map' : 'list'))
@@ -665,44 +791,83 @@ export function DiscoveryShell({
       <div className="wq-disc__split">
         <div className="wq-disc__controls">
           <SearchBar
-            key={query.q ?? ''}
             query={query.q ?? ''}
             lat={query.lat}
             lng={query.lng}
             onSearchChange={handleSearchChange}
             onLocationSelect={handleLocationSelect}
             onClearLocation={handleClearLocation}
-            canUseLocation={isAuthenticated}
-            onRequireLocationAuth={() => promptForFeature('location search')}
-            trailingSlot={
-              isAuthenticated ? (
-                <div className="wq-disc__desktop-filters">
-                  <FilterPanel
-                    filters={activeFilters}
-                    onToggleTag={handleToggleTag}
-                    onTogglePrice={handleTogglePrice}
-                    onToggleHours={handleToggleHours}
-                    onToggleUnitType={handleToggleUnitType}
-                    onClearAll={handleClearAllFilters}
-                  />
-                </div>
-              ) : undefined
-            }
+            canUseLocation
           />
 
-          {isAuthenticated ? (
-            <FilterDrawer
+          <div className="wq-disc__desktop-filters">
+            <FilterPanel
               filters={activeFilters}
               resultCount={displayedSpaces.length}
               onToggleTag={handleToggleTag}
               onTogglePrice={handleTogglePrice}
               onToggleHours={handleToggleHours}
               onToggleUnitType={handleToggleUnitType}
-              onClearAll={handleClearAllFilters}
-              trailingControl={mobileToggleControl}
+              onClearAll={handleClearFiltersOnly}
             />
-          ) : (
-            <div className="wq-drawer-wrap">{mobileToggleControl}</div>
+            <button
+              type="button"
+              aria-pressed={query.hours.includes('open_now')}
+              data-testid="quick-filter-open-now"
+              onClick={() => handleToggleHours('open_now')}
+              className="wq-search__quick-chip"
+            >
+              Open now
+            </button>
+          </div>
+
+          <FilterDrawer
+            filters={activeFilters}
+            resultCount={displayedSpaces.length}
+            onToggleTag={handleToggleTag}
+            onTogglePrice={handleTogglePrice}
+            onToggleHours={handleToggleHours}
+            onToggleUnitType={handleToggleUnitType}
+            onClearAll={handleClearFiltersOnly}
+          />
+
+          {activeFilterChips.length > 0 && (
+            <div
+              role="region"
+              aria-label="Active filters"
+              data-testid="active-filter-chips"
+              className="wq-active-filters"
+            >
+              {activeFilterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={() => {
+                    if (chip.kind === 'tag') {
+                      handleToggleTag(chip.value)
+                    } else if (chip.kind === 'price') {
+                      handleTogglePrice(chip.value)
+                    } else if (chip.kind === 'hours') {
+                      handleToggleHours(chip.value)
+                    } else {
+                      handleToggleUnitType(chip.value)
+                    }
+                  }}
+                  aria-label={`Remove ${chip.label} filter`}
+                  className="wq-active-filter-chip"
+                >
+                  <span>{chip.label}</span>
+                  <X className="size-3.5 shrink-0" aria-hidden="true" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={handleClearFiltersOnly}
+                className="wq-active-filter-clear"
+              >
+                Clear all
+              </button>
+            </div>
           )}
         </div>
 
@@ -718,11 +883,37 @@ export function DiscoveryShell({
             spaces={displayedSpaces}
             activeSpaceId={activeSpaceId}
             hoveredSpaceId={hoveredSpaceId}
+            activeTagIds={query.tags}
             onSelectSpace={handleSelectSpaceFromCard}
             onHoverSpace={handleHoverSpace}
             onClearFilters={handleClearAllFilters}
-            canInspectSeats={isAuthenticated}
+            canInspectSeats={canInspectSeats}
             onRequireAuth={promptForSpaceInspect}
+            headerAction={
+              <div className="wq-sort">
+                <label htmlFor="wq-sort-select" className="sr-only">
+                  Sort spaces
+                </label>
+                <div className="wq-sort__field">
+                  <ArrowUpDown className="wq-sort__icon" aria-hidden="true" />
+                  <select
+                    id="wq-sort-select"
+                    data-testid="discovery-sort-select"
+                    value={sortBy}
+                    onChange={(event) =>
+                      setSortBy(event.target.value as DiscoverySortOption)
+                    }
+                    className="wq-sort__select"
+                  >
+                    <option value="default">Relevance</option>
+                    <option value="open_now">Open now</option>
+                    <option value="rating">Top rated</option>
+                    <option value="nearest">Nearest</option>
+                  </select>
+                  <ChevronDown className="wq-sort__chevron" aria-hidden="true" />
+                </div>
+              </div>
+            }
           />
         </div>
 
@@ -741,7 +932,7 @@ export function DiscoveryShell({
               hoveredSpaceId={hoveredSpaceId}
               onSelectSpace={handleSelectSpace}
               onHoverSpace={handleHoverSpace}
-              canInspectSeats={isAuthenticated}
+              canInspectSeats={canInspectSeats}
               onRequireAuth={promptForSpaceInspect}
               focusRequest={mapFocus}
               unverifiedPin={unverifiedFocusSpace}
@@ -752,71 +943,83 @@ export function DiscoveryShell({
         </div>
       </div>
 
-      <AnimatePresence>
-        {authPrompt && (
-          <div className="wq-auth-modal-portal">
-            <motion.button
-              type="button"
-              tabIndex={-1}
-              aria-label="Close login prompt"
-              onClick={() => setAuthPrompt(null)}
-              className="wq-drawer-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
-            />
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="wq-auth-modal-title"
-              data-testid="discovery-login-prompt"
-              className="wq-auth-modal"
-              initial={
-                shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 16 }
-              }
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={
-                shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }
-              }
-              transition={
-                shouldReduceMotion
-                  ? { duration: 0.12 }
-                  : { type: 'spring', stiffness: 380, damping: 28 }
-              }
-            >
-              <div className="wq-auth-modal__head">
-                <h3 id="wq-auth-modal-title" className="wq-auth-modal__title">
-                  {authPrompt.title}
-                </h3>
-                <button
+      {mobileToggleControl}
+
+      {(() => {
+        const authModal = (
+          <AnimatePresence>
+            {authPrompt && (
+              <div className="wq-auth-modal-portal">
+                <motion.button
                   type="button"
+                  tabIndex={-1}
                   aria-label="Close login prompt"
                   onClick={() => setAuthPrompt(null)}
-                  className="wq-auth-modal__close"
+                  className="wq-drawer-backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+                />
+                <motion.div
+                  ref={authModalRef}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="wq-auth-modal-title"
+                  data-testid="discovery-login-prompt"
+                  className="wq-auth-modal"
+                  initial={
+                    shouldReduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.95, y: 16 }
+                  }
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={
+                    shouldReduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.96, y: 10 }
+                  }
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0.12 }
+                      : { type: 'spring', stiffness: 380, damping: 28 }
+                  }
                 >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
+                  <div className="wq-auth-modal__head">
+                    <h2 id="wq-auth-modal-title" className="wq-auth-modal__title">
+                      {authPrompt.title}
+                    </h2>
+                    <button
+                      type="button"
+                      aria-label="Close login prompt"
+                      onClick={() => setAuthPrompt(null)}
+                      className="wq-auth-modal__close"
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <p className="wq-auth-modal__body">{authPrompt.description}</p>
+                  <div className="wq-auth-modal__actions">
+                    <Link
+                      href={`/login?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
+                      className="btn btn--primary"
+                    >
+                      Log in{arrow}
+                    </Link>
+                    <Link
+                      href={`/register?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
+                      className="btn btn--secondary"
+                    >
+                      Create an account
+                    </Link>
+                  </div>
+                </motion.div>
               </div>
-              <p className="wq-auth-modal__body">{authPrompt.description}</p>
-              <div className="wq-auth-modal__actions">
-                <Link
-                  href={`/login?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
-                  className="btn btn--primary"
-                >
-                  Log in{arrow}
-                </Link>
-                <Link
-                  href={`/register?returnUrl=${encodeURIComponent(authPrompt.returnUrl)}`}
-                  className="btn btn--secondary"
-                >
-                  Create an account
-                </Link>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+            )}
+          </AnimatePresence>
+        )
+        return isClient ? createPortal(authModal, document.body) : authModal
+      })()}
     </div>
   )
 }

@@ -10,13 +10,14 @@ import './space-profile.css'
 export default function SpaceProfileLoading() {
   return (
     <main
+      id="top"
       className="sp-page sp-loading"
-      role="status"
       aria-busy="true"
-      aria-live="polite"
       data-testid="space-profile-loading"
     >
-      <span className="sr-only">Loading space details…</span>
+      <span role="status" aria-live="polite" className="sr-only">
+        Loading space details…
+      </span>
 
       <section className="hero ground-inverse sp-hero" aria-hidden="true">
         <div className="wrap">
@@ -43,7 +44,7 @@ export default function SpaceProfileLoading() {
       >
         <div className="wrap">
           <span className="sp-sk sp-sk--h2" />
-          <div className="sp-booking">
+          <div className="sp-booking grid">
             <div className="sp-booking__map">
               <div className="sp-sk-plan">
                 {Array.from({ length: 18 }).map((_, i) => (

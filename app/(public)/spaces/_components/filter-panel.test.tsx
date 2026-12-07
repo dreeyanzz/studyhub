@@ -7,6 +7,7 @@ import {
   PRICE_TIER_FILTER_OPTIONS,
   UNIT_TYPE_FILTER_OPTIONS,
   countActiveFilters,
+  toggleCategoryTag,
   toggleFilterValue,
 } from './filter-panel'
 
@@ -102,5 +103,12 @@ describe('FilterPanel component and helpers (STORY-08, FR-1.2, D-006, D-031)', (
     expect(toggleFilterValue(['wifi_fast', 'outlets_all'], 'wifi_fast')).toEqual([
       'outlets_all',
     ])
+
+    // Single-select within mutually exclusive amenity groups (ac, noise, power, wifi)
+    expect(toggleCategoryTag(['ac_full', 'wifi_fast'], 'ac_natural')).toEqual([
+      'wifi_fast',
+      'ac_natural',
+    ])
+    expect(toggleCategoryTag(['ac_full', 'wifi_fast'], 'ac_full')).toEqual(['wifi_fast'])
   })
 })

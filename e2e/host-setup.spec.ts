@@ -244,7 +244,7 @@ async function expectHiddenFromSeekers(page: Page, id: string, name: string) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByText(name)).toHaveCount(0)
   await page.goto(`/spaces/${id}`)
-  await expect(page.getByText('This page could not be found.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Space not found' })).toBeVisible()
 }
 
 test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {

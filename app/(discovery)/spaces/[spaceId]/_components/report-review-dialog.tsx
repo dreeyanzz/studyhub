@@ -71,6 +71,7 @@ export function ReportReviewForm({
   const remainingChars = Math.max(0, REVIEW_REPORT_NOTE_MAX_LENGTH - note.length)
   const noteId = `${prefix}-note`
   const noteCountId = `${prefix}-note-count`
+  const noteErrorId = `${prefix}-note-error`
   const reasonErrorId = `${prefix}-reason-error`
 
   return (
@@ -106,7 +107,7 @@ export function ReportReviewForm({
                   'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background',
                   isSelected
                     ? 'border-primary bg-primary/10 text-foreground shadow-2xs'
-                    : 'border-border/80 bg-background text-foreground hover:border-primary/40 hover:bg-muted/60',
+                    : 'sp-report-option border-border/80 bg-background text-foreground hover:border-primary/40',
                   isPending && 'pointer-events-none opacity-50',
                 )}
               >
@@ -118,7 +119,7 @@ export function ReportReviewForm({
                   required
                   disabled={isPending}
                   onChange={() => setReason(option)}
-                  className="size-4 shrink-0 accent-primary"
+                  className="sp-report-radio size-4 shrink-0"
                 />
                 <span>{REVIEW_REPORT_REASON_LABELS[option]}</span>
               </label>
@@ -147,7 +148,9 @@ export function ReportReviewForm({
           value={note}
           disabled={isPending}
           onChange={(event) => setNote(event.target.value)}
-          aria-describedby={noteCountId}
+          aria-describedby={
+            state.fieldErrors?.note ? `${noteCountId} ${noteErrorId}` : noteCountId
+          }
           aria-invalid={state.fieldErrors?.note ? 'true' : undefined}
           placeholder="Add any detail that helps an Administrator review this."
           className="min-h-24 w-full rounded-[8px] border border-input/90 bg-card px-4 py-3 text-sm text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground hover:border-primary/40 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:opacity-50"
@@ -157,7 +160,9 @@ export function ReportReviewForm({
             {remainingChars} / {REVIEW_REPORT_NOTE_MAX_LENGTH} characters remaining
           </p>
           {state.fieldErrors?.note && (
-            <p className="text-sm text-destructive">{state.fieldErrors.note}</p>
+            <p id={noteErrorId} className="text-sm text-destructive">
+              {state.fieldErrors.note}
+            </p>
           )}
         </div>
       </div>

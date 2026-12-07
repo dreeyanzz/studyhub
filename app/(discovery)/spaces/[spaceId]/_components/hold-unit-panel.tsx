@@ -158,6 +158,9 @@ export function HoldUnitPanel({
 
   // seeker-wait-window-before-close, seeker-signed-in-hold
   const shortest = terms.waitWindowMinutes[0]
+  const primaryWindows = terms.waitWindowMinutes.slice(0, 4)
+  const extraWindows = terms.waitWindowMinutes.slice(4)
+
   return (
     <form action={holdUnit} className="sp-hold">
       <h3 className="sp-hold__title">Hold {unit.label}</h3>
@@ -171,7 +174,7 @@ export function HoldUnitPanel({
           How long should we keep it after you pay?
         </legend>
         <div className="sp-wait__opts">
-          {terms.waitWindowMinutes.map((minutes) => (
+          {primaryWindows.map((minutes) => (
             <label key={minutes} className="sp-wait__opt">
               <input
                 type="radio"
@@ -183,7 +186,33 @@ export function HoldUnitPanel({
             </label>
           ))}
         </div>
+        {extraWindows.length > 0 ? (
+          <details className="sp-wait__more">
+            <summary className="sp-wait__more-btn">
+              More times ({formatWaitWindow(extraWindows[0]!)}–
+              {formatWaitWindow(extraWindows[extraWindows.length - 1]!)})
+            </summary>
+            <div className="sp-wait__opts sp-wait__opts--extra">
+              {extraWindows.map((minutes) => (
+                <label key={minutes} className="sp-wait__opt">
+                  <input
+                    type="radio"
+                    name="waitWindowMinutes"
+                    value={minutes}
+                    defaultChecked={minutes === shortest}
+                  />
+                  <span>{formatWaitWindow(minutes)}</span>
+                </label>
+              ))}
+            </div>
+          </details>
+        ) : null}
       </fieldset>
+      <p className="sp-hold__reassure">
+        Next: pay {formatPeso(terms.feeAmount)} via Stripe within{' '}
+        {terms.paymentWindowMinutes} min. Check in with your QR code before your wait
+        window ends.
+      </p>
       <HoldButton />
     </form>
   )

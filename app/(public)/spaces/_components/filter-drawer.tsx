@@ -2,7 +2,17 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { RotateCcw, SlidersHorizontal, X } from 'lucide-react'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import { createPortal } from 'react-dom'
+
+const emptySubscribe = () => () => {}
 import {
   type ActiveFilterState,
   CURATED_TAG_GROUPS,
@@ -48,6 +58,11 @@ export function FilterDrawer({
   className,
 }: FilterDrawerProps) {
   const shouldReduceMotion = useReducedMotion()
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  )
   const [isOpen, setIsOpen] = useState(defaultOpen)
   const activeCount = countActiveFilters(filters)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -60,6 +75,9 @@ export function FilterDrawer({
 
   useEffect(() => {
     if (!isOpen) return
+
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
 
     const dialog = dialogRef.current
     dialog?.querySelector<HTMLElement>('[data-testid="filter-drawer-close"]')?.focus()
@@ -88,6 +106,7 @@ export function FilterDrawer({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => {
+      document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [isOpen, closeDrawer])
@@ -134,6 +153,15 @@ export function FilterDrawer({
             </AnimatePresence>
           </motion.button>
 
+          <button
+            type="button"
+            aria-pressed={filters.hours.includes('open_now')}
+            onClick={() => onToggleHours('open_now')}
+            className="wq-search__quick-chip"
+          >
+            Open now
+          </button>
+
           <AnimatePresence>
             {activeCount > 0 && (
               <motion.button
@@ -157,189 +185,203 @@ export function FilterDrawer({
         {trailingControl}
       </div>
 
-      <AnimatePresence>
-        {isOpen && (
-          <div className="wq-drawer-portal">
-            <motion.button
-              type="button"
-              tabIndex={-1}
-              aria-label="Close filter drawer overlay"
-              data-testid="filter-drawer-backdrop"
-              onClick={closeDrawer}
-              className="wq-drawer-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-            />
-            <motion.div
-              ref={dialogRef}
-              id="mobile-filter-drawer"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="filter-drawer-title"
-              data-testid="filter-drawer-dialog"
-              className="wq-drawer-sheet"
-              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0.4, y: '100%' }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0.4, y: '100%' }}
-              transition={shouldReduceMotion ? { duration: 0.12 } : SHEET_SPRING}
-            >
-              <div className="wq-drawer-sheet__head">
-                <div>
-                  <h3 id="filter-drawer-title" className="wq-drawer-sheet__title">
-                    Filter study Spaces
-                  </h3>
-                  <p className="wq-drawer-sheet__sub">
-                    Spaces match every filter you select.
-                  </p>
-                </div>
-                <button
+      {(() => {
+        const modal = (
+          <AnimatePresence>
+            {isOpen && (
+              <div className="wq-drawer-portal">
+                <motion.button
                   type="button"
+                  tabIndex={-1}
+                  aria-label="Close filter drawer overlay"
+                  data-testid="filter-drawer-backdrop"
                   onClick={closeDrawer}
-                  aria-label="Close filter drawer"
-                  data-testid="filter-drawer-close"
-                  className="wq-drawer-sheet__close"
+                  className="wq-drawer-backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+                />
+                <motion.div
+                  ref={dialogRef}
+                  id="mobile-filter-drawer"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="filter-drawer-title"
+                  data-testid="filter-drawer-dialog"
+                  className="wq-drawer-sheet"
+                  initial={
+                    shouldReduceMotion ? { opacity: 0 } : { opacity: 0.4, y: '100%' }
+                  }
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0.4, y: '100%' }}
+                  transition={shouldReduceMotion ? { duration: 0.12 } : SHEET_SPRING}
                 >
-                  <X className="size-5" aria-hidden="true" />
-                </button>
-              </div>
+                  <div className="wq-drawer-sheet__head">
+                    <div>
+                      <h2 id="filter-drawer-title" className="wq-drawer-sheet__title">
+                        Filter study Spaces
+                      </h2>
+                      <p className="wq-drawer-sheet__sub">
+                        One choice per amenity group; combine with hours, price, or unit.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={closeDrawer}
+                      aria-label="Close filter drawer"
+                      data-testid="filter-drawer-close"
+                      className="wq-drawer-sheet__close"
+                    >
+                      <X className="size-5" aria-hidden="true" />
+                    </button>
+                  </div>
 
-              <div className="wq-drawer-sheet__body">
-                {CURATED_TAG_GROUPS.map((group) => (
-                  <div
-                    key={group.category}
-                    role="group"
-                    aria-label={group.title}
-                    className="wq-drawer-group"
-                  >
-                    <p className="wq-drawer-group__label">{group.title}</p>
-                    <div className="wq-drawer-group__chips">
-                      {group.options.map((opt) => {
-                        const isSelected = filters.tags.includes(opt.id)
-                        return (
-                          <motion.button
-                            key={opt.id}
-                            type="button"
-                            aria-pressed={isSelected}
-                            data-testid={`drawer-filter-tag-${opt.id}`}
-                            data-selected={isSelected ? 'true' : undefined}
-                            onClick={() => onToggleTag(opt.id)}
-                            className="wq-drawer-chip"
-                            whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                            transition={CHIP_SPRING}
-                          >
-                            {opt.shortLabel}
-                          </motion.button>
-                        )
-                      })}
+                  <div className="wq-drawer-sheet__body">
+                    {CURATED_TAG_GROUPS.map((group) => (
+                      <div
+                        key={group.category}
+                        role="group"
+                        aria-label={group.title}
+                        className="wq-drawer-group"
+                      >
+                        <p className="wq-drawer-group__label">{group.title}</p>
+                        <div className="wq-drawer-group__chips">
+                          {group.options.map((opt) => {
+                            const isSelected = filters.tags.includes(opt.id)
+                            return (
+                              <motion.button
+                                key={opt.id}
+                                type="button"
+                                aria-pressed={isSelected}
+                                data-testid={`drawer-filter-tag-${opt.id}`}
+                                data-selected={isSelected ? 'true' : undefined}
+                                onClick={() => onToggleTag(opt.id)}
+                                className="wq-drawer-chip"
+                                whileTap={
+                                  shouldReduceMotion ? undefined : { scale: 0.95 }
+                                }
+                                transition={CHIP_SPRING}
+                              >
+                                {opt.shortLabel}
+                              </motion.button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ))}
+
+                    <div
+                      role="group"
+                      aria-label="Operating hours"
+                      className="wq-drawer-group"
+                    >
+                      <p className="wq-drawer-group__label">Operating hours</p>
+                      <div className="wq-drawer-group__chips">
+                        {HOURS_FILTER_OPTIONS.map((opt) => {
+                          const isSelected = filters.hours.includes(opt.id)
+                          return (
+                            <motion.button
+                              key={opt.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              data-testid={`drawer-filter-hours-${opt.id}`}
+                              data-selected={isSelected ? 'true' : undefined}
+                              onClick={() => onToggleHours(opt.id)}
+                              className="wq-drawer-chip"
+                              whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+                              transition={CHIP_SPRING}
+                            >
+                              {opt.label}
+                            </motion.button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div role="group" aria-label="Price tier" className="wq-drawer-group">
+                      <p className="wq-drawer-group__label">Price tier</p>
+                      <div className="wq-drawer-group__chips">
+                        {PRICE_TIER_FILTER_OPTIONS.map((opt) => {
+                          const isSelected = filters.price.includes(opt.id)
+                          return (
+                            <motion.button
+                              key={opt.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              data-testid={`drawer-filter-price-${opt.id}`}
+                              data-selected={isSelected ? 'true' : undefined}
+                              onClick={() => onTogglePrice(opt.id)}
+                              className="wq-drawer-chip"
+                              whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+                              transition={CHIP_SPRING}
+                            >
+                              {opt.label}
+                            </motion.button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div role="group" aria-label="Unit type" className="wq-drawer-group">
+                      <p className="wq-drawer-group__label">Unit or room type</p>
+                      <div className="wq-drawer-group__chips">
+                        {UNIT_TYPE_FILTER_OPTIONS.map((opt) => {
+                          const isSelected = filters.unitType.includes(opt.id)
+                          return (
+                            <motion.button
+                              key={opt.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              data-testid={`drawer-filter-unit-${opt.id}`}
+                              data-selected={isSelected ? 'true' : undefined}
+                              onClick={() => onToggleUnitType(opt.id)}
+                              className="wq-drawer-chip"
+                              whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+                              transition={CHIP_SPRING}
+                            >
+                              {opt.label}
+                            </motion.button>
+                          )
+                        })}
+                      </div>
                     </div>
                   </div>
-                ))}
 
-                <div
-                  role="group"
-                  aria-label="Operating hours"
-                  className="wq-drawer-group"
-                >
-                  <p className="wq-drawer-group__label">Operating hours</p>
-                  <div className="wq-drawer-group__chips">
-                    {HOURS_FILTER_OPTIONS.map((opt) => {
-                      const isSelected = filters.hours.includes(opt.id)
-                      return (
-                        <motion.button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={isSelected}
-                          data-testid={`drawer-filter-hours-${opt.id}`}
-                          data-selected={isSelected ? 'true' : undefined}
-                          onClick={() => onToggleHours(opt.id)}
-                          className="wq-drawer-chip"
-                          whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                          transition={CHIP_SPRING}
-                        >
-                          {opt.label}
-                        </motion.button>
-                      )
-                    })}
-                  </div>
-                </div>
+                  <div className="wq-drawer-sheet__foot">
+                    <motion.button
+                      type="button"
+                      disabled={activeCount === 0}
+                      onClick={onClearAll}
+                      data-testid="drawer-clear-all"
+                      className="btn btn--secondary"
+                      whileTap={
+                        shouldReduceMotion || activeCount === 0
+                          ? undefined
+                          : { scale: 0.96 }
+                      }
+                    >
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                      <span>Reset all</span>
+                    </motion.button>
 
-                <div role="group" aria-label="Price tier" className="wq-drawer-group">
-                  <p className="wq-drawer-group__label">Price tier</p>
-                  <div className="wq-drawer-group__chips">
-                    {PRICE_TIER_FILTER_OPTIONS.map((opt) => {
-                      const isSelected = filters.price.includes(opt.id)
-                      return (
-                        <motion.button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={isSelected}
-                          data-testid={`drawer-filter-price-${opt.id}`}
-                          data-selected={isSelected ? 'true' : undefined}
-                          onClick={() => onTogglePrice(opt.id)}
-                          className="wq-drawer-chip"
-                          whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                          transition={CHIP_SPRING}
-                        >
-                          {opt.label}
-                        </motion.button>
-                      )
-                    })}
+                    <motion.button
+                      type="button"
+                      onClick={closeDrawer}
+                      data-testid="drawer-apply-button"
+                      className="btn btn--primary wq-drawer-sheet__apply"
+                      whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                    >
+                      Show {resultCount} {resultCount === 1 ? 'Space' : 'Spaces'}
+                    </motion.button>
                   </div>
-                </div>
-
-                <div role="group" aria-label="Unit type" className="wq-drawer-group">
-                  <p className="wq-drawer-group__label">Unit or room type</p>
-                  <div className="wq-drawer-group__chips">
-                    {UNIT_TYPE_FILTER_OPTIONS.map((opt) => {
-                      const isSelected = filters.unitType.includes(opt.id)
-                      return (
-                        <motion.button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={isSelected}
-                          data-testid={`drawer-filter-unit-${opt.id}`}
-                          data-selected={isSelected ? 'true' : undefined}
-                          onClick={() => onToggleUnitType(opt.id)}
-                          className="wq-drawer-chip"
-                          whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-                          transition={CHIP_SPRING}
-                        >
-                          {opt.label}
-                        </motion.button>
-                      )
-                    })}
-                  </div>
-                </div>
+                </motion.div>
               </div>
-
-              <div className="wq-drawer-sheet__foot">
-                <motion.button
-                  type="button"
-                  onClick={onClearAll}
-                  data-testid="drawer-clear-all"
-                  className="btn btn--secondary"
-                  whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
-                >
-                  <RotateCcw className="size-4" aria-hidden="true" />
-                  <span>Reset all</span>
-                </motion.button>
-
-                <motion.button
-                  type="button"
-                  onClick={closeDrawer}
-                  data-testid="drawer-apply-button"
-                  className="btn btn--primary wq-drawer-sheet__apply"
-                  whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-                >
-                  Show {resultCount} {resultCount === 1 ? 'Space' : 'Spaces'}
-                </motion.button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+            )}
+          </AnimatePresence>
+        )
+        return isClient ? createPortal(modal, document.body) : modal
+      })()}
     </div>
   )
 }
