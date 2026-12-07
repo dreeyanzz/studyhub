@@ -257,14 +257,18 @@ export function NotificationBell({
                       : 'bg-brass text-brass-foreground ring-sidebar',
                   )}
                 >
+                  {/* Two pulses, about 4.8 s in all, then still: WCAG 2.2.2 lets
+                      motion under 5 s run without a pause control. The key
+                      replays it when the unread count changes. */}
                   {!open && !shouldReduceMotion && (
                     <motion.span
+                      key={unreadCount}
                       aria-hidden="true"
                       animate={{ scale: [1, 1.55], opacity: [0.5, 0] }}
                       transition={{
                         duration: 2,
-                        repeat: Infinity,
-                        repeatDelay: 1.8,
+                        repeat: 1,
+                        repeatDelay: 0.8,
                         ease: 'easeOut',
                       }}
                       className={cn(
