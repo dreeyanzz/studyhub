@@ -138,7 +138,7 @@ export async function getHostNotifications(
           id: `host-space-${space.id}-${space.status}`,
           title: `${space.name} is awaiting verification`,
           description: 'An Administrator will review your space submission shortly.',
-          href: '/host',
+          href: '/host/spaces',
           tone: 'warning',
           timeLabel,
         }
@@ -158,7 +158,7 @@ export async function getHostNotifications(
           id: `host-space-${space.id}-${space.status}`,
           title: `${space.name} was taken down`,
           description: 'Review your space status in the Host Portal.',
-          href: '/host',
+          href: '/host/spaces',
           tone: 'warning',
           timeLabel,
         }

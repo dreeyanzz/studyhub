@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { Database } from '@/lib/supabase/database.types'
 
-import { getSeekerNotifications, seekerNotificationFor } from './notifications'
+import {
+  getHostNotifications,
+  getSeekerNotifications,
+  seekerNotificationFor,
+} from './notifications'
 
 const ID = 'ae000000-0000-4000-8000-000000000001'
 const HOLD = `/seeker/reservations/${ID}`
@@ -81,5 +85,31 @@ describe('getSeekerNotifications', () => {
     const supabase = { rpc } as unknown as SupabaseClient<Database>
 
     await expect(getSeekerNotifications(supabase)).resolves.toEqual([])
+  })
+})
+
+describe('getHostNotifications (STORY-17)', () => {
+  const SPACE = 'e0000000-0000-4000-8000-000000000009'
+
+  function hostClient(status: Database['public']['Enums']['space_status']) {
+    const rows = [{ id: SPACE, name: 'Kapihan Study Hall', status, updated_at: null }]
+    const query = {
+      select: () => query,
+      eq: () => query,
+      order: () => query,
+      limit: async () => ({ data: rows, error: null }),
+    }
+    return { from: vi.fn(() => query) } as unknown as SupabaseClient<Database>
+  }
+
+  // /host is the analytics dashboard; a Space's status shows on /host/spaces.
+  it.each([
+    ['pending', '/host/spaces'],
+    ['taken_down', '/host/spaces'],
+    ['rejected', `/host/spaces/${SPACE}/edit`],
+    ['verified', `/host/spaces/${SPACE}/occupancy`],
+  ] as const)('a %s Space links to %s', async (status, href) => {
+    const items = await getHostNotifications(hostClient(status), 'host-id')
+    expect(items[0]?.href).toBe(href)
   })
 })
