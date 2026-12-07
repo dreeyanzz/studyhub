@@ -23,6 +23,7 @@ import type { ExpectedReservationStatus, UnitState } from '@/lib/validation/occu
 import { cn } from '@/lib/utils'
 
 import { HostSeatTile, HostSnapGrid } from '../../_components/host-spatial-grid'
+import { WorkspaceWindow } from '../../_components/workspace-window'
 import { setUnitStateAction } from '../actions'
 import { OccupancyList } from './occupancy-list'
 import { OverrideWarningDialog } from './override-warning-dialog'
@@ -153,80 +154,85 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid gap-5">
-        {/* Command Toolbar: View Switcher + Manual Refresh */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <LayoutGroup id="occupancy-view-switch">
-            <div role="group" aria-label="View mode toggle" className="wq-op-switch">
-              <button
-                type="button"
-                data-active={viewMode === 'seat_map' ? 'true' : undefined}
-                aria-pressed={viewMode === 'seat_map'}
-                onClick={() => setViewMode('seat_map')}
-                className="wq-op-switch__opt"
-              >
-                {viewMode === 'seat_map' ? (
-                  <motion.span
-                    layoutId="occupancy-view-pill"
+      {/* The seat map and its controls in an app window, as in Luke's #496: view switch and Refresh
+          in the bar, the map on a sage stage, the selected unit's controls in a panel at the right. */}
+      <WorkspaceWindow
+        here={space.name}
+        bodyClassName="wq-ws-window__body--flush grid gap-0"
+        tools={
+          <>
+            <LayoutGroup id="occupancy-view-switch">
+              <div role="group" aria-label="View mode toggle" className="wq-op-switch">
+                <button
+                  type="button"
+                  data-active={viewMode === 'seat_map' ? 'true' : undefined}
+                  aria-pressed={viewMode === 'seat_map'}
+                  onClick={() => setViewMode('seat_map')}
+                  className="wq-op-switch__opt"
+                >
+                  {viewMode === 'seat_map' ? (
+                    <motion.span
+                      layoutId="occupancy-view-pill"
+                      aria-hidden="true"
+                      className="wq-op-switch__pill"
+                      transition={
+                        shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
+                      }
+                    />
+                  ) : null}
+                  <LayoutGrid
+                    className="relative z-10 size-4 shrink-0"
                     aria-hidden="true"
-                    className="wq-op-switch__pill"
-                    transition={
-                      shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
-                    }
                   />
-                ) : null}
-                <LayoutGrid
-                  className="relative z-10 size-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="relative z-10">Seat Map View</span>
-              </button>
+                  <span className="relative z-10">Seat Map View</span>
+                </button>
 
-              <button
-                type="button"
-                data-active={viewMode === 'list' ? 'true' : undefined}
-                aria-pressed={viewMode === 'list'}
-                onClick={() => setViewMode('list')}
-                className="wq-op-switch__opt"
-              >
-                {viewMode === 'list' ? (
-                  <motion.span
-                    layoutId="occupancy-view-pill"
-                    aria-hidden="true"
-                    className="wq-op-switch__pill"
-                    transition={
-                      shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
-                    }
-                  />
-                ) : null}
-                <List className="relative z-10 size-4 shrink-0" aria-hidden="true" />
-                <span className="relative z-10">List View</span>
-              </button>
-            </div>
-          </LayoutGroup>
+                <button
+                  type="button"
+                  data-active={viewMode === 'list' ? 'true' : undefined}
+                  aria-pressed={viewMode === 'list'}
+                  onClick={() => setViewMode('list')}
+                  className="wq-op-switch__opt"
+                >
+                  {viewMode === 'list' ? (
+                    <motion.span
+                      layoutId="occupancy-view-pill"
+                      aria-hidden="true"
+                      className="wq-op-switch__pill"
+                      transition={
+                        shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
+                      }
+                    />
+                  ) : null}
+                  <List className="relative z-10 size-4 shrink-0" aria-hidden="true" />
+                  <span className="relative z-10">List View</span>
+                </button>
+              </div>
+            </LayoutGroup>
 
-          <button
-            type="button"
-            aria-busy={isRefreshing}
-            className="wq-hs-btn wq-hs-btn--outline"
-            onClick={() => {
-              lastRefreshRef.current = Date.now()
-              startRefreshTransition(() => {
-                router.refresh()
-              })
-            }}
-          >
-            <RefreshCw
-              className={cn(
-                'size-4 shrink-0 text-[#215c3f]',
-                isRefreshing && 'animate-spin motion-reduce:animate-none',
-              )}
-              aria-hidden="true"
-            />
-            <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
-          </button>
-        </div>
-
+            <button
+              type="button"
+              aria-busy={isRefreshing}
+              className="wq-hs-btn wq-hs-btn--outline"
+              onClick={() => {
+                lastRefreshRef.current = Date.now()
+                startRefreshTransition(() => {
+                  router.refresh()
+                })
+              }}
+            >
+              <RefreshCw
+                className={cn(
+                  'size-4 shrink-0 text-[#215c3f]',
+                  isRefreshing && 'animate-spin motion-reduce:animate-none',
+                )}
+                aria-hidden="true"
+              />
+              <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
+            </button>
+          </>
+        }
+      >
         {/* Refusal / Network Error Alert */}
         <AnimatePresence>
           {error ? (
@@ -240,7 +246,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
               <Alert
                 variant="destructive"
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-[#ad2929]/45 bg-[#fdf3f2] px-4 py-3 text-[#7a1a12] shadow-none"
+                className="m-4 flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-[#ad2929]/45 bg-[#fdf3f2] px-4 py-3 text-[#7a1a12] shadow-none"
               >
                 <div className="flex items-center gap-2.5">
                   <AlertCircle
@@ -277,9 +283,9 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
             initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={HOST_SPRING}
-            className="wq-op-console"
+            className="wq-op-console wq-op-console--window"
           >
-            <div data-ui="occupancy-map">
+            <div data-ui="occupancy-map" className="wq-ws-stage wq-ws-stage--flush">
               <HostSnapGrid
                 zones={initialZones}
                 selectedUnitId={selectedUnit?.id ?? null}
@@ -328,6 +334,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
             initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={HOST_SPRING}
+            className="p-4 sm:p-5"
           >
             <OccupancyList
               zones={initialZones}
@@ -336,25 +343,25 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
             />
           </motion.div>
         )}
+      </WorkspaceWindow>
 
-        {pendingOverride ? (
-          <OverrideWarningDialog
-            open={true}
-            onOpenChange={(open) => {
-              if (!open && !isPending) {
-                setPendingOverride(null)
-              }
-            }}
-            unitLabel={pendingOverride.unit.label}
-            currentStatus={pendingOverride.unit.seatState as ExpectedReservationStatus}
-            targetState={pendingOverride.targetState}
-            isSubmitting={isPending}
-            onConfirm={() => {
-              executeStateUpdate(pendingOverride.unit, pendingOverride.targetState, true)
-            }}
-          />
-        ) : null}
-      </div>
+      {pendingOverride ? (
+        <OverrideWarningDialog
+          open={true}
+          onOpenChange={(open) => {
+            if (!open && !isPending) {
+              setPendingOverride(null)
+            }
+          }}
+          unitLabel={pendingOverride.unit.label}
+          currentStatus={pendingOverride.unit.seatState as ExpectedReservationStatus}
+          targetState={pendingOverride.targetState}
+          isSubmitting={isPending}
+          onConfirm={() => {
+            executeStateUpdate(pendingOverride.unit, pendingOverride.targetState, true)
+          }}
+        />
+      ) : null}
     </MotionConfig>
   )
 }

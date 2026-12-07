@@ -191,7 +191,7 @@ export function UnitControlCard({
       <div className="space-y-2.5">
         <p className="text-[14px] font-semibold text-[#173c2d]">Set occupancy</p>
         <div
-          className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1"
           role="group"
           aria-label={`Occupancy controls for ${unit.label}`}
         >

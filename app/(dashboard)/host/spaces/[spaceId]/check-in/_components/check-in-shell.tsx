@@ -1,6 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
+import {
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from 'react'
 import {
   AnimatePresence,
   LayoutGroup,
@@ -8,13 +15,14 @@ import {
   motion,
   useReducedMotion,
 } from 'framer-motion'
-import { Camera, Keyboard, QrCode } from 'lucide-react'
+import { Camera, Keyboard } from 'lucide-react'
 
 import {
   HOST_INDICATOR_SPRING,
   HOST_SPRING,
 } from '@/app/(dashboard)/host/_components/host-motion'
 
+import { WorkspaceWindow } from '../../_components/workspace-window'
 import { checkInAction, type CheckInResult } from '../actions'
 import { CameraScanner } from './camera-scanner'
 import { CheckInResultBanner } from './check-in-result-banner'
@@ -35,13 +43,17 @@ type CheckInTab = 'scanner' | 'manual'
 interface CheckInShellProps {
   spaceId: string
   spaceName: string
+  /** Fixed station values shown under the Arrival verification card (the page draws them). */
+  specifications?: ReactNode
 }
 
 /**
  * Interactive Host Check-in portal shell managing capability-detected Camera Scanner
  * vs Manual Entry tabs, Server Action submission, and C1–C7 banners (STORY-10 design §3, STORY-17).
+ * Laid out as Luke's #496 check-in: the scanner in a window frame on the left; the answer banner,
+ * the Arrival verification card and the station specifications on the right.
  */
-export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
+export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShellProps) {
   const shouldReduceMotion = useReducedMotion()
   const supportsScanner = useSyncExternalStore(
     noopSubscribe,
@@ -81,22 +93,18 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div data-ui="checkin-station" className="grid w-full gap-4">
-        <CheckInResultBanner spaceId={spaceId} result={result} answerKey={answerCount} />
-
-        <div className="wq-hs-panel grid gap-4 p-5 text-[#173c2d] sm:p-6">
-          <div className="flex items-start justify-between gap-3 rounded-[12px] bg-[#f8f9f3] p-4">
-            <div className="space-y-1">
-              <p className="font-heading text-[20px] leading-tight font-semibold tracking-tight text-[#173c2d]">
-                Verify booking at {spaceName}
-              </p>
-              <p className="text-[14px] text-[#3c4d41]">
-                Scan the QR code or enter the booking token.
-              </p>
-            </div>
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#215c3f]/22 bg-[#eff4e8] text-[#215c3f]">
-              <QrCode className="size-5" aria-hidden="true" />
-            </span>
+      <div data-ui="checkin-station" className="wq-ws-split w-full">
+        <WorkspaceWindow
+          here="Check-in desk"
+          bodyClassName="grid gap-4 text-[#173c2d] sm:p-6"
+        >
+          <div className="space-y-1">
+            <h2 className="font-heading text-[20px] leading-tight font-semibold tracking-tight text-[#173c2d]">
+              Verify booking at {spaceName}
+            </h2>
+            <p className="text-[14px] text-[#3c4d41]">
+              Scan the QR code or enter the booking code.
+            </p>
           </div>
 
           {supportsScanner ? (
@@ -216,6 +224,48 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
               </motion.div>
             )}
           </AnimatePresence>
+        </WorkspaceWindow>
+
+        <div className="grid gap-4">
+          <CheckInResultBanner
+            spaceId={spaceId}
+            result={result}
+            answerKey={answerCount}
+          />
+
+          {!result ? (
+            <section
+              aria-labelledby="arrival-verification-heading"
+              className="wq-hs-panel grid gap-3 p-5"
+            >
+              <h2
+                id="arrival-verification-heading"
+                className="font-heading text-[17px] font-semibold text-[#173c2d]"
+              >
+                Arrival verification
+              </h2>
+              <p className="text-[14px] leading-relaxed text-[#3c4d41]">
+                Checking in a Seeker&apos;s 12-character booking code marks their unit
+                Occupied and confirms their arrival within the wait window.
+              </p>
+              <dl className="divide-y divide-[#173c2d]/10 border-t border-[#173c2d]/12 text-[13px]">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+                  <dt className="text-[#3c4d41]">Desk status</dt>
+                  <dd className="font-mono font-medium text-[#173c2d]">
+                    Ready for arrival
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+                  <dt className="text-[#3c4d41]">Accepted format</dt>
+                  <dd className="font-mono font-medium text-[#173c2d]">
+                    QR or XXXX-XXXX-XXXX
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          ) : null}
+
+          {specifications}
         </div>
       </div>
     </MotionConfig>

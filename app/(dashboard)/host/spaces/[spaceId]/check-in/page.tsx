@@ -1,24 +1,12 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  KeyRound,
-  LayoutGrid,
-  ScanLine,
-  ShieldAlert,
-  ShieldCheck,
-  XCircle,
-} from 'lucide-react'
+import { ArrowLeft, KeyRound, LayoutGrid, ScanLine } from 'lucide-react'
 
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-import { RollingMetric } from '../_components/host-spatial-grid'
-import { SpaceSubNav } from '../_components/space-sub-nav'
+import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
 import { CheckInShell } from './_components/check-in-shell'
 
 export const metadata: Metadata = {
@@ -34,51 +22,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: '#f8f9f3',
 }
-
-const OUTCOME_GUIDE = [
-  {
-    code: 'C1',
-    title: 'Checked in',
-    tone: 'verified' as const,
-    icon: CheckCircle2,
-    body: 'Valid token confirmed. The Reserved unit switches to Occupied immediately under this Space so your seat map stays accurate.',
-  },
-  {
-    code: 'C2',
-    title: 'Wait window lapsed',
-    tone: 'pending' as const,
-    icon: Clock,
-    body: 'Arrival window expired before scan. The unit returns to Available automatically and the sandbox reservation fee is forfeited.',
-  },
-  {
-    code: 'C3',
-    title: 'Already checked in',
-    tone: 'pending' as const,
-    icon: AlertTriangle,
-    body: 'Token redeemed earlier. No duplicate update runs and the unit remains Occupied.',
-  },
-  {
-    code: 'C4',
-    title: 'Reservation cancelled',
-    tone: 'pending' as const,
-    icon: AlertTriangle,
-    body: 'Cancelled before arrival. Ask the Seeker to place a fresh hold on an Available unit.',
-  },
-  {
-    code: 'C5',
-    title: 'Wrong Space',
-    tone: 'attention' as const,
-    icon: ShieldAlert,
-    body: 'Different Space code. Nothing changes in your seat map because check-in RPCs enforce strict host ownership.',
-  },
-  {
-    code: 'C6',
-    title: 'Invalid booking token',
-    tone: 'attention' as const,
-    icon: XCircle,
-    body: 'No active reservation matches that 12-character code. Re-scan the QR pass or verify mistyped letters and digits.',
-  },
-] as const
 
 /**
  * Host Check-in Portal page (`/host/spaces/[spaceId]/check-in`, STORY-10 design §3, STORY-17, D-060).
@@ -116,174 +59,87 @@ export default async function HostCheckInPage({
   }
 
   return (
-    <>
-      <section
-        id="check-in-station"
-        className="hero wq-op-hero wrap-anywhere"
-        data-enter
-        aria-labelledby="checkin-page-title"
-      >
-        <div className="wrap wq-op-hero__wrap">
-          <div className="hero-text grid gap-3.5">
-            <nav aria-label="Breadcrumb">
-              <ol className="wq-op-crumb">
-                <li>
-                  <Link href="/host/spaces" className="wq-op-crumb__link">
-                    Your Spaces
-                  </Link>
-                  <span aria-hidden="true"> /</span>
-                </li>
-                <li className="px-1 wrap-anywhere">{space.name}</li>
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" className="px-1 font-medium text-[#173c2d]">
-                  Check-in desk
-                </li>
-              </ol>
-            </nav>
-
-            <SpaceSubNav spaceId={space.id} current="check-in" />
-
-            <div className="wq-op-checkin-split pt-1">
-              <div className="grid gap-4">
-                <div className="wq-hs-header__main">
-                  <p className="wq-hs-kicker">Front-desk arrival station</p>
-                  <h1 id="checkin-page-title" className="wq-hs-title">
-                    {space.name} Check-in desk
-                  </h1>
-                  <p className="wq-hs-lead">
-                    Verify arrival booking tokens scoped exclusively to this Space so each
-                    arriving Seeker moves from Reserved to Occupied in one step.
-                  </p>
-                </div>
-
-                <div className="wq-hs-header__actions hidden sm:flex">
-                  <Link
-                    href={`/host/spaces/${space.id}/occupancy`}
-                    className="wq-hs-btn wq-hs-btn--outline"
-                  >
-                    <LayoutGrid
-                      className="size-4 shrink-0 text-[#215c3f]"
-                      aria-hidden="true"
-                    />
-                    Occupancy
-                  </Link>
-                  <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
-                    <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-                    Back to Spaces
-                  </Link>
-                </div>
-
-                <dl
-                  data-ui="checkin-specs"
-                  className="hidden grid-cols-3 gap-3 sm:grid"
-                  aria-label="Check-in station specifications"
-                >
-                  <div className="wq-hs-kpi wq-hs-kpi--accent">
-                    <dt className="wq-hs-kpi__head">
-                      <span className="wq-hs-kpi__label">Token code</span>
-                      <KeyRound
-                        className="size-4 shrink-0 text-[#215c3f]"
-                        aria-hidden="true"
-                      />
-                    </dt>
-                    <dd className="wq-hs-kpi__val">
-                      <RollingMetric value={12} />
-                    </dd>
-                    <dd className="wq-hs-kpi__meta">Crockford chars</dd>
-                  </div>
-                  <div className="wq-hs-kpi">
-                    <dt className="wq-hs-kpi__head">
-                      <span className="wq-hs-kpi__label">Outcomes</span>
-                      <ShieldCheck
-                        className="size-4 shrink-0 text-[#215c3f]"
-                        aria-hidden="true"
-                      />
-                    </dt>
-                    <dd className="wq-hs-kpi__val">
-                      <RollingMetric value={6} />
-                    </dd>
-                    <dd className="wq-hs-kpi__meta">Space-scoped</dd>
-                  </div>
-                  <div className="wq-hs-kpi">
-                    <dt className="wq-hs-kpi__head">
-                      <span className="wq-hs-kpi__label">Scan rate</span>
-                      <ScanLine
-                        className="size-4 shrink-0 text-[#215c3f]"
-                        aria-hidden="true"
-                      />
-                    </dt>
-                    <dd className="wq-hs-kpi__val">
-                      <RollingMetric value={200} suffix="ms" />
-                    </dd>
-                    <dd className="wq-hs-kpi__meta">Auto-submit</dd>
-                  </div>
-                </dl>
-              </div>
-
-              <CheckInShell spaceId={space.id} spaceName={space.name} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="check-in-outcomes"
-        className="section wq-op-section wrap-anywhere"
-        aria-labelledby="checkin-outcomes-heading"
-      >
-        <div className="wrap wq-op-section__wrap">
-          <div className="wq-hs-section-head">
-            <div className="space-y-1">
-              <h2 id="checkin-outcomes-heading" className="wq-hs-section-title">
-                Front-desk verification outcomes
-              </h2>
-              <p className="text-[16px] text-pretty text-[#3c4d41]">
-                Every QR scan or manual booking token submission returns one of these six
-                clear results while keeping personal Seeker details private.
-              </p>
-            </div>
-          </div>
-
-          <div data-ui="checkin-outcomes" className="wq-op-outcomes-grid">
-            {OUTCOME_GUIDE.map((item) => {
-              const Icon = item.icon
-              return (
-                <article key={item.code} className="wq-hs-panel flex flex-col gap-3 p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="wq-hs-status" data-tone={item.tone}>
-                      <span className="wq-hs-status-dot" aria-hidden="true" />
-                      <span>{item.title}</span>
-                    </span>
-                    <Icon className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-                  </div>
-                  <p className="text-[15px] leading-relaxed text-[#3c4d41]">
-                    {item.body}
-                  </p>
-                </article>
-              )
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <p className="text-[14px] text-[#3c4d41]">
-              Jump back to live seat controls once an arriving Seeker is checked in.
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5">
+    <section
+      id="check-in-station"
+      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
+      data-enter
+      aria-labelledby="checkin-page-title"
+    >
+      <div className="wrap wq-op-hero__wrap">
+        <SpaceWorkspaceHeader
+          spaceId={space.id}
+          spaceName={space.name}
+          crumb="Check-in desk"
+          current="check-in"
+          titleId="checkin-page-title"
+          title={`${space.name} Check-in desk`}
+          lead="Verify arrival booking codes scoped exclusively to this Space."
+          actions={
+            <>
               <Link
                 href={`/host/spaces/${space.id}/occupancy`}
-                className="wq-hs-btn wq-hs-btn--primary"
+                className="wq-hs-btn wq-hs-btn--outline"
               >
-                <LayoutGrid className="size-4 shrink-0" aria-hidden="true" />
+                <LayoutGrid
+                  className="size-4 shrink-0 text-[#215c3f]"
+                  aria-hidden="true"
+                />
                 Occupancy
               </Link>
               <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
                 <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
                 Back to Spaces
               </Link>
-            </div>
-          </div>
+            </>
+          }
+        />
+
+        <CheckInShell
+          spaceId={space.id}
+          spaceName={space.name}
+          specifications={<StationSpecifications />}
+        />
+      </div>
+    </section>
+  )
+}
+
+/**
+ * The check-in station's fixed design values, labelled as such so they don't read as live counts
+ * (STORY-10 design §3: 12-character Crockford codes, D-060; the scanner's 200 ms detection loop in
+ * camera-scanner.tsx). Hidden on phones, where the scanner needs the room.
+ */
+function StationSpecifications() {
+  return (
+    <section
+      aria-labelledby="checkin-specs-heading"
+      data-ui="checkin-specs"
+      className="hidden gap-2.5 sm:grid"
+    >
+      <h2 id="checkin-specs-heading" className="wq-hs-kicker">
+        Station specifications
+      </h2>
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="wq-hs-kpi">
+          <dt className="wq-hs-kpi__head">
+            <span className="wq-hs-kpi__label">Booking code</span>
+            <KeyRound className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+          </dt>
+          <dd className="wq-hs-kpi__val">12</dd>
+          <dd className="wq-hs-kpi__meta">Crockford characters</dd>
         </div>
-      </section>
-    </>
+        <div className="wq-hs-kpi">
+          <dt className="wq-hs-kpi__head">
+            <span className="wq-hs-kpi__label">Scan rate</span>
+            <ScanLine className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+          </dt>
+          <dd className="wq-hs-kpi__val">200 ms</dd>
+          <dd className="wq-hs-kpi__meta">Between camera reads</dd>
+        </div>
+      </dl>
+      <p className="text-[13px] text-[#3c4d41]">
+        Fixed by the check-in design, not live counts.
+      </p>
+    </section>
   )
 }

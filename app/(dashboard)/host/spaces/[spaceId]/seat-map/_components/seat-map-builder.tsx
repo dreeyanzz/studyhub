@@ -573,13 +573,14 @@ export function SeatMapBuilder({
 
         {/* Two-column Workbench: Snap-Grid Canvas + Contextual Inspector */}
         <div className="wq-op-console">
-          <div data-ui="seat-map-canvas">
+          {/* The canvas sits on a sage stage (Luke's #496), with the state legend that used to
+              sit in the page's summary panel. */}
+          <div data-ui="seat-map-canvas" className="wq-ws-stage">
             {zones.length > 0 ? (
               <HostSnapGrid
                 zones={zones}
                 selectedUnitId={selectedId}
                 extraRows={placing || moving ? 1 : 0}
-                showLegend={false}
                 layoutGroupId="host-builder-grid"
                 renderUnit={renderUnit}
                 renderEmptyCell={renderEmptyCell}

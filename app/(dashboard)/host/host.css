@@ -2409,3 +2409,262 @@ html:has(.wq-hs-main) {
     transform: none;
   }
 }
+
+/* ------------------------------------------------------------- Space workspace pages
+   Every /host/spaces/[spaceId]/* page: header, grouped section links, then the page's own tool in
+   the first screen (STORY-17; the layout of Luke's #496, drawn on this kit). The page can run past
+   one screen (a long seat map, a gallery, the edit form), so it grows instead of clipping. */
+.wq-op-hero--workspace {
+  height: auto;
+  min-height: 100svh;
+  justify-content: flex-start;
+  padding-bottom: 56px;
+}
+
+.wq-op-hero--workspace .wq-op-hero__wrap {
+  gap: 20px;
+  padding-top: 28px;
+}
+
+@media (max-width: 767px) {
+  .wq-op-hero--workspace {
+    padding-bottom: 32px;
+  }
+  .wq-op-hero--workspace .wq-op-hero__wrap {
+    gap: 14px;
+    padding-top: 12px;
+  }
+}
+
+.wq-ws-head {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.wq-hs-title--compact {
+  font-size: clamp(26px, 2.6vw, 32px);
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.wq-op-hero .wq-hs-title--compact {
+  font-size: clamp(24px, 2.6vw, 32px);
+}
+
+/* Occupancy's count and freshness chips (they replace the four state tiles) */
+.wq-ws-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.wq-ws-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--wq-sage-soft);
+  border: 1px solid var(--wq-line);
+  font-family: var(--font-fira-code), ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--wq-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.wq-ws-chip--fresh {
+  background: var(--wq-ok-bg);
+  border-color: color-mix(in oklab, var(--wq-ok-edge) 30%, transparent);
+}
+
+/* The app-window frame around a Host tool */
+.wq-ws-window {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--wq-r-lg);
+  border: 1px solid var(--wq-line);
+  background: var(--wq-paper);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 1px 2px rgba(23, 60, 45, 0.05);
+}
+
+.wq-ws-window__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--wq-line);
+  background: var(--wq-ground);
+}
+
+.wq-ws-window__trail {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.wq-ws-window__dots {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+}
+
+.wq-ws-window__dots > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--wq-line-strong);
+}
+
+.wq-ws-window__crumb {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--wq-muted);
+  overflow-wrap: anywhere;
+}
+
+.wq-ws-window__crumb b {
+  font-weight: 500;
+  color: var(--wq-ink);
+}
+
+.wq-ws-window__sep {
+  margin-inline: 2px;
+  opacity: 0.55;
+}
+
+.wq-ws-window__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wq-ws-window__body {
+  min-width: 0;
+  padding: 20px;
+}
+
+@media (max-width: 639px) {
+  .wq-ws-window__bar {
+    padding: 8px 10px;
+  }
+  .wq-ws-window__body {
+    padding: 12px;
+  }
+  /* On phones the tools take their own row, and a view switch spans it so its labels stay on one line. */
+  .wq-ws-window__tools {
+    width: 100%;
+  }
+  .wq-ws-window__tools > .wq-op-switch {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wq-ws-window__tools .wq-op-switch__opt {
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
+
+/* A sage stage under a seat map canvas, as on the landing page's lit-sage ground */
+.wq-ws-stage {
+  border-radius: var(--wq-r-md);
+  border: 1px solid var(--wq-line);
+  background-color: #dfe6d8;
+  background-image:
+    radial-gradient(70% 90% at 12% 0%, #eef2ea, transparent 70%),
+    radial-gradient(60% 80% at 100% 100%, #c9d6c1, transparent 72%);
+  padding: 16px;
+}
+
+@media (max-width: 639px) {
+  .wq-ws-stage {
+    padding: 10px;
+  }
+  /* Inside a window on a phone, the stage bleeds to the window's edges so the 6-column grid keeps its
+     48 px cells without scrolling sideways. */
+  .wq-ws-window__body .wq-op-console > .wq-ws-stage:not(.wq-ws-stage--flush) {
+    margin-inline: -12px;
+    border-inline: 0;
+    border-radius: 0;
+    padding: 8px;
+  }
+}
+
+/* Tool on the left, a narrower panel on the right, from 1024 px */
+.wq-ws-split {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  min-width: 0;
+}
+
+.wq-ws-split > * {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .wq-ws-split {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  }
+  .wq-ws-split--panel-narrow {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  }
+}
+
+/* Occupancy inside its window: the map on the stage at the left, the unit panel at the right */
+.wq-ws-window__body--flush {
+  padding: 0;
+}
+
+.wq-ws-stage--flush {
+  border: 0;
+  border-radius: 0;
+  padding: 20px;
+}
+
+.wq-op-console--window {
+  gap: 0;
+}
+
+/* The same 7/5 split as the plain console, so the Set occupancy buttons keep their labels on one line. */
+.wq-op-console--window > :first-child {
+  grid-column: 1 / span 7;
+}
+
+.wq-op-console--window > :last-child {
+  grid-column: 8 / span 5;
+  align-self: stretch;
+  padding: 20px;
+  border-left: 1px solid var(--wq-line);
+  background: var(--wq-paper);
+}
+
+@media (max-width: 1023px) {
+  .wq-op-console--window > :first-child,
+  .wq-op-console--window > :last-child {
+    grid-column: 1 / -1;
+  }
+  .wq-op-console--window > :last-child {
+    border-left: 0;
+    border-top: 1px solid var(--wq-line);
+  }
+}
+
+@media (max-width: 639px) {
+  .wq-ws-stage--flush,
+  .wq-op-console--window > :last-child {
+    padding: 12px;
+  }
+}

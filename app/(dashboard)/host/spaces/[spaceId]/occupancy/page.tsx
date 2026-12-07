@@ -1,13 +1,10 @@
 import type { Metadata, Viewport } from 'next'
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { LayoutGrid, QrCode } from 'lucide-react'
 
 import { getSeatMap } from '@/lib/data/seat-map'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-import { SpaceSubNav } from '../_components/space-sub-nav'
 import { OccupancyHeader } from './_components/occupancy-header'
 import { OccupancyView } from './_components/occupancy-view'
 
@@ -66,68 +63,16 @@ export default async function OccupancyPage({
   const zones = await getSeatMap(supabase, space.id)
 
   return (
-    <>
-      <section
-        id="occupancy-overview"
-        className="hero wq-op-hero wrap-anywhere"
-        data-enter
-        aria-labelledby="occupancy-page-title"
-      >
-        <div className="wrap wq-op-hero__wrap">
-          <div className="hero-text grid gap-4">
-            <OccupancyHeader space={space} zones={zones} />
-            <SpaceSubNav spaceId={space.id} current="occupancy" />
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="occupancy-console"
-        className="section wq-op-section wrap-anywhere"
-        aria-labelledby="occupancy-console-heading"
-      >
-        <div className="wrap wq-op-section__wrap">
-          <div className="wq-hs-section-head">
-            <div className="space-y-0.5">
-              <h2 id="occupancy-console-heading" className="wq-hs-section-title">
-                Seat map and unit controls
-              </h2>
-              <p className="text-[16px] text-pretty text-[#3c4d41]">
-                Select any unit on the snap grid or switch to list view to update seat
-                states quickly.
-              </p>
-            </div>
-          </div>
-
-          <OccupancyView space={space} initialZones={zones} />
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <p className="text-[14px] text-[#3c4d41]">
-              Verify arriving Seekers at the front desk or edit this Space&apos;s snap
-              grid layout.
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href={`/host/spaces/${space.id}/seat-map`}
-                className="wq-hs-btn wq-hs-btn--outline"
-              >
-                <LayoutGrid
-                  className="size-4 shrink-0 text-[#215c3f]"
-                  aria-hidden="true"
-                />
-                Edit seat map
-              </Link>
-              <Link
-                href={`/host/spaces/${space.id}/check-in`}
-                className="wq-hs-btn wq-hs-btn--primary"
-              >
-                <QrCode className="size-4 shrink-0" aria-hidden="true" />
-                Check-in desk
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
+    <section
+      id="occupancy-overview"
+      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
+      data-enter
+      aria-labelledby="occupancy-page-title"
+    >
+      <div className="wrap wq-op-hero__wrap">
+        <OccupancyHeader space={space} zones={zones} />
+        <OccupancyView space={space} initialZones={zones} />
+      </div>
+    </section>
   )
 }
