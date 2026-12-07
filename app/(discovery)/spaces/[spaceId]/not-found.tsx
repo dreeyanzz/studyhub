@@ -9,19 +9,17 @@ import './space-profile.css'
 export default function SpaceNotFound() {
   return (
     <main id="top" className="sp-page">
-      <section className="section ground-surface sp-seats">
+      <section className="section ground-surface sp-seats sp-notfound">
         <div className="wrap">
-          <div className="sp-note" style={{ maxWidth: '520px', marginInline: 'auto' }}>
+          <div className="sp-note sp-notfound__card">
             <h1>Space not found</h1>
             <p>
-              This study Space isn&apos;t available right now — it may have been removed
-              or is still waiting for verification.
+              This study Space isn&apos;t available right now. It may have been removed or
+              still be waiting for verification.
             </p>
-            <div style={{ marginTop: '8px' }}>
-              <Link href="/spaces" className="btn btn--primary">
-                Browse all spaces
-              </Link>
-            </div>
+            <Link href="/spaces" className="btn btn--primary">
+              Browse all spaces
+            </Link>
           </div>
         </div>
       </section>

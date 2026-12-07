@@ -40,8 +40,6 @@ interface SpacePhotosState {
   photos: SpacePhoto[]
   backdrop: SpacePhoto[]
   index: number
-  paused: boolean
-  togglePaused: () => void
   show: (index: number) => void
   openViewer: (index?: number) => void
 }
@@ -83,14 +81,11 @@ export function SpacePhotosProvider({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [direction, setDirection] = useState(1)
   const total = photos.length
   const backdrop = photos.slice(0, BACKDROP_LIMIT)
   const backdropCount = backdrop.length
-
-  const togglePaused = useCallback(() => setPaused((p) => !p), [])
 
   const show = useCallback(
     (next: number) => {
@@ -134,8 +129,6 @@ export function SpacePhotosProvider({
         photos,
         backdrop,
         index,
-        paused,
-        togglePaused,
         show,
         openViewer,
       }}
@@ -233,19 +226,19 @@ export function SpacePhotosProvider({
  * hidden, and holds still for reduced motion. Decorative: the words and the viewer carry the names.
  */
 export function SpacePhotoBackdrop() {
-  const { backdrop, index, paused, show, spaceId, spaceName, tagIds } = useSpacePhotos()
+  const { backdrop, index, show, spaceId, spaceName, tagIds } = useSpacePhotos()
   const layerRef = useRef<HTMLDivElement>(null)
   const inView = useInView(layerRef, { amount: 0.25 })
   const reduced = useReducedMotion()
   const count = backdrop.length
 
   useEffect(() => {
-    if (count < 2 || !inView || reduced || paused) return
+    if (count < 2 || !inView || reduced) return
     const timer = window.setTimeout(() => {
       if (document.visibilityState === 'visible') show(index + 1)
     }, BACKDROP_INTERVAL_MS)
     return () => window.clearTimeout(timer)
-  }, [count, inView, reduced, paused, index, show])
+  }, [count, inView, reduced, index, show])
 
   // No photographs yet: the Space's own artwork (its palette and layout, the same as on its card)
   // drifts behind the words instead (CSS, transform only; still for reduced motion).
@@ -297,8 +290,7 @@ export function SpacePhotoBackdrop() {
 
 /** Which photograph is behind the section (one dot each), and the way into the full-size viewer. */
 export function SpacePhotoControls() {
-  const { photos, backdrop, index, paused, togglePaused, show, openViewer, spaceName } =
-    useSpacePhotos()
+  const { photos, backdrop, index, show, openViewer, spaceName } = useSpacePhotos()
   const total = photos.length
 
   if (total === 0) return null
@@ -318,15 +310,6 @@ export function SpacePhotoControls() {
           role="group"
           aria-label={`Photo behind this section of ${spaceName}`}
         >
-          <button
-            type="button"
-            className="btn btn--secondary sp-photo-ctl__pause"
-            aria-pressed={paused}
-            aria-label={paused ? 'Resume photo slideshow' : 'Pause photo slideshow'}
-            onClick={togglePaused}
-          >
-            {paused ? 'Play' : 'Pause'}
-          </button>
           {backdrop.map((photo, i) => (
             <button
               key={photo.name}

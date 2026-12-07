@@ -34,8 +34,6 @@ export interface SpaceProfileHeaderProps {
   /** Optional square Space profile picture/logo URL (space-avatars bucket). */
   avatarUrl?: string | null
   operatingStatus: SpaceOperatingStatus
-  /** Live unit availability count surfaced directly in the hero. */
-  availability?: { availableUnits: number; totalUnits: number } | null
   /** Community rating summary surfaced directly in the hero. */
   reviewSummary?: { avgOverall: number | null; reviewCount: number } | null
   /** Reservation hold fee in centavos (D-049), shown up front before a unit is picked. */
@@ -61,7 +59,6 @@ export function SpaceProfileHeader({
   space,
   avatarUrl = null,
   operatingStatus,
-  availability = null,
   reviewSummary = null,
   holdFeeAmount = null,
   paymentWindowMinutes = null,
@@ -118,24 +115,13 @@ export function SpaceProfileHeader({
                 <span className="sp-hero__name">{space.name}</span>
               </h1>
               <p className="hero__lead">{lead}</p>
-              {(availability && availability.totalUnits > 0) ||
-              (reviewSummary && reviewSummary.reviewCount > 0) ? (
+              {reviewSummary && reviewSummary.reviewCount > 0 ? (
                 <div className="sp-hero__meta-pills">
-                  {availability && availability.totalUnits > 0 ? (
-                    <span className="sp-hero__avail-pill">
-                      <span className="sp-status__dot" aria-hidden="true" />
-                      {availability.availableUnits === 0
-                        ? 'All seats taken right now'
-                        : `${availability.availableUnits} of ${availability.totalUnits} seats free now`}
-                    </span>
-                  ) : null}
-                  {reviewSummary && reviewSummary.reviewCount > 0 ? (
-                    <ReviewRating
-                      average={reviewSummary.avgOverall}
-                      count={reviewSummary.reviewCount}
-                      className="sp-hero__rating-pill"
-                    />
-                  ) : null}
+                  <ReviewRating
+                    average={reviewSummary.avgOverall}
+                    count={reviewSummary.reviewCount}
+                    className="sp-hero__rating-pill"
+                  />
                 </div>
               ) : null}
               <p className="sp-hero__where">

@@ -344,7 +344,6 @@ export default async function SpaceProfilePage({
         space={space}
         avatarUrl={avatarUrl}
         operatingStatus={operatingStatus}
-        availability={availability}
         reviewSummary={reviewSummary}
         holdFeeAmount={holdTerms?.feeAmount ?? null}
         paymentWindowMinutes={holdTerms?.paymentWindowMinutes ?? null}
