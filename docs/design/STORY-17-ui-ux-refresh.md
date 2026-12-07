@@ -126,6 +126,11 @@ Not applicable: STORY-17 adds or modifies no Postgres tables, columns, enums, Zo
 
 - **Layout (#497):** the Host portal is on the Worq kit, styled by `app/(dashboard)/host/host.css` (every rule under `.wq-hs-*` or `.wq-op-*`, so nothing reaches `/admin`). `HostHeader` is a 72 px light top bar matching `SeekerTopBar`: the `WorqMark` brand link to `/host`, `HostNav` (`Dashboard`, `Your Spaces`, `Discovery map`), `NotificationBell`, `HostProfileMenu` (with Log out), and below 1024 px the `HostMobileMenu` drawer. Header controls are fixed at 48 × 48 px, so they stay inside the bar at 360 px with 200% text.
 - **Two pages (#497):** `/host` is the **Dashboard**: a 4-tile KPI strip (Occupancy rate, Reserved and held, Mapped units, Average rating), the Occupancy by Space chart and the Unit state mix ring, refreshed every 30 seconds. A Host with no Space sees **Add a Space** there instead. `/host/spaces` is **Your Spaces**: the Space list with **Add a Space**, the save notices (`?notice=created|updated|reverify|resubmitted|deleted`, which the Server Actions now redirect to), and status tabs **All**, **Verified**, **Pending** and **Needs action**. The list opens on All, so a Space a notice just named, and any Space that needs action, is on screen without a click (`host-setup-journey`: host-space-created-pending, host-sees-rejected).
+- **What needs you and Recent reviews (`TSK-17.8`):** under the charts on `/host`, a row of two cards on the charts' two columns (one column below 768 px).
+  - **What needs you** (`HostAttentionCard`) lists what the Host can act on, one plain sentence per line, each line a single link whose name is the sentence (56 px tall). Most urgent first (`lib/host-dashboard/attention.ts`): a Seeker on the way (a Reserved unit with a running wait window, from `unit_states()`: "S7 at Kapihan Study Hall · A Seeker is on the way · 12 min left to check in", to the Space's check-in desk), soonest deadline first; a Space not approved, then taken down (to Your Spaces); a seat map out of date (to Occupancy), oldest first; a Space waiting for verification (to Your Spaces). At most 5 lines, then "and N more in Your Spaces". With nothing to show it says "You're all caught up"; if a read failed it says so instead.
+  - **Out of date** means a Verified Space that is open now (`computeOperatingStatus`, D-027) whose newest `host_updated_at` (D-051) is more than 2 hours old. No rule set a number before; 2 hours is this design's assumption, kept in `STALE_SEAT_MAP_AFTER_MS`.
+  - **Recent reviews** (`HostRecentReviewsCard`) shows the 3 newest visible reviews across the Host's Spaces: the mean of the four scores to one decimal with a star ("4.3", read as "4.3 out of 5"), the Space as a link to its profile, the age ("2 d ago"), and the comment cut to two lines (the whole comment is on the Space profile). "No reviews yet" when there are none.
+  - **No Seeker or reviewer names:** a Host cannot read other people's `profiles` rows (RLS), and the cards don't need them. No table, policy or function changes: the page reads `unit_states()` once per Space for the charts and the list together (`fetchHostUnitStates`), and `units` labels and `reviews` as the Host (`lib/data/host-dashboard.ts`).
 - **Metric Inspector (#497):** each KPI tile and chart has an `Explain …` button (48 × 48 px, around its icon) that opens a panel with the metric's formula and per-Space numbers. Focus moves into the panel and returns to the button on Escape or Close. Right-click on a tile opens the same panel.
 - **Type:** Georgia (`font-heading`) for each page's one `<h1>` (`Dashboard`, `Your Spaces`, or the Space sub-page's title), section headings, Space card titles and KPI values, paired with Geist body text.
 - **Spacing:** Full-width `px-4 sm:px-6 lg:px-10` gutters, `gap-5 lg:grid-cols-2` for `SpaceList` cards, `wrap-anywhere` on names and addresses for 200% text zoom, and `min-h-12` (48×48 px) interactive targets on all header, card action, and form buttons.
@@ -153,17 +158,20 @@ Not applicable: STORY-17 adds or modifies no Postgres tables, columns, enums, Zo
 
 No database tables, policies, or functions are added or changed in STORY-17, so pgTAP negative RLS tests are not applicable (D-042).
 
-| Layer      | Case                                                                                    | Expected                                                               |
-| ---------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Vitest     | Component and page tests (`app/(public)/page.test.tsx`, etc.)                           | Updated in the same PR as any restyle; `npm run check` passes          |
-| Playwright | Existing role journeys and accessibility specs (`e2e/*.spec.ts`)                        | Pass after restyle; selectors/copy updated in same PR if changed       |
-| Manual     | Every restyled route at 360, 768, 1024 px, 200% text, and keyboard-only                 | No horizontal scroll, 48×48 px controls, WCAG 2.1 AA contrast, no trap |
-| Vitest     | `startup-lamp.test.tsx`: reduced motion on, session flag set, storage blocked           | Renders nothing in each case; otherwise renders with `aria-hidden`     |
-| Manual     | `/` in a new session: click Find a Space while the lamp shows; press Tab from page load | The click lands at once; focus goes to the page's first link           |
+| Layer      | Case                                                                                                                   | Expected                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Vitest     | Component and page tests (`app/(public)/page.test.tsx`, etc.)                                                          | Updated in the same PR as any restyle; `npm run check` passes                                    |
+| Playwright | Existing role journeys and accessibility specs (`e2e/*.spec.ts`)                                                       | Pass after restyle; selectors/copy updated in same PR if changed                                 |
+| Manual     | Every restyled route at 360, 768, 1024 px, 200% text, and keyboard-only                                                | No horizontal scroll, 48×48 px controls, WCAG 2.1 AA contrast, no trap                           |
+| Vitest     | `startup-lamp.test.tsx`: reduced motion on, session flag set, storage blocked                                          | Renders nothing in each case; otherwise renders with `aria-hidden`                               |
+| Manual     | `/` in a new session: click Find a Space while the lamp shows; press Tab from page load                                | The click lands at once; focus goes to the page's first link                                     |
+| Vitest     | `lib/host-dashboard/attention.test.ts`: arrivals, ended windows, the 2-hour rule at its edge, closed Spaces, order     | Each case lands in the right group and order; nothing for fresh Verified Spaces                  |
+| Vitest     | `host-dashboard-cards.test.tsx`: empty, failed read, one link per line, 5-line cap, review score and no-comment        | "All caught up" only when loaded; "out of 5" for screen readers                                  |
+| Manual     | `/host` as `host@example.test` with a held unit, a Pending Space and an old seat map, at 360/768/1024 px and 200% text | Lines in order, links land on the check-in desk, Your Spaces and Occupancy; no horizontal scroll |
 
 ## 5. Tasks and estimates
 
-These rows become the story's TSK sub-issues once this doc is merged. Total: 8 points / 4 days (re-estimated after `TSK-17.1`; if the audit finds more than 10 points of design-change work, the remainder splits into `STORY-18`).
+These rows become the story's TSK sub-issues once this doc is merged. Total: 10 points / 5 days (re-estimated after `TSK-17.1`; if the audit finds more than 10 points of design-change work, the remainder splits into `STORY-18`).
 
 | Task     | What                                                                               | Owner                          | Points (1–10) | Days | Depends on                                       |
 | -------- | ---------------------------------------------------------------------------------- | ------------------------------ | ------------- | ---- | ------------------------------------------------ |
@@ -174,20 +182,22 @@ These rows become the story's TSK sub-issues once this doc is merged. Total: 8 p
 | TSK-17.5 | Seeker portal, hold, and payment screens restyle                                   | @JamesNino-Mandawe             | 1             | 0.5  | TSK-17.1, TSK-17.3                               |
 | TSK-17.6 | Host and Administrator portals restyle                                             | @JamesNino-Mandawe, @fayeye-09 | 1             | 0.5  | TSK-17.1, TSK-17.3                               |
 | TSK-17.7 | Post-build UI review & restyle of STORY-13, STORY-14, STORY-16, STORY-20 screens   | @fayeye-09, @JamesNino-Mandawe | 1             | 0.5  | TSK-17.3; STORY-13, STORY-14, STORY-16, STORY-20 |
+| TSK-17.8 | Host Dashboard: What needs you and Recent reviews                                  | @dreeyanzz                     | 2             | 1    | TSK-17.6                                         |
 
 ## 6. Build order
 
 One PR per row, and every PR targets `main`. Rows 1 to 3 can run side by side: the audit doesn't wait for the pilot, or the pilot for the audit. Rows 4 to 6 wait for rows 2 and 3, and row 7 waits for row 2 and for each feature screen it reviews. Rows 4 to 7 each add their group's notes to §3.
 
-| #   | Branch                               | PR title                                                            | Contains                                                                                   |
-| --- | ------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 1   | `feature/STORY-17-startup-lamp`      | `feat(STORY-17): add startup desk lamp overlay on landing page`     | `TSK-17.2`: `startup-lamp.tsx`, its test, `discovery.css`, `/`                             |
-| 2   | `feature/STORY-17-landing-page`      | `feat(STORY-17): refresh landing page layout, header and footer`    | `TSK-17.3`: `page.tsx`, hero search, `site-header.tsx`, footer, the card's contrast ratios |
-| 3   | `feature/STORY-17-audit`             | `docs(STORY-17): record UI/UX audit findings and triage`            | `TSK-17.1`: §3's "Audit findings" subsection, and the bug issues it links                  |
-| 4   | `feature/STORY-17-discovery-auth`    | `feat(STORY-17): restyle discovery, space profile and auth screens` | `TSK-17.4`: restyle + updated tests + §3 notes                                             |
-| 5   | `feature/STORY-17-seeker-portal`     | `feat(STORY-17): restyle seeker portal, hold and payment screens`   | `TSK-17.5`: restyle + updated tests + §3 notes                                             |
-| 6   | `feature/STORY-17-host-admin-portal` | `feat(STORY-17): restyle host and administrator portals`            | `TSK-17.6`: restyle + updated tests + §3 notes                                             |
-| 7   | `feature/STORY-17-s3-screen-review`  | `feat(STORY-17): restyle sprint 3 feature screens after UI review`  | `TSK-17.7`: post-build restyles for STORY-13/14/16/20 + §3 notes                           |
+| #   | Branch                                      | PR title                                                                      | Contains                                                                                                              |
+| --- | ------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 1   | `feature/STORY-17-startup-lamp`             | `feat(STORY-17): add startup desk lamp overlay on landing page`               | `TSK-17.2`: `startup-lamp.tsx`, its test, `discovery.css`, `/`                                                        |
+| 2   | `feature/STORY-17-landing-page`             | `feat(STORY-17): refresh landing page layout, header and footer`              | `TSK-17.3`: `page.tsx`, hero search, `site-header.tsx`, footer, the card's contrast ratios                            |
+| 3   | `feature/STORY-17-audit`                    | `docs(STORY-17): record UI/UX audit findings and triage`                      | `TSK-17.1`: §3's "Audit findings" subsection, and the bug issues it links                                             |
+| 4   | `feature/STORY-17-discovery-auth`           | `feat(STORY-17): restyle discovery, space profile and auth screens`           | `TSK-17.4`: restyle + updated tests + §3 notes                                                                        |
+| 5   | `feature/STORY-17-seeker-portal`            | `feat(STORY-17): restyle seeker portal, hold and payment screens`             | `TSK-17.5`: restyle + updated tests + §3 notes                                                                        |
+| 6   | `feature/STORY-17-host-admin-portal`        | `feat(STORY-17): restyle host and administrator portals`                      | `TSK-17.6`: restyle + updated tests + §3 notes                                                                        |
+| 7   | `feature/STORY-17-s3-screen-review`         | `feat(STORY-17): restyle sprint 3 feature screens after UI review`            | `TSK-17.7`: post-build restyles for STORY-13/14/16/20 + §3 notes                                                      |
+| 8   | `feature/STORY-17-host-dashboard-attention` | `feat(STORY-17): add what needs you and recent reviews to the host dashboard` | `TSK-17.8`: the two cards, their logic and reads, tests, and this design's §3–§7 notes, in one PR at Adrian's request |
 
 ## 7. Rejected alternatives
 
@@ -196,6 +206,10 @@ One PR per row, and every PR targets `main`. Rows 1 to 3 can run side by side: t
 - **A startup overlay the visitor dismisses with a click:** rejected because it would add a click to the path SRS §3.2.1 counts from the landing page, and a keypress to the keyboard path. The lamp is decorative and ends on its own instead (§3).
 - **Finishing the audit before any restyle:** rejected because the landing page pilot doesn't depend on the audit, and trying the direction on one key screen first (the Sprint 3 brief) gives the group restyles a direction to follow.
 - **A separate design PR for each screen group's direction:** rejected because each group's notes are reviewed with its code instead (§3). A second design round per group would cost more than the restyle, the same reason D-074 gives for not rewriting older docs.
+
+- **Seeker names on "What needs you" and reviewer names on Recent reviews:** rejected for `TSK-17.8` because a Host cannot read other people's profiles, and showing names would need a new function or policy, a schema change for a convenience.
+- **"New since you last looked" for reviews:** rejected because it needs a last-seen column per Host; the card shows the newest instead.
+- **More numbers or charts on the Dashboard (a "Today" strip of counts):** rejected because the page already has six figures, and the Dashboard should stay a calm, people-facing page.
 
 ## 8. Open questions
 
