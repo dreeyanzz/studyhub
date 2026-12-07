@@ -17,20 +17,6 @@ export const metadata: Metadata = {
   title: 'Host dashboard',
   description:
     'Monitor live seat occupancy, active holds, mapped units, and ratings across your Worq Spaces.',
-  openGraph: {
-    title: 'Host dashboard — Worq',
-    description:
-      'Monitor live seat occupancy, active holds, mapped units, and ratings across your Worq Spaces.',
-    type: 'website',
-    images: ['/images/public-landing/share.jpg'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Host dashboard — Worq',
-    description:
-      'Monitor live seat occupancy, active holds, mapped units, and ratings across your Worq Spaces.',
-    images: ['/images/public-landing/share.jpg'],
-  },
   other: {
     'page-type': 'software',
     'site-kind': 'software',
@@ -141,7 +127,6 @@ export default async function HostPage() {
               <HostMotionTile>
                 <HostAnalyticsPanel
                   analytics={analytics}
-                  section="overview"
                   avatarUrlBySpaceId={avatarUrlBySpaceId}
                 />
               </HostMotionTile>
