@@ -436,13 +436,6 @@ main > section.section.wq-disc-section > .wrap {
   }
 }
 
-/* The sort menu is a desktop and tablet control; a phone keeps the plain list. */
-@media (max-width: 639px) {
-  .wq-sort {
-    display: none;
-  }
-}
-
 /* ------------------------------------------------------------- SearchBar (unified single-bar toolbar) */
 .wq-search {
   width: 100%;
@@ -2286,4 +2279,12 @@ footer.closing.wq-discovery-closing > .wrap {
 
 footer.closing.wq-discovery-closing .closing__cta > .btn--xl {
   flex-shrink: 0;
+}
+
+/* The sort menu is a desktop and tablet control; a phone keeps the plain list.
+   Last in the file so it wins over the .wq-sort rules above. */
+@media (max-width: 639px) {
+  .wq-sort {
+    display: none;
+  }
 }
