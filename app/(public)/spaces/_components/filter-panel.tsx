@@ -169,26 +169,8 @@ export function toggleFilterValue<T extends string>(
     : [...current, value]
 }
 
-/**
- * Single-select toggle within mutually exclusive amenity groups (Wi-Fi, Outlets,
- * Noise, Cooling) so Seekers cannot accidentally combine incompatible tags like
- * AC + Natural Ventilation into a guaranteed 0-result query.
- */
-export function toggleCategoryTag(current: readonly string[], tagId: string): string[] {
-  if (current.includes(tagId)) {
-    return current.filter((item) => item !== tagId)
-  }
-  const group = CURATED_TAG_GROUPS.find((g) => g.options.some((o) => o.id === tagId))
-  if (!group) {
-    return [...current, tagId]
-  }
-  const siblingIds = new Set(group.options.map((o) => o.id))
-  return [...current.filter((item) => !siblingIds.has(item)), tagId]
-}
-
 export interface FilterPanelProps {
   filters: ActiveFilterState
-  resultCount?: number
   onToggleTag: (tagId: string) => void
   onTogglePrice: (tier: PriceTier) => void
   onToggleHours: (hours: HoursFilter) => void
@@ -204,7 +186,6 @@ export interface FilterPanelProps {
  */
 export function FilterPanel({
   filters,
-  resultCount,
   onToggleTag,
   onTogglePrice,
   onToggleHours,
@@ -221,14 +202,10 @@ export function FilterPanel({
   const [activeTab, setActiveTab] = useState<FilterTab>('amenities')
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const tabRefs = useRef<Record<FilterTab, HTMLButtonElement | null>>({
-    amenities: null,
-    space: null,
-  })
 
   useEffect(() => {
     if (!isOpen) return
-    const handlePointerDown = (event: PointerEvent) => {
+    const handlePointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setIsOpen(false)
       }
@@ -239,10 +216,10 @@ export function FilterPanel({
         triggerRef.current?.focus()
       }
     }
-    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('mousedown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
     return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [isOpen])
@@ -253,15 +230,6 @@ export function FilterPanel({
       role="region"
       aria-label="Curated Space filters"
       data-testid="filter-panel"
-      onBlur={(event) => {
-        if (
-          isOpen &&
-          event.relatedTarget &&
-          !containerRef.current?.contains(event.relatedTarget as Node)
-        ) {
-          setIsOpen(false)
-        }
-      }}
       className={cn('wq-filter-popover-wrap', className)}
     >
       <div aria-live="polite" className="sr-only">
@@ -316,7 +284,7 @@ export function FilterPanel({
               shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }
             }
             transition={shouldReduceMotion ? { duration: 0.12 } : POPOVER_SPRING}
-            style={{ transformOrigin: 'top left' }}
+            style={{ transformOrigin: 'top right' }}
           >
             <div className="wq-filter-popover__head">
               <LayoutGroup id="filter-popover-tabs">
@@ -335,36 +303,10 @@ export function FilterPanel({
                     return (
                       <button
                         key={tab.id}
-                        ref={(node) => {
-                          tabRefs.current[tab.id] = node
-                        }}
-                        id={`filter-tab-${tab.id}`}
                         type="button"
                         role="tab"
-                        tabIndex={selected ? 0 : -1}
                         aria-selected={selected}
-                        aria-controls={`filter-tabpanel-${tab.id}`}
                         onClick={() => setActiveTab(tab.id)}
-                        onKeyDown={(event) => {
-                          if (
-                            event.key === 'ArrowRight' ||
-                            event.key === 'ArrowLeft' ||
-                            event.key === 'Home' ||
-                            event.key === 'End'
-                          ) {
-                            event.preventDefault()
-                            const nextTab: FilterTab =
-                              event.key === 'Home'
-                                ? 'amenities'
-                                : event.key === 'End'
-                                  ? 'space'
-                                  : tab.id === 'amenities'
-                                    ? 'space'
-                                    : 'amenities'
-                            setActiveTab(nextTab)
-                            tabRefs.current[nextTab]?.focus()
-                          }
-                        }}
                         className={cn(
                           'wq-filter-tab',
                           selected && 'wq-filter-tab--active',
@@ -391,10 +333,7 @@ export function FilterPanel({
 
               <motion.button
                 type="button"
-                onClick={() => {
-                  setIsOpen(false)
-                  triggerRef.current?.focus()
-                }}
+                onClick={() => setIsOpen(false)}
                 aria-label="Close filters"
                 className="wq-filter-popover__close"
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
@@ -407,16 +346,13 @@ export function FilterPanel({
               {activeTab === 'amenities' ? (
                 <motion.div
                   key="tab-amenities"
-                  id="filter-tabpanel-amenities"
                   role="tabpanel"
-                  aria-labelledby="filter-tab-amenities"
                   className="wq-filter-popover__rows"
                   initial={shouldReduceMotion ? false : { opacity: 0, x: -8 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 8 }}
                   transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <p className="wq-drawer-sheet__sub">One choice per amenity group.</p>
                   {CURATED_TAG_GROUPS.map((group) => (
                     <div
                       key={group.category}
@@ -451,9 +387,7 @@ export function FilterPanel({
               ) : (
                 <motion.div
                   key="tab-space"
-                  id="filter-tabpanel-space"
                   role="tabpanel"
-                  aria-labelledby="filter-tab-space"
                   className="wq-filter-popover__rows"
                   initial={shouldReduceMotion ? false : { opacity: 0, x: 8 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -542,7 +476,7 @@ export function FilterPanel({
             {/* Only while there is something to reset: the popover closes on an outside click, on
                 Escape, from its toggle and from its close button. */}
             <AnimatePresence initial={false}>
-              {activeCount > 0 || resultCount !== undefined ? (
+              {activeCount > 0 ? (
                 <motion.div
                   key="filter-foot"
                   className="wq-filter-popover__foot"
@@ -550,32 +484,16 @@ export function FilterPanel({
                   animate={{ opacity: 1, y: 0 }}
                   exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
                 >
-                  {activeCount > 0 ? (
-                    <motion.button
-                      type="button"
-                      onClick={onClearAll}
-                      data-testid="clear-all-filters"
-                      className="wq-filter-bar__clear"
-                      whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
-                    >
-                      <RotateCcw className="size-3.5" aria-hidden="true" />
-                      <span>Reset ({activeCount})</span>
-                    </motion.button>
-                  ) : (
-                    <span />
-                  )}
-                  {resultCount !== undefined && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsOpen(false)
-                        triggerRef.current?.focus()
-                      }}
-                      className="btn btn--primary"
-                    >
-                      Show {resultCount} {resultCount === 1 ? 'Space' : 'Spaces'}
-                    </button>
-                  )}
+                  <motion.button
+                    type="button"
+                    onClick={onClearAll}
+                    data-testid="clear-all-filters"
+                    className="wq-filter-bar__clear"
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                    <span>Reset ({activeCount})</span>
+                  </motion.button>
                 </motion.div>
               ) : null}
             </AnimatePresence>

@@ -15,19 +15,9 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { createPortal } from 'react-dom'
-
-const emptySubscribe = () => () => {}
 import { createClient } from '@/lib/supabase/client'
 import { FilterDrawer } from './filter-drawer'
-import {
-  CURATED_TAG_GROUPS,
-  FilterPanel,
-  HOURS_FILTER_OPTIONS,
-  PRICE_TIER_FILTER_OPTIONS,
-  UNIT_TYPE_FILTER_OPTIONS,
-  toggleCategoryTag,
-  toggleFilterValue,
-} from './filter-panel'
+import { FilterPanel, toggleFilterValue } from './filter-panel'
 import { SearchBar } from './search-bar'
 import { SpaceCardList } from './space-card-list'
 import type { MapFocusRequest, UnverifiedFocusSpace } from './discovery-map'
@@ -49,6 +39,9 @@ import {
   type UnitTypeFilter,
 } from '@/lib/validation/search'
 import '../../discovery.css'
+
+// useSyncExternalStore with a no-op store: false while rendering on the server, true once hydrated.
+const emptySubscribe = () => () => {}
 
 /**
  * The next card-click focus request for the discovery map: always a new `seq`, so the
@@ -407,7 +400,10 @@ export function DiscoveryShell({
   const [authStatus, setAuthStatus] = useState<
     'loading' | 'authenticated' | 'unauthenticated'
   >(initialAuthenticated ? 'authenticated' : 'loading')
+  // Until the session check answers, a visitor keeps the signed-in controls rather than seeing them
+  // flash away; only a confirmed signed-out visitor meets the D-101 gates.
   const canInspectSeats = authStatus !== 'unauthenticated'
+  const isAuthenticated = authStatus === 'authenticated'
   const [authPrompt, setAuthPrompt] = useState<AuthPromptState | null>(null)
   const authModalRef = useRef<HTMLDivElement>(null)
   const authReturnFocusRef = useRef<HTMLElement | null>(null)
@@ -496,6 +492,14 @@ export function DiscoveryShell({
     [],
   )
 
+  const promptForFeature = useCallback((featureLabel: string) => {
+    setAuthPrompt({
+      title: 'Log in to continue',
+      description: `Sign in to use ${featureLabel} and filter Spaces.`,
+      returnUrl: '/spaces',
+    })
+  }, [])
+
   const [query, setQuery] = useState<DiscoverySearchQuery>(() =>
     normalizeDiscoveryQuery(initialQuery),
   )
@@ -560,7 +564,7 @@ export function DiscoveryShell({
   const handleToggleTag = (tagId: string) => {
     applyNextQuery({
       ...query,
-      tags: toggleCategoryTag(query.tags, tagId),
+      tags: toggleFilterValue(query.tags, tagId),
     })
   }
 
@@ -582,16 +586,6 @@ export function DiscoveryShell({
     applyNextQuery({
       ...query,
       unitType: toggleFilterValue(query.unitType, unitType),
-    })
-  }
-
-  const handleClearFiltersOnly = () => {
-    applyNextQuery({
-      ...query,
-      tags: [],
-      price: [],
-      hours: [],
-      unitType: [],
     })
   }
 
@@ -672,58 +666,6 @@ export function DiscoveryShell({
     [query.tags, query.price, query.hours, query.unitType],
   )
 
-  const activeFilterChips = useMemo(() => {
-    const tagLabelMap = new Map<string, string>()
-    for (const group of CURATED_TAG_GROUPS) {
-      for (const opt of group.options) {
-        tagLabelMap.set(opt.id, opt.shortLabel)
-      }
-    }
-    const priceLabelMap = new Map(PRICE_TIER_FILTER_OPTIONS.map((o) => [o.id, o.label]))
-    const hoursLabelMap = new Map(HOURS_FILTER_OPTIONS.map((o) => [o.id, o.label]))
-    const unitLabelMap = new Map(UNIT_TYPE_FILTER_OPTIONS.map((o) => [o.id, o.label]))
-
-    const chips: Array<
-      | { key: string; kind: 'tag'; value: string; label: string }
-      | { key: string; kind: 'price'; value: PriceTier; label: string }
-      | { key: string; kind: 'hours'; value: HoursFilter; label: string }
-      | { key: string; kind: 'unit'; value: UnitTypeFilter; label: string }
-    > = []
-    for (const tagId of query.tags) {
-      chips.push({
-        key: `tag-${tagId}`,
-        kind: 'tag',
-        value: tagId,
-        label: tagLabelMap.get(tagId) ?? tagId,
-      })
-    }
-    for (const tier of query.price) {
-      chips.push({
-        key: `price-${tier}`,
-        kind: 'price',
-        value: tier,
-        label: priceLabelMap.get(tier) ?? tier,
-      })
-    }
-    for (const hour of query.hours) {
-      chips.push({
-        key: `hours-${hour}`,
-        kind: 'hours',
-        value: hour,
-        label: hoursLabelMap.get(hour) ?? hour,
-      })
-    }
-    for (const unit of query.unitType) {
-      chips.push({
-        key: `unit-${unit}`,
-        kind: 'unit',
-        value: unit,
-        label: unitLabelMap.get(unit) ?? unit,
-      })
-    }
-    return chips
-  }, [query.tags, query.price, query.hours, query.unitType])
-
   const handleSelectSpace = useCallback((id: string) => {
     setInitialTargetActive(false)
     setActiveSpaceId(id)
@@ -791,84 +733,43 @@ export function DiscoveryShell({
       <div className="wq-disc__split">
         <div className="wq-disc__controls">
           <SearchBar
+            key={query.q ?? ''}
             query={query.q ?? ''}
             lat={query.lat}
             lng={query.lng}
             onSearchChange={handleSearchChange}
             onLocationSelect={handleLocationSelect}
             onClearLocation={handleClearLocation}
-            canUseLocation
+            canUseLocation={isAuthenticated}
+            onRequireLocationAuth={() => promptForFeature('location search')}
+            trailingSlot={
+              isAuthenticated ? (
+                <div className="wq-disc__desktop-filters">
+                  <FilterPanel
+                    filters={activeFilters}
+                    onToggleTag={handleToggleTag}
+                    onTogglePrice={handleTogglePrice}
+                    onToggleHours={handleToggleHours}
+                    onToggleUnitType={handleToggleUnitType}
+                    onClearAll={handleClearAllFilters}
+                  />
+                </div>
+              ) : undefined
+            }
           />
 
-          <div className="wq-disc__desktop-filters">
-            <FilterPanel
+          {/* D-101: the curated filters and device location ask a signed-out visitor to sign in. */}
+          {isAuthenticated ? (
+            <FilterDrawer
               filters={activeFilters}
               resultCount={displayedSpaces.length}
               onToggleTag={handleToggleTag}
               onTogglePrice={handleTogglePrice}
               onToggleHours={handleToggleHours}
               onToggleUnitType={handleToggleUnitType}
-              onClearAll={handleClearFiltersOnly}
+              onClearAll={handleClearAllFilters}
             />
-            <button
-              type="button"
-              aria-pressed={query.hours.includes('open_now')}
-              data-testid="quick-filter-open-now"
-              onClick={() => handleToggleHours('open_now')}
-              className="wq-search__quick-chip"
-            >
-              Open now
-            </button>
-          </div>
-
-          <FilterDrawer
-            filters={activeFilters}
-            resultCount={displayedSpaces.length}
-            onToggleTag={handleToggleTag}
-            onTogglePrice={handleTogglePrice}
-            onToggleHours={handleToggleHours}
-            onToggleUnitType={handleToggleUnitType}
-            onClearAll={handleClearFiltersOnly}
-          />
-
-          {activeFilterChips.length > 0 && (
-            <div
-              role="region"
-              aria-label="Active filters"
-              data-testid="active-filter-chips"
-              className="wq-active-filters"
-            >
-              {activeFilterChips.map((chip) => (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onClick={() => {
-                    if (chip.kind === 'tag') {
-                      handleToggleTag(chip.value)
-                    } else if (chip.kind === 'price') {
-                      handleTogglePrice(chip.value)
-                    } else if (chip.kind === 'hours') {
-                      handleToggleHours(chip.value)
-                    } else {
-                      handleToggleUnitType(chip.value)
-                    }
-                  }}
-                  aria-label={`Remove ${chip.label} filter`}
-                  className="wq-active-filter-chip"
-                >
-                  <span>{chip.label}</span>
-                  <X className="size-3.5 shrink-0" aria-hidden="true" />
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={handleClearFiltersOnly}
-                className="wq-active-filter-clear"
-              >
-                Clear all
-              </button>
-            </div>
-          )}
+          ) : null}
         </div>
 
         <div

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { SearchBar } from './search-bar'
 
 describe('SearchBar component (STORY-08, FR-1.1, D-031)', () => {
-  it('renders search input, Use my location button, and Metro Cebu quick campus chips when empty', () => {
+  it('renders search input and Use my location button without easy-access campus buttons', () => {
     const html = renderToStaticMarkup(
       <SearchBar query="" onSearchChange={() => {}} onLocationSelect={() => {}} />,
     )
@@ -13,11 +13,8 @@ describe('SearchBar component (STORY-08, FR-1.1, D-031)', () => {
     expect(html).toContain('use-my-location-button')
     expect(html).toContain('aria-label="Use my location"')
     expect(html).toContain('aria-pressed="false"')
-    expect(html).toContain('Quick campus searches')
-    expect(html).toContain('>USC<')
-    expect(html).toContain('>IT Park<')
-    expect(html).toContain('>Lahug<')
-    expect(html).toContain('>CIT-U<')
+    expect(html).not.toContain('campus-chip-')
+    expect(html).not.toContain('Quick campus search')
   })
 
   it('displays campus match banner when query resolves a Cebu campus', () => {

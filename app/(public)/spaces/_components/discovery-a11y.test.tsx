@@ -93,8 +93,8 @@ describe('Discovery accessibility markup (TSK-08.6, D-003, D-031)', () => {
       expect(html).toContain(
         'class="wq-disc__pane wq-disc__pane--map wq-disc__pane--hidden-mobile"',
       )
-      // Below 1024 px the mobile map/list toggle sits inside .wq-drawer-wrap without a guest gate banner
-      expect(html).toContain('class="wq-drawer-wrap"')
+      // Below 1024 px the map/list toggle floats at the bottom of the list, without a guest gate banner
+      expect(html).toContain('class="wq-mobile-toggle-wrap"')
       expect(html).not.toContain('aria-label="Member features"')
     })
 
