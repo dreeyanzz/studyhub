@@ -9,10 +9,11 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-
 import { WorqMark } from '@/components/brand/worq-mark'
 import type { PortalNotificationItem } from '@/components/notifications/notification-bell'
 import { dashboardFor } from '@/lib/auth/role-guard'
-import { getSeekerNotifications } from '@/lib/data/notifications'
+import { getHostNotifications, getSeekerNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
+import { HostTopBar } from './host-top-bar'
 import { SeekerTopBar, type SeekerTopBarProfile } from './seeker-top-bar'
 
 type ResolvedViewer =
@@ -24,7 +25,14 @@ type ResolvedViewer =
       email: string | null
       notifications: PortalNotificationItem[]
     }
-  | { status: 'portal'; role: 'host' | 'admin' }
+  | {
+      status: 'host'
+      displayName: string
+      email: string | null
+      avatarUrl: string | null
+      notifications: PortalNotificationItem[]
+    }
+  | { status: 'portal'; role: 'admin' }
 
 // Module-level cache avoids flashing the guest header when a signed-in Seeker,
 // Host, or Administrator moves between /spaces, /spaces/[spaceId], /for-hosts,
@@ -76,12 +84,13 @@ async function resolveClientViewer(
   if (!profile) return { status: 'guest' }
   if (!profile.role_confirmed) return { status: 'unconfirmed' }
 
+  const avatarUrl =
+    typeof user.user_metadata?.avatar_url === 'string' &&
+    user.user_metadata.avatar_url.length > 0
+      ? user.user_metadata.avatar_url
+      : null
+
   if (profile.role === 'seeker') {
-    const avatarUrl =
-      typeof user.user_metadata?.avatar_url === 'string' &&
-      user.user_metadata.avatar_url.length > 0
-        ? user.user_metadata.avatar_url
-        : null
     const notifications = await getSeekerNotifications(supabase)
     return {
       status: 'seeker',
@@ -95,10 +104,19 @@ async function resolveClientViewer(
     }
   }
 
-  return {
-    status: 'portal',
-    role: profile.role === 'admin' ? 'admin' : 'host',
+  // A Host keeps their own top bar on public pages (STORY-17, Luke's #496).
+  if (profile.role === 'host') {
+    const notifications = await getHostNotifications(supabase, user.id)
+    return {
+      status: 'host',
+      displayName: profile.full_name || 'Host account',
+      email: user.email ?? null,
+      avatarUrl,
+      notifications,
+    }
   }
+
+  return { status: 'portal', role: 'admin' }
 }
 
 interface PublicTopBarProps {
@@ -228,6 +246,18 @@ export function PublicTopBar({
     )
   }
 
+  if (viewer.status === 'host') {
+    return (
+      <HostTopBar
+        skipHref={skipHref}
+        displayName={viewer.displayName}
+        email={viewer.email}
+        avatarUrl={viewer.avatarUrl}
+        notifications={viewer.notifications}
+      />
+    )
+  }
+
   const howItWorksHref = isHome ? '#how-it-works' : '/#how-it-works'
   const logoHref = isHome ? '#top' : '/'
 
@@ -243,7 +273,7 @@ export function PublicTopBar({
   const primaryAction =
     viewer.status === 'portal'
       ? {
-          label: viewer.role === 'host' ? 'Host portal' : 'Admin portal',
+          label: 'Admin portal',
           href: dashboardFor(viewer.role),
         }
       : viewer.status === 'unconfirmed'

@@ -75,9 +75,11 @@ export function HostNav() {
 
   return (
     <MotionConfig reducedMotion="user">
+      {/* wq-seeker-links and wq-seeker-link only apply on public pages, where the kit's nav styles
+          would otherwise stack each icon over its label (HostTopBar, STORY-17). */}
       <nav
         aria-label="Host portal"
-        className="hidden min-w-0 flex-1 items-center gap-1 lg:flex"
+        className="wq-seeker-links hidden min-w-0 flex-1 items-center gap-1 lg:flex"
       >
         {HOST_NAV_ITEMS.map((item) => {
           const Icon = item.icon
@@ -91,7 +93,7 @@ export function HostNav() {
               aria-current={current}
               onClick={item.onNavigate}
               className={cn(
-                'group relative inline-flex min-h-12 min-w-12 items-center gap-2 rounded-[8px] px-3 py-2 text-[15px] font-medium whitespace-nowrap text-[#173c2d] transition-colors duration-150 hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
+                'wq-seeker-link group relative inline-flex min-h-12 min-w-12 items-center gap-2 rounded-[8px] px-3 py-2 text-[15px] font-medium whitespace-nowrap text-[#173c2d] transition-colors duration-150 hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
                 active && 'font-semibold text-[#173c2d]',
               )}
             >
