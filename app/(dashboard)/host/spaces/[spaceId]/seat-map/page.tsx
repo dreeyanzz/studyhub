@@ -152,14 +152,14 @@ export default async function SeatMapPage({
           crumb="Seat map"
           current="seat-map"
           titleId="seat-map-page-title"
-          title={space.name}
+          title="Seat map"
           badge={
             <span className="wq-hs-status" data-tone={statusTone(space.status)}>
               <span className="wq-hs-status-dot" aria-hidden="true" />
               <span>{status.label}</span>
             </span>
           }
-          lead="Arrange seats, standing desks and group rooms by zone. Changes save automatically."
+          lead={`${space.name} · Arrange seats, standing desks and group rooms by zone. Changes save automatically.`}
         />
 
         <WorkspaceWindow
