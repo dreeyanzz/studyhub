@@ -1,5 +1,6 @@
 'use client'
 
+import { motion, useReducedMotion } from 'framer-motion'
 import {
   Armchair,
   CheckCircle,
@@ -10,14 +11,16 @@ import {
   User,
 } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  HOST_INTERACTIVE_SPRING,
+  HOST_SPRING,
+} from '@/app/(dashboard)/host/_components/host-motion'
 import { tapOutcome } from '@/lib/occupancy/override'
 import type { SeatMapUnit, SeatState, UnitType } from '@/lib/seat-map/grid'
 import type { UnitState } from '@/lib/validation/occupancy'
 import { cn } from '@/lib/utils'
 
+import { HostStateMark } from '../../_components/host-spatial-grid'
 import { RelativeTime } from './relative-time'
 import { WaitWindowBadge } from './wait-window-badge'
 
@@ -35,10 +38,8 @@ export const TYPE_CONFIG: Record<
 }
 
 /**
- * Seat-state badge colors, the same palette as STORY-07's tiles until Maria picks the
- * seat-state tokens (design §8, D-031, D-042). Light colors only: the app has no dark
- * theme, and Tailwind's `dark:` follows the operating system, which would put light
- * text on a grey badge on the light page.
+ * Worq light-mode seat-state badge tokens harmonized with /spaces/[spaceId]
+ * (STORY-17, D-031, D-100 — zero violet/purple, zero dark: classes).
  */
 export const STATE_BADGES: Record<
   SeatState,
@@ -51,22 +52,22 @@ export const STATE_BADGES: Record<
   available: {
     label: 'Available',
     icon: CheckCircle,
-    className: 'border-emerald-600/40 bg-emerald-50 text-emerald-950',
+    className: 'border-[#215c3f] bg-[#215c3f] text-[#f8f9f3]',
   },
   pending_payment: {
     label: 'Pending Payment',
     icon: Hourglass,
-    className: 'border-purple-600/40 bg-purple-50 text-purple-950',
+    className: 'border-[#b79248]/50 bg-[#faf3de] text-[#45360b]',
   },
   reserved: {
     label: 'Reserved',
     icon: Clock,
-    className: 'border-blue-600/40 bg-blue-50 text-blue-950',
+    className: 'border-[#4a6d90]/45 border-dashed bg-[#edf4f9] text-[#1b3753]',
   },
   occupied: {
     label: 'Occupied',
     icon: User,
-    className: 'border-amber-600/40 bg-amber-50 text-amber-950',
+    className: 'border-[#839185]/45 bg-[#eff2eb] text-[#3c4d41]',
   },
 }
 
@@ -84,26 +85,26 @@ export function UnitStateBadges({ unit }: { unit: SeatMapUnit }) {
   const stateInfo = STATE_BADGES[unit.seatState] ?? {
     label: unit.seatState,
     icon: CheckCircle,
-    className: 'border-border bg-card text-foreground',
+    className: 'border-[#173c2d]/15 bg-[#f8f9f3] text-[#173c2d]',
   }
   const StateIcon = stateInfo.icon
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       <span
         className={cn(
-          'inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-semibold',
+          'inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 font-mono text-[13px] font-medium',
           stateInfo.className,
         )}
       >
-        <StateIcon className="size-3 shrink-0" aria-hidden="true" />
-        {stateInfo.label}
+        <StateIcon className="size-3.5 shrink-0" aria-hidden="true" />
+        <span>{stateInfo.label}</span>
       </span>
 
       {unit.reservationId ? (
-        <Badge variant="secondary" className="border-primary/20 text-xs font-medium">
+        <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#215c3f]/25 bg-[#eff4e8] px-2.5 py-1 font-mono text-[13px] font-medium text-[#173c2d]">
           Seeker hold
-        </Badge>
+        </span>
       ) : null}
 
       {unit.seatState === 'reserved' && unit.waitWindowEndsAt ? (
@@ -121,9 +122,10 @@ export interface UnitControlCardProps {
 }
 
 /**
- * Unit control card displaying unit details, freshness, and one-tap occupancy pills (STORY-12 design §3).
+ * Unit control card displaying unit details, freshness, and one-tap occupancy controls
+ * (STORY-12 design §3, STORY-17).
  *
- * Implements 48×48 px touch targets (D-031), Seeker hold badge (D-057),
+ * Implements 48x48px touch targets (D-031), Seeker hold badge (D-057), spring tap feedback,
  * and same-state tap logic (no-op for Seeker holds, re-vouch for Host-set units).
  */
 export function UnitControlCard({
@@ -132,6 +134,7 @@ export function UnitControlCard({
   onStateTap,
   className,
 }: UnitControlCardProps) {
+  const shouldReduceMotion = useReducedMotion()
   const typeInfo = TYPE_CONFIG[unit.unitType] ?? {
     label: unit.unitType,
     icon: Armchair,
@@ -146,71 +149,91 @@ export function UnitControlCard({
   const TypeIcon = typeInfo.icon
 
   return (
-    <Card className={cn('h-full rounded-3xl shadow-card transition-shadow', className)}>
-      <CardHeader className="pb-3">
+    <motion.div
+      key={unit.id}
+      initial={shouldReduceMotion ? false : { opacity: 0.4, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
+      className={cn('wq-hs-panel grid gap-4 p-5 text-[#173c2d]', className)}
+    >
+      <div className="grid gap-3 rounded-[12px] bg-[#f8f9f3] p-3.5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <CardTitle className="font-heading text-xl font-semibold tracking-tight text-foreground">
+          <div className="min-w-0 space-y-1">
+            <h3 className="font-heading text-[18px] leading-tight font-semibold tracking-tight wrap-anywhere text-[#173c2d]">
               {displayLabel}
-            </CardTitle>
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <TypeIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            </h3>
+            <p className="inline-flex items-center gap-1.5 text-[14px] text-[#3c4d41]">
+              <TypeIcon className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
               <span>{typeInfo.label}</span>
-            </div>
-          </div>
-
-          <UnitStateBadges unit={unit} />
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-4 pt-0">
-        <div className="text-xs text-muted-foreground">
-          <span>Host-updated · </span>
-          <RelativeTime date={unit.hostUpdatedAt} />
-        </div>
-
-        <div>
-          <div className="mb-2 text-xs font-medium text-foreground">Set occupancy:</div>
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-label={`Occupancy controls for ${unit.label}`}
-          >
-            {ACTIONS.map(({ state, label }) => {
-              const isActive = unit.seatState === state
-
-              return (
-                <Button
-                  key={state}
-                  type="button"
-                  variant={isActive ? 'default' : 'outline'}
-                  // Stays focusable while saving, so focus isn't lost (D-031).
-                  disabled={isPending}
-                  focusableWhenDisabled
-                  className={cn(
-                    'h-12 min-w-12 rounded-full px-4 py-2 text-xs font-semibold transition-all sm:text-sm',
-                    isActive && 'ring-2 ring-primary ring-offset-2',
-                  )}
-                  onClick={() => {
-                    // Tap handling:
-                    // If Seeker hold exists and same state tapped -> no-op (FR-3.2, D-050)
-                    if (
-                      tapOutcome(unit.reservationId, unit.seatState, state) === 'no_op'
-                    ) {
-                      return
-                    }
-                    onStateTap(unit, state)
-                  }}
-                  aria-pressed={isActive}
-                  aria-label={`Mark ${unit.label} as ${label}`}
-                >
-                  {label}
-                </Button>
-              )
-            })}
+            </p>
           </div>
         </div>
-      </CardContent>
-    </Card>
+
+        <UnitStateBadges unit={unit} />
+      </div>
+
+      <dl className="grid gap-2 text-[14px]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="text-[#3c4d41]">Freshness</dt>
+          <dd className="font-mono text-[13px] font-medium text-pretty text-[#173c2d]">
+            <span>Host-updated · </span>
+            <RelativeTime date={unit.hostUpdatedAt} />
+          </dd>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="text-[#3c4d41]">Control source</dt>
+          <dd className="font-mono text-[13px] font-medium text-[#173c2d]">
+            {unit.reservationId ? 'Active Seeker hold' : 'Host-set state'}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="space-y-2.5">
+        <p className="text-[14px] font-semibold text-[#173c2d]">Set occupancy</p>
+        <div
+          className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1"
+          role="group"
+          aria-label={`Occupancy controls for ${unit.label}`}
+        >
+          {ACTIONS.map(({ state, label }) => {
+            const isActive = unit.seatState === state
+
+            return (
+              <motion.button
+                key={state}
+                type="button"
+                aria-disabled={isPending ? 'true' : undefined}
+                whileHover={shouldReduceMotion || isPending ? undefined : { y: -1 }}
+                whileTap={shouldReduceMotion || isPending ? undefined : { scale: 0.97 }}
+                transition={HOST_INTERACTIVE_SPRING}
+                className={cn(
+                  'wq-hs-btn w-full px-3 text-[14px]',
+                  isActive ? 'wq-hs-btn--primary' : 'wq-hs-btn--outline',
+                  isPending && 'opacity-65',
+                )}
+                onClick={() => {
+                  if (isPending) return
+                  if (tapOutcome(unit.reservationId, unit.seatState, state) === 'no_op') {
+                    return
+                  }
+                  onStateTap(unit, state)
+                }}
+                aria-pressed={isActive}
+                aria-label={`Mark ${unit.label} as ${label}`}
+              >
+                <HostStateMark state={state} />
+                <span>{label}</span>
+              </motion.button>
+            )
+          })}
+        </div>
+        {unit.reservationId ? (
+          <p className="text-[13px] leading-snug text-[#3c4d41]">
+            Switching a Seeker-held unit opens an override confirmation before any change
+            is saved.
+          </p>
+        ) : null}
+      </div>
+    </motion.div>
   )
 }

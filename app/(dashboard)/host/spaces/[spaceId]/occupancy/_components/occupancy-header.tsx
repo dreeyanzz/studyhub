@@ -1,11 +1,9 @@
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, QrCode } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
-import { buttonVariants } from '@/components/ui/button'
 import type { SeatMapZone } from '@/lib/seat-map/grid'
-import { cn } from '@/lib/utils'
 
+import { SpaceWorkspaceHeader } from '../../_components/space-workspace-header'
 import { RelativeTime } from './relative-time'
 
 interface OccupancyHeaderProps {
@@ -17,17 +15,17 @@ interface OccupancyHeaderProps {
 }
 
 /**
- * Server Component header for the Host occupancy management screen (STORY-12 design §3).
+ * Operational command header for Host live occupancy control (STORY-12 design §3, STORY-17).
  *
- * Displays space title, back link to /host, total vs occupied units counter,
- * and latest space-wide freshness badge.
+ * Breadcrumb, the console's large title, the occupied count and the space-wide Host-updated
+ * freshness chip, the Check-in desk action, then the section links (SpaceWorkspaceHeader). The
+ * four state tiles and zone bars are gone: the seat map below them shows the same states.
  */
 export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
   const allUnits = zones.flatMap((z) => z.units)
   const totalUnits = allUnits.length
   const occupiedUnits = allUnits.filter((u) => u.seatState === 'occupied').length
 
-  // Find most recent host_updated_at across all units
   let latestHostUpdatedAt: string | null = null
   for (const unit of allUnits) {
     if (unit.hostUpdatedAt) {
@@ -41,75 +39,50 @@ export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
   }
 
   return (
-    <header className="space-y-4">
-      <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-          <li>
-            <Link
-              href="/host"
-              className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
-            >
-              Your Spaces
-            </Link>
-            <span aria-hidden="true"> /</span>
-          </li>
-          <li className="wrap-anywhere">
-            {space.name}
-            <span aria-hidden="true"> /</span>
-          </li>
-          <li aria-current="page">Occupancy</li>
-        </ol>
-      </nav>
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/host"
-            className={cn(
-              buttonVariants({ variant: 'outline' }),
-              'h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-full border-border/80 bg-card px-4 py-2 text-sm font-medium whitespace-normal shadow-2xs hover:border-primary/45 hover:bg-surface-subtle',
-            )}
-          >
-            <ArrowLeft className="size-4 shrink-0 text-primary" aria-hidden="true" />
+    <SpaceWorkspaceHeader
+      spaceId={space.id}
+      spaceName={space.name}
+      crumb="Occupancy"
+      current="occupancy"
+      size="console"
+      kicker="Front-desk occupancy console"
+      titleId="occupancy-page-title"
+      title={`${space.name} Occupancy`}
+      lead={
+        <>
+          Tap a unit to update it. {occupiedUnits} / {totalUnits} units occupied across{' '}
+          {zones.length} {zones.length === 1 ? 'zone' : 'zones'}.
+        </>
+      }
+      meta={
+        <div data-ui="occupancy-telemetry" className="wq-ws-chips">
+          <span className="wq-ws-chip">
+            {occupiedUnits} / {totalUnits} units occupied
+          </span>
+          {latestHostUpdatedAt ? (
+            <span className="wq-ws-chip wq-ws-chip--fresh">
+              Host-updated · <RelativeTime date={latestHostUpdatedAt} />
+            </span>
+          ) : (
+            <span className="wq-ws-chip">No manual updates yet</span>
+          )}
+        </div>
+      }
+      actions={
+        <>
+          <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
+            <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
             Back to Spaces
           </Link>
           <Link
             href={`/host/spaces/${space.id}/check-in`}
-            className={cn(
-              buttonVariants({ variant: 'default' }),
-              'h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-full px-5 py-2 text-sm font-medium whitespace-normal',
-            )}
+            className="wq-hs-btn wq-hs-btn--primary"
           >
+            <QrCode className="size-4 shrink-0" aria-hidden="true" />
             Check-in desk
           </Link>
-        </div>
-
-        {/* The Badge primitive keeps its text on one line; these may wrap, so they fit
-            a 360 px screen at 200% text (design §3, Accessibility: Responsive design). */}
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Badge
-            variant="secondary"
-            className="h-auto max-w-full rounded-full px-3.5 py-1 text-sm font-medium whitespace-normal"
-          >
-            {occupiedUnits} / {totalUnits} units occupied
-          </Badge>
-          {latestHostUpdatedAt ? (
-            <Badge
-              variant="outline"
-              className="h-auto max-w-full flex-wrap rounded-full border-border/80 bg-card px-3.5 py-1 text-sm font-medium whitespace-normal"
-            >
-              Host-updated · <RelativeTime date={latestHostUpdatedAt} className="ml-1" />
-            </Badge>
-          ) : null}
-        </div>
-      </div>
-
-      <div>
-        <h1 className="font-heading text-3xl font-semibold tracking-tight wrap-anywhere text-foreground sm:text-4xl">
-          {space.name} Occupancy
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">Tap a unit to update it.</p>
-      </div>
-    </header>
+        </>
+      }
+    />
   )
 }

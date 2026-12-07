@@ -22,6 +22,7 @@ interface SpaceCardProps {
   space: VerifiedSpaceSearchResult
   isActive?: boolean
   isHovered?: boolean
+  activeTagIds?: string[]
   /** Optional override for deterministic rendering/tests; defaults to live Manila time. */
   isOpen?: boolean
   /** When false, clicking the title or "Inspect seats" prompts the visitor to log in instead of opening the seat map. */
@@ -41,13 +42,25 @@ export function isCardBodyClick(target: EventTarget | null): boolean {
   return (target as Element).closest('a, button') === null
 }
 
+function format12Hour(timeStr: string): string {
+  const [rawH, rawM] = timeStr.slice(0, 5).split(':')
+  const hour = Number(rawH)
+  const minute = Number(rawM)
+  if (Number.isNaN(hour) || Number.isNaN(minute)) {
+    return timeStr.slice(0, 5)
+  }
+  const period = hour >= 12 ? 'PM' : 'AM'
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12
+  return minute === 0
+    ? `${hour12} ${period}`
+    : `${hour12}:${String(minute).padStart(2, '0')} ${period}`
+}
+
 function formatHours(opensAt: string, closesAt: string): string {
   if (isSpaceOpen24h(opensAt, closesAt)) {
     return '24h'
   }
-  const open = opensAt.slice(0, 5)
-  const close = closesAt.slice(0, 5)
-  return `${open}–${close}`
+  return `${format12Hour(opensAt)}–${format12Hour(closesAt)}`
 }
 
 /**
@@ -58,6 +71,7 @@ export function SpaceCard({
   space,
   isActive = false,
   isHovered = false,
+  activeTagIds,
   isOpen,
   canInspectSeats = true,
   onRequireAuth,
@@ -69,9 +83,7 @@ export function SpaceCard({
     if (!canInspectSeats && onRequireAuth) {
       event.preventDefault()
       onRequireAuth({ id: space.id, name: space.name })
-      return
     }
-    onSelect?.(space.id)
   }
 
   const hoursLabel = formatHours(space.opens_at, space.closes_at)
@@ -99,6 +111,17 @@ export function SpaceCard({
           ? 'few'
           : 'open'
 
+  const visibleTags = (() => {
+    if (!space.curated_tags || space.curated_tags.length === 0) return []
+    const activeSet = new Set(activeTagIds ?? [])
+    const matched = space.curated_tags.filter((t) => activeSet.has(t.id))
+    const rest = space.curated_tags.filter((t) => !activeSet.has(t.id))
+    return [...matched, ...rest].slice(0, 3)
+  })()
+
+  const hasCoordinates = space.latitude !== null && space.longitude !== null
+  const canSelectOnMap = Boolean(onSelect && hasCoordinates)
+
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
@@ -110,9 +133,11 @@ export function SpaceCard({
       onMouseEnter={() => onHover?.(space.id)}
       onMouseLeave={() => onHover?.(null)}
       onClick={(event) => {
-        if (onSelect && isCardBodyClick(event.target)) onSelect(space.id)
+        if (canSelectOnMap && onSelect && isCardBodyClick(event.target)) {
+          onSelect(space.id)
+        }
       }}
-      className={cn('card wq-card', onSelect && 'wq-card--selectable', className)}
+      className={cn('card wq-card', canSelectOnMap && 'wq-card--selectable', className)}
     >
       {coverPhotoUrl ? (
         <div className="wq-card__media">
@@ -139,7 +164,7 @@ export function SpaceCard({
 
       <div className="wq-card__body">
         <div className="wq-card__head">
-          <h3 className="wq-card__title">
+          <h2 className="wq-card__title">
             <Link
               href={`/spaces/${space.id}`}
               prefetch={false}
@@ -151,7 +176,7 @@ export function SpaceCard({
               {space.name}
               <ViewSpaceTitlePendingIndicator />
             </Link>
-          </h3>
+          </h2>
 
           <div className="wq-card__head-meta">
             <PriceTierBadge tier={space.price_tier} showSymbol />
@@ -176,6 +201,20 @@ export function SpaceCard({
           )}
         </div>
 
+        {visibleTags.length > 0 && (
+          <div className="wq-card__tags" role="group" aria-label="Space amenities">
+            {visibleTags.map((tag) => (
+              <span
+                key={tag.id}
+                data-matched={activeTagIds?.includes(tag.id) ? 'true' : undefined}
+                className="wq-spec-chip"
+              >
+                {tag.label}
+              </span>
+            ))}
+          </div>
+        )}
+
         <div className="wq-card__foot">
           <div className="wq-card__status-row">
             {hasUnitCounts && (
@@ -189,16 +228,37 @@ export function SpaceCard({
             </span>
           </div>
 
-          <Link
-            href={`/spaces/${space.id}`}
-            prefetch={false}
-            onFocus={() => onHover?.(space.id)}
-            onBlur={() => onHover?.(null)}
-            onClick={handleInspectClick}
-            className="link wq-card__cta"
-          >
-            <ViewSpaceLinkContent />
-          </Link>
+          <div className="wq-card__actions">
+            {onSelect && (
+              <button
+                type="button"
+                disabled={!hasCoordinates}
+                onClick={() => {
+                  if (hasCoordinates) onSelect(space.id)
+                }}
+                aria-label={
+                  hasCoordinates
+                    ? `Show ${space.name} on map`
+                    : `${space.name} has no map pin yet`
+                }
+                data-testid={`show-on-map-${space.id}`}
+                className="wq-card__map-btn"
+              >
+                <MapPin className="size-4 shrink-0" aria-hidden="true" />
+                <span>{hasCoordinates ? 'On map' : 'No map pin'}</span>
+              </button>
+            )}
+            <Link
+              href={`/spaces/${space.id}`}
+              prefetch={false}
+              onFocus={() => onHover?.(space.id)}
+              onBlur={() => onHover?.(null)}
+              onClick={handleInspectClick}
+              className="link wq-card__cta"
+            >
+              <ViewSpaceLinkContent />
+            </Link>
+          </div>
         </div>
       </div>
     </article>

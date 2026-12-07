@@ -1,68 +1,83 @@
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
-
 /**
- * Server Component loading skeleton for the Host Occupancy screen (STORY-12 design §3).
+ * Server Component loading skeleton for the Host Occupancy screen (STORY-12 design §3, STORY-17).
  *
- * Provides a screen-reader accessible loading announcement and pulsing visual skeletons.
+ * Matches the one-screen workspace (Luke's #496 order on the Worq kit): breadcrumb, title and
+ * chips, the grouped section links, then one window holding the seat map and the unit panel.
+ * Announced to screen readers; the shimmer stops under reduced motion.
  */
+const pulse = 'animate-pulse motion-reduce:animate-none'
+
 export default function OccupancyLoading() {
   return (
-    <div role="status" aria-busy="true" aria-live="polite" className="space-y-6">
+    <div role="status" aria-busy="true" aria-live="polite" className="w-full">
       <span className="sr-only">Loading space occupancy...</span>
 
-      {/* Header Skeleton. The placeholders may wrap and shrink, like the header they
-          stand for, so they fit a 360 px screen at 200% text (design §3). */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="h-12 w-36 max-w-full animate-pulse rounded-md bg-muted" />
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <div className="h-7 w-32 max-w-full animate-pulse rounded-full bg-muted" />
-            <div className="h-7 w-40 max-w-full animate-pulse rounded-full bg-muted" />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <div className="h-8 w-64 max-w-full animate-pulse rounded-md bg-muted" />
-          <div className="h-4 w-96 max-w-full animate-pulse rounded-md bg-muted" />
-        </div>
-      </div>
+      <section className="hero wq-op-hero wq-op-hero--workspace">
+        <div className="wrap wq-op-hero__wrap">
+          <div className="wq-ws-head">
+            <div className={`h-5 w-56 max-w-full rounded-[8px] bg-[#e5eddc] ${pulse}`} />
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="space-y-2">
+                <div className={`h-4 w-40 rounded-[6px] bg-[#e5eddc] ${pulse}`} />
+                <div
+                  className={`h-12 w-96 max-w-full rounded-[10px] bg-[#e5eddc] ${pulse}`}
+                />
+                <div
+                  className={`h-5 w-80 max-w-full rounded-[8px] bg-[#eff4e8] ${pulse}`}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <div className={`h-7 w-40 rounded-full bg-[#eff4e8] ${pulse}`} />
+                  <div className={`h-7 w-48 rounded-full bg-[#eff4e8] ${pulse}`} />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <div className={`h-12 w-36 rounded-[10px] bg-[#e5eddc] ${pulse}`} />
+                <div className={`h-12 w-36 rounded-[10px] bg-[#e5eddc] ${pulse}`} />
+              </div>
+            </div>
 
-      {/* View Toggle Skeleton */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="h-12 w-36 max-w-full animate-pulse rounded-md bg-muted" />
-        <div className="h-12 w-32 max-w-full animate-pulse rounded-md bg-muted" />
-      </div>
-
-      {/* Layout Grid Skeleton */}
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
-        <Card className="p-6">
-          <CardHeader className="p-0 pb-4">
-            <div className="h-5 w-28 animate-pulse rounded bg-muted" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="grid grid-cols-6 gap-2">
-              {Array.from({ length: 18 }).map((_, i) => (
+            <div className="flex flex-wrap gap-2 border-y border-[#173c2d]/13 py-3">
+              {Array.from({ length: 7 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-12 animate-pulse rounded-md border border-border bg-muted/40"
+                  className={`h-10 w-24 rounded-[8px] bg-[#eff4e8] ${pulse}`}
                 />
               ))}
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        <Card className="p-6">
-          <div className="space-y-4">
-            <div className="h-6 w-32 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-24 animate-pulse rounded bg-muted" />
-            <div className="h-12 w-full animate-pulse rounded bg-muted" />
-            <div className="flex gap-2">
-              <div className="h-12 flex-1 animate-pulse rounded bg-muted" />
-              <div className="h-12 flex-1 animate-pulse rounded bg-muted" />
-              <div className="h-12 flex-1 animate-pulse rounded bg-muted" />
+          <div className="wq-ws-window">
+            <div className="wq-ws-window__bar">
+              <div className={`h-5 w-44 rounded-[6px] bg-[#e5eddc] ${pulse}`} />
+              <div
+                className={`h-11 w-64 max-w-full rounded-[10px] bg-[#e5eddc] ${pulse}`}
+              />
+            </div>
+            <div className="wq-op-console wq-op-console--window">
+              <div className="wq-ws-stage wq-ws-stage--flush">
+                <div className="grid grid-cols-6 gap-2">
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className={`h-14 rounded-[8px] border border-[#173c2d]/13 bg-[#f8f9f3] ${pulse}`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className={`h-5 w-36 rounded bg-[#e5eddc] ${pulse}`} />
+                <div className={`h-24 w-full rounded-[12px] bg-[#eff4e8] ${pulse}`} />
+                <div className="grid gap-2">
+                  <div className={`h-12 rounded-[10px] bg-[#e5eddc] ${pulse}`} />
+                  <div className={`h-12 rounded-[10px] bg-[#e5eddc] ${pulse}`} />
+                  <div className={`h-12 rounded-[10px] bg-[#e5eddc] ${pulse}`} />
+                </div>
+              </div>
             </div>
           </div>
-        </Card>
-      </div>
+        </div>
+      </section>
     </div>
   )
 }

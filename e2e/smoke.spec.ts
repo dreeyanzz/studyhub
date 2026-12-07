@@ -29,7 +29,9 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     await expect(footer.getByRole('link', { name: 'How it works' })).toHaveCount(0)
   })
 
-  test('Host signs in and lands on Manage Spaces', async ({ page }) => {
+  test('Host signs in and lands on Host Dashboard, with Add a Space on Your Spaces', async ({
+    page,
+  }) => {
     await page.goto('/login')
 
     await page.getByLabel('Email').fill('host@example.test')
@@ -37,11 +39,14 @@ test.describe('Sign-in smoke test (STORY-06)', () => {
     await page.getByRole('button', { name: 'Log in' }).click()
 
     await expect(page).toHaveURL(/\/host$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+
+    // Only Hosts are offered the create form on Your Spaces (#145).
+    await page.goto('/host/spaces')
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Manage Spaces' }),
+      page.getByRole('heading', { level: 1, name: 'Your Spaces' }),
     ).toBeVisible()
-    // Only Hosts are offered the create form (#145).
-    await expect(page.getByRole('button', { name: 'Create a Space' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add a Space' })).toBeVisible()
 
     await page.goto('/')
     await expect(page).toHaveURL(/\/host$/)

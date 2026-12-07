@@ -66,4 +66,23 @@ describe('landing page (STORY-17)', () => {
       expect(html).not.toMatch(/sandbox|illustrative|\bdemo\b|no real money|Metro Cebu/i)
     }
   })
+
+  it('aligns footer and section copy with D-101, and emits valid row/status classes', () => {
+    const html = home()
+    const foot = footer()
+
+    expect(foot).toContain('Explore Verified Spaces on the map.')
+    expect(foot).not.toContain('Browse every Space without an account.')
+    expect(foot).toMatch(/<a[^>]*href="\/login"[^>]*>Log in<\/a>/)
+    expect(foot).toMatch(/<a[^>]*href="\/register"[^>]*>Sign up<\/a>/)
+    expect(html).toContain('then log in to open a Space')
+    // No FAQ promises an Administrator contact button the reservation page does not have.
+    expect(html).not.toContain('What if a Host cannot honor my hold?')
+    expect(html).toContain('Seat S7 is on hold (Pending Payment) with 09:42 left to pay.')
+    expect(html).toContain('class="ui-win__row is-on"')
+    expect(html).toContain('class="ui-win__st is-done"')
+    expect(html).toContain('class="ui-win__st is-you"')
+    expect(html).not.toContain('ui-win__rowis-on')
+    expect(html).not.toContain('ui-win__stis-done')
+  })
 })

@@ -121,20 +121,22 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
     const hostPage = await hostContext.newPage()
 
     try {
-      await logInAs(hostPage, 'host2@example.test', '/host')
+      await logInAs(hostPage, 'host2@example.test', '/host/spaces')
       await hostPage
-        .getByRole('button', { name: 'Manage & view details for Sulok Co-working' })
+        .locator('[data-slot="card"]')
+        .filter({
+          has: hostPage.getByRole('heading', { level: 3, name: 'Sulok Co-working' }),
+        })
+        .getByRole('link')
+        .first()
         .click()
-      const deskLink = hostPage.getByRole('dialog').getByRole('link', {
-        name: 'Check-in desk for Sulok Co-working',
-      })
+      await expect(hostPage).toHaveURL(`/host/spaces/${SULOK_SPACE_ID}/occupancy`)
+      const deskLink = hostPage.getByRole('link', { name: 'Check-in desk' }).first()
       await expect(deskLink).toBeVisible()
       await expect(deskLink).toHaveAttribute(
         'href',
         `/host/spaces/${SULOK_SPACE_ID}/check-in`,
       )
-
-      await hostPage.goto(`/host/spaces/${SULOK_SPACE_ID}/occupancy`)
       const waitBadge = hostPage.getByText(/Wait:\s+(?:<\s*1\s*min|\d+\s+min\s+left)/i)
       await expect(waitBadge.first()).toBeVisible()
       await expect(hostPage.getByRole('main')).not.toContainText(
@@ -154,7 +156,9 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
       ).toBeVisible()
 
       await hostPage.goto(`/host/spaces/${SULOK_SPACE_ID}/occupancy`)
-      await expect(hostPage.getByText(/1\s*\/\s*3\s*units occupied/)).toBeVisible()
+      await expect(
+        hostPage.getByText(/1\s*\/\s*3\s*units occupied/).first(),
+      ).toBeVisible()
       await expect(
         hostPage.getByText(/Wait:\s+(?:<\s*1\s*min|\d+\s+min\s+left|expired)/i),
       ).toHaveCount(0)
@@ -171,7 +175,9 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
 
       // 6. Unit returns to Available (0/3 occupied) on Host occupancy view
       await hostPage.reload()
-      await expect(hostPage.getByText(/0\s*\/\s*3\s*units occupied/)).toBeVisible()
+      await expect(
+        hostPage.getByText(/0\s*\/\s*3\s*units occupied/).first(),
+      ).toBeVisible()
     } finally {
       await hostContext.close()
     }

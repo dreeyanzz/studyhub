@@ -1,23 +1,42 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 
-import { updateSpace } from '@/app/(dashboard)/host/actions'
 import { SpaceForm } from '@/app/(dashboard)/host/_components/space-form'
-import { SpaceSubNav } from '../_components/space-sub-nav'
-import { buttonVariants } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
+import { updateSpace } from '@/app/(dashboard)/host/actions'
+import { formatOpeningHours } from '@/lib/space/format'
 import { createClient } from '@/lib/supabase/server'
-import { cn } from '@/lib/utils'
 import { parseIntervalToMinutes } from '@/lib/validation/reservation'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-export const metadata: Metadata = { title: 'Edit Space' }
+import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
+
+export const metadata: Metadata = {
+  title: 'Edit Space',
+  description:
+    'Update your Worq Space identity, daily operating hours, wait window limit, pricing tier, and map pin.',
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#f8f9f3',
+}
+
+function statusTone(status: string): 'verified' | 'pending' | 'attention' | 'neutral' {
+  if (status === 'verified') return 'verified'
+  if (status === 'pending') return 'pending'
+  if (status === 'rejected' || status === 'taken_down') return 'attention'
+  return 'neutral'
+}
 
 /**
- * Edit one of the signed-in Host's own Spaces (STORY-05 design §1.3 and §3.1). A
- * malformed id, a missing Space and another Host's Space all get the same not-found
+ * Edit one of the signed-in Host's own Spaces (STORY-05 design §1.3 and §3.1, STORY-17).
+ * A malformed id, a missing Space and another Host's Space all get the same not-found
  * page, so the page never confirms that someone else's Space exists.
  */
 export default async function EditSpacePage({
@@ -46,77 +65,76 @@ export default async function EditSpacePage({
     .maybeSingle()
   if (!space) notFound()
 
-  return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-            <li>
-              <Link
-                href="/host"
-                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
-              >
-                Your Spaces
-              </Link>
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li className="wrap-anywhere">
-              {space.name}
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li aria-current="page">Edit Space</li>
-          </ol>
-        </nav>
+  const status = statusBadges[space.status]
+  const waitMinutes = parseIntervalToMinutes(space.max_wait_window)
+  const hoursLabel = formatOpeningHours(space.opens_at, space.closes_at)
 
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl space-y-1">
-            <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              Edit Space
-            </h1>
-            {/* V6 and V4 (STORY-20 design §3, D-079). The form also warns before such a
-                save, and this line says it even without JavaScript. */}
-            <p className="text-sm wrap-anywhere text-muted-foreground">
+  // One workspace (Luke's #496 order): header and section links, then the form in the first screen.
+  // The configuration tiles and the "Profile fields configured" bar are gone.
+  return (
+    <section
+      id="edit-overview"
+      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
+      data-enter
+      aria-labelledby="edit-page-title"
+    >
+      <div className="wrap wq-op-hero__wrap">
+        <SpaceWorkspaceHeader
+          spaceId={space.id}
+          spaceName={space.name}
+          crumb="Edit details"
+          current="edit"
+          titleId="edit-page-title"
+          title="Edit Space"
+          badge={
+            <span className="wq-hs-status" data-tone={statusTone(space.status)}>
+              <span className="wq-hs-status-dot" aria-hidden="true" />
+              <span>{status.label}</span>
+            </span>
+          }
+          lead={
+            // V6 and V4 (STORY-20 design §3, D-079). The form also warns before such a save,
+            // and this line says it even without JavaScript.
+            <>
+              {space.name} ·{' '}
+              {hoursLabel.startsWith('Open') ? hoursLabel : `Open ${hoursLabel}`} with a{' '}
+              {waitMinutes} min wait window.{' '}
               {space.status === 'verified'
                 ? "Changing this Space's name, address, or map pin sends it back to Pending verification. Other edits keep it Verified."
-                : `Saving changes to ${space.name} doesn't change its Verification status.`}
-            </p>
-          </div>
-          <Link
-            href="/host"
-            className={cn(
-              buttonVariants({ variant: 'outline' }),
-              'h-auto min-h-12 max-w-full min-w-12 shrink gap-2 rounded-full border-border/80 bg-card px-4 py-2 text-sm font-medium whitespace-normal text-foreground shadow-2xs transition-colors hover:border-primary/45 hover:bg-surface-subtle',
-            )}
-          >
-            <ArrowLeft className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>Back to Spaces</span>
-          </Link>
-        </div>
+                : "Saving changes doesn't change its Verification status."}
+            </>
+          }
+          actions={
+            <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
+              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+              <span>Back to Spaces</span>
+            </Link>
+          }
+        />
+
+        <h2 id="edit-workspace-heading" className="sr-only">
+          Space details, schedule, and location pin
+        </h2>
+        <SpaceForm
+          mode="edit"
+          action={updateSpace}
+          spaceId={space.id}
+          spaceStatus={space.status}
+          initialValues={{
+            name: space.name,
+            description: space.description ?? '',
+            address: space.address,
+            // Postgres returns HH:mm:ss, and a time input takes HH:mm.
+            opensAt: space.opens_at.slice(0, 5),
+            closesAt: space.closes_at.slice(0, 5),
+            maxWaitWindowMinutes: String(waitMinutes),
+            // A Space with no pin shows two empty fields (STORY-08 design §3).
+            latitude: space.latitude === null ? '' : String(space.latitude),
+            longitude: space.longitude === null ? '' : String(space.longitude),
+            priceTier: space.price_tier,
+          }}
+        />
       </div>
-      <SpaceSubNav spaceId={space.id} current="edit" />
-      <Card className="max-w-2xl rounded-3xl shadow-card">
-        <CardContent className="pt-6">
-          <SpaceForm
-            mode="edit"
-            action={updateSpace}
-            spaceId={space.id}
-            spaceStatus={space.status}
-            initialValues={{
-              name: space.name,
-              description: space.description ?? '',
-              address: space.address,
-              // Postgres returns HH:mm:ss, and a time input takes HH:mm.
-              opensAt: space.opens_at.slice(0, 5),
-              closesAt: space.closes_at.slice(0, 5),
-              maxWaitWindowMinutes: String(parseIntervalToMinutes(space.max_wait_window)),
-              // A Space with no pin shows two empty fields (STORY-08 design §3).
-              latitude: space.latitude === null ? '' : String(space.latitude),
-              longitude: space.longitude === null ? '' : String(space.longitude),
-              priceTier: space.price_tier,
-            }}
-          />
-        </CardContent>
-      </Card>
-    </div>
+    </section>
   )
 }

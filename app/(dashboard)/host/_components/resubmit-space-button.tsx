@@ -3,7 +3,6 @@
 import { useActionState, type FormEvent } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 
 import { resubmitSpaceAction } from '../actions'
 
@@ -37,21 +36,26 @@ export function ResubmitSpaceButton({
       <input type="hidden" name="spaceId" value={spaceId} />
       {/* Hidden while a new attempt runs, so a repeated message is announced again. */}
       {!pending && state.formError ? (
-        <Alert variant="destructive">
-          <AlertDescription>{state.formError}</AlertDescription>
+        <Alert
+          variant="destructive"
+          className="rounded-[12px] border border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12]"
+        >
+          <AlertDescription className="text-[14px] text-[#7a1a12]">
+            {state.formError}
+          </AlertDescription>
         </Alert>
       ) : null}
       <div>
-        <Button
+        <button
           type="submit"
           disabled={pending}
-          focusableWhenDisabled
           aria-busy={pending || undefined}
+          className="wq-hs-btn wq-hs-btn--primary"
         >
-          {pending ? 'Resubmitting...' : 'Resubmit'}
+          {pending ? 'Resubmitting…' : 'Resubmit'}
           {/* The hidden name tells one card's Resubmit from another's (design §3). */}
           <span className="sr-only"> {spaceName}</span>
-        </Button>
+        </button>
       </div>
     </form>
   )

@@ -2,13 +2,12 @@
 
 import Link from 'next/link'
 import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react'
+import { AlertTriangle, Building2, Clock, MapPin, Save } from 'lucide-react'
 import { z } from 'zod'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Database } from '@/lib/supabase/database.types'
-import { cn } from '@/lib/utils'
 import { WAIT_WINDOW_OPTIONS } from '@/lib/validation/reservation'
 import type { PriceTier } from '@/lib/validation/search'
 import {
@@ -19,6 +18,7 @@ import {
 } from '@/lib/validation/space'
 
 import type { SpaceFormState, SpaceFormValues } from '../actions'
+import { HostMotionStack, HostMotionTile } from './host-motion'
 import { MapPinPicker } from './map-pin-picker'
 import { SpaceFormField } from './space-form-field'
 import { VerifiedEditWarningDialog } from './verified-edit-warning-dialog'
@@ -63,15 +63,6 @@ export function identityFieldsChanged(
   )
 }
 
-// The Input primitive's look, for the one multi-line field. STORY-02 ships no
-// Textarea, and this story does not add one (design §0).
-const textareaClassName =
-  'min-h-32 w-full min-w-0 rounded-xl border border-input/90 bg-card px-3.5 py-2.5 text-base shadow-2xs transition-colors outline-none placeholder:text-muted-foreground hover:border-primary/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive md:text-sm'
-
-// A native select styled like STORY-02's Input for the wait window picker (design §3).
-const selectClassName =
-  'h-12 w-full min-w-0 rounded-xl border border-input/90 bg-card px-3.5 py-2 text-base shadow-2xs transition-colors outline-none hover:border-primary/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive md:text-sm'
-
 // The four price tiers, in order, with the words Seekers see on pins and cards
 // (STORY-08 design §3). One per Space, so a radio group rather than checkboxes.
 const priceTierOptions: { value: PriceTier; label: string }[] = [
@@ -89,9 +80,11 @@ const createDefaults: SpaceFormValues = {
 }
 
 /**
- * The create and edit form for a Space (STORY-05 design §3.3). spaceSchema runs here
- * before the Server Action, which runs it again. Without JavaScript the form still
- * posts, and the action's checks and RLS still apply.
+ * The create and edit form for a Space (STORY-05 design §3.3, STORY-17).
+ * Organizes settings into three scannable Worq panels: Core identity, Operating
+ * hours & pricing tier, and Location pin. spaceSchema runs here before the Server
+ * Action, which runs it again. Without JavaScript the form still posts, and the
+ * action's checks and RLS still apply.
  */
 export function SpaceForm(props: SpaceFormProps) {
   const [state, formAction, pending] = useActionState(props.action, {})
@@ -180,6 +173,17 @@ export function SpaceForm(props: SpaceFormProps) {
       ? undefined
       : state.formError
   const creating = props.mode === 'create'
+  const descriptionLength = (values.description ?? '').length
+
+  const willReverify =
+    props.mode === 'edit' &&
+    props.spaceStatus === 'verified' &&
+    identityFieldsChanged(props.initialValues, {
+      name: (values.name ?? '').trim(),
+      address: (values.address ?? '').trim(),
+      latitude: savedCoordinate(values.latitude),
+      longitude: savedCoordinate(values.longitude),
+    })
 
   return (
     <form
@@ -187,197 +191,322 @@ export function SpaceForm(props: SpaceFormProps) {
       action={formAction}
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-5"
+      className="min-w-0"
     >
-      {formError && (
-        <Alert variant="destructive">
-          <AlertDescription>{formError}</AlertDescription>
-        </Alert>
-      )}
       {props.mode === 'edit' && (
         <input type="hidden" name="spaceId" value={props.spaceId} />
       )}
-      <SpaceFormField name="name" label="Space name" errors={errors.name}>
-        {(control) => (
-          <Input
-            {...control}
-            {...bind('name')}
-            type="text"
-            autoComplete="organization"
-            required
-            maxLength={100}
-          />
-        )}
-      </SpaceFormField>
-      <SpaceFormField name="address" label="Address" errors={errors.address}>
-        {(control) => (
-          <Input
-            {...control}
-            {...bind('address')}
-            type="text"
-            autoComplete="street-address"
-            required
-            maxLength={200}
-          />
-        )}
-      </SpaceFormField>
-      <SpaceFormField
-        name="description"
-        label="Description"
-        hint="Optional, up to 2,000 characters."
-        errors={errors.description}
-      >
-        {(control) => (
-          <textarea
-            {...control}
-            {...bind('description')}
-            rows={4}
-            maxLength={2000}
-            className={textareaClassName}
-          />
-        )}
-      </SpaceFormField>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <SpaceFormField
-          name="opensAt"
-          label="Opening time"
-          hint="The same hours apply every day."
-          errors={errors.opensAt}
-        >
-          {(control) => <Input {...control} {...bind('opensAt')} type="time" required />}
-        </SpaceFormField>
-        {/* D-027: no rule compares the two times, so the hint explains both cases. */}
-        <SpaceFormField
-          name="closesAt"
-          label="Closing time"
-          hint="If you close after midnight, pick a time earlier than the opening time. For 24 hours, use the same time for both."
-          errors={errors.closesAt}
-        >
-          {(control) => <Input {...control} {...bind('closesAt')} type="time" required />}
-        </SpaceFormField>
-      </div>
-      <SpaceFormField
-        name="maxWaitWindowMinutes"
-        label="Longest wait window"
-        hint="Seekers can ask you to keep a paid unit for up to this long while they travel."
-        errors={errors.maxWaitWindowMinutes}
-      >
-        {(control) => (
-          <select
-            {...control}
-            {...bind('maxWaitWindowMinutes')}
-            className={selectClassName}
+
+      <HostMotionStack className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5 sm:gap-5">
+        {formError && (
+          <Alert
+            variant="destructive"
+            className="rounded-[14px] border border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12] shadow-none"
           >
-            {WAIT_WINDOW_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            <AlertDescription className="text-[15px] font-medium text-[#7a1a12]">
+              {formError}
+            </AlertDescription>
+          </Alert>
         )}
-      </SpaceFormField>
-      {/* One tier per Space (STORY-08 design §3). ARIA puts the invalid state on the
-          radiogroup, not on each radio (as in RegisterForm). tabIndex={-1} allows
-          the error-focus effect to programmatically focus the fieldset if invalid. */}
-      <fieldset
-        role="radiogroup"
-        tabIndex={-1}
-        aria-labelledby="space-priceTier-legend"
-        aria-invalid={errors.priceTier?.[0] ? true : undefined}
-        aria-describedby={
-          ['space-priceTier-hint', errors.priceTier?.[0] && 'space-priceTier-error']
-            .filter(Boolean)
-            .join(' ') || undefined
-        }
-        className="flex flex-col gap-2 outline-none"
-      >
-        <legend
-          id="space-priceTier-legend"
-          className="mb-2 text-sm leading-none font-medium"
-        >
-          Price tier
-        </legend>
-        {/* Columns are at least 8.5rem wide, so they grow with the text: with text at
-            200% on a 360 px screen the tiers stack one per row, where two fixed columns
-            pushed "Premium" past the Card's edge (#373). At 100% text there are two
-            columns at 360 px, three from 490 px and four from 650 px. */}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
-          {priceTierOptions.map((option) => (
-            <label
-              key={option.value}
-              className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-input/90 bg-surface-subtle/60 px-3.5 text-sm font-medium shadow-2xs transition-colors hover:border-primary/45 has-checked:border-primary has-checked:bg-accent/70 has-focus-visible:ring-3 has-focus-visible:ring-ring"
-            >
-              <input
-                type="radio"
-                name="priceTier"
-                value={option.value}
-                checked={values.priceTier === option.value}
-                onChange={(event) =>
-                  setValues((current) => ({ ...current, priceTier: event.target.value }))
+
+        {/* Row 1: Space identity (6 cols) + Operating hours & pricing tier (6 cols) */}
+        <div className="wq-st-grid-2">
+          <HostMotionTile className="card wq-hs-panel flex min-w-0 flex-col gap-2.5 p-3.5 sm:gap-4 sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-0.5">
+                <h3 className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                  Space profile identity
+                </h3>
+                <p className="hidden text-[14px] text-[#3c4d41] sm:block">
+                  Name, street address, and public Space description.
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#215c3f]/22 bg-[#eff4e8] text-[#215c3f]"
+              >
+                <Building2 className="size-4.5" />
+              </span>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-2.5 sm:gap-3.5">
+              <SpaceFormField name="name" label="Space name" errors={errors.name}>
+                {(control) => (
+                  <Input
+                    {...control}
+                    {...bind('name')}
+                    type="text"
+                    autoComplete="name"
+                    required
+                    maxLength={100}
+                    className="wq-st-input shadow-none"
+                  />
+                )}
+              </SpaceFormField>
+
+              <SpaceFormField name="address" label="Address" errors={errors.address}>
+                {(control) => (
+                  <Input
+                    {...control}
+                    {...bind('address')}
+                    type="text"
+                    autoComplete="street-address"
+                    required
+                    maxLength={200}
+                    className="wq-st-input shadow-none"
+                  />
+                )}
+              </SpaceFormField>
+
+              <SpaceFormField
+                name="description"
+                label="Description"
+                hint={`Optional, up to 2,000 characters (${descriptionLength.toLocaleString()} / 2,000).`}
+                errors={errors.description}
+              >
+                {(control) => (
+                  <textarea
+                    {...control}
+                    {...bind('description')}
+                    rows={3}
+                    maxLength={2000}
+                    className="wq-st-textarea"
+                  />
+                )}
+              </SpaceFormField>
+            </div>
+          </HostMotionTile>
+
+          <HostMotionTile className="card wq-hs-panel flex min-w-0 flex-col gap-2.5 p-3.5 sm:gap-4 sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-0.5">
+                <h3 className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                  Hours and pricing tier
+                </h3>
+                <p className="hidden text-[14px] text-[#3c4d41] sm:block">
+                  Daily operating window, travel hold limit, and discovery price tier.
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#215c3f]/22 bg-[#eff4e8] text-[#215c3f]"
+              >
+                <Clock className="size-4.5" />
+              </span>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-2 sm:gap-3.5">
+              <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3.5">
+                <SpaceFormField
+                  name="opensAt"
+                  label="Opening time"
+                  hint="The same hours apply every day."
+                  errors={errors.opensAt}
+                >
+                  {(control) => (
+                    <Input
+                      {...control}
+                      {...bind('opensAt')}
+                      type="time"
+                      required
+                      className="wq-st-input shadow-none"
+                    />
+                  )}
+                </SpaceFormField>
+                {/* D-027: no rule compares the two times, so the hint explains both cases. */}
+                <SpaceFormField
+                  name="closesAt"
+                  label="Closing time"
+                  hint="Pick earlier than opening for after midnight, or match both for 24 hours."
+                  errors={errors.closesAt}
+                >
+                  {(control) => (
+                    <Input
+                      {...control}
+                      {...bind('closesAt')}
+                      type="time"
+                      required
+                      className="wq-st-input shadow-none"
+                    />
+                  )}
+                </SpaceFormField>
+              </div>
+
+              <SpaceFormField
+                name="maxWaitWindowMinutes"
+                label="Longest wait window"
+                hint="Seekers can ask you to keep a paid unit for up to this long while they travel."
+                errors={errors.maxWaitWindowMinutes}
+              >
+                {(control) => (
+                  <select
+                    {...control}
+                    {...bind('maxWaitWindowMinutes')}
+                    className="wq-st-select"
+                  >
+                    {WAIT_WINDOW_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </SpaceFormField>
+
+              {/* One tier per Space (STORY-08 design §3). ARIA puts the invalid state on the
+                  radiogroup, not on each radio (as in RegisterForm). tabIndex={-1} allows
+                  the error-focus effect to programmatically focus the fieldset if invalid. */}
+              <fieldset
+                role="radiogroup"
+                tabIndex={-1}
+                aria-labelledby="space-priceTier-legend"
+                aria-invalid={errors.priceTier?.[0] ? true : undefined}
+                aria-describedby={
+                  [
+                    'space-priceTier-hint',
+                    errors.priceTier?.[0] && 'space-priceTier-error',
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || undefined
                 }
-                className="size-4 accent-primary"
-              />
-              {option.label}
-            </label>
-          ))}
+                className="flex min-w-0 flex-col gap-2 outline-none"
+              >
+                <legend
+                  id="space-priceTier-legend"
+                  className="mb-1 text-[14px] leading-snug font-semibold text-[#173c2d]"
+                >
+                  Price tier
+                </legend>
+                {/* Columns are at least 8.5rem wide, so they grow with the text: with text at
+                    200% on a 360 px screen the tiers stack one per row (#373). */}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]">
+                  {priceTierOptions.map((option) => (
+                    <label
+                      key={option.value}
+                      data-selected={values.priceTier === option.value}
+                      className="wq-st-chip items-center text-[14px] font-medium"
+                    >
+                      <input
+                        type="radio"
+                        name="priceTier"
+                        value={option.value}
+                        checked={values.priceTier === option.value}
+                        onChange={(event) =>
+                          setValues((current) => ({
+                            ...current,
+                            priceTier: event.target.value,
+                          }))
+                        }
+                        className="size-4 shrink-0 accent-[#215c3f]"
+                      />
+                      {option.label}
+                    </label>
+                  ))}
+                </div>
+                <p id="space-priceTier-hint" className="text-[14px] text-[#3c4d41]">
+                  Seekers see this on your map pin and can filter by it.
+                </p>
+                {errors.priceTier?.[0] && (
+                  <p
+                    id="space-priceTier-error"
+                    className="text-[14px] font-medium text-[#7a1a12]"
+                  >
+                    {errors.priceTier[0]}
+                  </p>
+                )}
+              </fieldset>
+            </div>
+          </HostMotionTile>
         </div>
-        <p id="space-priceTier-hint" className="text-sm text-muted-foreground">
-          Seekers see this on your map pin and can filter by it.
-        </p>
-        {errors.priceTier?.[0] && (
-          <p id="space-priceTier-error" className="text-sm text-destructive">
-            {errors.priceTier[0]}
-          </p>
-        )}
-      </fieldset>
-      {/* The map pin (STORY-08 design §3). Optional, but both or neither: the schema
-          refuses one coordinate on its own. A Space with no pin is left off the map. */}
-      <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="mb-2 text-sm leading-none font-medium">Map pin</legend>
-        <p className="text-sm text-muted-foreground">
-          Optional. Click the map to drop a pin. Without one, Seekers can&apos;t find your
-          Space.
-        </p>
-        <MapPinPicker
-          latitude={values.latitude ?? ''}
-          longitude={values.longitude ?? ''}
-          onChange={({ latitude, longitude }) =>
-            setValues((current) => ({ ...current, latitude, longitude }))
-          }
-          latitudeErrors={errors.latitude}
-          longitudeErrors={errors.longitude}
-          disabled={pending}
-        />
-      </fieldset>
-      <div className="flex flex-wrap gap-3 pt-2">
-        <Button
-          ref={submitRef}
-          type="submit"
-          variant="brass"
-          disabled={pending}
-          focusableWhenDisabled
-          className="h-auto min-h-12 rounded-full px-6 py-2.5 font-semibold"
-        >
-          {creating
-            ? pending
-              ? 'Creating Space…'
-              : 'Create Space'
-            : pending
-              ? 'Saving changes…'
-              : 'Save changes'}
-        </Button>
-        {!creating && (
-          <Link
-            href="/host"
-            className={cn(
-              buttonVariants({ variant: 'outline' }),
-              'h-auto min-h-12 rounded-full px-5 py-2.5',
+
+        {/* Row 2: Full-width Location pin panel */}
+        <HostMotionTile className="card wq-hs-panel min-w-0 p-3.5 sm:p-5">
+          {/* The map pin (STORY-08 design §3). Optional, but both or neither: the schema
+              refuses one coordinate on its own. A Space with no pin is left off the map. */}
+          <div data-ui="map-pin-panel" className="min-w-0">
+            <fieldset className="flex min-w-0 flex-col gap-2.5 sm:gap-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-0.5">
+                  <legend className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                    Map pin
+                  </legend>
+                  <p className="hidden text-[14px] text-[#3c4d41] sm:block">
+                    Optional. Click the map or drag the pin to place your Space on the
+                    discovery map. Without one, Seekers can&apos;t find your Space.
+                  </p>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#215c3f]/22 bg-[#eff4e8] text-[#215c3f]"
+                >
+                  <MapPin className="size-4.5" />
+                </span>
+              </div>
+
+              <MapPinPicker
+                latitude={values.latitude ?? ''}
+                longitude={values.longitude ?? ''}
+                onChange={({ latitude, longitude }) =>
+                  setValues((current) => ({ ...current, latitude, longitude }))
+                }
+                latitudeErrors={errors.latitude}
+                longitudeErrors={errors.longitude}
+                disabled={pending}
+              />
+            </fieldset>
+          </div>
+        </HostMotionTile>
+
+        {/* Bottom Save Action Bar */}
+        <HostMotionTile className="flex min-w-0 flex-wrap items-center justify-between gap-3 pt-1 sm:gap-4">
+          <div className="hidden min-w-0 flex-1 sm:block">
+            {willReverify ? (
+              <p className="inline-flex items-center gap-2 text-[14px] font-medium text-[#45360b]">
+                <AlertTriangle
+                  className="size-4 shrink-0 text-[#b79248]"
+                  aria-hidden="true"
+                />
+                <span>
+                  Name, address, or map pin changed. Saving prompts for re-verification
+                  confirmation.
+                </span>
+              </p>
+            ) : (
+              <p className="text-[14px] text-[#3c4d41]">
+                {creating
+                  ? 'New Spaces enter Pending verification before appearing on the discovery map.'
+                  : 'All edits validate before saving. Existing Seeker holds stay untouched.'}
+              </p>
             )}
-          >
-            Cancel
-          </Link>
-        )}
-      </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {!creating && (
+              <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
+                Cancel
+              </Link>
+            )}
+            <button
+              ref={submitRef}
+              type="submit"
+              disabled={pending}
+              className="wq-hs-btn wq-hs-btn--primary"
+            >
+              <Save className="size-4 shrink-0" aria-hidden="true" />
+              <span>
+                {creating
+                  ? pending
+                    ? 'Creating Space…'
+                    : 'Create Space'
+                  : pending
+                    ? 'Saving changes…'
+                    : 'Save changes'}
+              </span>
+            </button>
+          </div>
+        </HostMotionTile>
+      </HostMotionStack>
+
       {props.mode === 'edit' && props.spaceStatus === 'verified' && (
         <VerifiedEditWarningDialog
           open={warningOpen}

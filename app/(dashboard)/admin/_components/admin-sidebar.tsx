@@ -135,12 +135,7 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
         {/* Portal Notifications */}
         {isCollapsed ? (
           <div className="flex justify-center py-0.5">
-            <NotificationBell
-              items={notifications}
-              portalKey="admin"
-              align="left"
-              compact
-            />
+            <NotificationBell items={notifications} portalKey="admin" align="left" />
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-white/12 bg-white/6 px-3 py-1.5">

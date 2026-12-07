@@ -85,6 +85,7 @@ export function ReviewForm({
   const remainingChars = Math.max(0, REVIEW_COMMENT_MAX_LENGTH - comment.length)
   const commentId = `${prefix}-comment`
   const commentCountId = `${prefix}-comment-count`
+  const commentErrorId = `${prefix}-comment-error`
   const submitLabel = mode === 'create' ? 'Post review' : 'Save changes'
 
   return (
@@ -187,7 +188,11 @@ export function ReviewForm({
           value={comment}
           disabled={isPending}
           onChange={(event) => setComment(event.target.value)}
-          aria-describedby={commentCountId}
+          aria-describedby={
+            state.fieldErrors?.comment
+              ? `${commentCountId} ${commentErrorId}`
+              : commentCountId
+          }
           aria-invalid={state.fieldErrors?.comment ? 'true' : undefined}
           placeholder="Share how quiet, reliable, clean, and comfortable the Space felt."
           className="min-h-24 w-full rounded-2xl border border-input/90 bg-card px-4 py-3 text-sm text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground hover:border-primary/40 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:opacity-50"
@@ -197,7 +202,9 @@ export function ReviewForm({
             {remainingChars} / {REVIEW_COMMENT_MAX_LENGTH} characters remaining
           </p>
           {state.fieldErrors?.comment && (
-            <p className="text-sm text-destructive">{state.fieldErrors.comment}</p>
+            <p id={commentErrorId} className="text-sm text-destructive">
+              {state.fieldErrors.comment}
+            </p>
           )}
         </div>
       </div>

@@ -108,13 +108,30 @@ export function SpacePhotosProvider({
     if (!dialog) return
     if (openIndex !== null && !dialog.open) dialog.showModal()
     if (openIndex === null && dialog.open) dialog.close()
+
+    const handleBackdropClick = (event: MouseEvent) => {
+      if (event.target === dialog) setOpenIndex(null)
+    }
+    dialog.addEventListener('click', handleBackdropClick)
+    return () => {
+      dialog.removeEventListener('click', handleBackdropClick)
+    }
   }, [openIndex])
 
   const current = openIndex === null ? null : photos[openIndex]
 
   return (
     <SpacePhotosContext.Provider
-      value={{ spaceId, spaceName, tagIds, photos, backdrop, index, show, openViewer }}
+      value={{
+        spaceId,
+        spaceName,
+        tagIds,
+        photos,
+        backdrop,
+        index,
+        show,
+        openViewer,
+      }}
     >
       <MotionConfig reducedMotion="user">
         {children}
@@ -259,6 +276,7 @@ export function SpacePhotoBackdrop() {
               src={photo.url}
               alt=""
               fill
+              priority={i === 0}
               sizes="100vw"
               className="sp-backdrop__img"
             />

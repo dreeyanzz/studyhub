@@ -118,7 +118,7 @@ describe('holdUnit (R1, design §3)', () => {
   it('refuses a wait window that is not one of the steps, before any database call', async () => {
     holdAnswers({ data: null, error: null })
     expect(await landing(holdUnit(form({ waitWindowMinutes: '20' })))).toBe(
-      `${profile}?refused=error`,
+      `${profile}?refused=error#seats`,
     )
     expect(supabase.rpc).not.toHaveBeenCalled()
   })
@@ -130,14 +130,14 @@ describe('holdUnit (R1, design §3)', () => {
   it('keeps the accessible list view through a refusal (SRS §3.2.2)', async () => {
     holdAnswers({ data: null, error: { code: 'P0001', hint: 'unit_not_available' } })
     expect(await landing(holdUnit(form({ view: 'list' })))).toBe(
-      `${profile}?view=list&unit=${unitId}&refused=unit_not_available`,
+      `${profile}?view=list&unit=${unitId}&refused=unit_not_available#seats`,
     )
     expect(await landing(holdUnit(form({ view: 'list', waitWindowMinutes: '20' })))).toBe(
-      `${profile}?view=list&refused=error`,
+      `${profile}?view=list&refused=error#seats`,
     )
     // Anything else is the default grid, and never reaches the URL.
     expect(await landing(holdUnit(form({ view: '"><script>' })))).toBe(
-      `${profile}?unit=${unitId}&refused=unit_not_available`,
+      `${profile}?unit=${unitId}&refused=unit_not_available#seats`,
     )
   })
 
@@ -153,7 +153,7 @@ describe('holdUnit (R1, design §3)', () => {
     for (const [error, reason] of cases) {
       holdAnswers({ data: null, error })
       expect(await landing(holdUnit(form()))).toBe(
-        `${profile}?unit=${unitId}&refused=${reason}`,
+        `${profile}?unit=${unitId}&refused=${reason}#seats`,
       )
     }
   })

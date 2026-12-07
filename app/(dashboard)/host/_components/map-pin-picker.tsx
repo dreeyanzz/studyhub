@@ -4,7 +4,6 @@ import type * as LeafletType from 'leaflet'
 import { ChevronDown, Crosshair, MapPin, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
@@ -133,13 +132,23 @@ export function MapPinPicker({
         center: initialCenter,
         zoom: initialZoom,
         zoomControl: true,
+        fadeAnimation: false,
       })
 
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution:
           '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
         maxZoom: 19,
-      }).addTo(map)
+        keepBuffer: 0,
+      })
+      tiles.on('tileloadstart', (ev: LeafletType.TileEvent) => {
+        const img = ev.tile
+        if (img instanceof HTMLImageElement) {
+          img.width = 256
+          img.height = 256
+        }
+      })
+      tiles.addTo(map)
 
       map.on('click', (event: LeafletType.LeafletMouseEvent) => {
         if (disabledRef.current) return
@@ -269,62 +278,64 @@ export function MapPinPicker({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-2.5 sm:gap-3.5">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div
           role="status"
           aria-live="polite"
-          className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-2xl border border-border/80 bg-surface-subtle/80 px-3.5 py-1.5 text-xs font-medium text-foreground"
+          data-tone={parsed ? 'verified' : 'neutral'}
+          className="wq-hs-status wq-hs-status--wrap max-w-full"
         >
-          <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <MapPin className="size-3.5 shrink-0 text-[#215c3f]" aria-hidden="true" />
           {parsed ? (
             <span className="min-w-0 font-mono wrap-anywhere tabular-nums">
               Pin placed: {formatCoordinate(parsed[0])}, {formatCoordinate(parsed[1])}
             </span>
           ) : (
-            <span className="min-w-0 wrap-anywhere text-muted-foreground">
+            <span className="min-w-0 wrap-anywhere">
               No pin placed yet — click the map to drop one
             </span>
           )}
         </div>
-        <div className="flex max-w-full flex-wrap items-center gap-2">
-          <Button
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          <button
             type="button"
-            variant="outline"
             disabled={disabled || locating}
             onClick={handleUseMyLocation}
-            className="h-auto min-h-12 max-w-full gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal"
+            className="wq-hs-btn wq-hs-btn--outline text-[14px]"
           >
-            <Crosshair className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <Crosshair className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
             <span>{locating ? 'Locating…' : 'Use my location'}</span>
-          </Button>
+          </button>
           {hasAnyValue && (
-            <Button
+            <button
               type="button"
-              variant="outline"
               disabled={disabled}
               onClick={handleClearPin}
-              className="h-auto min-h-12 max-w-full gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="wq-hs-btn wq-hs-btn--outline text-[14px]"
             >
-              <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <Trash2 className="size-4 shrink-0 text-[#7a1a12]" aria-hidden="true" />
               <span>Clear pin</span>
-            </Button>
+            </button>
           )}
         </div>
       </div>
 
       {geoError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-[14px] font-medium text-[#7a1a12]">
           {geoError}
         </p>
       )}
 
-      <div className="relative isolate z-0 w-full max-w-full overflow-hidden rounded-2xl border border-border/90 bg-surface-subtle shadow-2xs">
+      <div
+        data-ui="map-pin-canvas"
+        className="relative isolate z-0 w-full max-w-full overflow-hidden rounded-[14px] border border-[#173c2d]/16 bg-[#eff4e8]"
+      >
         <div
           ref={containerRef}
           data-testid="map-pin-picker-container"
           className={cn(
-            'h-[320px] w-full sm:h-[360px]',
+            'h-[140px] w-full sm:h-[380px]',
             disabled && 'pointer-events-none opacity-60',
           )}
         />
@@ -335,16 +346,16 @@ export function MapPinPicker({
         onToggle={(event) => {
           setManualOpen((event.currentTarget as HTMLDetailsElement).open)
         }}
-        className="group min-w-0 rounded-xl border border-border/80 bg-surface-subtle/40 px-4 py-1"
+        className="group min-w-0 rounded-[12px] border border-[#173c2d]/14 bg-[#f8f9f3] px-4 py-1"
       >
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-foreground select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-[14px] font-semibold text-[#173c2d] select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] [&::-webkit-details-marker]:hidden">
           <span className="min-w-0 wrap-anywhere">Enter coordinates manually</span>
           <ChevronDown
-            className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            className="size-4 shrink-0 text-[#3c4d41] transition-transform group-open:rotate-180"
             aria-hidden="true"
           />
         </summary>
-        <div className="grid gap-5 pt-2 pb-3 sm:grid-cols-2">
+        <div className="grid gap-4 pt-2 pb-4 sm:grid-cols-2">
           <SpaceFormField
             name="latitude"
             label="Latitude"
@@ -361,6 +372,7 @@ export function MapPinPicker({
                 }
                 type="text"
                 inputMode="decimal"
+                className="wq-st-input shadow-none"
               />
             )}
           </SpaceFormField>
@@ -380,6 +392,7 @@ export function MapPinPicker({
                 }
                 type="text"
                 inputMode="decimal"
+                className="wq-st-input shadow-none"
               />
             )}
           </SpaceFormField>

@@ -1,5 +1,7 @@
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import { ReviewRating } from '@/components/review/review-rating'
 import { SpaceAvatar } from '@/components/space/space-avatar'
 import { formatPeso } from '@/lib/reservations/format'
 import { formatOpeningHours, type SpaceOperatingStatus } from '@/lib/space/format'
@@ -32,6 +34,8 @@ export interface SpaceProfileHeaderProps {
   /** Optional square Space profile picture/logo URL (space-avatars bucket). */
   avatarUrl?: string | null
   operatingStatus: SpaceOperatingStatus
+  /** Community rating summary surfaced directly in the hero. */
+  reviewSummary?: { avgOverall: number | null; reviewCount: number } | null
   /** Reservation hold fee in centavos (D-049), shown up front before a unit is picked. */
   holdFeeAmount?: number | null
   /** Minutes the Seeker has to pay once a hold starts (D-049). */
@@ -55,6 +59,7 @@ export function SpaceProfileHeader({
   space,
   avatarUrl = null,
   operatingStatus,
+  reviewSummary = null,
   holdFeeAmount = null,
   paymentWindowMinutes = null,
   photos = [],
@@ -84,7 +89,10 @@ export function SpaceProfileHeader({
         <div className="wrap">
           <div className="sp-hero__grid grid">
             <div className="span-6 sp-hero__text">
-              <div className="mb-3 flex flex-wrap items-center gap-3.5">
+              <Link href="/spaces" className="sp-hero__back">
+                <span aria-hidden="true">←</span> All spaces
+              </Link>
+              <div className="sp-hero__identity">
                 <SpaceAvatar
                   spaceId={space.id}
                   spaceName={space.name}
@@ -93,7 +101,7 @@ export function SpaceProfileHeader({
                   tone="inverse"
                 />
                 <p
-                  className="hero-notice sp-status m-0"
+                  className="hero-notice sp-status"
                   data-open={operatingStatus.isOpen ? 'true' : 'false'}
                 >
                   <span aria-hidden="true" className="sp-status__dot" />
@@ -107,6 +115,15 @@ export function SpaceProfileHeader({
                 <span className="sp-hero__name">{space.name}</span>
               </h1>
               <p className="hero__lead">{lead}</p>
+              {reviewSummary && reviewSummary.reviewCount > 0 ? (
+                <div className="sp-hero__meta-pills">
+                  <ReviewRating
+                    average={reviewSummary.avgOverall}
+                    count={reviewSummary.reviewCount}
+                    className="sp-hero__rating-pill"
+                  />
+                </div>
+              ) : null}
               <p className="sp-hero__where">
                 {space.address}
                 <span className="muted">

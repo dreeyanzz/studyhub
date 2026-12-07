@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button, buttonVariants } from '@/components/ui/button'
 import {
   describeCell,
   findFirstAvailableCell,
@@ -14,8 +13,8 @@ import {
   nextSuggestedLabel,
   type SeatMapZone,
 } from '@/lib/seat-map/grid'
-import { cn } from '@/lib/utils'
 
+import { HostStateMark } from '../../_components/host-spatial-grid'
 import { moveZoneDown, moveZoneDownForm, moveZoneUp, moveZoneUpForm } from '../actions'
 import { ConfirmRemoval, type RemovalTarget } from './confirm-removal'
 import { UnitForm, unitTypeNames } from './unit-form'
@@ -37,11 +36,10 @@ export type SeatMapListViewProps = {
 
 /**
  * The Host's accessible list view alternative for the seat map builder (STORY-07 design §3,
- * TSK-07.7, SRS §3.2.2).
+ * STORY-17, TSK-07.7, SRS §3.2.2).
  *
  * Offers every builder action (add/edit/move/delete unit and zone) operable via standard
  * HTML forms and keyboard alone (Tab, Enter, Space), and works before JavaScript loads.
- * Confirmation step displays in place for unit removals and zone deletions.
  */
 export function SeatMapListView({
   spaceId,
@@ -54,16 +52,12 @@ export function SeatMapListView({
   const [error, setError] = useState<string | null>(null)
   const focusAfterSave = useRef<string[]>([])
   const removing = useRef<RemovalTarget | null>(null)
-  // The unit whose Edit form was last submitted, and the zone it was in. An edit that
-  // moves a unit to another zone unmounts its form before the form can report back, so
-  // the list view announces that move itself (design §3, Accessibility: Focus).
   const editing = useRef<{ id: string; zoneId: string } | null>(null)
   const [isPending, startTransition] = useTransition()
 
   const allUnits = zones.flatMap((z) => z.units)
   const listHref = `${baseHref}?view=list`
 
-  // Removal cleanup and announcement (design §3)
   useEffect(() => {
     const target = removing.current
     if (!target || confirm) return
@@ -85,7 +79,6 @@ export function SeatMapListView({
     router.replace(listHref, { scroll: false })
   }, [confirm, zones, listHref, router])
 
-  // An edit that moved its unit to another zone (design §3, Accessibility: Focus)
   useEffect(() => {
     const target = editing.current
     if (!target) return
@@ -97,7 +90,6 @@ export function SeatMapListView({
     focusAfterSave.current = [`unit-heading-${target.id}`]
   }, [zones])
 
-  // Focus management after mutations (design §3)
   useEffect(() => {
     for (const id of focusAfterSave.current) {
       const element = document.getElementById(id)
@@ -109,11 +101,6 @@ export function SeatMapListView({
     }
   }, [zones])
 
-  /**
-   * Moves a zone up or down. Focus stays on the button pressed, or, once the zone reaches
-   * the top or bottom and that button is disabled, goes to the other one, then the zone's
-   * heading, as the grid view does. A refusal shows in the error banner (design §3).
-   */
   function moveZone(zone: SeatMapZone, direction: 'up' | 'down') {
     setError(null)
     startTransition(async () => {
@@ -148,11 +135,11 @@ export function SeatMapListView({
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}
         </p>
-        <div className="rounded-lg border border-dashed border-border p-6 text-center">
-          <p className="text-sm text-muted-foreground">
+        <div className="wq-hs-panel border-dashed p-8 text-center">
+          <p className="text-[15px] text-[#3c4d41]">
             No zones yet. Start with one, like &ldquo;Quiet desks&rdquo;.
           </p>
-          <div className="mx-auto mt-4 max-w-md text-left">
+          <div className="mx-auto mt-5 max-w-md text-left">
             <ZoneForm
               mode="add"
               spaceId={spaceId}
@@ -170,16 +157,21 @@ export function SeatMapListView({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}
       </p>
       {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+        <Alert
+          variant="destructive"
+          className="rounded-[14px] border border-[#ad2929]/45 bg-[#fdf3f2] text-[#7a1a12] shadow-none"
+        >
+          <AlertDescription className="text-[15px] text-[#7a1a12]">
+            {error}
+          </AlertDescription>
         </Alert>
       )}
-      <div className="space-y-6">
+      <div className="space-y-5">
         {zones.map((zone, zoneIndex) => {
           if (confirm?.kind === 'zone' && confirm.id === zone.id) {
             return (
@@ -209,24 +201,24 @@ export function SeatMapListView({
             <section
               key={zone.id}
               aria-labelledby={`zone-heading-${zone.id}`}
-              className="space-y-4 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm"
+              className="wq-hs-panel space-y-4 p-5 text-[#173c2d]"
             >
               {/* Zone Header and actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#173c2d]/13 pb-3.5">
                 <div className="flex flex-wrap items-baseline gap-2">
                   <h2
                     id={`zone-heading-${zone.id}`}
                     tabIndex={-1}
-                    className="text-lg font-semibold wrap-anywhere text-foreground"
+                    className="font-heading text-[20px] font-semibold wrap-anywhere text-[#173c2d]"
                   >
                     {zone.name}
                   </h2>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="font-mono text-[13px] text-[#3c4d41] tabular-nums">
                     ({count} {count === 1 ? 'unit' : 'units'})
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <form
                     action={moveZoneUpForm}
                     onSubmit={(e) => {
@@ -237,16 +229,15 @@ export function SeatMapListView({
                   >
                     <input type="hidden" name="spaceId" value={spaceId} />
                     <input type="hidden" name="zoneId" value={zone.id} />
-                    <Button
+                    <button
                       id={`move-up-${zone.id}`}
                       type="submit"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Move ${zone.name} up`}
                       disabled={zoneIndex === 0 || isPending}
+                      aria-label={`Move ${zone.name} up`}
+                      className="wq-hs-btn wq-hs-btn--outline px-2.5 disabled:opacity-40"
                     >
-                      <ArrowUp aria-hidden="true" />
-                    </Button>
+                      <ArrowUp className="size-4" aria-hidden="true" />
+                    </button>
                   </form>
 
                   <form
@@ -259,33 +250,25 @@ export function SeatMapListView({
                   >
                     <input type="hidden" name="spaceId" value={spaceId} />
                     <input type="hidden" name="zoneId" value={zone.id} />
-                    <Button
+                    <button
                       id={`move-down-${zone.id}`}
                       type="submit"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Move ${zone.name} down`}
                       disabled={zoneIndex === zones.length - 1 || isPending}
+                      aria-label={`Move ${zone.name} down`}
+                      className="wq-hs-btn wq-hs-btn--outline px-2.5 disabled:opacity-40"
                     >
-                      <ArrowDown aria-hidden="true" />
-                    </Button>
+                      <ArrowDown className="size-4" aria-hidden="true" />
+                    </button>
                   </form>
 
-                  {/* Open, the panel takes its own row, so it never runs off a 360 px
-                      screen at 200% text (design §3, Responsive check). */}
                   <details
                     id={`rename-details-${zone.id}`}
                     className="group relative inline-block open:w-full"
                   >
-                    <summary
-                      className={cn(
-                        buttonVariants({ variant: 'ghost' }),
-                        'cursor-pointer list-none [&::-webkit-details-marker]:hidden',
-                      )}
-                    >
+                    <summary className="wq-hs-action-link list-none px-2.5 [&::-webkit-details-marker]:hidden">
                       Rename<span className="sr-only"> {zone.name}</span>
                     </summary>
-                    <div className="mt-2 w-full max-w-80 rounded-lg border border-border bg-popover p-3 shadow-md">
+                    <div className="mt-2 w-full max-w-80 rounded-[14px] border border-[#173c2d]/16 bg-[#f8f9f3] p-4">
                       <ZoneForm
                         mode="rename"
                         spaceId={spaceId}
@@ -312,10 +295,7 @@ export function SeatMapListView({
 
                   <Link
                     href={`${listHref}&delete-zone=${zone.id}#confirm`}
-                    className={cn(
-                      buttonVariants({ variant: 'ghost' }),
-                      'text-destructive',
-                    )}
+                    className="wq-hs-action-link wq-hs-action-link--danger px-2.5"
                   >
                     Delete<span className="sr-only"> {zone.name}</span>
                   </Link>
@@ -324,7 +304,7 @@ export function SeatMapListView({
 
               {/* Units List */}
               {count === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-[15px] text-[#3c4d41]">
                   This zone has no units. Use the form below to add one.
                 </p>
               ) : (
@@ -353,18 +333,29 @@ export function SeatMapListView({
                         <article
                           id={`unit-${unit.id}`}
                           aria-labelledby={`unit-heading-${unit.id}`}
-                          className="space-y-3 rounded-lg border border-border/80 bg-background/50 p-3 sm:p-4"
+                          className="space-y-3 rounded-[14px] border border-[#173c2d]/13 bg-[#f8f9f3] p-4"
                         >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="space-y-1">
-                              <h3
-                                id={`unit-heading-${unit.id}`}
-                                tabIndex={-1}
-                                className="text-base font-semibold wrap-anywhere text-foreground"
-                              >
-                                {unit.label}
-                              </h3>
-                              <p className="text-sm wrap-anywhere text-muted-foreground">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                <h3
+                                  id={`unit-heading-${unit.id}`}
+                                  tabIndex={-1}
+                                  className="font-heading text-[18px] font-semibold wrap-anywhere text-[#173c2d]"
+                                >
+                                  {unit.label}
+                                </h3>
+                                <span
+                                  className="wq-op-state-pill"
+                                  data-state={unit.seatState}
+                                >
+                                  <HostStateMark state={unit.seatState} />
+                                  <span>
+                                    {seatStateNames[unit.seatState] ?? unit.seatState}
+                                  </span>
+                                </span>
+                              </div>
+                              <p className="text-[14px] wrap-anywhere text-[#3c4d41]">
                                 {unitTypeNames[unit.unitType]}
                                 {unit.unitType === 'room' &&
                                   unit.capacity !== null &&
@@ -383,9 +374,7 @@ export function SeatMapListView({
                             <div className="flex flex-wrap items-center gap-2">
                               <Link
                                 href={`${listHref}&remove=${unit.id}#confirm`}
-                                className={buttonVariants({
-                                  variant: 'destructive',
-                                })}
+                                className="wq-hs-action-link wq-hs-action-link--danger px-3"
                               >
                                 Remove<span className="sr-only"> {unit.label}</span>
                               </Link>
@@ -399,15 +388,10 @@ export function SeatMapListView({
                               editing.current = { id: unit.id, zoneId: zone.id }
                             }}
                           >
-                            <summary
-                              className={cn(
-                                buttonVariants({ variant: 'outline' }),
-                                'cursor-pointer list-none [&::-webkit-details-marker]:hidden',
-                              )}
-                            >
+                            <summary className="wq-hs-btn wq-hs-btn--outline list-none [&::-webkit-details-marker]:hidden">
                               Edit<span className="sr-only"> {unit.label}</span>
                             </summary>
-                            <div className="mt-3 border-t border-border pt-3">
+                            <div className="mt-3 border-t border-[#173c2d]/13 pt-4">
                               <UnitForm
                                 mode="edit"
                                 spaceId={spaceId}
@@ -445,9 +429,9 @@ export function SeatMapListView({
               <details
                 id={`add-unit-details-${zone.id}`}
                 open={count === 0}
-                className="rounded-lg border border-dashed border-border bg-muted/20 p-3 sm:p-4"
+                className="rounded-[14px] border border-dashed border-[#173c2d]/22 bg-[#f8f9f3]/75 p-4"
               >
-                <summary className="min-h-12 cursor-pointer py-3.5 text-sm font-medium text-foreground hover:underline">
+                <summary className="inline-flex min-h-12 cursor-pointer items-center text-[15px] font-semibold text-[#173c2d] hover:text-[#215c3f]">
                   Add a unit to {zone.name}
                 </summary>
                 <div className="mt-3 max-w-lg">
@@ -476,12 +460,15 @@ export function SeatMapListView({
       {/* Page ends with Add a zone form (design §3) */}
       <section
         aria-labelledby="add-zone-heading"
-        className="space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm"
+        className="wq-hs-panel space-y-3 p-5 text-[#173c2d]"
       >
-        <h2 id="add-zone-heading" className="text-lg font-semibold text-foreground">
+        <h2
+          id="add-zone-heading"
+          className="font-heading text-[20px] font-semibold text-[#173c2d]"
+        >
           Add a zone
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[15px] text-[#3c4d41]">
           Zones group your units, like &ldquo;Quiet desks&rdquo;.
         </p>
         <div className="max-w-md">

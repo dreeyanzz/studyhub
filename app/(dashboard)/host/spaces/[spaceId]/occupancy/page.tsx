@@ -1,20 +1,29 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
 import { getSeatMap } from '@/lib/data/seat-map'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-import { SpaceSubNav } from '../_components/space-sub-nav'
 import { OccupancyHeader } from './_components/occupancy-header'
 import { OccupancyView } from './_components/occupancy-view'
 
 export const metadata: Metadata = {
   title: 'Space Occupancy',
+  description:
+    'Monitor and update live seat states, active Seeker holds, and wait-window timers across your Worq Space.',
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#f8f9f3',
 }
 
 /**
- * Server Component page for Host live occupancy control (STORY-12 design §3, FR-3.2, D-051).
+ * Server Component page for Host live occupancy control (STORY-12 design §3, STORY-17, FR-3.2, D-051).
  *
  * Checks authenticated Host session and loads the owner-scoped Space and seat map.
  * Unauthorized visitors or requests for non-existent spaces receive a 404 notFound().
@@ -54,10 +63,16 @@ export default async function OccupancyPage({
   const zones = await getSeatMap(supabase, space.id)
 
   return (
-    <div className="space-y-8">
-      <OccupancyHeader space={space} zones={zones} />
-      <SpaceSubNav spaceId={space.id} current="occupancy" />
-      <OccupancyView space={space} initialZones={zones} />
-    </div>
+    <section
+      id="occupancy-overview"
+      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
+      data-enter
+      aria-labelledby="occupancy-page-title"
+    >
+      <div className="wrap wq-op-hero__wrap">
+        <OccupancyHeader space={space} zones={zones} />
+        <OccupancyView space={space} initialZones={zones} />
+      </div>
+    </section>
   )
 }

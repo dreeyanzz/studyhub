@@ -24,16 +24,17 @@ describe('SpaceCard component (STORY-08, FR-1.1, D-003, STORY-17)', () => {
     avg_overall: 4.25,
   }
 
-  it('renders the name, price tier, rating, address, distance, hours and the seat link', () => {
+  it('renders the name, price tier, rating, address, distance, tags, hours and the seat link', () => {
     const html = renderToStaticMarkup(<SpaceCard space={mockSpace} isOpen />)
 
-    // The card's heading sits under the results list's own heading (STORY-17).
-    expect(html).toContain('<h3')
+    // Card heading sits directly under the page's h1 (Search for Spaces).
+    expect(html).toContain('<h2')
     expect(html).toContain('Quiet Nook Cafe')
     expect(html).toContain('123 Gorordo Ave, Cebu City')
     expect(html).toContain('0.8 km')
     expect(html).toContain('Budget')
-    expect(html).toContain('Open · 08:00–22:00')
+    expect(html).toContain('Wi-Fi: Fast (50+ Mbps)')
+    expect(html).toContain('Open · 8 AM–10 PM')
     expect(html).toContain('4.3 · 2 reviews')
     expect(html).toContain('aria-label="Overall 4.3 out of 5, from 2 reviews"')
     expect(html).toContain('href="/spaces/11111111-1111-4111-8111-111111111111"')
@@ -91,7 +92,7 @@ describe('SpaceCard component (STORY-08, FR-1.1, D-003, STORY-17)', () => {
     const closedHtml = renderToStaticMarkup(
       <SpaceCard space={mockSpace} isOpen={false} />,
     )
-    expect(closedHtml).toContain('Closed · 08:00–22:00')
+    expect(closedHtml).toContain('Closed · 8 AM–10 PM')
     expect(closedHtml).toContain('data-open="false"')
   })
 

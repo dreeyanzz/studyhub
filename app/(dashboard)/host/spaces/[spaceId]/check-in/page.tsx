@@ -1,22 +1,30 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, KeyRound, LayoutGrid, ScanLine } from 'lucide-react'
 
-import { buttonVariants } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/server'
-import { cn } from '@/lib/utils'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-import { SpaceSubNav } from '../_components/space-sub-nav'
+import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
 import { CheckInShell } from './_components/check-in-shell'
 
 export const metadata: Metadata = {
   title: 'Check-In Desk',
+  description:
+    'Scan QR booking tokens or enter 12-character arrival codes to check Seekers into your Worq Space.',
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#f8f9f3',
 }
 
 /**
- * Host Check-in Portal page (`/host/spaces/[spaceId]/check-in`, STORY-10 design §3, D-060).
+ * Host Check-in Portal page (`/host/spaces/[spaceId]/check-in`, STORY-10 design §3, STORY-17, D-060).
  *
  * Enforces signed-in session and Space ownership (`host_id = auth.uid()`) before rendering.
  * Malformed IDs, missing Spaces, or another Host's Space render `notFound()`.
@@ -51,65 +59,87 @@ export default async function HostCheckInPage({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-            <li>
-              {/* A 48 x 48 px target, not just the text (SRS §3.2.2, #377). */}
+    <section
+      id="check-in-station"
+      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
+      data-enter
+      aria-labelledby="checkin-page-title"
+    >
+      <div className="wrap wq-op-hero__wrap">
+        <SpaceWorkspaceHeader
+          spaceId={space.id}
+          spaceName={space.name}
+          crumb="Check-in desk"
+          current="check-in"
+          titleId="checkin-page-title"
+          title={`${space.name} Check-in desk`}
+          lead="Verify arrival booking codes scoped exclusively to this Space."
+          actions={
+            <>
               <Link
-                href="/host"
-                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
+                href={`/host/spaces/${space.id}/occupancy`}
+                className="wq-hs-btn wq-hs-btn--outline"
               >
-                Your Spaces
+                <LayoutGrid
+                  className="size-4 shrink-0 text-[#215c3f]"
+                  aria-hidden="true"
+                />
+                Occupancy
               </Link>
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li className="wrap-anywhere">
-              {space.name}
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li aria-current="page">Check-in desk</li>
-          </ol>
-        </nav>
+              <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
+                <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                Back to Spaces
+              </Link>
+            </>
+          }
+        />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-heading text-3xl font-semibold tracking-tight wrap-anywhere text-foreground sm:text-4xl">
-              {space.name} Check-in desk
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Verify arrival booking codes scoped exclusively to this Space.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/host/spaces/${space.id}/occupancy`}
-              className={cn(
-                buttonVariants({ variant: 'outline' }),
-                'h-auto min-h-12 max-w-full rounded-full border-border/80 bg-card px-4 py-2 text-center whitespace-normal shadow-2xs hover:border-primary/45 hover:bg-surface-subtle',
-              )}
-            >
-              Occupancy
-            </Link>
-            <Link
-              href="/host"
-              className={cn(
-                buttonVariants({ variant: 'outline' }),
-                'h-auto min-h-12 max-w-full gap-2 rounded-full border-border/80 bg-card px-4 py-2 text-center whitespace-normal shadow-2xs hover:border-primary/45 hover:bg-surface-subtle',
-              )}
-            >
-              <ArrowLeft className="size-4 shrink-0 text-primary" aria-hidden="true" />
-              Back to Spaces
-            </Link>
-          </div>
-        </div>
+        <CheckInShell
+          spaceId={space.id}
+          spaceName={space.name}
+          specifications={<StationSpecifications />}
+        />
       </div>
+    </section>
+  )
+}
 
-      <SpaceSubNav spaceId={space.id} current="check-in" />
-
-      <CheckInShell spaceId={space.id} spaceName={space.name} />
-    </div>
+/**
+ * The check-in station's fixed design values, labelled as such so they don't read as live counts
+ * (STORY-10 design §3: 12-character Crockford codes, D-060; the scanner's 200 ms detection loop in
+ * camera-scanner.tsx). Hidden on phones, where the scanner needs the room.
+ */
+function StationSpecifications() {
+  return (
+    <section
+      aria-labelledby="checkin-specs-heading"
+      data-ui="checkin-specs"
+      className="hidden gap-2.5 sm:grid"
+    >
+      <h2 id="checkin-specs-heading" className="wq-hs-kicker">
+        Station specifications
+      </h2>
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="wq-hs-kpi">
+          <dt className="wq-hs-kpi__head">
+            <span className="wq-hs-kpi__label">Booking code</span>
+            <KeyRound className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+          </dt>
+          <dd className="wq-hs-kpi__val">12</dd>
+          <dd className="wq-hs-kpi__meta">Crockford characters</dd>
+        </div>
+        <div className="wq-hs-kpi">
+          <dt className="wq-hs-kpi__head">
+            <span className="wq-hs-kpi__label">Scan rate</span>
+            <ScanLine className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+          </dt>
+          <dd className="wq-hs-kpi__val">200 ms</dd>
+          <dd className="wq-hs-kpi__meta">Between camera reads</dd>
+        </div>
+      </dl>
+      <p className="text-[13px] text-[#3c4d41]">
+        Fixed by the check-in design, not live counts.
+      </p>
+    </section>
   )
 }

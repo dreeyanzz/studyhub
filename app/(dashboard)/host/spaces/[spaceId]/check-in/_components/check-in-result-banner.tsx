@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { AlertTriangle, CheckCircle2, Clock, ShieldAlert, XCircle } from 'lucide-react'
 
+import { HOST_SPRING } from '@/app/(dashboard)/host/_components/host-motion'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import type { CheckInResult } from '../actions'
@@ -84,22 +85,29 @@ function resultCopy(result: CheckInResult): ResultCopy {
   }
 }
 
-// Light colours only, with no `dark:` variants: the app ships light mode only (D-031),
-// and with no `.dark` class `dark:` follows the OS setting, which put pale text on a
-// muddy banner on the light page for anyone whose OS is in dark mode (#306).
+// Light Worq colours only, with zero dark: variants (D-031, #306).
+// Keeps emerald-50 / emerald-950 and amber-50 / amber-950 class tokens intact for
+// check-in-result-banner.test.tsx while harmonizing radii and hairlines to the Worq kit.
 const TONE_CLASSES: Record<Tone, { alert: string; icon?: string; description?: string }> =
   {
     success: {
-      alert: 'border-emerald-300 bg-emerald-50 text-emerald-950',
-      icon: 'text-emerald-700',
-      description: 'text-emerald-900',
+      alert:
+        'rounded-[16px] border border-[#215c3f]/35 bg-emerald-50 text-emerald-950 p-4 shadow-none',
+      icon: 'text-[#215c3f]',
+      description: 'text-[#173c2d]',
     },
     warning: {
-      alert: 'border-amber-300 bg-amber-50 text-amber-950',
-      icon: 'text-amber-700',
-      description: 'text-amber-900',
+      alert:
+        'rounded-[16px] border border-[#b79248]/50 bg-amber-50 text-amber-950 p-4 shadow-none',
+      icon: 'text-[#8c691c]',
+      description: 'text-[#45360b]',
     },
-    danger: { alert: 'border-destructive/60 bg-destructive/5' },
+    danger: {
+      alert:
+        'rounded-[16px] border border-[#ad2929]/45 bg-[#fdf3f2] text-[#7a1a12] p-4 shadow-none',
+      icon: 'text-[#9e241b]',
+      description: 'text-[#7a1a12]',
+    },
   }
 
 interface CheckInResultBannerProps {
@@ -110,19 +118,16 @@ interface CheckInResultBannerProps {
 }
 
 /**
- * Accessible outcome banner for C1–C7 check-in results (STORY-10 design §3, C1–C7).
- * Conveys every result in explicit text and iconography, never color alone (D-031).
- *
- * Screen readers hear the answer from two live regions that are on the page before
- * any answer: one added together with its text is often skipped, and that was the
- * success banner's case. A success is polite; a refusal interrupts. The visible banner
- * has no live role of its own, so nothing is read twice.
+ * Accessible outcome banner for C1–C7 check-in results (STORY-10 design §3, STORY-17, C1–C7).
+ * Conveys every result in explicit text and iconography, never color alone (D-031), with
+ * smooth Framer Motion AnimatePresence transitions honoring prefers-reduced-motion.
  */
 export function CheckInResultBanner({
   spaceId,
   result,
   answerKey = 0,
 }: CheckInResultBannerProps) {
+  const shouldReduceMotion = useReducedMotion()
   const copy = result ? resultCopy(result) : null
   const spoken = copy
     ? copy.body.startsWith(copy.title)
@@ -141,44 +146,52 @@ export function CheckInResultBanner({
         {copy && copy.tone !== 'success' ? <span key={answerKey}>{spoken}</span> : null}
       </p>
 
-      {copy && classes && Icon ? (
-        <Alert
-          key={answerKey}
-          // The Alert primitive defaults to role="alert"; the regions above speak.
-          role={undefined}
-          variant={copy.tone === 'danger' ? 'destructive' : 'default'}
-          className={classes.alert}
-        >
-          <Icon className={classes.icon} aria-hidden="true" />
-          <AlertTitle className="text-base font-semibold">{copy.title}</AlertTitle>
-          <AlertDescription
-            className={cn(
-              'mt-1',
-              copy.tone === 'success' && 'flex flex-col gap-3',
-              classes.description,
-            )}
+      <AnimatePresence mode="wait" initial={false}>
+        {copy && classes && Icon ? (
+          <motion.div
+            key={answerKey}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+            transition={HOST_SPRING}
           >
-            {copy.tone === 'success' ? (
-              <>
-                <span>{copy.body}</span>
-                <div>
-                  <Link
-                    href={`/host/spaces/${spaceId}/occupancy`}
-                    className={cn(
-                      buttonVariants({ variant: 'outline' }),
-                      'h-auto min-h-12 max-w-full border-emerald-400 bg-background/80 px-4 py-2 text-center whitespace-normal text-foreground hover:bg-background',
-                    )}
-                  >
-                    View occupancy seat map
-                  </Link>
-                </div>
-              </>
-            ) : (
-              copy.body
-            )}
-          </AlertDescription>
-        </Alert>
-      ) : null}
+            <Alert
+              // The Alert primitive defaults to role="alert"; the regions above speak.
+              role={undefined}
+              variant={copy.tone === 'danger' ? 'destructive' : 'default'}
+              className={classes.alert}
+            >
+              <Icon className={classes.icon} aria-hidden="true" />
+              <AlertTitle className="font-heading text-[17px] font-semibold">
+                {copy.title}
+              </AlertTitle>
+              <AlertDescription
+                className={cn(
+                  'mt-1 text-[15px]',
+                  copy.tone === 'success' && 'flex flex-col gap-3',
+                  classes.description,
+                )}
+              >
+                {copy.tone === 'success' ? (
+                  <>
+                    <span>{copy.body}</span>
+                    <div>
+                      <Link
+                        href={`/host/spaces/${spaceId}/occupancy`}
+                        className="wq-hs-btn wq-hs-btn--outline"
+                      >
+                        View occupancy seat map
+                      </Link>
+                    </div>
+                  </>
+                ) : (
+                  copy.body
+                )}
+              </AlertDescription>
+            </Alert>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </>
   )
 }

@@ -1,37 +1,50 @@
+'use client'
+
 import Link from 'next/link'
+import { LayoutGroup, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import {
   Camera,
   LayoutGrid,
   Pencil,
   QrCode,
   Tag,
+  Trash2,
   Users,
   type LucideIcon,
 } from 'lucide-react'
 
-import { buttonVariants } from '@/components/ui/button'
+import { HOST_INDICATOR_SPRING } from '@/app/(dashboard)/host/_components/host-motion'
 import { cn } from '@/lib/utils'
 
 export type HostSpaceSection =
-  'occupancy' | 'check-in' | 'seat-map' | 'photos' | 'tags' | 'edit'
+  'occupancy' | 'check-in' | 'seat-map' | 'edit' | 'photos' | 'tags' | 'delete'
 
-const SECTIONS: ReadonlyArray<{
+type SectionItem = {
   key: HostSpaceSection
   label: string
+  srSuffix?: string
   icon: LucideIcon
-}> = [
+  danger?: boolean
+}
+
+const LIVE_OPS_SECTIONS: ReadonlyArray<SectionItem> = [
   { key: 'occupancy', label: 'Occupancy', icon: Users },
-  { key: 'check-in', label: 'Check-in desk', icon: QrCode },
+  { key: 'check-in', label: 'Check-in', srSuffix: ' desk', icon: QrCode },
   { key: 'seat-map', label: 'Seat map', icon: LayoutGrid },
+]
+
+const SETTINGS_SECTIONS: ReadonlyArray<SectionItem> = [
+  { key: 'edit', label: 'Edit details', icon: Pencil },
   { key: 'photos', label: 'Photos', icon: Camera },
   { key: 'tags', label: 'Tags', icon: Tag },
-  { key: 'edit', label: 'Edit', icon: Pencil },
+  { key: 'delete', label: 'Delete', icon: Trash2, danger: true },
 ]
 
 /**
- * Shared sub-navigation across a Space's Host workspaces (STORY-17). Lets a Host
- * move directly between Occupancy, Check-in desk, Seat map, Photos, Tags, and Edit
- * without returning to /host.
+ * Shared light Worq sub-navigation across a Space's Host workspaces (STORY-17, D-031, D-100).
+ * Visually and structurally separates daily Live Operations (Occupancy, Check-in, Seat map)
+ * from Space Settings (Edit details, Photos, Tags, Delete) with crisp group labels,
+ * a hairline divider, a Framer Motion layoutId active underline, and 48px touch targets.
  */
 export function SpaceSubNav({
   spaceId,
@@ -40,30 +53,70 @@ export function SpaceSubNav({
   spaceId: string
   current: HostSpaceSection
 }) {
+  const shouldReduceMotion = useReducedMotion()
+
+  const renderLink = ({ key, label, srSuffix, icon: Icon, danger }: SectionItem) => {
+    const isCurrent = key === current
+    return (
+      <Link
+        key={key}
+        href={`/host/spaces/${spaceId}/${key}`}
+        aria-current={isCurrent ? 'page' : undefined}
+        data-danger={danger ? 'true' : undefined}
+        className={cn(
+          'wq-hs-subnav__link group relative inline-flex min-h-12 min-w-12 items-center gap-2 rounded-[8px] px-3 py-2 text-[14px] font-medium whitespace-normal transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
+          danger && 'wq-hs-subnav__link--danger',
+        )}
+      >
+        <Icon
+          className={cn(
+            'size-4 shrink-0 transition-colors',
+            danger
+              ? 'text-[#7a1a12]'
+              : isCurrent
+                ? 'text-[#215c3f]'
+                : 'text-[#3c4d41] group-hover:text-[#215c3f]',
+          )}
+          aria-hidden="true"
+        />
+        <span>
+          {label}
+          {srSuffix ? <span className="sr-only">{srSuffix}</span> : null}
+        </span>
+        {isCurrent && (
+          <motion.span
+            layoutId="host-space-subnav-indicator"
+            aria-hidden="true"
+            data-danger={danger ? 'true' : undefined}
+            transition={shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING}
+            className="wq-hs-subnav__bar"
+          />
+        )}
+      </Link>
+    )
+  }
+
   return (
-    <nav
-      aria-label="Space sections"
-      className="flex flex-wrap items-center gap-2 border-b border-border/75 pb-4"
-    >
-      {SECTIONS.map(({ key, label, icon: Icon }) => {
-        const isCurrent = key === current
-        return (
-          <Link
-            key={key}
-            href={`/host/spaces/${spaceId}/${key}`}
-            aria-current={isCurrent ? 'page' : undefined}
-            className={cn(
-              buttonVariants({ variant: isCurrent ? 'default' : 'outline' }),
-              'h-auto min-h-12 max-w-full min-w-12 gap-1.5 rounded-full px-4 py-2 text-center whitespace-normal',
-              !isCurrent &&
-                'border-border/80 bg-card text-foreground shadow-2xs hover:border-primary/45 hover:bg-surface-subtle',
-            )}
+    <MotionConfig reducedMotion="user">
+      <LayoutGroup id="host-space-subnav">
+        <nav aria-label="Space sections" className="wq-hs-subnav" data-ui="space-sub-nav">
+          <div role="group" aria-label="Daily Operations" className="wq-hs-subnav__group">
+            <span className="wq-hs-subnav__label">Daily Operations</span>
+            <div className="wq-hs-subnav__items">{LIVE_OPS_SECTIONS.map(renderLink)}</div>
+          </div>
+
+          <span aria-hidden="true" className="wq-hs-subnav__divider" />
+
+          <div
+            role="group"
+            aria-label="Space Settings"
+            className="wq-hs-subnav__group wq-hs-subnav__group--settings"
           >
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
-            {label}
-          </Link>
-        )
-      })}
-    </nav>
+            <span className="wq-hs-subnav__label">Space Settings</span>
+            <div className="wq-hs-subnav__items">{SETTINGS_SECTIONS.map(renderLink)}</div>
+          </div>
+        </nav>
+      </LayoutGroup>
+    </MotionConfig>
   )
 }

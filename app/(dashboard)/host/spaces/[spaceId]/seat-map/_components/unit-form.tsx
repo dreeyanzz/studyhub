@@ -4,16 +4,13 @@ import Link from 'next/link'
 import { useActionState, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { SeatMapUnit, SeatMapZone, UnitType } from '@/lib/seat-map/grid'
 
 import { addUnit, updateUnit, type SeatMapActionState } from '../actions'
 
-/** A native select styled like STORY-02's Input, until the design system has a Select (design §3). */
-export const selectClassName =
-  'h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive md:text-sm'
+/** Worq 48px native select styling shared with SeatMapBuilder (STORY-17, D-031). */
+export const selectClassName = 'wq-op-select'
 
 export const unitTypeNames: Record<UnitType, string> = {
   seat: 'Seat',
@@ -58,10 +55,7 @@ export type UnitFormProps = EditUnitFormProps | AddUnitFormProps
 
 /**
  * Adds or edits a unit's label, type, coordinates, and a whole room's capacity and width
- * (STORY-07 design §3). In the grid view, coordinates are fixed (or moved via Move mode).
- * In TSK-07.7's list view, row and column are native selects (reading from 1, submitting from 0).
- * It saves through addUnit or updateUnit, so overlaps (23P01) and duplicate labels (23505)
- * come back as messages.
+ * (STORY-07 design §3, STORY-17).
  */
 export function UnitForm(props: UnitFormProps) {
   const isEdit = props.mode !== 'add'
@@ -85,7 +79,6 @@ export function UnitForm(props: UnitFormProps) {
     onDoneRef.current = props.onDone
   })
 
-  // Runs once per answer from the action: each answer is a new state object.
   useEffect(() => {
     const saved = state.success ? (state.data as { id?: string; label?: string }) : null
     if (saved?.id) onDoneRef.current?.({ id: saved.id, label: saved.label ?? '' })
@@ -109,10 +102,6 @@ export function UnitForm(props: UnitFormProps) {
     ? String(props.unit.unitType === 'room' ? props.unit.colSpan : 2)
     : '2'
 
-  // A control's `key` (which resets its defaultValue after a refused save) goes before
-  // `{...aria}`. After a spread, the JSX transform falls back to createElement, which
-  // passed the Width select's two <option>s as an unkeyed list: React's "unique key"
-  // warning, each time a whole room's form opened. eslint.config.mjs now refuses it.
   function field(
     name: string,
     label: string,
@@ -121,7 +110,12 @@ export function UnitForm(props: UnitFormProps) {
     const error = fieldError(name)
     return (
       <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-${name}`}>{label}</Label>
+        <Label
+          htmlFor={`${id}-${name}`}
+          className="text-[14px] font-semibold text-[#173c2d]"
+        >
+          {label}
+        </Label>
         {control({
           id: `${id}-${name}`,
           name,
@@ -129,7 +123,10 @@ export function UnitForm(props: UnitFormProps) {
           'aria-describedby': error ? `${id}-${name}-error` : undefined,
         })}
         {error && (
-          <p id={`${id}-${name}-error`} className="text-sm text-destructive">
+          <p
+            id={`${id}-${name}-error`}
+            className="text-[14px] font-medium text-[#7a1a12]"
+          >
             {error}
           </p>
         )}
@@ -137,7 +134,6 @@ export function UnitForm(props: UnitFormProps) {
     )
   }
 
-  // A message the fields don't show, such as an overlap or a permission refusal.
   const shownFieldErrors = [
     'label',
     'unitType',
@@ -156,8 +152,13 @@ export function UnitForm(props: UnitFormProps) {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {!pending && formError && (
-        <Alert variant="destructive">
-          <AlertDescription>{formError}</AlertDescription>
+        <Alert
+          variant="destructive"
+          className="rounded-[12px] border border-[#ad2929]/45 bg-[#fdf3f2] text-[#7a1a12] shadow-none"
+        >
+          <AlertDescription className="text-[14px] text-[#7a1a12]">
+            {formError}
+          </AlertDescription>
         </Alert>
       )}
       <input type="hidden" name="spaceId" value={props.spaceId} />
@@ -220,12 +221,13 @@ export function UnitForm(props: UnitFormProps) {
       )}
 
       {field('label', 'Label', (aria) => (
-        <Input
+        <input
           key={`label-${value('label', defaultLabel)}`}
           {...aria}
           defaultValue={value('label', defaultLabel)}
           maxLength={12}
           required
+          className="wq-op-input"
         />
       ))}
 
@@ -247,7 +249,7 @@ export function UnitForm(props: UnitFormProps) {
       {isRoom ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {field('capacity', 'Capacity (people)', (aria) => (
-            <Input
+            <input
               key={`capacity-${value('capacity', initialCapacity)}`}
               {...aria}
               type="number"
@@ -256,6 +258,7 @@ export function UnitForm(props: UnitFormProps) {
               max={50}
               defaultValue={value('capacity', initialCapacity)}
               required
+              className="wq-op-input"
             />
           ))}
           {field('colSpan', 'Width', (aria) => (
@@ -274,7 +277,7 @@ export function UnitForm(props: UnitFormProps) {
         <>
           <input type="hidden" name="colSpan" value={1} />
           <noscript>
-            <div className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+            <div className="rounded-[10px] border border-dashed border-[#173c2d]/22 p-3 text-[13px] text-[#3c4d41]">
               If selecting Whole room without JavaScript, submit the form to enter room
               capacity and width.
             </div>
@@ -282,20 +285,25 @@ export function UnitForm(props: UnitFormProps) {
         </>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending} focusableWhenDisabled>
+      <div className="flex flex-wrap gap-2.5">
+        <button
+          type="submit"
+          aria-disabled={pending ? 'true' : undefined}
+          className="wq-hs-btn wq-hs-btn--primary"
+        >
           {pending ? 'Saving…' : isEdit ? 'Save changes' : 'Add unit'}
-        </Button>
+        </button>
         {props.onCancel && (
-          <Button type="button" variant="outline" onClick={props.onCancel}>
+          <button
+            type="button"
+            onClick={props.onCancel}
+            className="wq-hs-btn wq-hs-btn--outline"
+          >
             Cancel
-          </Button>
+          </button>
         )}
         {!props.onCancel && props.cancelHref && (
-          <Link
-            href={props.cancelHref}
-            className={buttonVariants({ variant: 'outline' })}
-          >
+          <Link href={props.cancelHref} className="wq-hs-btn wq-hs-btn--outline">
             Cancel
           </Link>
         )}

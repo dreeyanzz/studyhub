@@ -3,18 +3,27 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import {
+  AnimatePresence,
+  LayoutGroup,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from 'framer-motion'
 import { AlertCircle, LayoutGrid, List, RefreshCw } from 'lucide-react'
 
-import { SeatMapGrid } from '@/components/seat-map/seat-map-grid'
-import { SeatMapTile } from '@/components/seat-map/seat-map-tile'
+import {
+  HOST_INDICATOR_SPRING,
+  HOST_SPRING,
+} from '@/app/(dashboard)/host/_components/host-motion'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { tapOutcome, toSetUnitStateInput } from '@/lib/occupancy/override'
 import type { SeatMapUnit, SeatMapZone } from '@/lib/seat-map/grid'
 import type { ExpectedReservationStatus, UnitState } from '@/lib/validation/occupancy'
 import { cn } from '@/lib/utils'
 
+import { HostSeatTile, HostSnapGrid } from '../../_components/host-spatial-grid'
+import { WorkspaceWindow } from '../../_components/workspace-window'
 import { setUnitStateAction } from '../actions'
 import { OccupancyList } from './occupancy-list'
 import { OverrideWarningDialog } from './override-warning-dialog'
@@ -32,15 +41,15 @@ const AUTO_REFRESH_MS = 30_000
 const MIN_FOCUS_REFRESH_GAP_MS = 5_000
 
 /**
- * Client Component state holder for view toggle (STORY-12 design §3, D-031).
+ * Client Component state holder for Host occupancy console (STORY-12 design §3, STORY-17, D-031).
  *
- * Toggles between spatial Seat Map View and accessible List View.
- * Manages unit selection and dispatches occupancy state updates via setUnitStateAction.
- * Also refreshes on tab focus and every 30s while visible so new Seeker holds appear
- * at the front desk without a manual reload (STORY-17).
+ * Toggles between the harmonized Worq snap-grid Seat Map View and accessible List View
+ * using a Framer Motion layoutId pill, manages unit selection with a gliding selection ring,
+ * dispatches occupancy updates via setUnitStateAction, and refreshes on focus / 30s interval.
  */
 export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
   const router = useRouter()
+  const shouldReduceMotion = useReducedMotion()
   const [isPending, startTransition] = useTransition()
   const [isRefreshing, startRefreshTransition] = useTransition()
   const lastRefreshRef = useRef(0)
@@ -112,7 +121,6 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
   const handleStateTap = (unit: SeatMapUnit, targetState: UnitState) => {
     const outcome = tapOutcome(unit.reservationId, unit.seatState, targetState)
 
-    // If Seeker hold exists and same state tapped -> no-op (FR-3.2, D-050)
     if (outcome === 'no_op') {
       return
     }
@@ -120,172 +128,222 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
     setError(null)
     setCanRefresh(false)
 
-    // Different state on a Seeker-held unit requires explicit confirmation (TSK-12.6, Moves R5, R9, R11, D-050)
     if (outcome === 'confirm_override') {
       setPendingOverride({ unit, targetState })
       return
     }
 
-    // Direct Host-set state or same-state re-vouch tap (Move H2, D-051)
     executeStateUpdate(unit, targetState)
   }
 
   if (initialZones.length === 0 || allUnits.length === 0) {
     return (
-      <Card className="p-8 text-center">
-        <CardContent className="space-y-4 pt-6">
-          <p className="text-base text-muted-foreground">
-            No units yet. Set up your seat map first.
-          </p>
-          <div>
-            <Link
-              href={`/host/spaces/${space.id}/seat-map`}
-              className={cn(buttonVariants({ variant: 'default' }), 'h-12 min-w-12 px-6')}
-            >
-              Set up seat map
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="wq-hs-panel grid justify-items-center gap-4 p-10 text-center">
+        <p className="text-[16px] text-[#3c4d41]">
+          No units yet. Set up your seat map first.
+        </p>
+        <Link
+          href={`/host/spaces/${space.id}/seat-map`}
+          className="wq-hs-btn wq-hs-btn--primary"
+        >
+          Set up seat map
+        </Link>
+      </div>
     )
   }
 
   return (
-    <div className="space-y-6">
-      {/* View Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div
-          role="group"
-          aria-label="View mode toggle"
-          className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border/75 bg-surface-subtle p-1"
-        >
-          <Button
-            type="button"
-            variant={viewMode === 'seat_map' ? 'default' : 'ghost'}
-            className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-full px-5 py-2 text-sm font-semibold whitespace-normal"
-            onClick={() => setViewMode('seat_map')}
-            aria-pressed={viewMode === 'seat_map'}
-          >
-            <LayoutGrid className="size-4" aria-hidden="true" />
-            Seat Map View
-          </Button>
-          <Button
-            type="button"
-            variant={viewMode === 'list' ? 'default' : 'ghost'}
-            className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-full px-5 py-2 text-sm font-semibold whitespace-normal"
-            onClick={() => setViewMode('list')}
-            aria-pressed={viewMode === 'list'}
-          >
-            <List className="size-4" aria-hidden="true" />
-            List View
-          </Button>
-        </div>
+    <MotionConfig reducedMotion="user">
+      {/* The seat map and its controls in an app window, as in Luke's #496: view switch and Refresh
+          in the bar, the map on a sage stage, the selected unit's controls in a panel at the right. */}
+      <WorkspaceWindow
+        here={space.name}
+        bodyClassName="wq-ws-window__body--flush grid gap-0"
+        tools={
+          <>
+            <LayoutGroup id="occupancy-view-switch">
+              <div role="group" aria-label="View mode toggle" className="wq-op-switch">
+                <button
+                  type="button"
+                  data-active={viewMode === 'seat_map' ? 'true' : undefined}
+                  aria-pressed={viewMode === 'seat_map'}
+                  onClick={() => setViewMode('seat_map')}
+                  className="wq-op-switch__opt"
+                >
+                  {viewMode === 'seat_map' ? (
+                    <motion.span
+                      layoutId="occupancy-view-pill"
+                      aria-hidden="true"
+                      className="wq-op-switch__pill"
+                      transition={
+                        shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
+                      }
+                    />
+                  ) : null}
+                  <LayoutGrid
+                    className="relative z-10 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="relative z-10">Seat Map View</span>
+                </button>
 
-        <Button
-          type="button"
-          variant="outline"
-          aria-busy={isRefreshing}
-          className="h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-full border-border/80 bg-card px-5 py-2 text-sm font-medium whitespace-normal shadow-2xs hover:bg-surface-subtle"
-          onClick={() => {
-            lastRefreshRef.current = Date.now()
-            startRefreshTransition(() => {
-              router.refresh()
-            })
-          }}
-        >
-          <RefreshCw
-            className={cn(
-              'size-4 shrink-0',
-              isRefreshing && 'animate-spin motion-reduce:animate-none',
-            )}
-            aria-hidden="true"
-          />
-          {isRefreshing ? 'Refreshing…' : 'Refresh'}
-        </Button>
-      </div>
+                <button
+                  type="button"
+                  data-active={viewMode === 'list' ? 'true' : undefined}
+                  aria-pressed={viewMode === 'list'}
+                  onClick={() => setViewMode('list')}
+                  className="wq-op-switch__opt"
+                >
+                  {viewMode === 'list' ? (
+                    <motion.span
+                      layoutId="occupancy-view-pill"
+                      aria-hidden="true"
+                      className="wq-op-switch__pill"
+                      transition={
+                        shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
+                      }
+                    />
+                  ) : null}
+                  <List className="relative z-10 size-4 shrink-0" aria-hidden="true" />
+                  <span className="relative z-10">List View</span>
+                </button>
+              </div>
+            </LayoutGroup>
 
-      {/* Refusal / Network Error Alert */}
-      {error ? (
-        <Alert
-          variant="destructive"
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-4"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-            <AlertDescription className="text-sm font-medium">{error}</AlertDescription>
-          </div>
-          {canRefresh ? (
-            <Button
+            <button
               type="button"
-              variant="outline"
-              className="gap-1.5"
+              aria-busy={isRefreshing}
+              className="wq-hs-btn wq-hs-btn--outline"
               onClick={() => {
-                setError(null)
-                setCanRefresh(false)
-                router.refresh()
+                lastRefreshRef.current = Date.now()
+                startRefreshTransition(() => {
+                  router.refresh()
+                })
               }}
             >
-              <RefreshCw className="size-3.5" aria-hidden="true" />
-              Refresh
-            </Button>
-          ) : null}
-        </Alert>
-      ) : null}
-
-      {/* Main View Area */}
-      {viewMode === 'seat_map' ? (
-        <div className="grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
-          <div className="space-y-4">
-            <SeatMapGrid
-              zones={initialZones}
-              renderUnit={(unit) => {
-                const isSelected = selectedUnit?.id === unit.id
-                return (
+              <RefreshCw
+                className={cn(
+                  'size-4 shrink-0 text-[#215c3f]',
+                  isRefreshing && 'animate-spin motion-reduce:animate-none',
+                )}
+                aria-hidden="true"
+              />
+              <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
+            </button>
+          </>
+        }
+      >
+        {/* Refusal / Network Error Alert */}
+        <AnimatePresence>
+          {error ? (
+            <motion.div
+              key="occupancy-error"
+              initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={HOST_SPRING}
+            >
+              <Alert
+                variant="destructive"
+                role="alert"
+                className="m-4 flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-[#ad2929]/45 bg-[#fdf3f2] px-4 py-3 text-[#7a1a12] shadow-none"
+              >
+                <div className="flex items-center gap-2.5">
+                  <AlertCircle
+                    className="size-4 shrink-0 text-[#9e241b]"
+                    aria-hidden="true"
+                  />
+                  <AlertDescription className="text-[15px] font-medium text-[#7a1a12]">
+                    {error}
+                  </AlertDescription>
+                </div>
+                {canRefresh ? (
                   <button
                     type="button"
-                    onClick={() => setSelectedUnitId(unit.id)}
-                    className={cn(
-                      'relative flex h-full w-full items-stretch rounded-xl text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                      isSelected && 'ring-2 ring-primary ring-offset-2',
-                    )}
-                    aria-label={`Select ${unit.label} (${unit.seatState.replace('_', ' ')}) to manage occupancy`}
-                    aria-pressed={isSelected}
+                    className="wq-hs-btn wq-hs-btn--outline"
+                    onClick={() => {
+                      setError(null)
+                      setCanRefresh(false)
+                      router.refresh()
+                    }}
                   >
-                    <SeatMapTile unit={unit} className="h-full w-full" />
+                    <RefreshCw className="size-4" aria-hidden="true" />
+                    Refresh
                   </button>
-                )
-              }}
-            />
-          </div>
+                ) : null}
+              </Alert>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
-          <aside
-            aria-label="Selected unit control"
-            className="space-y-3 lg:sticky lg:top-4"
+        {/* Main View Area — mounts immediately on view switch so keyboard Tab enters List View on the next keystroke (D-031) */}
+        {viewMode === 'seat_map' ? (
+          <motion.div
+            key="seat-map-panel"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={HOST_SPRING}
+            className="wq-op-console wq-op-console--window"
           >
-            <h2 className="text-sm font-semibold tracking-tight text-foreground">
-              Selected Unit Control
-            </h2>
-            {selectedUnit ? (
-              <UnitControlCard
-                unit={selectedUnit}
-                isPending={isPending}
-                onStateTap={handleStateTap}
+            <div data-ui="occupancy-map" className="wq-ws-stage wq-ws-stage--flush">
+              <HostSnapGrid
+                zones={initialZones}
+                selectedUnitId={selectedUnit?.id ?? null}
+                layoutGroupId="host-occupancy-grid"
+                renderUnit={(unit) => {
+                  const isSelected = selectedUnit?.id === unit.id
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedUnitId(unit.id)}
+                      className="flex h-full w-full rounded-[8px] p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+                      aria-label={`Select ${unit.label} (${unit.seatState.replace('_', ' ')}) to manage occupancy`}
+                      aria-pressed={isSelected}
+                    >
+                      <HostSeatTile unit={unit} interactive className="h-full w-full" />
+                    </button>
+                  )
+                }}
               />
-            ) : (
-              <Card className="p-6 text-center text-sm text-muted-foreground">
-                Select a unit to set its occupancy.
-              </Card>
-            )}
-          </aside>
-        </div>
-      ) : (
-        <OccupancyList
-          zones={initialZones}
-          isPending={isPending}
-          onStateTap={handleStateTap}
-        />
-      )}
+            </div>
+
+            <aside
+              aria-label="Selected unit control"
+              data-ui="occupancy-inspector"
+              className="space-y-2.5"
+            >
+              <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
+                Selected Unit Control
+              </p>
+              {selectedUnit ? (
+                <UnitControlCard
+                  unit={selectedUnit}
+                  isPending={isPending}
+                  onStateTap={handleStateTap}
+                />
+              ) : (
+                <div className="wq-hs-panel p-6 text-center text-[15px] text-[#3c4d41]">
+                  Select a unit to set its occupancy.
+                </div>
+              )}
+            </aside>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="list-panel"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={HOST_SPRING}
+            className="p-4 sm:p-5"
+          >
+            <OccupancyList
+              zones={initialZones}
+              isPending={isPending}
+              onStateTap={handleStateTap}
+            />
+          </motion.div>
+        )}
+      </WorkspaceWindow>
 
       {pendingOverride ? (
         <OverrideWarningDialog
@@ -304,6 +362,6 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
           }}
         />
       ) : null}
-    </div>
+    </MotionConfig>
   )
 }

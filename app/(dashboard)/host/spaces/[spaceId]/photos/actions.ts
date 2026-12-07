@@ -223,6 +223,7 @@ export async function deletePhoto(
 
 function revalidateAvatarRoutes(spaceId: string) {
   revalidatePath('/host')
+  revalidatePath('/host/spaces')
   revalidatePath(`/host/spaces/${spaceId}/photos`)
   revalidatePath('/spaces')
   revalidatePath(`/spaces/${spaceId}`)

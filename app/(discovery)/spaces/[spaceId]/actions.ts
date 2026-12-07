@@ -73,7 +73,7 @@ export async function holdUnit(formData: FormData): Promise<void> {
     unitId: formData.get('unitId'),
     waitWindowMinutes: formData.get('waitWindowMinutes'),
   })
-  if (!parsed.success) redirect(`${profilePath}?${view}refused=error`)
+  if (!parsed.success) redirect(`${profilePath}?${view}refused=error#seats`)
   const { unitId, waitWindowMinutes } = parsed.data
 
   const supabase = await createClient()
@@ -94,7 +94,9 @@ export async function holdUnit(formData: FormData): Promise<void> {
     // panel would go with it, because the seat map hides the panel once the unit
     // isn't Available.
     const reason = holdRefusalReason(error?.code, error?.hint)
-    redirect(`${profilePath}?${view}unit=${encodeURIComponent(unitId)}&refused=${reason}`)
+    redirect(
+      `${profilePath}?${view}unit=${encodeURIComponent(unitId)}&refused=${reason}#seats`,
+    )
   }
 
   // A new hold, or the same hold again after a double tap (W2): its page either way.

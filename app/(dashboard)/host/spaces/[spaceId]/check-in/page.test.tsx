@@ -99,7 +99,7 @@ describe('HostCheckInPage (STORY-10, TSK-10.4, D-060)', () => {
 
     expect(html).toContain('Kapihan Study Hall Check-in desk')
     expect(html).toContain(`href="/host/spaces/${VALID_SPACE_ID}/occupancy"`)
-    expect(html).toContain('href="/host"')
+    expect(html).toContain('href="/host/spaces"')
     expect(html).toContain('Verify booking at Kapihan Study Hall')
     expect(html).toContain('ABCD-EFGH-JKMN')
   })

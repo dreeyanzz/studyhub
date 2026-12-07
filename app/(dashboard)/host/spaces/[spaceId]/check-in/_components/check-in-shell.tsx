@@ -1,17 +1,28 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
+import {
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from 'react'
+import {
+  AnimatePresence,
+  LayoutGroup,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from 'framer-motion'
 import { Camera, Keyboard } from 'lucide-react'
 
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { cn } from '@/lib/utils'
+  HOST_INDICATOR_SPRING,
+  HOST_SPRING,
+} from '@/app/(dashboard)/host/_components/host-motion'
 
+import { WorkspaceWindow } from '../../_components/workspace-window'
 import { checkInAction, type CheckInResult } from '../actions'
 import { CameraScanner } from './camera-scanner'
 import { CheckInResultBanner } from './check-in-result-banner'
@@ -32,13 +43,18 @@ type CheckInTab = 'scanner' | 'manual'
 interface CheckInShellProps {
   spaceId: string
   spaceName: string
+  /** Fixed station values shown under the Arrival verification card (the page draws them). */
+  specifications?: ReactNode
 }
 
 /**
  * Interactive Host Check-in portal shell managing capability-detected Camera Scanner
- * vs Manual Entry tabs, Server Action submission, and C1–C7 banners (STORY-10 design §3).
+ * vs Manual Entry tabs, Server Action submission, and C1–C7 banners (STORY-10 design §3, STORY-17).
+ * Laid out as Luke's #496 check-in: the scanner in a window frame on the left; the answer banner,
+ * the Arrival verification card and the station specifications on the right.
  */
-export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
+export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShellProps) {
+  const shouldReduceMotion = useReducedMotion()
   const supportsScanner = useSyncExternalStore(
     noopSubscribe,
     getBarcodeDetectorSupport,
@@ -76,108 +92,182 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-6">
-      <CheckInResultBanner spaceId={spaceId} result={result} answerKey={answerCount} />
+    <MotionConfig reducedMotion="user">
+      <div data-ui="checkin-station" className="wq-ws-split w-full">
+        <WorkspaceWindow
+          here="Check-in desk"
+          bodyClassName="grid gap-4 text-[#173c2d] sm:p-6"
+        >
+          <div className="space-y-1">
+            <h2 className="font-heading text-[20px] leading-tight font-semibold tracking-tight text-[#173c2d]">
+              Verify booking at {spaceName}
+            </h2>
+            <p className="text-[14px] text-[#3c4d41]">
+              Scan the QR code or enter the booking code.
+            </p>
+          </div>
 
-      <Card className="rounded-3xl shadow-card">
-        <CardHeader className="space-y-1.5">
-          <CardTitle className="font-heading text-xl">
-            Verify booking at {spaceName}
-          </CardTitle>
-          <CardDescription>Scan the QR code or enter the booking code.</CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-5">
           {supportsScanner ? (
-            <div
-              role="tablist"
-              aria-label="Check-in methods"
-              className="grid grid-cols-2 gap-1.5 rounded-full border border-border/75 bg-surface-subtle p-1"
-            >
-              <button
-                type="button"
-                role="tab"
-                id="tab-camera-scanner"
-                aria-selected={activeTab === 'scanner'}
-                aria-controls="panel-camera-scanner"
-                onClick={() => setSelectedTab('scanner')}
-                className={cn(
-                  'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 py-2 text-center text-sm font-semibold whitespace-normal transition-all focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-                  activeTab === 'scanner'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:bg-card hover:text-foreground',
-                )}
+            <LayoutGroup id="checkin-method-tabs">
+              <div
+                role="tablist"
+                aria-label="Check-in methods"
+                className="wq-op-switch grid grid-cols-2"
               >
-                <Camera className="size-4 shrink-0" aria-hidden="true" />
-                Camera Scanner
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-camera-scanner"
+                  aria-selected={activeTab === 'scanner'}
+                  aria-controls="panel-camera-scanner"
+                  data-active={activeTab === 'scanner' ? 'true' : undefined}
+                  onClick={() => setSelectedTab('scanner')}
+                  className="wq-op-switch__opt w-full"
+                >
+                  {activeTab === 'scanner' ? (
+                    <motion.span
+                      layoutId="checkin-method-pill"
+                      aria-hidden="true"
+                      className="wq-op-switch__pill"
+                      transition={
+                        shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
+                      }
+                    />
+                  ) : null}
+                  <Camera className="relative z-10 size-4 shrink-0" aria-hidden="true" />
+                  <span className="relative z-10">Camera Scanner</span>
+                </button>
 
-              <button
-                type="button"
-                role="tab"
-                id="tab-manual-entry"
-                aria-selected={activeTab === 'manual'}
-                aria-controls="panel-manual-entry"
-                onClick={() => setSelectedTab('manual')}
-                className={cn(
-                  'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 py-2 text-center text-sm font-semibold whitespace-normal transition-all focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-                  activeTab === 'manual'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:bg-card hover:text-foreground',
-                )}
-              >
-                <Keyboard className="size-4 shrink-0" aria-hidden="true" />
-                Manual Entry
-              </button>
-            </div>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-manual-entry"
+                  aria-selected={activeTab === 'manual'}
+                  aria-controls="panel-manual-entry"
+                  data-active={activeTab === 'manual' ? 'true' : undefined}
+                  onClick={() => setSelectedTab('manual')}
+                  className="wq-op-switch__opt w-full"
+                >
+                  {activeTab === 'manual' ? (
+                    <motion.span
+                      layoutId="checkin-method-pill"
+                      aria-hidden="true"
+                      className="wq-op-switch__pill"
+                      transition={
+                        shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
+                      }
+                    />
+                  ) : null}
+                  <Keyboard
+                    className="relative z-10 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="relative z-10">Manual Entry</span>
+                </button>
+              </div>
+            </LayoutGroup>
           ) : (
-            <p className="rounded-2xl border border-border/80 bg-surface-subtle px-4 py-3 text-sm text-muted-foreground">
+            <p className="rounded-[12px] border border-[#173c2d]/15 bg-[#f8f9f3] px-4 py-3 text-[14px] text-[#3c4d41]">
               This browser can&apos;t scan QR codes. Type the code instead.
             </p>
           )}
 
-          {activeTab === 'scanner' && supportsScanner ? (
-            <div
-              id="panel-camera-scanner"
-              role="tabpanel"
-              aria-labelledby="tab-camera-scanner"
-              className="space-y-6"
-            >
-              <CameraScanner
-                onDetected={(rawToken) => handleSubmitToken(rawToken, 'camera')}
-                isPending={isPending}
-                onUseManual={() => setSelectedTab('manual')}
-              />
-              <div className="border-t border-border pt-4">
-                <p className="mb-3 text-xs font-medium text-muted-foreground">
-                  Or type the booking token manually
-                </p>
+          <AnimatePresence mode="wait" initial={false}>
+            {activeTab === 'scanner' && supportsScanner ? (
+              <motion.div
+                key="scanner-tab"
+                id="panel-camera-scanner"
+                role="tabpanel"
+                aria-labelledby="tab-camera-scanner"
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+                transition={HOST_SPRING}
+                className="space-y-5"
+              >
+                <CameraScanner
+                  onDetected={(rawToken) => handleSubmitToken(rawToken, 'camera')}
+                  isPending={isPending}
+                  onUseManual={() => setSelectedTab('manual')}
+                />
+                <div className="border-t border-[#173c2d]/13 pt-4">
+                  <p className="mb-3 font-mono text-[13px] font-medium text-[#3c4d41]">
+                    Or type the booking token manually
+                  </p>
+                  <ManualEntryForm
+                    key={`fallback-${formResetKey}`}
+                    inputRef={tokenInputRef}
+                    onSubmitToken={(rawToken) => handleSubmitToken(rawToken, 'manual')}
+                    isPending={isPending}
+                  />
+                </div>
+              </motion.div>
+            ) : (
+              // A tab panel only where there are tabs: without a QR reader, manual entry
+              // is the whole page.
+              <motion.div
+                key="manual-tab"
+                id="panel-manual-entry"
+                role={supportsScanner ? 'tabpanel' : undefined}
+                aria-labelledby={supportsScanner ? 'tab-manual-entry' : undefined}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+                transition={HOST_SPRING}
+              >
                 <ManualEntryForm
-                  key={`fallback-${formResetKey}`}
+                  key={`manual-${formResetKey}`}
                   inputRef={tokenInputRef}
                   onSubmitToken={(rawToken) => handleSubmitToken(rawToken, 'manual')}
                   isPending={isPending}
                 />
-              </div>
-            </div>
-          ) : (
-            // A tab panel only where there are tabs: without a QR reader, manual entry
-            // is the whole page.
-            <div
-              id="panel-manual-entry"
-              role={supportsScanner ? 'tabpanel' : undefined}
-              aria-labelledby={supportsScanner ? 'tab-manual-entry' : undefined}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </WorkspaceWindow>
+
+        <div className="grid gap-4">
+          <CheckInResultBanner
+            spaceId={spaceId}
+            result={result}
+            answerKey={answerCount}
+          />
+
+          {!result ? (
+            <section
+              aria-labelledby="arrival-verification-heading"
+              className="wq-hs-panel grid gap-3 p-5"
             >
-              <ManualEntryForm
-                key={`manual-${formResetKey}`}
-                inputRef={tokenInputRef}
-                onSubmitToken={(rawToken) => handleSubmitToken(rawToken, 'manual')}
-                isPending={isPending}
-              />
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+              <h2
+                id="arrival-verification-heading"
+                className="font-heading text-[17px] font-semibold text-[#173c2d]"
+              >
+                Arrival verification
+              </h2>
+              <p className="text-[14px] leading-relaxed text-[#3c4d41]">
+                Checking in a Seeker&apos;s 12-character booking code marks their unit
+                Occupied and confirms their arrival within the wait window.
+              </p>
+              <dl className="divide-y divide-[#173c2d]/10 border-t border-[#173c2d]/12 text-[13px]">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+                  <dt className="text-[#3c4d41]">Desk status</dt>
+                  <dd className="font-mono font-medium text-[#173c2d]">
+                    Ready for arrival
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+                  <dt className="text-[#3c4d41]">Accepted format</dt>
+                  <dd className="font-mono font-medium text-[#173c2d]">
+                    QR or XXXX-XXXX-XXXX
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          ) : null}
+
+          {specifications}
+        </div>
+      </div>
+    </MotionConfig>
   )
 }

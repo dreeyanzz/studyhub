@@ -25,7 +25,10 @@ export function LandingFooter() {
         <div className="closing__cta close--type">
           <div className="section-head">
             <h2 id="close-h">Find an open seat before you leave</h2>
-            <p>Browse every Space without an account.</p>
+            <p>
+              Explore Verified Spaces on the map. Log in when you’re ready to inspect
+              seats and hold.
+            </p>
           </div>
           <Link
             prefetch={false}
@@ -68,7 +71,7 @@ export function LandingFooter() {
               <h3>How it works</h3>
               <ul>
                 <li>
-                  <a href="#how-it-works">Holding a unit</a>
+                  <a href="#how-it-works">Holding a seat</a>
                 </li>
                 <li>
                   <a href="#filters">Filters</a>
@@ -95,12 +98,12 @@ export function LandingFooter() {
               <ul>
                 <li>
                   <Link prefetch={false} href="/login">
-                    Sign in
+                    Log in
                   </Link>
                 </li>
                 <li>
                   <Link prefetch={false} href="/register">
-                    Create an account
+                    Sign up
                   </Link>
                 </li>
               </ul>

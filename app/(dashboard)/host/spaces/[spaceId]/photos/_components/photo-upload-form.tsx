@@ -4,7 +4,7 @@
 // Uploads photos directly from browser to Supabase Storage using signed upload URLs,
 // bypassing Vercel and Next.js request body caps.
 
-import { useRef, useState, useTransition } from 'react'
+import { useRef, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
@@ -30,6 +30,7 @@ import {
 
 interface PhotoUploadFormProps {
   spaceId: string
+  sidePanel?: ReactNode
 }
 
 export interface UploadOutcome {
@@ -98,7 +99,7 @@ export function UploadSuccessAlert({ message }: { message: string }) {
   )
 }
 
-export function PhotoUploadForm({ spaceId }: PhotoUploadFormProps) {
+export function PhotoUploadForm({ spaceId, sidePanel }: PhotoUploadFormProps) {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isPending, startTransition] = useTransition()
@@ -228,10 +229,112 @@ export function PhotoUploadForm({ spaceId }: PhotoUploadFormProps) {
     }
   }
 
+  const dropzone = (
+    <div
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      data-dragging={isDragging ? 'true' : undefined}
+      className="card wq-st-dropzone flex h-full min-h-[380px] flex-col items-start justify-between gap-6 p-6 sm:p-8"
+    >
+      <div className="flex items-start gap-4">
+        <div className="flex size-13 shrink-0 items-center justify-center rounded-[14px] border border-[#215c3f]/24 bg-[#eff4e8] text-[#215c3f]">
+          <UploadCloud className="size-6" aria-hidden="true" />
+        </div>
+        <div className="space-y-1.5">
+          <h3 className="font-heading text-[22px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+            Drop gallery images here
+          </h3>
+          <p className="max-w-lg text-[16px] leading-relaxed text-[#3c4d41]">
+            Drop photos here or browse. JPEG, PNG or WebP, up to 5 MB each, 10 at a time.
+          </p>
+        </div>
+      </div>
+
+      <dl className="grid w-full gap-3 sm:grid-cols-3">
+        <div className="rounded-[12px] border border-[#173c2d]/12 bg-[#f8f9f3] px-3.5 py-3">
+          <dt className="font-mono text-[13px] font-medium text-[#3c4d41]">Formats</dt>
+          <dd className="mt-0.5 text-[15px] font-semibold text-[#173c2d]">
+            JPEG, PNG, WebP
+          </dd>
+        </div>
+        <div className="rounded-[12px] border border-[#173c2d]/12 bg-[#f8f9f3] px-3.5 py-3">
+          <dt className="font-mono text-[13px] font-medium text-[#3c4d41]">Max size</dt>
+          <dd className="mt-0.5 text-[15px] font-semibold text-[#173c2d]">
+            5 MB per photo
+          </dd>
+        </div>
+        <div className="rounded-[12px] border border-[#173c2d]/12 bg-[#f8f9f3] px-3.5 py-3">
+          <dt className="font-mono text-[13px] font-medium text-[#3c4d41]">Batch</dt>
+          <dd className="mt-0.5 text-[15px] font-semibold text-[#173c2d]">
+            Up to 10 files
+          </dd>
+        </div>
+      </dl>
+
+      {/* "Browse photos" is the control; the input itself stays out of the tab
+          order, so keyboard focus never lands on an invisible element. */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        id="photo-file-input"
+        multiple
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        disabled={isPending}
+        onChange={(e) => {
+          if (e.target.files) handleFiles(e.target.files)
+        }}
+      />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => fileInputRef.current?.click()}
+          className="wq-hs-btn wq-hs-btn--primary"
+        >
+          {isPending ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <span>
+                {uploadProgress
+                  ? `Uploading (${uploadProgress.current}/${uploadProgress.total})...`
+                  : 'Preparing upload...'}
+              </span>
+            </>
+          ) : (
+            <>
+              <ImagePlus className="size-4" aria-hidden="true" />
+              <span>Browse photos</span>
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  )
+
   return (
-    <div className="space-y-4">
+    <div className="grid gap-5">
+      <div className="wq-hs-section-head">
+        <div className="space-y-1">
+          <h2 id="photo-upload-heading" className="wq-hs-section-title">
+            Upload Space Photos
+          </h2>
+          <p className="text-[16px] text-pretty text-[#3c4d41]">
+            Add landscape workspace photos straight to storage for your public Space
+            profile.
+          </p>
+        </div>
+      </div>
+
       <noscript>
-        <Alert variant="destructive">
+        <Alert
+          variant="destructive"
+          className="rounded-[14px] border border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12] shadow-none"
+        >
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>JavaScript required</AlertTitle>
           <AlertDescription>Turn on JavaScript to upload photos.</AlertDescription>
@@ -239,10 +342,14 @@ export function PhotoUploadForm({ spaceId }: PhotoUploadFormProps) {
       </noscript>
 
       {errorMessage && (
-        <Alert variant="destructive" role="alert">
+        <Alert
+          variant="destructive"
+          role="alert"
+          className="rounded-[14px] border border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12] shadow-none"
+        >
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Upload error</AlertTitle>
-          <AlertDescription className="wrap-anywhere">
+          <AlertTitle className="font-semibold text-[#7a1a12]">Upload error</AlertTitle>
+          <AlertDescription className="space-y-3 wrap-anywhere text-[#7a1a12]">
             <p>{errorMessage}</p>
             {failedFiles.length > 0 && (
               <Button
@@ -251,9 +358,9 @@ export function PhotoUploadForm({ spaceId }: PhotoUploadFormProps) {
                 disabled={isPending}
                 focusableWhenDisabled
                 onClick={() => handleFiles(failedFiles)}
-                className="h-auto min-h-12 min-w-12 px-4 py-2 text-sm font-medium whitespace-normal"
+                className="wq-hs-btn wq-hs-btn--outline"
               >
-                <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+                <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
                 {failedFiles.length === 1
                   ? 'Retry failed upload'
                   : 'Retry failed uploads'}
@@ -265,67 +372,14 @@ export function PhotoUploadForm({ spaceId }: PhotoUploadFormProps) {
 
       {successMessage && <UploadSuccessAlert message={successMessage} />}
 
-      <div
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-        className={`flex flex-col items-center justify-center rounded-3xl border-2 border-dashed p-6 text-center shadow-card transition-colors sm:p-8 ${
-          isDragging
-            ? 'border-primary bg-primary/8'
-            : 'border-border bg-surface-subtle/75 hover:border-primary/45'
-        }`}
-      >
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-border/80 bg-card text-primary shadow-2xs">
-          <UploadCloud className="h-6 w-6" aria-hidden="true" />
+      {sidePanel ? (
+        <div className="wq-st-split-7-5">
+          {dropzone}
+          {sidePanel}
         </div>
-        <h2 className="font-heading text-lg font-semibold text-foreground">
-          Upload Space Photos
-        </h2>
-        <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          Drop photos here or browse. JPEG, PNG or WebP, up to 5 MB each, 10 at a time.
-        </p>
-
-        {/* "Browse photos" is the control; the input itself stays out of the tab
-            order, so keyboard focus never lands on an invisible element. */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          id="photo-file-input"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden="true"
-          disabled={isPending}
-          onChange={(e) => {
-            if (e.target.files) handleFiles(e.target.files)
-          }}
-        />
-
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <Button
-            type="button"
-            disabled={isPending}
-            onClick={() => fileInputRef.current?.click()}
-            // Wraps at 200% text instead of running past the drop zone's edge.
-            className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-full px-6 py-2 text-sm font-semibold whitespace-normal"
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                {uploadProgress
-                  ? `Uploading (${uploadProgress.current}/${uploadProgress.total})...`
-                  : 'Preparing upload...'}
-              </>
-            ) : (
-              <>
-                <ImagePlus className="mr-2 h-4 w-4" aria-hidden="true" />
-                Browse photos
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
+      ) : (
+        dropzone
+      )}
     </div>
   )
 }

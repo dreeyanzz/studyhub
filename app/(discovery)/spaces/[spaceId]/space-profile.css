@@ -25,13 +25,54 @@
 }
 
 /* ------------------------------------------------------------------ the hero (triptych) */
+.sp-hero__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin-bottom: var(--s-2);
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  opacity: 0.9;
+  transition: opacity 140ms var(--ease);
+}
+.sp-hero__back:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sp-hero__back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.sp-hero__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: var(--s-3);
+}
 .sp-hero .sp-status {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  margin: 0 0 var(--s-4);
+  margin: 0;
   font-size: var(--t-small);
   color: var(--ink);
+}
+.sp-hero__meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: var(--s-4);
+}
+.sp-hero__rating-pill {
+  color: #f8f9f3;
+  font-size: var(--t-small);
 }
 .sp-status__dot {
   width: 8px;
@@ -214,12 +255,12 @@
   align-items: start;
 }
 .sp-booking__map {
-  grid-column: 6 / span 7;
+  grid-column: 1 / span 7;
   grid-row: 1;
   min-width: 0;
 }
 .sp-booking__panel {
-  grid-column: 1 / span 4;
+  grid-column: 9 / span 4;
   grid-row: 1;
   min-width: 0;
   position: sticky;
@@ -769,8 +810,8 @@
 .sp-hero .sp-hero__side {
   padding: var(--s-6);
   border-radius: var(--r-lg);
-  background: color-mix(in oklab, #0b1510 70%, transparent);
-  border: 1px solid color-mix(in oklab, #ffffff 10%, transparent);
+  background: color-mix(in oklab, #0b1510 86%, transparent);
+  border: 1px solid color-mix(in oklab, #ffffff 12%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
@@ -1318,9 +1359,9 @@
   flex-direction: column;
   margin-top: var(--nav, 72px);
   height: auto;
-  min-height: calc(100vh - var(--nav, 72px));
-  min-height: calc(100svh - var(--nav, 72px));
-  padding-top: calc(var(--padt) - var(--nav, 72px));
+  min-height: min(640px, calc(100svh - var(--nav, 72px)));
+  padding-top: clamp(28px, 4vw, 48px);
+  padding-bottom: clamp(28px, 4vw, 48px);
 }
 .sp-page > .sp-hero > .wrap {
   flex: 1 0 auto;
@@ -1338,4 +1379,159 @@
     flex: 1 0 auto;
     height: auto;
   }
+}
+
+/* ------------------------------------------------------------------ Kit vs Tailwind/shadcn overrides */
+/* Unlayered system.css sets button { color: inherit } and h2 { font-size: var(--t-h2) }, which
+   would otherwise override Tailwind @layer utilities on ReviewForm and Base UI Dialog/AlertDialog. */
+.sp-page button[type='submit']:not(.btn),
+.sp-page [data-slot='button'].bg-primary {
+  color: var(--p-accent-ink, #f8f9f3);
+  border-radius: var(--r-btn, 8px);
+}
+.sp-page [data-slot='button'] {
+  border-radius: var(--r-btn, 8px);
+}
+[data-slot='dialog-overlay'],
+[data-slot='alert-dialog-overlay'] {
+  z-index: 60;
+}
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'] {
+  z-index: 60;
+}
+[data-slot='dialog-title'],
+[data-slot='alert-dialog-title'] {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+[data-slot='alert-dialog-action'][data-variant='destructive'],
+[data-slot='dialog-content'] .text-destructive {
+  color: #b42318;
+}
+.sp-report-option:hover {
+  background: color-mix(in oklab, var(--ink) 5%, var(--bg));
+}
+.sp-report-radio {
+  accent-color: var(--p-accent, #215c3f);
+}
+
+/* Keyboard skip-to-ticket link + mobile sticky selected-unit bar */
+.sp-skip-ticket {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sp-skip-ticket:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-btn, 8px);
+  background: var(--p-accent, #215c3f);
+  color: var(--p-accent-ink, #f8f9f3);
+  font-size: var(--t-small);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sp-mobile-ticket-bar {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .sp-mobile-ticket-bar {
+    position: sticky;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    grid-column: 1 / -1;
+    z-index: 40;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 10px 14px;
+    border-radius: var(--r-md, 12px);
+    border: 1px solid var(--line-strong);
+    background: color-mix(in oklab, var(--bg) 96%, transparent);
+    box-shadow: 0 14px 32px -12px rgba(16, 43, 32, 0.32);
+    backdrop-filter: blur(10px);
+  }
+  .sp-mobile-ticket-bar__info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .sp-mobile-ticket-bar__label {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sp-mobile-ticket-bar__cta {
+    min-height: 48px;
+  }
+}
+
+/* Hold panel progressive disclosure & reassurance */
+.sp-wait__more {
+  margin-top: var(--s-2);
+}
+.sp-wait__more-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--p-accent, #215c3f);
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sp-wait__more-btn::-webkit-details-marker {
+  display: none;
+}
+.sp-wait__more-btn:focus-visible {
+  outline: 2px solid var(--p-accent, #215c3f);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.sp-wait__opts--extra {
+  margin-top: var(--s-2);
+}
+.sp-hold__reassure {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* "Space not found" (not-found.tsx): the card sits in the middle of the screen, its words centred. */
+.sp-notfound {
+  display: grid;
+  min-height: calc(100svh - var(--nav, 72px));
+  margin-top: var(--nav, 72px);
+  place-items: center;
+}
+.sp-notfound > .wrap {
+  display: grid;
+  place-items: center;
+}
+.sp-notfound__card {
+  display: grid;
+  max-width: 520px;
+  justify-items: center;
+  gap: var(--s-3, 12px);
+  text-align: center;
 }

@@ -1,22 +1,33 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import { LayoutGrid, List } from 'lucide-react'
 
 import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
-import { Badge } from '@/components/ui/badge'
 import { getSeatMap } from '@/lib/data/seat-map'
 import type { SeatMapZone } from '@/lib/seat-map/grid'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-import { cn } from '@/lib/utils'
-
-import { SpaceSubNav } from '../_components/space-sub-nav'
+import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
+import { WorkspaceWindow } from '../_components/workspace-window'
 import type { RemovalTarget } from './_components/confirm-removal'
 import { SeatMapBuilder } from './_components/seat-map-builder'
 import { SeatMapListView } from './_components/seat-map-list-view'
 
-export const metadata: Metadata = { title: 'Seat map' }
+export const metadata: Metadata = {
+  title: 'Seat map',
+  description:
+    'Design and organize your Worq Space on a 6-column snap grid with zones, seats, standing desks, and whole rooms.',
+  other: {
+    'page-type': 'software',
+    'site-kind': 'software',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#f8f9f3',
+}
 
 type Query = Record<string, string | string[] | undefined>
 
@@ -85,13 +96,16 @@ export function findRemovalTarget(
   return null
 }
 
+function statusTone(status: string): 'verified' | 'pending' | 'attention' | 'neutral' {
+  if (status === 'verified') return 'verified'
+  if (status === 'pending') return 'pending'
+  if (status === 'rejected' || status === 'taken_down') return 'attention'
+  return 'neutral'
+}
+
 /**
  * The Host's seat map builder for one of their own Spaces (STORY-07 design §3,
- * TSK-07.6, TSK-07.7). Like the edit page, it loads the Space owner-scoped: a malformed id, a
- * missing Space, another Host's Space and an Administrator all get the not-found page
- * (STORY-05 §1.3). Editing the seat map doesn't change the Space's Verification
- * status (Host setup journey W4, D-027). Offers both snap-grid view and accessible
- * list view alternatives.
+ * STORY-17, TSK-07.6, TSK-07.7). Offers both snap-grid view and accessible list view.
  */
 export default async function SeatMapPage({
   params,
@@ -101,10 +115,8 @@ export default async function SeatMapPage({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  // The layout's check does not stop this page from rendering (see /host).
   if (!user) redirect('/login?returnUrl=%2Fhost')
 
-  // A malformed id is never sent to Postgres (STORY-05 design §2.4).
   const spaceId = spaceIdSchema.safeParse((await params).spaceId)
   if (!spaceId.success) notFound()
 
@@ -127,88 +139,83 @@ export default async function SeatMapPage({
   const listHref = buildViewHref(baseHref, query, 'list')
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-            <li>
-              {/* A 48 x 48 px target, not just the text (SRS §3.2.2, #374). */}
-              <Link
-                href="/host"
-                className="inline-flex min-h-12 min-w-12 items-center underline-offset-4 hover:underline"
-              >
-                Your Spaces
-              </Link>
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li className="wrap-anywhere">
-              {space.name}
-              <span aria-hidden="true"> /</span>
-            </li>
-            <li aria-current="page">Seat map</li>
-          </ol>
-        </nav>
-        <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          Seat map
-        </h1>
-        <SpaceSubNav spaceId={space.id} current="seat-map" />
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-base font-medium wrap-anywhere text-foreground">
-              {space.name}
-            </p>
-            <Badge variant={status.variant}>{status.label}</Badge>
-          </div>
-          {/* Each link is at least 48×48 px, like every control (D-031). */}
-          <div
-            role="group"
-            aria-label="View switcher"
-            className="inline-flex rounded-full border border-border/75 bg-surface-subtle p-1 text-muted-foreground"
-          >
-            <Link
-              href={gridHref}
-              aria-current={!isListView ? 'page' : undefined}
-              className={cn(
-                'inline-flex h-12 min-w-12 items-center justify-center rounded-full px-5 text-sm font-semibold ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-                !isListView
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'hover:bg-card hover:text-foreground',
-              )}
-            >
-              Grid
-            </Link>
-            <Link
-              href={listHref}
-              aria-current={isListView ? 'page' : undefined}
-              className={cn(
-                'inline-flex h-12 min-w-12 items-center justify-center rounded-full px-5 text-sm font-semibold ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-                isListView
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'hover:bg-card hover:text-foreground',
-              )}
-            >
-              List
-            </Link>
-          </div>
-        </div>
-        <p className="text-sm text-muted-foreground">Changes save automatically.</p>
-      </div>
+    <section
+      id="seat-map-overview"
+      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
+      data-enter
+      aria-labelledby="seat-map-page-title"
+    >
+      <div className="wrap wq-op-hero__wrap">
+        <SpaceWorkspaceHeader
+          spaceId={space.id}
+          spaceName={space.name}
+          crumb="Seat map"
+          current="seat-map"
+          titleId="seat-map-page-title"
+          title="Seat map"
+          badge={
+            <span className="wq-hs-status" data-tone={statusTone(space.status)}>
+              <span className="wq-hs-status-dot" aria-hidden="true" />
+              <span>{status.label}</span>
+            </span>
+          }
+          lead={`${space.name} · Arrange seats, standing desks and group rooms by zone. Changes save automatically.`}
+        />
 
-      {isListView ? (
-        <SeatMapListView
-          spaceId={space.id}
-          zones={zones}
-          confirm={confirm}
-          baseHref={baseHref}
-        />
-      ) : (
-        <SeatMapBuilder
-          spaceId={space.id}
-          zones={zones}
-          confirm={confirm}
-          baseHref={baseHref}
-        />
-      )}
-    </div>
+        <WorkspaceWindow
+          here="Seat map"
+          tools={
+            <div role="group" aria-label="View switcher" className="wq-op-switch">
+              <Link
+                href={gridHref}
+                aria-current={!isListView ? 'page' : undefined}
+                data-active={!isListView ? 'true' : undefined}
+                className="wq-op-switch__opt"
+              >
+                {!isListView ? (
+                  <span aria-hidden="true" className="wq-op-switch__pill" />
+                ) : null}
+                <LayoutGrid
+                  className="relative z-10 size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="relative z-10">Grid</span>
+              </Link>
+              <Link
+                href={listHref}
+                aria-current={isListView ? 'page' : undefined}
+                data-active={isListView ? 'true' : undefined}
+                className="wq-op-switch__opt"
+              >
+                {isListView ? (
+                  <span aria-hidden="true" className="wq-op-switch__pill" />
+                ) : null}
+                <List className="relative z-10 size-4 shrink-0" aria-hidden="true" />
+                <span className="relative z-10">List</span>
+              </Link>
+            </div>
+          }
+        >
+          <h2 id="seat-map-editor-heading" className="sr-only">
+            {isListView ? 'Accessible seat map list' : 'Snap-grid seat map builder'}
+          </h2>
+          {isListView ? (
+            <SeatMapListView
+              spaceId={space.id}
+              zones={zones}
+              confirm={confirm}
+              baseHref={baseHref}
+            />
+          ) : (
+            <SeatMapBuilder
+              spaceId={space.id}
+              zones={zones}
+              confirm={confirm}
+              baseHref={baseHref}
+            />
+          )}
+        </WorkspaceWindow>
+      </div>
+    </section>
   )
 }

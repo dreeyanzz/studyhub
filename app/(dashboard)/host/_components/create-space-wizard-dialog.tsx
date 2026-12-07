@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import {
   AlertCircle,
   Armchair,
@@ -64,6 +65,7 @@ import {
   prepareCompleteSpaceAction,
   rollbackIncompleteSpaceAction,
 } from '../actions'
+import { HOST_SPRING } from './host-motion'
 import { MapPinPicker } from './map-pin-picker'
 
 interface CreateSpaceWizardDialogProps {
@@ -104,10 +106,10 @@ const STEPS = [
 ] as const
 
 const PRICE_TIER_OPTIONS: { value: PriceTier; label: string; hint: string }[] = [
-  { value: 'free', label: 'Free', hint: 'Public / community space' },
+  { value: 'free', label: 'Free', hint: 'Public or community Space' },
   { value: 'budget', label: 'Budget', hint: 'Under ₱150 / session' },
   { value: 'standard', label: 'Standard', hint: '₱150–₱350 / session' },
-  { value: 'premium', label: 'Premium', hint: '₱350+ executive hub' },
+  { value: 'premium', label: 'Premium', hint: '₱350+ premium Space' },
 ]
 
 const TAG_CATEGORY_HEADINGS: { id: string; heading: string }[] = [
@@ -170,13 +172,20 @@ const selectClassName =
  */
 export function CreateSpaceWizardDialog({
   curatedTags,
-  triggerLabel = 'Create a Space',
+  triggerLabel = 'Add a Space',
   triggerClassName,
-  triggerVariant = 'brass',
+  triggerVariant = 'default',
 }: CreateSpaceWizardDialogProps) {
   const router = useRouter()
+  const shouldReduceMotion = useReducedMotion()
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<number>(1)
+  const [stepDirection, setStepDirection] = useState<1 | -1>(1)
+
+  function navigateToStep(nextStep: number) {
+    setStepDirection(nextStep >= step ? 1 : -1)
+    setStep(nextStep)
+  }
 
   // Step 1: Space Basics & Metro Cebu Pin
   const [name, setName] = useState('')
@@ -406,7 +415,7 @@ export function CreateSpaceWizardDialog({
     if (step === 2 && !validateStep2()) return
     if (step === 3 && !validateStep3()) return
     if (step === 4 && !validateStep4()) return
-    setStep((prev) => Math.min(5, prev + 1))
+    navigateToStep(Math.min(5, step + 1))
   }
 
   // Step 3 Handlers
@@ -716,7 +725,7 @@ export function CreateSpaceWizardDialog({
 
       resetWizard()
       setOpen(false)
-      router.push('/host?notice=created')
+      router.push('/host/spaces?notice=created')
       router.refresh()
     } catch {
       setSubmitError(
@@ -728,939 +737,976 @@ export function CreateSpaceWizardDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        render={
-          <Button
-            type="button"
-            variant={triggerVariant}
-            className={cn(
-              'h-auto min-h-12 max-w-full min-w-12 gap-2 rounded-xl px-6 py-2.5 font-bold whitespace-normal shadow-sm',
-              triggerClassName,
-            )}
-          />
-        }
-      >
-        <Plus className="size-4 shrink-0" aria-hidden="true" />
-        <span>{triggerLabel}</span>
-      </DialogTrigger>
-
-      <DialogContent
-        showCloseButton={false}
-        className="flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-3xl border border-border bg-background p-0 shadow-hero sm:max-w-4xl"
-      >
-        <DialogTitle className="sr-only">Create and verify a new Study Space</DialogTitle>
-        <DialogDescription className="sr-only">
-          Complete all five steps to submit for review.
-        </DialogDescription>
-
-        {/* Deep Night Pine Sticky Top Navigation Bar with Back to Dashboard */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar px-5 py-3.5 text-sidebar-foreground">
-          <div className="flex items-center gap-3">
-            <DialogClose
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isSubmitting}
-                  className="h-auto min-h-12 max-w-full min-w-12 shrink gap-2 rounded-xl border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold whitespace-normal text-white hover:border-brass hover:bg-white/18 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar"
-                />
-              }
-            >
-              <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-brass" />
-              <span>Back to Host Dashboard</span>
-            </DialogClose>
-            <div className="hidden sm:block">
-              <p className="font-heading text-base font-bold text-white">
-                Create a Space
-              </p>
-              <p className="text-[11px] text-white/75">
-                Step {step} of {STEPS.length} · Complete Seat Map, Photos &amp; Tags to
-                submit
-              </p>
-            </div>
-          </div>
-
-          <Badge className="rounded-full bg-brass px-3 py-1 font-mono text-[11px] font-bold text-brass-foreground">
-            {units.length} units · {photos.length} photos ·{' '}
-            {selectedCuratedIds.size + customTagNames.length} tags
-          </Badge>
-        </div>
-
-        {/* Linear 5-Step Progress Bar */}
-        <div className="shrink-0 border-b border-border/80 bg-card px-5 py-3.5">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-            <span className="text-foreground">
-              Step {step} of {STEPS.length}:{' '}
-              <span className="text-primary">{STEPS[step - 1]?.title}</span>
-            </span>
-            <span className="font-mono text-muted-foreground tabular-nums">
-              {Math.round((step / STEPS.length) * 100)}% complete
-            </span>
-          </div>
-
-          <div
-            role="progressbar"
-            aria-label="Create a Space progress"
-            aria-valuemin={1}
-            aria-valuemax={STEPS.length}
-            aria-valuenow={step}
-            className="h-2.5 w-full overflow-hidden rounded-full bg-secondary"
-          >
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-primary to-brass transition-[width] duration-300"
-              style={{ width: `${Math.round((step / STEPS.length) * 100)}%` }}
+    <MotionConfig reducedMotion="user">
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogTrigger
+          render={
+            <button
+              type="button"
+              className={cn(
+                'wq-hs-btn',
+                triggerVariant === 'brass' ? 'wq-hs-btn--outline' : 'wq-hs-btn--primary',
+                triggerClassName,
+              )}
             />
-          </div>
+          }
+        >
+          <Plus className="size-4 shrink-0" aria-hidden="true" />
+          <span>{triggerLabel}</span>
+        </DialogTrigger>
 
-          <ol
-            aria-label="Step indicators"
-            className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
-          >
-            {STEPS.map((item) => {
-              const active = step === item.id
-              const completed =
-                (item.id === 1 && detailsReady && step > 1) ||
-                (item.id === 2 && detailsReady && step > 2) ||
-                (item.id === 3 && seatMapReady && step > 3) ||
-                (item.id === 4 && photosReady && step > 4) ||
-                (item.id === 5 && tagsReady && step > 5)
-              const canJump = !isSubmitting && item.id <= step
-              return (
-                <li key={item.id} className="flex items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold',
-                      active
-                        ? 'bg-primary text-primary-foreground'
-                        : completed
-                          ? 'bg-primary/15 text-primary'
-                          : 'bg-muted text-muted-foreground',
-                    )}
-                  >
-                    {completed ? <Check className="size-3" /> : item.id}
-                  </span>
-                  {canJump ? (
-                    <button
-                      type="button"
-                      onClick={() => setStep(item.id)}
-                      className={cn(
-                        'font-semibold underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none',
-                        active ? 'text-primary' : 'text-foreground',
-                      )}
-                    >
-                      {item.short}
-                    </button>
-                  ) : (
-                    <span className="font-medium text-muted-foreground">
-                      {item.short}
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ol>
-        </div>
+        <DialogContent
+          showCloseButton={false}
+          className="flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-[20px] border border-[#173c2d]/16 bg-[#f8f9f3] p-0 text-[#173c2d] shadow-hero sm:max-w-4xl"
+        >
+          <DialogTitle className="sr-only">
+            Create and verify a new Study Space
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Complete all five steps to submit for review.
+          </DialogDescription>
 
-        {/* Step Body Scroll Area */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
-          {submitError && (
-            <Alert variant="destructive" role="alert" className="mb-5">
-              <AlertCircle className="size-4" />
-              <AlertTitle>Could not submit Space</AlertTitle>
-              <AlertDescription>{submitError}</AlertDescription>
-            </Alert>
-          )}
-
-          {/* STEP 1: BASICS & MAP LOCATION */}
-          {step === 1 && (
-            <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
-              <div className="space-y-1 border-b border-border/70 pb-4">
-                <h2 className="font-heading text-2xl font-bold text-foreground">
-                  1. Space Details &amp; Map Location
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  How your Space appears on the map.
+          {/* Light Worq Sticky Top Bar */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#173c2d]/12 bg-[#f8f9f3] px-5 py-3.5 text-[#173c2d]">
+            <div className="flex items-center gap-3">
+              <DialogClose
+                render={
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    className="wq-hs-btn wq-hs-btn--outline shrink-0"
+                  />
+                }
+              >
+                <ArrowLeft
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-[#215c3f]"
+                />
+                <span>Back to dashboard</span>
+              </DialogClose>
+              <div className="hidden sm:block">
+                <p className="font-heading text-[18px] leading-snug font-semibold text-[#173c2d]">
+                  Add a Space
+                </p>
+                <p className="text-[13px] text-[#3c4d41]">
+                  Step {step} of {STEPS.length} · Seat map, photos, and tags required
                 </p>
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="wizard-name" className="font-semibold">
-                  Space name
-                </Label>
-                <Input
-                  id="wizard-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  maxLength={100}
-                  placeholder="e.g. Kapihan Commons — IT Park"
-                  aria-invalid={Boolean(stepErrors.name)}
-                />
-                {stepErrors.name && (
-                  <p className="text-xs font-medium text-destructive">
-                    {stepErrors.name}
-                  </p>
-                )}
-              </div>
+            <span className="inline-flex items-center rounded-[8px] border border-[#215c3f]/22 bg-[#e5eddc] px-3 py-1.5 font-mono text-[13px] font-medium text-[#173c2d] tabular-nums">
+              {units.length} units · {photos.length} photos ·{' '}
+              {selectedCuratedIds.size + customTagNames.length} tags
+            </span>
+          </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="wizard-address" className="font-semibold">
-                  Address
-                </Label>
-                <Input
-                  id="wizard-address"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  maxLength={200}
-                  placeholder="e.g. 2F Skyrise 2, Cebu IT Park, Lahug, Cebu City"
-                  aria-invalid={Boolean(stepErrors.address)}
-                />
-                {stepErrors.address && (
-                  <p className="text-xs font-medium text-destructive">
-                    {stepErrors.address}
-                  </p>
-                )}
-              </div>
+          {/* Tactile 5-Step Progress Bar */}
+          <div className="shrink-0 border-b border-[#173c2d]/12 bg-white px-5 py-3.5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[14px] font-medium">
+              <span className="text-[#173c2d]">
+                Step {step} of {STEPS.length}:{' '}
+                <span className="font-semibold text-[#215c3f]">
+                  {STEPS[step - 1]?.title}
+                </span>
+              </span>
+              <span className="font-mono text-[13px] text-[#3c4d41] tabular-nums">
+                {Math.round((step / STEPS.length) * 100)}% complete
+              </span>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="wizard-description" className="font-semibold">
-                  Description (optional)
-                </Label>
-                <textarea
-                  id="wizard-description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={3}
-                  maxLength={2000}
-                  placeholder="Quiet acoustic zones, dedicated sockets at every desk, and house brew."
-                  className={textareaClassName}
-                />
-                {stepErrors.description && (
-                  <p className="text-xs font-medium text-destructive">
-                    {stepErrors.description}
-                  </p>
-                )}
-              </div>
-
-              <MapPinPicker
-                latitude={latitude}
-                longitude={longitude}
-                onChange={({ latitude: nextLat, longitude: nextLng }) => {
-                  setLatitude(nextLat)
-                  setLongitude(nextLng)
-                }}
-                latitudeErrors={stepErrors.latitude ? [stepErrors.latitude] : undefined}
-                longitudeErrors={
-                  stepErrors.longitude ? [stepErrors.longitude] : undefined
-                }
-                disabled={isSubmitting}
+            <div
+              role="progressbar"
+              aria-label="Create a Space progress"
+              aria-valuemin={1}
+              aria-valuemax={STEPS.length}
+              aria-valuenow={step}
+              className="h-2 w-full overflow-hidden rounded-full bg-[#e5eddc]"
+            >
+              <motion.div
+                className="h-full w-full origin-left rounded-full bg-[#215c3f]"
+                initial={false}
+                animate={{ scaleX: step / STEPS.length }}
+                transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
               />
             </div>
-          )}
 
-          {/* STEP 2: SCHEDULE, WAIT WINDOW & PRICE TIER */}
-          {step === 2 && (
-            <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
-              <div className="space-y-1 border-b border-border/70 pb-4">
-                <h2 className="font-heading text-2xl font-bold text-foreground">
-                  2. Operating Hours, Wait Limit &amp; Price Tier
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  Your hours and how long you hold a seat.
-                </p>
-              </div>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="wizard-opensAt" className="font-semibold">
-                    Opening time
-                  </Label>
-                  <Input
-                    id="wizard-opensAt"
-                    type="time"
-                    value={opensAt}
-                    onChange={(e) => setOpensAt(e.target.value)}
-                    aria-invalid={Boolean(stepErrors.opensAt)}
-                  />
-                  {stepErrors.opensAt && (
-                    <p className="text-xs font-medium text-destructive">
-                      {stepErrors.opensAt}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="wizard-closesAt" className="font-semibold">
-                    Closing time
-                  </Label>
-                  <Input
-                    id="wizard-closesAt"
-                    type="time"
-                    value={closesAt}
-                    onChange={(e) => setClosesAt(e.target.value)}
-                    aria-invalid={Boolean(stepErrors.closesAt)}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Use the same opening &amp; closing time for 24-hour operations.
-                  </p>
-                  {stepErrors.closesAt && (
-                    <p className="text-xs font-medium text-destructive">
-                      {stepErrors.closesAt}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="wizard-wait" className="font-semibold">
-                  Longest wait window
-                </Label>
-                <select
-                  id="wizard-wait"
-                  value={maxWaitWindowMinutes}
-                  onChange={(e) => setMaxWaitWindowMinutes(e.target.value)}
-                  className={selectClassName}
-                >
-                  {WAIT_WINDOW_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-muted-foreground">
-                  The longest a Seeker can hold a seat.
-                </p>
-              </div>
-
-              <fieldset className="space-y-2.5">
-                <legend className="text-sm font-semibold text-foreground">
-                  Price tier
-                </legend>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {PRICE_TIER_OPTIONS.map((opt) => (
-                    <label
-                      key={opt.value}
-                      htmlFor={`wizard-priceTier-${opt.value}`}
-                      className="flex min-h-12 cursor-pointer flex-col justify-center gap-0.5 rounded-2xl border border-input/85 bg-surface-subtle/60 p-3.5 shadow-2xs transition-colors hover:border-primary/45 has-checked:border-primary has-checked:bg-accent/70"
+            <ol
+              aria-label="Step indicators"
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px]"
+            >
+              {STEPS.map((item) => {
+                const active = step === item.id
+                const completed =
+                  (item.id === 1 && detailsReady && step > 1) ||
+                  (item.id === 2 && detailsReady && step > 2) ||
+                  (item.id === 3 && seatMapReady && step > 3) ||
+                  (item.id === 4 && photosReady && step > 4) ||
+                  (item.id === 5 && tagsReady && step > 5)
+                const canJump = !isSubmitting && item.id <= step
+                return (
+                  <li key={item.id} className="flex items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-semibold',
+                        active
+                          ? 'bg-[#215c3f] text-[#f8f9f3]'
+                          : completed
+                            ? 'bg-[#e3efd6] text-[#173c2d]'
+                            : 'bg-[#eff2eb] text-[#3c4d41]',
+                      )}
                     >
-                      <span className="flex items-center gap-2.5 text-sm font-bold text-foreground">
-                        <input
-                          id={`wizard-priceTier-${opt.value}`}
-                          type="radio"
-                          name="wizard-priceTier"
-                          value={opt.value}
-                          checked={priceTier === opt.value}
-                          onChange={() => setPriceTier(opt.value)}
-                          className="size-4 accent-primary"
-                        />
-                        {opt.label}
-                      </span>
-                      <span className="pl-6.5 text-xs text-muted-foreground">
-                        {opt.hint}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            </div>
-          )}
+                      {completed ? <Check className="size-3.5" /> : item.id}
+                    </span>
+                    {canJump ? (
+                      <button
+                        type="button"
+                        onClick={() => navigateToStep(item.id)}
+                        className={cn(
+                          'min-h-8 rounded-[6px] px-1 font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
+                          active ? 'font-semibold text-[#215c3f]' : 'text-[#173c2d]',
+                        )}
+                      >
+                        {item.short}
+                      </button>
+                    ) : (
+                      <span className="font-medium text-[#3c4d41]">{item.short}</span>
+                    )}
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
 
-          {/* STEP 3: INTERACTIVE 6-COL SEAT MAP BUILDER (REQUIRED >= 1 UNIT) */}
-          {step === 3 && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
-                <div className="space-y-1">
-                  <h2 className="font-heading text-2xl font-bold text-foreground">
-                    3. Build Your Seat Map
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    Pick a unit type, then tap a cell to place it. Tap it again to remove
-                    it. Add at least one.
-                  </p>
-                </div>
-                <Badge
-                  variant={seatMapReady ? 'default' : 'secondary'}
-                  className="rounded-full px-3.5 py-1 font-mono text-xs font-bold"
-                >
-                  {units.length} {units.length === 1 ? 'unit' : 'units'} across{' '}
-                  {zones.length} {zones.length === 1 ? 'zone' : 'zones'}
-                </Badge>
-              </div>
+          {/* Step Body Scroll Area */}
+          <div className="min-h-0 flex-1 overflow-y-auto bg-[#f8f9f3] p-5 sm:p-6">
+            {submitError && (
+              <Alert
+                variant="destructive"
+                role="alert"
+                className="mb-5 rounded-[14px] border border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12]"
+              >
+                <AlertCircle className="size-4" />
+                <AlertTitle>Could not submit Space</AlertTitle>
+                <AlertDescription>{submitError}</AlertDescription>
+              </Alert>
+            )}
 
-              {(zoneError || unitError) && (
-                <Alert variant="destructive" role="alert">
-                  <AlertCircle className="size-4" />
-                  <AlertDescription>{zoneError || unitError}</AlertDescription>
-                </Alert>
-              )}
-
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,4.5fr)_minmax(0,7.5fr)]">
-                {/* Left Builder Controls */}
-                <div className="space-y-4">
-                  {/* Zone Manager */}
-                  <div className="space-y-3 rounded-3xl border border-border/80 bg-card p-4 shadow-card">
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
-                      Zones
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {zones.map((zone) => (
-                        <div
-                          key={zone.tempId}
-                          className={cn(
-                            'inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold',
-                            activeZoneId === zone.tempId
-                              ? 'border-primary bg-primary text-primary-foreground'
-                              : 'border-border bg-surface-subtle text-foreground',
-                          )}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => setActiveZoneId(zone.tempId)}
-                            className="min-h-8 px-1 outline-none focus-visible:underline"
-                          >
-                            {zone.name}
-                          </button>
-                          {zones.length > 1 && (
-                            <button
-                              type="button"
-                              aria-label={`Remove zone ${zone.name}`}
-                              onClick={() => handleRemoveZone(zone.tempId)}
-                              className="rounded-md p-0.5 hover:bg-black/15"
-                            >
-                              <X aria-hidden="true" className="size-3" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`wizard-step-${step}`}
+                initial={
+                  shouldReduceMotion
+                    ? { opacity: 1 }
+                    : { opacity: 0, x: stepDirection * 18 }
+                }
+                animate={{ opacity: 1, x: 0 }}
+                exit={
+                  shouldReduceMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, x: stepDirection * -14 }
+                }
+                transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
+              >
+                {/* STEP 1: BASICS & MAP LOCATION */}
+                {step === 1 && (
+                  <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
+                    <div className="space-y-1 border-b border-border/70 pb-4">
+                      <h2 className="font-heading text-2xl font-bold text-foreground">
+                        1. Space Details &amp; Map Location
+                      </h2>
+                      <p className="text-sm text-muted-foreground">
+                        How your Space appears on the map.
+                      </p>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="wizard-name" className="font-semibold">
+                        Space name
+                      </Label>
                       <Input
-                        value={newZoneName}
-                        onChange={(e) => setNewZoneName(e.target.value)}
-                        placeholder="New zone name (e.g. Quiet Loft)"
-                        aria-label="New zone name"
-                        maxLength={60}
+                        id="wizard-name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        maxLength={100}
+                        placeholder="e.g. Kapihan Commons — IT Park"
+                        aria-invalid={Boolean(stepErrors.name)}
+                      />
+                      {stepErrors.name && (
+                        <p className="text-xs font-medium text-destructive">
+                          {stepErrors.name}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="wizard-address" className="font-semibold">
+                        Address
+                      </Label>
+                      <Input
+                        id="wizard-address"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        maxLength={200}
+                        placeholder="e.g. 2F Skyrise 2, Cebu IT Park, Lahug, Cebu City"
+                        aria-invalid={Boolean(stepErrors.address)}
+                      />
+                      {stepErrors.address && (
+                        <p className="text-xs font-medium text-destructive">
+                          {stepErrors.address}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="wizard-description" className="font-semibold">
+                        Description (optional)
+                      </Label>
+                      <textarea
+                        id="wizard-description"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        rows={3}
+                        maxLength={2000}
+                        placeholder="Quiet acoustic zones, dedicated sockets at every desk, and house brew."
+                        className={textareaClassName}
+                      />
+                      {stepErrors.description && (
+                        <p className="text-xs font-medium text-destructive">
+                          {stepErrors.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <MapPinPicker
+                      latitude={latitude}
+                      longitude={longitude}
+                      onChange={({ latitude: nextLat, longitude: nextLng }) => {
+                        setLatitude(nextLat)
+                        setLongitude(nextLng)
+                      }}
+                      latitudeErrors={
+                        stepErrors.latitude ? [stepErrors.latitude] : undefined
+                      }
+                      longitudeErrors={
+                        stepErrors.longitude ? [stepErrors.longitude] : undefined
+                      }
+                      disabled={isSubmitting}
+                    />
+                  </div>
+                )}
+
+                {/* STEP 2: SCHEDULE, WAIT WINDOW & PRICE TIER */}
+                {step === 2 && (
+                  <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
+                    <div className="space-y-1 border-b border-border/70 pb-4">
+                      <h2 className="font-heading text-2xl font-bold text-foreground">
+                        2. Operating Hours, Wait Limit &amp; Price Tier
+                      </h2>
+                      <p className="text-sm text-muted-foreground">
+                        Your hours and how long you hold a seat.
+                      </p>
+                    </div>
+
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="wizard-opensAt" className="font-semibold">
+                          Opening time
+                        </Label>
+                        <Input
+                          id="wizard-opensAt"
+                          type="time"
+                          value={opensAt}
+                          onChange={(e) => setOpensAt(e.target.value)}
+                          aria-invalid={Boolean(stepErrors.opensAt)}
+                        />
+                        {stepErrors.opensAt && (
+                          <p className="text-xs font-medium text-destructive">
+                            {stepErrors.opensAt}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="wizard-closesAt" className="font-semibold">
+                          Closing time
+                        </Label>
+                        <Input
+                          id="wizard-closesAt"
+                          type="time"
+                          value={closesAt}
+                          onChange={(e) => setClosesAt(e.target.value)}
+                          aria-invalid={Boolean(stepErrors.closesAt)}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Use the same opening &amp; closing time for 24-hour operations.
+                        </p>
+                        {stepErrors.closesAt && (
+                          <p className="text-xs font-medium text-destructive">
+                            {stepErrors.closesAt}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="wizard-wait" className="font-semibold">
+                        Longest wait window
+                      </Label>
+                      <select
+                        id="wizard-wait"
+                        value={maxWaitWindowMinutes}
+                        onChange={(e) => setMaxWaitWindowMinutes(e.target.value)}
+                        className={selectClassName}
+                      >
+                        {WAIT_WINDOW_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-xs text-muted-foreground">
+                        The longest a Seeker can hold a seat.
+                      </p>
+                    </div>
+
+                    <fieldset className="space-y-2.5">
+                      <legend className="text-sm font-semibold text-foreground">
+                        Price tier
+                      </legend>
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        {PRICE_TIER_OPTIONS.map((opt) => (
+                          <label
+                            key={opt.value}
+                            htmlFor={`wizard-priceTier-${opt.value}`}
+                            className="flex min-h-12 cursor-pointer flex-col justify-center gap-0.5 rounded-2xl border border-input/85 bg-surface-subtle/60 p-3.5 shadow-2xs transition-colors hover:border-primary/45 has-checked:border-primary has-checked:bg-accent/70"
+                          >
+                            <span className="flex items-center gap-2.5 text-sm font-bold text-foreground">
+                              <input
+                                id={`wizard-priceTier-${opt.value}`}
+                                type="radio"
+                                name="wizard-priceTier"
+                                value={opt.value}
+                                checked={priceTier === opt.value}
+                                onChange={() => setPriceTier(opt.value)}
+                                className="size-4 accent-primary"
+                              />
+                              {opt.label}
+                            </span>
+                            <span className="pl-6.5 text-xs text-muted-foreground">
+                              {opt.hint}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  </div>
+                )}
+
+                {/* STEP 3: INTERACTIVE 6-COL SEAT MAP BUILDER (REQUIRED >= 1 UNIT) */}
+                {step === 3 && (
+                  <div className="space-y-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                      <div className="space-y-1">
+                        <h2 className="font-heading text-2xl font-bold text-foreground">
+                          3. Build Your Seat Map
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                          Pick a unit type, then tap a cell to place it. Tap it again to
+                          remove it. Add at least one.
+                        </p>
+                      </div>
+                      <Badge
+                        variant={seatMapReady ? 'default' : 'secondary'}
+                        className="rounded-full px-3.5 py-1 font-mono text-xs font-bold"
+                      >
+                        {units.length} {units.length === 1 ? 'unit' : 'units'} across{' '}
+                        {zones.length} {zones.length === 1 ? 'zone' : 'zones'}
+                      </Badge>
+                    </div>
+
+                    {(zoneError || unitError) && (
+                      <Alert variant="destructive" role="alert">
+                        <AlertCircle className="size-4" />
+                        <AlertDescription>{zoneError || unitError}</AlertDescription>
+                      </Alert>
+                    )}
+
+                    <div className="grid gap-5 lg:grid-cols-[minmax(0,4.5fr)_minmax(0,7.5fr)]">
+                      {/* Left Builder Controls */}
+                      <div className="space-y-4">
+                        {/* Zone Manager */}
+                        <div className="space-y-3 rounded-3xl border border-border/80 bg-card p-4 shadow-card">
+                          <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
+                            Zones
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {zones.map((zone) => (
+                              <div
+                                key={zone.tempId}
+                                className={cn(
+                                  'inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold',
+                                  activeZoneId === zone.tempId
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-border bg-surface-subtle text-foreground',
+                                )}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveZoneId(zone.tempId)}
+                                  className="min-h-8 px-1 outline-none focus-visible:underline"
+                                >
+                                  {zone.name}
+                                </button>
+                                {zones.length > 1 && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove zone ${zone.name}`}
+                                    onClick={() => handleRemoveZone(zone.tempId)}
+                                    className="rounded-md p-0.5 hover:bg-black/15"
+                                  >
+                                    <X aria-hidden="true" className="size-3" />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Stacked, as in Luke's #496: side by side, the narrow column cut the
+                              placeholder off. */}
+                          <div className="flex flex-col gap-2">
+                            <Input
+                              value={newZoneName}
+                              onChange={(e) => setNewZoneName(e.target.value)}
+                              placeholder="New zone name (e.g. Quiet Loft)"
+                              aria-label="New zone name"
+                              maxLength={60}
+                              className="w-full min-w-0"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={handleAddZone}
+                              className="min-h-12 w-full"
+                            >
+                              Add zone
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Unit Placement Toolbar */}
+                        <div className="space-y-3 rounded-3xl border border-border/80 bg-card p-4 shadow-card">
+                          <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
+                            Seating &amp; Room Type
+                          </p>
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {SEATING_PRESET_OPTIONS.map((opt) => {
+                              const Icon = opt.icon
+                              const active = seatingPreset === opt.id
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSeatingPreset(opt.id)
+                                    setPlacingType(opt.unitType)
+                                  }}
+                                  className={cn(
+                                    'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center text-xs font-semibold transition-colors',
+                                    active
+                                      ? 'border-primary bg-accent text-foreground shadow-2xs'
+                                      : 'border-border bg-surface-subtle/60 text-muted-foreground hover:bg-surface-subtle',
+                                  )}
+                                >
+                                  <Icon
+                                    aria-hidden="true"
+                                    className="size-4 text-primary"
+                                  />
+                                  <span>{opt.label}</span>
+                                </button>
+                              )
+                            })}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label
+                              htmlFor="wizard-unit-label"
+                              className="text-xs font-semibold"
+                            >
+                              Next unit label (auto-prefixes by style)
+                            </Label>
+                            <Input
+                              id="wizard-unit-label"
+                              value={customUnitLabel}
+                              onChange={(e) => setCustomUnitLabel(e.target.value)}
+                              placeholder={suggestedLabel}
+                              maxLength={12}
+                            />
+                          </div>
+
+                          {placingType === 'room' && (
+                            <div className="space-y-2 rounded-2xl border border-border/70 bg-surface-subtle/60 p-3">
+                              <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                  <Label
+                                    htmlFor="wizard-room-width"
+                                    className="text-xs font-semibold"
+                                  >
+                                    Room width (grid columns)
+                                  </Label>
+                                  <select
+                                    id="wizard-room-width"
+                                    value={roomWidth}
+                                    onChange={(e) => setRoomWidth(e.target.value)}
+                                    className={selectClassName}
+                                  >
+                                    <option value="2">2 columns wide (1/3 row)</option>
+                                    <option value="3">3 columns wide (half row)</option>
+                                  </select>
+                                </div>
+                                <div className="space-y-1">
+                                  <Label
+                                    htmlFor="wizard-room-capacity"
+                                    className="text-xs font-semibold"
+                                  >
+                                    Room capacity (seats)
+                                  </Label>
+                                  <Input
+                                    id="wizard-room-capacity"
+                                    type="number"
+                                    min={1}
+                                    max={50}
+                                    value={roomCapacity}
+                                    onChange={(e) => setRoomCapacity(e.target.value)}
+                                  />
+                                </div>
+                              </div>
+                              <p className="text-[11px] text-muted-foreground">
+                                How many columns this room spans.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Live 6-Col Grid Preview & Interactive Placement */}
+                      <div className="rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                        <SeatMapGrid
+                          zones={gridZones}
+                          extraRows={1}
+                          renderEmptyCell={({ zoneId, row, col }) => (
+                            <button
+                              type="button"
+                              onClick={() => handlePlaceUnit(zoneId, row, col)}
+                              aria-label={`Place ${placingType} at row ${row + 1}, column ${col + 1}`}
+                              className="flex min-h-12 w-full items-center justify-center rounded-xl border border-dashed border-primary/50 bg-primary/[0.04] text-primary transition-colors hover:border-primary hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            >
+                              <Plus aria-hidden="true" className="size-4" />
+                            </button>
+                          )}
+                          renderUnit={(unit) => (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveUnit(unit.id)}
+                              title={`Remove ${unit.label}`}
+                              aria-label={`Remove ${unit.label}`}
+                              className="group relative w-full text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            >
+                              <SeatMapTile
+                                unit={unit}
+                                className="transition-opacity group-hover:opacity-80"
+                              />
+                              <span className="sr-only">Click to remove</span>
+                            </button>
+                          )}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 4: MANDATORY SPACE PHOTOS (1-5) */}
+                {step === 4 && (
+                  <div className="mx-auto max-w-3xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-4">
+                      <div className="space-y-1">
+                        <h2 className="font-heading text-2xl font-bold text-foreground">
+                          4. Upload Space Photos
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                          Add 1 to 5 photos (JPEG, PNG or WebP, up to 5 MB each).
+                        </p>
+                      </div>
+                      <Badge
+                        variant={photosReady ? 'default' : 'secondary'}
+                        className="rounded-full px-3.5 py-1 font-mono text-xs font-bold"
+                      >
+                        {photos.length} / 5 staged
+                      </Badge>
+                    </div>
+
+                    {photoError && (
+                      <Alert variant="destructive" role="alert">
+                        <AlertCircle className="size-4" />
+                        <AlertDescription>{photoError}</AlertDescription>
+                      </Alert>
+                    )}
+
+                    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary/40 bg-surface-subtle/75 p-6 text-center">
+                      <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-primary">
+                        <ImagePlus aria-hidden="true" className="size-6" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="font-heading text-base font-bold text-foreground">
+                          Choose photos of your desks, lighting, and entrance
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Supported formats: JPEG, PNG, WebP · up to 5 MB per image
+                        </p>
+                      </div>
+                      <input
+                        ref={fileInputRef}
+                        id="wizard-photo-input"
+                        type="file"
+                        accept={ALLOWED_PHOTO_MIME_TYPES.join(',')}
+                        multiple
+                        className="sr-only"
+                        aria-label="Upload Space photos"
+                        onChange={(e) => handleSelectedFiles(e.target.files)}
                       />
                       <Button
                         type="button"
-                        variant="outline"
-                        onClick={handleAddZone}
-                        className="shrink-0"
+                        variant="default"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={photos.length >= 5}
+                        className="gap-2 rounded-xl"
                       >
-                        Add zone
+                        <Camera aria-hidden="true" className="size-4" />
+                        <span>
+                          {photos.length === 0 ? 'Select photos' : 'Add more photos'}
+                        </span>
                       </Button>
                     </div>
-                  </div>
 
-                  {/* Unit Placement Toolbar */}
-                  <div className="space-y-3 rounded-3xl border border-border/80 bg-card p-4 shadow-card">
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
-                      Seating &amp; Room Type
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {SEATING_PRESET_OPTIONS.map((opt) => {
-                        const Icon = opt.icon
-                        const active = seatingPreset === opt.id
-                        return (
+                    {photos.length > 0 && (
+                      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {photos.map((photo, index) => (
+                          <li
+                            key={photo.id}
+                            className="overflow-hidden rounded-2xl border border-border/80 bg-surface-subtle/40 shadow-2xs"
+                          >
+                            <div className="relative aspect-[16/10] w-full bg-forest-deep">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={photo.previewUrl}
+                                alt={`Preview of ${photo.file.name}`}
+                                className="h-full w-full object-cover"
+                              />
+                              {index === 0 && (
+                                <span className="absolute top-2 left-2 rounded-full bg-brass px-2.5 py-0.5 text-[10px] font-bold text-brass-foreground uppercase shadow-xs">
+                                  Cover photo
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-foreground">
+                                  {photo.file.name}
+                                </p>
+                                <p className="font-mono text-[10px] text-muted-foreground">
+                                  {(photo.file.size / 1024).toFixed(0)} KB
+                                </p>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => handleRemovePhoto(photo.id)}
+                                aria-label={`Remove ${photo.file.name}`}
+                                className="h-auto min-h-10 min-w-10 shrink-0 rounded-lg px-2.5 text-destructive hover:border-destructive/50"
+                              >
+                                <Trash2 aria-hidden="true" className="size-4" />
+                              </Button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
+                {/* STEP 5: MANDATORY TAGS & VERIFICATION READINESS GATE */}
+                {step === 5 && (
+                  <div className="space-y-5">
+                    {/* Verification Gate Summary Card */}
+                    <div className="rounded-3xl border border-primary/25 bg-card p-5 shadow-card">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
+                        <div>
+                          <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
+                            Verification Gate
+                          </p>
+                          <h2 className="font-heading text-2xl font-bold text-foreground">
+                            5. Amenity Tags &amp; Verification Submission
+                          </h2>
+                        </div>
+                        <Badge
+                          variant={readyToSubmit ? 'default' : 'secondary'}
+                          className={cn(
+                            'rounded-full px-3.5 py-1 font-mono text-xs font-bold',
+                            !readyToSubmit &&
+                              'border border-brass-border bg-brass text-brass-foreground',
+                          )}
+                        >
+                          {readyToSubmit
+                            ? 'Ready for Admin Verification'
+                            : 'Complete Missing Items'}
+                        </Badge>
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                        {[
+                          {
+                            label: 'Details & Hours',
+                            done: detailsReady,
+                            hint: name.trim() || 'Step 1 & 2',
+                            jumpStep: 1,
+                          },
+                          {
+                            label: 'Seat Map',
+                            done: seatMapReady,
+                            hint: `${units.length} unit(s) placed`,
+                            jumpStep: 3,
+                          },
+                          {
+                            label: 'Photos',
+                            done: photosReady,
+                            hint: `${photos.length} uploaded`,
+                            jumpStep: 4,
+                          },
+                          {
+                            label: 'Amenity Tags',
+                            done: tagsReady,
+                            hint: `${selectedCuratedIds.size + customTagNames.length} selected`,
+                            jumpStep: 5,
+                          },
+                        ].map((check) => (
                           <button
-                            key={opt.id}
+                            key={check.label}
                             type="button"
-                            onClick={() => {
-                              setSeatingPreset(opt.id)
-                              setPlacingType(opt.unitType)
-                            }}
+                            onClick={() => navigateToStep(check.jumpStep)}
                             className={cn(
-                              'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center text-xs font-semibold transition-colors',
-                              active
-                                ? 'border-primary bg-accent text-foreground shadow-2xs'
-                                : 'border-border bg-surface-subtle/60 text-muted-foreground hover:bg-surface-subtle',
+                              'flex min-h-12 min-w-0 items-start gap-2.5 rounded-2xl border p-3 text-left transition-colors',
+                              check.done
+                                ? 'border-primary/30 bg-secondary/55'
+                                : 'border-brass-border bg-brass-soft/80 hover:bg-brass-soft',
                             )}
                           >
-                            <Icon aria-hidden="true" className="size-4 text-primary" />
-                            <span>{opt.label}</span>
+                            {check.done ? (
+                              <CheckCircle2
+                                aria-hidden="true"
+                                className="mt-0.5 size-4 shrink-0 text-primary"
+                              />
+                            ) : (
+                              <Circle
+                                aria-hidden="true"
+                                className="mt-0.5 size-4 shrink-0 text-brass-foreground"
+                              />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold wrap-anywhere text-foreground">
+                                {check.label}
+                              </p>
+                              <p className="truncate text-[11px] text-muted-foreground">
+                                {check.hint}
+                              </p>
+                            </div>
                           </button>
-                        )
-                      })}
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label
-                        htmlFor="wizard-unit-label"
-                        className="text-xs font-semibold"
-                      >
-                        Next unit label (auto-prefixes by style)
-                      </Label>
-                      <Input
-                        id="wizard-unit-label"
-                        value={customUnitLabel}
-                        onChange={(e) => setCustomUnitLabel(e.target.value)}
-                        placeholder={suggestedLabel}
-                        maxLength={12}
-                      />
-                    </div>
-
-                    {placingType === 'room' && (
-                      <div className="space-y-2 rounded-2xl border border-border/70 bg-surface-subtle/60 p-3">
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="space-y-1">
-                            <Label
-                              htmlFor="wizard-room-width"
-                              className="text-xs font-semibold"
-                            >
-                              Room width (grid columns)
-                            </Label>
-                            <select
-                              id="wizard-room-width"
-                              value={roomWidth}
-                              onChange={(e) => setRoomWidth(e.target.value)}
-                              className={selectClassName}
-                            >
-                              <option value="2">2 columns wide (1/3 row)</option>
-                              <option value="3">3 columns wide (half row)</option>
-                            </select>
-                          </div>
-                          <div className="space-y-1">
-                            <Label
-                              htmlFor="wizard-room-capacity"
-                              className="text-xs font-semibold"
-                            >
-                              Room capacity (seats)
-                            </Label>
-                            <Input
-                              id="wizard-room-capacity"
-                              type="number"
-                              min={1}
-                              max={50}
-                              value={roomCapacity}
-                              onChange={(e) => setRoomCapacity(e.target.value)}
-                            />
-                          </div>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground">
-                          How many columns this room spans.
-                        </p>
+                        ))}
                       </div>
+                    </div>
+
+                    {tagError && (
+                      <Alert variant="destructive" role="alert">
+                        <AlertCircle className="size-4" />
+                        <AlertDescription>{tagError}</AlertDescription>
+                      </Alert>
                     )}
-                  </div>
-                </div>
 
-                {/* Live 6-Col Grid Preview & Interactive Placement */}
-                <div className="rounded-3xl border border-border/80 bg-card p-5 shadow-card">
-                  <SeatMapGrid
-                    zones={gridZones}
-                    extraRows={1}
-                    renderEmptyCell={({ zoneId, row, col }) => (
-                      <button
-                        type="button"
-                        onClick={() => handlePlaceUnit(zoneId, row, col)}
-                        aria-label={`Place ${placingType} at row ${row + 1}, column ${col + 1}`}
-                        className="flex min-h-12 w-full items-center justify-center rounded-xl border border-dashed border-primary/50 bg-primary/[0.04] text-primary transition-colors hover:border-primary hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                      >
-                        <Plus aria-hidden="true" className="size-4" />
-                      </button>
-                    )}
-                    renderUnit={(unit) => (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveUnit(unit.id)}
-                        title={`Remove ${unit.label}`}
-                        aria-label={`Remove ${unit.label}`}
-                        className="group relative w-full text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                      >
-                        <SeatMapTile
-                          unit={unit}
-                          className="transition-opacity group-hover:opacity-80"
-                        />
-                        <span className="sr-only">Click to remove</span>
-                      </button>
-                    )}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                      {/* Curated Tags by Category */}
+                      <div className="min-w-0 space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                        <div className="flex items-center gap-2">
+                          <Tag aria-hidden="true" className="size-4 text-primary" />
+                          <h3 className="font-heading text-lg font-bold text-foreground">
+                            Curated Amenities
+                          </h3>
+                        </div>
 
-          {/* STEP 4: MANDATORY SPACE PHOTOS (1-5) */}
-          {step === 4 && (
-            <div className="mx-auto max-w-3xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-4">
-                <div className="space-y-1">
-                  <h2 className="font-heading text-2xl font-bold text-foreground">
-                    4. Upload Space Photos
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    Add 1 to 5 photos (JPEG, PNG or WebP, up to 5 MB each).
-                  </p>
-                </div>
-                <Badge
-                  variant={photosReady ? 'default' : 'secondary'}
-                  className="rounded-full px-3.5 py-1 font-mono text-xs font-bold"
-                >
-                  {photos.length} / 5 staged
-                </Badge>
-              </div>
-
-              {photoError && (
-                <Alert variant="destructive" role="alert">
-                  <AlertCircle className="size-4" />
-                  <AlertDescription>{photoError}</AlertDescription>
-                </Alert>
-              )}
-
-              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary/40 bg-surface-subtle/75 p-6 text-center">
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-primary">
-                  <ImagePlus aria-hidden="true" className="size-6" />
-                </div>
-                <div className="space-y-1">
-                  <p className="font-heading text-base font-bold text-foreground">
-                    Choose photos of your desks, lighting, and entrance
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Supported formats: JPEG, PNG, WebP · up to 5 MB per image
-                  </p>
-                </div>
-                <input
-                  ref={fileInputRef}
-                  id="wizard-photo-input"
-                  type="file"
-                  accept={ALLOWED_PHOTO_MIME_TYPES.join(',')}
-                  multiple
-                  className="sr-only"
-                  aria-label="Upload Space photos"
-                  onChange={(e) => handleSelectedFiles(e.target.files)}
-                />
-                <Button
-                  type="button"
-                  variant="default"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={photos.length >= 5}
-                  className="gap-2 rounded-xl"
-                >
-                  <Camera aria-hidden="true" className="size-4" />
-                  <span>{photos.length === 0 ? 'Select photos' : 'Add more photos'}</span>
-                </Button>
-              </div>
-
-              {photos.length > 0 && (
-                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {photos.map((photo, index) => (
-                    <li
-                      key={photo.id}
-                      className="overflow-hidden rounded-2xl border border-border/80 bg-surface-subtle/40 shadow-2xs"
-                    >
-                      <div className="relative aspect-[16/10] w-full bg-forest-deep">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={photo.previewUrl}
-                          alt={`Preview of ${photo.file.name}`}
-                          className="h-full w-full object-cover"
-                        />
-                        {index === 0 && (
-                          <span className="absolute top-2 left-2 rounded-full bg-brass px-2.5 py-0.5 text-[10px] font-bold text-brass-foreground uppercase shadow-xs">
-                            Cover photo
-                          </span>
+                        {curatedTags.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">
+                            Add your own tags on the right.
+                          </p>
+                        ) : (
+                          <div className="space-y-4">
+                            {TAG_CATEGORY_HEADINGS.map((cat) => {
+                              const group = curatedTags.filter(
+                                (t) => t.category === cat.id,
+                              )
+                              if (group.length === 0) return null
+                              return (
+                                <div key={cat.id} className="space-y-2">
+                                  <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                                    {cat.heading}
+                                  </p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {group.map((tag) => {
+                                      const checked = selectedCuratedIds.has(tag.id)
+                                      return (
+                                        <label
+                                          key={tag.id}
+                                          className={cn(
+                                            'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors',
+                                            checked
+                                              ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
+                                              : 'border-border bg-surface-subtle/60 text-foreground hover:border-primary/45',
+                                          )}
+                                        >
+                                          <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={() => toggleCuratedTag(tag.id)}
+                                            className="sr-only"
+                                          />
+                                          <span>{tag.label}</span>
+                                        </label>
+                                      )
+                                    })}
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
                         )}
                       </div>
-                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-foreground">
-                            {photo.file.name}
-                          </p>
-                          <p className="font-mono text-[10px] text-muted-foreground">
-                            {(photo.file.size / 1024).toFixed(0)} KB
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => handleRemovePhoto(photo.id)}
-                          aria-label={`Remove ${photo.file.name}`}
-                          className="h-auto min-h-10 min-w-10 shrink-0 rounded-lg px-2.5 text-destructive hover:border-destructive/50"
-                        >
-                          <Trash2 aria-hidden="true" className="size-4" />
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
 
-          {/* STEP 5: MANDATORY TAGS & VERIFICATION READINESS GATE */}
-          {step === 5 && (
-            <div className="space-y-5">
-              {/* Verification Gate Summary Card */}
-              <div className="rounded-3xl border border-primary/25 bg-card p-5 shadow-card">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
-                  <div>
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-                      Verification Gate
-                    </p>
-                    <h2 className="font-heading text-2xl font-bold text-foreground">
-                      5. Amenity Tags &amp; Verification Submission
-                    </h2>
-                  </div>
-                  <Badge
-                    variant={readyToSubmit ? 'default' : 'secondary'}
-                    className={cn(
-                      'rounded-full px-3.5 py-1 font-mono text-xs font-bold',
-                      !readyToSubmit &&
-                        'border border-brass-border bg-brass text-brass-foreground',
-                    )}
-                  >
-                    {readyToSubmit
-                      ? 'Ready for Admin Verification'
-                      : 'Complete Missing Items'}
-                  </Badge>
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  {[
-                    {
-                      label: 'Details & Hours',
-                      done: detailsReady,
-                      hint: name.trim() || 'Step 1 & 2',
-                      jumpStep: 1,
-                    },
-                    {
-                      label: 'Seat Map',
-                      done: seatMapReady,
-                      hint: `${units.length} unit(s) placed`,
-                      jumpStep: 3,
-                    },
-                    {
-                      label: 'Photos',
-                      done: photosReady,
-                      hint: `${photos.length} uploaded`,
-                      jumpStep: 4,
-                    },
-                    {
-                      label: 'Amenity Tags',
-                      done: tagsReady,
-                      hint: `${selectedCuratedIds.size + customTagNames.length} selected`,
-                      jumpStep: 5,
-                    },
-                  ].map((check) => (
-                    <button
-                      key={check.label}
-                      type="button"
-                      onClick={() => setStep(check.jumpStep)}
-                      className={cn(
-                        'flex min-h-12 min-w-0 items-start gap-2.5 rounded-2xl border p-3 text-left transition-colors',
-                        check.done
-                          ? 'border-primary/30 bg-secondary/55'
-                          : 'border-brass-border bg-brass-soft/80 hover:bg-brass-soft',
-                      )}
-                    >
-                      {check.done ? (
-                        <CheckCircle2
-                          aria-hidden="true"
-                          className="mt-0.5 size-4 shrink-0 text-primary"
-                        />
-                      ) : (
-                        <Circle
-                          aria-hidden="true"
-                          className="mt-0.5 size-4 shrink-0 text-brass-foreground"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold wrap-anywhere text-foreground">
-                          {check.label}
+                      {/* Custom Tags Panel */}
+                      <div className="min-w-0 space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                        <h3 className="font-heading text-lg font-bold text-foreground">
+                          Custom Highlights
+                        </h3>
+                        <p className="text-xs text-muted-foreground">
+                          Optional extras such as &ldquo;Free brewed coffee&rdquo; or
+                          &ldquo;Ergonomic chairs&rdquo; (up to 10 tags).
                         </p>
-                        <p className="truncate text-[11px] text-muted-foreground">
-                          {check.hint}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {tagError && (
-                <Alert variant="destructive" role="alert">
-                  <AlertCircle className="size-4" />
-                  <AlertDescription>{tagError}</AlertDescription>
-                </Alert>
-              )}
-
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                {/* Curated Tags by Category */}
-                <div className="min-w-0 space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
-                  <div className="flex items-center gap-2">
-                    <Tag aria-hidden="true" className="size-4 text-primary" />
-                    <h3 className="font-heading text-lg font-bold text-foreground">
-                      Curated Amenities
-                    </h3>
-                  </div>
-
-                  {curatedTags.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      Add your own tags on the right.
-                    </p>
-                  ) : (
-                    <div className="space-y-4">
-                      {TAG_CATEGORY_HEADINGS.map((cat) => {
-                        const group = curatedTags.filter((t) => t.category === cat.id)
-                        if (group.length === 0) return null
-                        return (
-                          <div key={cat.id} className="space-y-2">
-                            <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                              {cat.heading}
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                              {group.map((tag) => {
-                                const checked = selectedCuratedIds.has(tag.id)
-                                return (
-                                  <label
-                                    key={tag.id}
-                                    className={cn(
-                                      'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors',
-                                      checked
-                                        ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
-                                        : 'border-border bg-surface-subtle/60 text-foreground hover:border-primary/45',
-                                    )}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={checked}
-                                      onChange={() => toggleCuratedTag(tag.id)}
-                                      className="sr-only"
-                                    />
-                                    <span>{tag.label}</span>
-                                  </label>
-                                )
-                              })}
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* Custom Tags Panel */}
-                <div className="min-w-0 space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
-                  <h3 className="font-heading text-lg font-bold text-foreground">
-                    Custom Highlights
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Optional extras such as &ldquo;Free brewed coffee&rdquo; or
-                    &ldquo;Ergonomic chairs&rdquo; (up to 10 tags).
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Input
-                      value={customTagDraft}
-                      onChange={(e) => setCustomTagDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          handleAddCustomTag()
-                        }
-                      }}
-                      placeholder="Type a custom tag"
-                      aria-label="Add custom tag"
-                      maxLength={30}
-                      className="min-w-0 flex-1"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleAddCustomTag}
-                      className="min-h-12 shrink-0"
-                    >
-                      Add tag
-                    </Button>
-                  </div>
-
-                  {customTagNames.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {customTagNames.map((tag) => (
-                        <span
-                          key={tag}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-accent px-3 py-1 text-xs font-semibold text-foreground"
-                        >
-                          <span>{tag}</span>
-                          <button
+                        <div className="flex flex-wrap gap-2">
+                          <Input
+                            value={customTagDraft}
+                            onChange={(e) => setCustomTagDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault()
+                                handleAddCustomTag()
+                              }
+                            }}
+                            placeholder="Type a custom tag"
+                            aria-label="Add custom tag"
+                            maxLength={30}
+                            className="min-w-0 flex-1"
+                          />
+                          <Button
                             type="button"
-                            aria-label={`Remove tag ${tag}`}
-                            onClick={() => handleRemoveCustomTag(tag)}
-                            className="rounded-full p-0.5 hover:bg-black/10"
+                            variant="outline"
+                            onClick={handleAddCustomTag}
+                            className="min-h-12 shrink-0"
                           >
-                            <X aria-hidden="true" className="size-3" />
-                          </button>
-                        </span>
-                      ))}
+                            Add tag
+                          </Button>
+                        </div>
+
+                        {customTagNames.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {customTagNames.map((tag) => (
+                              <span
+                                key={tag}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-accent px-3 py-1 text-xs font-semibold text-foreground"
+                              >
+                                <span>{tag}</span>
+                                <button
+                                  type="button"
+                                  aria-label={`Remove tag ${tag}`}
+                                  onClick={() => handleRemoveCustomTag(tag)}
+                                  className="rounded-full p-0.5 hover:bg-black/10"
+                                >
+                                  <X aria-hidden="true" className="size-3" />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Sticky Wizard Footer */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-card px-5 py-3.5">
-          <div>
-            {step > 1 ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isSubmitting}
-                onClick={() => {
-                  setSubmitError(null)
-                  setStep((prev) => Math.max(1, prev - 1))
-                }}
-                className="gap-2 rounded-xl"
-              >
-                <ArrowLeft aria-hidden="true" className="size-4" />
-                <span>Previous</span>
-              </Button>
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                Saved directly to Pending verification once all steps pass.
-              </span>
-            )}
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {submitProgress && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                <span>{submitProgress}</span>
-              </span>
-            )}
-
-            {step < 5 ? (
-              <Button
-                type="button"
-                variant="default"
-                onClick={goToNextStep}
-                className="gap-2 rounded-xl px-6"
-              >
-                <span>Next step</span>
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="brass"
-                disabled={!readyToSubmit || isSubmitting}
-                focusableWhenDisabled
-                onClick={handleFinalSubmit}
-                className="gap-2 rounded-xl px-6 font-bold shadow-sm"
-              >
-                <Send aria-hidden="true" className="size-4" />
-                <span>
-                  {isSubmitting ? 'Submitting Space…' : 'Submit Space for Verification'}
+          {/* Sticky Wizard Footer */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#173c2d]/12 bg-white px-5 py-3.5">
+            <div>
+              {step > 1 ? (
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setSubmitError(null)
+                    navigateToStep(Math.max(1, step - 1))
+                  }}
+                  className="wq-hs-btn wq-hs-btn--outline"
+                >
+                  <ArrowLeft aria-hidden="true" className="size-4" />
+                  <span>Previous</span>
+                </button>
+              ) : (
+                <span className="text-[13px] text-[#3c4d41]">
+                  Saved directly to Pending verification once all steps pass.
                 </span>
-              </Button>
-            )}
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {submitProgress && (
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#215c3f]">
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                  <span>{submitProgress}</span>
+                </span>
+              )}
+
+              {step < 5 ? (
+                <button
+                  type="button"
+                  onClick={goToNextStep}
+                  className="wq-hs-btn wq-hs-btn--primary"
+                >
+                  <span>Next step</span>
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!readyToSubmit || isSubmitting}
+                  onClick={handleFinalSubmit}
+                  className="wq-hs-btn wq-hs-btn--primary disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Send aria-hidden="true" className="size-4" />
+                  <span>
+                    {isSubmitting ? 'Submitting Space…' : 'Submit Space for Verification'}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+    </MotionConfig>
   )
 }
