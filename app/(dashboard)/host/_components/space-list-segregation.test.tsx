@@ -70,14 +70,16 @@ describe('SpaceList strict status segregation (STORY-17)', () => {
     expect(html).toContain('Pending (1)')
     expect(html).toContain('Needs action (1)')
 
-    // Verified tab defaults active and renders Emerald Live Hub + compact occupancy stats
+    // All is the default, so a Pending or Needs-action Space is never hidden behind
+    // Verified (host-setup-journey: host-space-created-pending, host-sees-rejected).
+    expect(html).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>).)*All \(3\)/)
     expect(html).toContain('Emerald Live Hub')
     expect(html).toContain('6/10 open')
     expect(html).toContain('40%')
-    expect(html).not.toContain('Brass Pending Hall')
-    expect(html).not.toContain('Crimson Review Hub')
+    expect(html).toContain('Brass Pending Hall')
+    expect(html).toContain('Crimson Review Hub')
 
-    // Pending and Needs action tabs default active when Verified Spaces do not exist
+    // A lone Pending or Needs-action Space is listed too
     const pendingHtml = renderToStaticMarkup(
       <SpaceList spaces={[spaces[1]!]} canCreate />,
     )

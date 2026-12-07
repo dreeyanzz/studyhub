@@ -329,7 +329,6 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
         .getByRole('status')
         .filter({ hasText: /Space created with seat map, photos, and tags/i }),
     ).toBeVisible({ timeout: 20_000 })
-    await openHostTab(page, 'All')
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
     expect((await requireSpace(name)).status).toBe('pending')
   })
@@ -356,7 +355,6 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     )
 
     await page.goto('/host/spaces')
-    await openHostTab(page, 'All')
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
     await hostCard(page, name).getByRole('link').first().click()
     await page
@@ -507,7 +505,6 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await page.getByLabel('Description').fill('Quiet tables by the window.')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await page.goto('/host/spaces')
-    await openHostTab(page, 'All')
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
     expect((await requireSpace(name)).status).toBe('pending')
 
@@ -520,7 +517,6 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     // The Host refreshes the list and sees Verified.
     await page.reload()
-    await openHostTab(page, 'All')
     await expect(
       hostCard(page, name).getByText('Verified', { exact: true }),
     ).toBeVisible()
@@ -550,7 +546,6 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await page.getByLabel('Description').fill('Quiet tables by the window, and a garden.')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await page.goto('/host/spaces')
-    await openHostTab(page, 'All')
     await expect(
       hostCard(page, name).getByText('Verified', { exact: true }),
     ).toBeVisible()
@@ -617,7 +612,6 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
         'Space changes saved. It is back to Pending verification until an Administrator reviews it.',
       ),
     ).toBeVisible()
-    await openHostTab(page, 'All')
     await expect(hostCard(page, renamed).getByText('Pending verification')).toBeVisible()
     expect((await requireSpace(renamed)).status).toBe('pending')
 
@@ -653,6 +647,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
       .getByRole('button', { name: `Resubmit ${name}` })
       .click()
     await expect(page.getByText('Space resubmitted for verification.')).toBeVisible()
+    // The redirect keeps this page mounted, so the Needs action tab stays picked.
     await openHostTab(page, 'All')
     const card = hostCard(page, name)
     await expect(card.getByText('Pending verification')).toBeVisible()
@@ -737,7 +732,6 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     // Its Host sees Verified, with no reason left on the card (N12).
     await page.goto('/host/spaces')
-    await openHostTab(page, 'All')
     const card = hostCard(page, name)
     await expect(card.getByText('Verified', { exact: true })).toBeVisible()
     await expect(card.getByText('Take-down reason:')).toHaveCount(0)

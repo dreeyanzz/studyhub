@@ -661,14 +661,12 @@ export function SpaceList({
     (s) => s.status === 'rejected' || s.status === 'taken_down',
   )
 
+  // Opens on All so the Space a notice just named (created, resubmitted or back to
+  // Pending) and any Space that needs action are on screen without a click
+  // (docs/flows/host-setup-journey.md: host-space-created-pending, host-sees-rejected).
   const [activeTab, setActiveTab] = useState<
     'all' | 'verified' | 'pending' | 'attention'
-  >(() => {
-    if (verifiedSpaces.length > 0) return 'verified'
-    if (pendingSpaces.length > 0) return 'pending'
-    if (attentionSpaces.length > 0) return 'attention'
-    return 'all'
-  })
+  >('all')
 
   if (spaces.length === 0 && !canCreate) {
     return (
