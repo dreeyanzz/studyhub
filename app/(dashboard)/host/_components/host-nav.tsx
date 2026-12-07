@@ -163,7 +163,7 @@ export function HostMobileMenu() {
       <button
         ref={toggleRef}
         type="button"
-        className="inline-grid size-12 shrink-0 place-items-center rounded-[10px] border border-[#173c2d]/20 bg-[#ffffff] text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#e5eddc]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] lg:hidden"
+        className="inline-grid size-[48px] shrink-0 place-items-center rounded-[10px] border border-[#173c2d]/20 bg-[#ffffff] text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#e5eddc]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] lg:hidden"
         aria-expanded={menuOpen}
         aria-controls="wq-host-drawer"
         aria-label={menuOpen ? 'Close menu' : 'Open menu'}

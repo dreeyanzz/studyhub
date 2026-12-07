@@ -35,7 +35,6 @@ interface NotificationBellProps {
   items: PortalNotificationItem[]
   portalKey: 'seeker' | 'host' | 'admin'
   align?: 'left' | 'right'
-  compact?: boolean
   tone?: 'dark' | 'light'
   className?: string
 }
@@ -57,7 +56,6 @@ export function NotificationBell({
   items,
   portalKey,
   align = 'right',
-  compact = false,
   tone = 'dark',
   className,
 }: NotificationBellProps) {
@@ -202,7 +200,9 @@ export function NotificationBell({
               if (!shouldReduceMotion) setRingKey((k) => k + 1)
             }}
             className={cn(
-              'relative min-h-[48px] min-w-[48px] transition-colors',
+              // Fixed px, not Button's rem-based size-12, so the bell stays 48 x 48 px in the
+              // 72 px top bar at 200% text (SRS §3.2.2).
+              'relative size-[48px] min-h-[48px] min-w-[48px] transition-colors',
               isLight
                 ? 'rounded-[10px] border-[#173c2d]/20 bg-white text-[#173c2d] shadow-none hover:border-[#215c3f] hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:border-[#215c3f] focus-visible:ring-[#215c3f] focus-visible:ring-offset-[#f8f9f3]'
                 : 'rounded-xl border-white/20 bg-white/8 text-white hover:border-brass/70 hover:bg-white/15 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
@@ -210,7 +210,6 @@ export function NotificationBell({
                 (isLight
                   ? 'border-[#215c3f] bg-[#eff4e8]'
                   : 'border-brass/70 bg-white/15'),
-              compact && 'size-[48px]',
             )}
           >
             <motion.span
