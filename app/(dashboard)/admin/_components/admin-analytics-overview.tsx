@@ -298,7 +298,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                   href={item.href}
                   className="group flex min-h-[48px] min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 transition-colors duration-150 hover:bg-[#f8f9f3]"
                 >
-                  <div className="min-w-0 flex-1 space-y-1">
+                  <div className="min-w-0 flex-[1_1_9rem] space-y-1">
                     <div className="flex min-w-0 items-center gap-2">
                       <span
                         aria-hidden="true"
