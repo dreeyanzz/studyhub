@@ -45,13 +45,12 @@ export default async function AdminVerificationPage({
   if (!result.ok) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="font-heading text-2xl font-bold tracking-tight wrap-anywhere text-foreground sm:text-3xl">
-            Space Verification
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Review Pending Spaces and manage Verified ones.
-          </p>
+        <div className="wq-ad-header">
+          <div className="space-y-1.5">
+            <p className="wq-ad-eyebrow">Administration · Queue</p>
+            <h1 className="wq-ad-title">Space Verification</h1>
+            <p className="wq-ad-sub">Review Pending Spaces and manage Verified ones.</p>
+          </div>
         </div>
         <Alert
           variant="destructive"

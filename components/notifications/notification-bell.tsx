@@ -36,6 +36,8 @@ interface NotificationBellProps {
   portalKey: 'seeker' | 'host' | 'admin'
   align?: 'left' | 'right'
   tone?: 'dark' | 'light'
+  layout?: 'icon' | 'row'
+  rowLabel?: string
   className?: string
 }
 
@@ -57,6 +59,8 @@ export function NotificationBell({
   portalKey,
   align = 'right',
   tone = 'dark',
+  layout = 'icon',
+  rowLabel = 'Notifications',
   className,
 }: NotificationBellProps) {
   const [open, setOpen] = useState(false)
@@ -175,21 +179,19 @@ export function NotificationBell({
   }
 
   const isLight = tone === 'light'
+  const isRow = layout === 'row'
 
   return (
     <MotionConfig reducedMotion="user">
-      <div ref={containerRef} className={cn('relative shrink-0', className)}>
-        <motion.div
-          whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
-          whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
-          transition={BELL_TAP_SPRING}
-          className="inline-flex"
-        >
+      <div
+        ref={containerRef}
+        className={cn('relative shrink-0', isRow && 'w-full', className)}
+      >
+        {isRow ? (
           <Button
             ref={triggerRef}
             type="button"
-            variant="outline"
-            size="icon"
+            variant="ghost"
             aria-expanded={open}
             aria-haspopup="true"
             onClick={() => {
@@ -200,89 +202,155 @@ export function NotificationBell({
               if (!shouldReduceMotion) setRingKey((k) => k + 1)
             }}
             className={cn(
-              // Fixed px, not Button's rem-based size-12, so the bell stays 48 x 48 px in the
-              // 72 px top bar at 200% text (SRS §3.2.2).
-              'relative size-[48px] min-h-[48px] min-w-[48px] transition-colors',
-              isLight
-                ? 'rounded-[10px] border-[#173c2d]/20 bg-white text-[#173c2d] shadow-none hover:border-[#215c3f] hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:border-[#215c3f] focus-visible:ring-[#215c3f] focus-visible:ring-offset-[#f8f9f3]'
-                : 'rounded-xl border-white/20 bg-white/8 text-white hover:border-brass/70 hover:bg-white/15 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
-              open &&
-                (isLight
-                  ? 'border-[#215c3f] bg-[#eff4e8]'
-                  : 'border-brass/70 bg-white/15'),
+              'min-h-[48px] w-full justify-between rounded-[10px] px-3 py-2.5 text-[13px] font-medium text-[#f8f9f3]/85 shadow-none transition-colors hover:bg-white/8 hover:text-[#f8f9f3] focus-visible:ring-[#e7cb83]',
+              open && 'bg-white/10 text-[#f8f9f3]',
             )}
           >
-            <motion.span
-              key={ringKey}
-              aria-hidden="true"
-              style={{ transformOrigin: '50% 15%' }}
-              animate={
-                shouldReduceMotion || ringKey === 0
-                  ? undefined
-                  : { rotate: [0, -16, 15, -10, 8, -3, 0] }
-              }
-              transition={
-                shouldReduceMotion ? { duration: 0 } : { duration: 0.55, ease: 'easeOut' }
-              }
-              className="inline-flex items-center justify-center"
-            >
-              <Bell
+            <span className="flex min-w-0 items-center gap-2.5">
+              <motion.span
+                key={ringKey}
                 aria-hidden="true"
-                className={cn(
-                  'size-4.5 shrink-0',
-                  isLight ? 'text-[#173c2d]' : 'text-brass',
-                )}
-              />
-            </motion.span>
-            <span className="sr-only">
-              {unreadCount > 0
-                ? `Notifications (${unreadCount} unread)`
-                : 'Notifications'}
+                style={{ transformOrigin: '50% 15%' }}
+                animate={
+                  shouldReduceMotion || ringKey === 0
+                    ? undefined
+                    : { rotate: [0, -16, 15, -10, 8, -3, 0] }
+                }
+                transition={
+                  shouldReduceMotion
+                    ? { duration: 0 }
+                    : { duration: 0.55, ease: 'easeOut' }
+                }
+                className="inline-flex shrink-0 items-center justify-center"
+              >
+                <Bell aria-hidden="true" className="size-4 text-[#e7cb83]" />
+              </motion.span>
+              <span className="truncate">{rowLabel}</span>
             </span>
-            <AnimatePresence>
-              {unreadCount > 0 && (
-                <motion.span
-                  key="unread-badge"
-                  aria-hidden="true"
-                  initial={
-                    shouldReduceMotion ? { opacity: 1 } : { scale: 0.4, opacity: 0 }
-                  }
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
-                  transition={BELL_TAP_SPRING}
-                  className={cn(
-                    'absolute -top-1 -right-1 flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none font-bold shadow-xs ring-2',
-                    isLight
-                      ? 'bg-[#215c3f] text-[#f8f9f3] ring-[#f8f9f3]'
-                      : 'bg-brass text-brass-foreground ring-sidebar',
-                  )}
-                >
-                  {/* Two pulses, about 4.8 s in all, then still: WCAG 2.2.2 lets
-                      motion under 5 s run without a pause control. The key
-                      replays it when the unread count changes. */}
-                  {!open && !shouldReduceMotion && (
-                    <motion.span
-                      key={unreadCount}
-                      aria-hidden="true"
-                      animate={{ scale: [1, 1.55], opacity: [0.5, 0] }}
-                      transition={{
-                        duration: 2,
-                        repeat: 1,
-                        repeatDelay: 0.8,
-                        ease: 'easeOut',
-                      }}
-                      className={cn(
-                        'pointer-events-none absolute inset-0 rounded-full',
-                        isLight ? 'bg-[#215c3f]' : 'bg-brass',
-                      )}
-                    />
-                  )}
-                  <span className="relative">{unreadCount > 9 ? '9+' : unreadCount}</span>
-                </motion.span>
-              )}
-            </AnimatePresence>
+            <span className="sr-only">
+              {unreadCount > 0 ? ` (${unreadCount} unread)` : ''}
+            </span>
+            {unreadCount > 0 ? (
+              <span
+                aria-hidden="true"
+                className="rounded-full bg-[#e7cb83] px-2 py-0.5 font-mono text-xs font-bold text-[#173c2d] tabular-nums"
+              >
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            ) : null}
           </Button>
-        </motion.div>
+        ) : (
+          <motion.div
+            whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+            transition={BELL_TAP_SPRING}
+            className="inline-flex"
+          >
+            <Button
+              ref={triggerRef}
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-expanded={open}
+              aria-haspopup="true"
+              onClick={() => {
+                setRingKey((k) => k + 1)
+                setOpen((prev) => !prev)
+              }}
+              onMouseEnter={() => {
+                if (!shouldReduceMotion) setRingKey((k) => k + 1)
+              }}
+              className={cn(
+                // Fixed px, not Button's rem-based size-12, so the bell stays 48 x 48 px in the
+                // 72 px top bar at 200% text (SRS §3.2.2).
+                'relative size-[48px] min-h-[48px] min-w-[48px] transition-colors',
+                isLight
+                  ? 'rounded-[10px] border-[#173c2d]/20 bg-white text-[#173c2d] shadow-none hover:border-[#215c3f] hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:border-[#215c3f] focus-visible:ring-[#215c3f] focus-visible:ring-offset-[#f8f9f3]'
+                  : 'rounded-xl border-white/20 bg-white/8 text-white hover:border-brass/70 hover:bg-white/15 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
+                open &&
+                  (isLight
+                    ? 'border-[#215c3f] bg-[#eff4e8]'
+                    : 'border-brass/70 bg-white/15'),
+              )}
+            >
+              <motion.span
+                key={ringKey}
+                aria-hidden="true"
+                style={{ transformOrigin: '50% 15%' }}
+                animate={
+                  shouldReduceMotion || ringKey === 0
+                    ? undefined
+                    : { rotate: [0, -16, 15, -10, 8, -3, 0] }
+                }
+                transition={
+                  shouldReduceMotion
+                    ? { duration: 0 }
+                    : { duration: 0.55, ease: 'easeOut' }
+                }
+                className="inline-flex items-center justify-center"
+              >
+                <Bell
+                  aria-hidden="true"
+                  className={cn(
+                    'size-4.5 shrink-0',
+                    isLight ? 'text-[#173c2d]' : 'text-brass',
+                  )}
+                />
+              </motion.span>
+              <span className="sr-only">
+                {unreadCount > 0
+                  ? `Notifications (${unreadCount} unread)`
+                  : 'Notifications'}
+              </span>
+              <AnimatePresence>
+                {unreadCount > 0 && (
+                  <motion.span
+                    key="unread-badge"
+                    aria-hidden="true"
+                    initial={
+                      shouldReduceMotion ? { opacity: 1 } : { scale: 0.4, opacity: 0 }
+                    }
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={
+                      shouldReduceMotion ? { opacity: 0 } : { scale: 0.4, opacity: 0 }
+                    }
+                    transition={BELL_TAP_SPRING}
+                    className={cn(
+                      'absolute -top-1 -right-1 flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none font-bold shadow-xs ring-2',
+                      isLight
+                        ? 'bg-[#215c3f] text-[#f8f9f3] ring-[#f8f9f3]'
+                        : 'bg-brass text-brass-foreground ring-sidebar',
+                    )}
+                  >
+                    {/* Two pulses, about 4.8 s in all, then still: WCAG 2.2.2 lets
+                        motion under 5 s run without a pause control. The key
+                        replays it when the unread count changes. */}
+                    {!open && !shouldReduceMotion && (
+                      <motion.span
+                        key={unreadCount}
+                        aria-hidden="true"
+                        animate={{ scale: [1, 1.55], opacity: [0.5, 0] }}
+                        transition={{
+                          duration: 2,
+                          repeat: 1,
+                          repeatDelay: 0.8,
+                          ease: 'easeOut',
+                        }}
+                        className={cn(
+                          'pointer-events-none absolute inset-0 rounded-full',
+                          isLight ? 'bg-[#215c3f]' : 'bg-brass',
+                        )}
+                      />
+                    )}
+                    <span className="relative">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </Button>
+          </motion.div>
+        )}
 
         {typeof document !== 'undefined' &&
           createPortal(
