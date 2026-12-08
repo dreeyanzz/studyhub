@@ -1,12 +1,13 @@
 'use client'
 
-import { Clock, Loader2, ShieldAlert, Sparkles, UserPlus } from 'lucide-react'
+import { Clock, Loader2, ShieldAlert, Sparkles, UserPlus, X } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -100,21 +101,33 @@ export function WalkInCheckInDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[90dvh] max-w-xl overflow-hidden border border-[#102b20]/20 bg-[#ffffff] p-0 text-[#102b20] shadow-2xl">
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[90dvh] max-w-xl overflow-hidden border border-[#102b20]/20 bg-[#ffffff] p-0 text-[#102b20] shadow-2xl"
+      >
         {/* Editorial Deep Pine Front-Desk Header */}
         <div className="bg-[#102b20] px-6 py-5 text-[#f8f9f3]">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 items-center justify-center rounded-xl bg-[#e7cb83]/18 text-[#e7cb83]">
-              <UserPlus className="size-4" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#e7cb83] uppercase">
-                Front Desk · Walk-In Check-In
-              </p>
-              <DialogTitle className="mt-0.5 text-lg font-bold tracking-tight text-[#f8f9f3]">
-                Seat Walk-In at Unit {unit.label}
-              </DialogTitle>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex size-9 items-center justify-center rounded-xl bg-[#e7cb83]/18 text-[#e7cb83]">
+                <UserPlus className="size-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#e7cb83] uppercase">
+                  Front Desk · Walk-In Check-In
+                </p>
+                <DialogTitle className="mt-0.5 text-lg font-bold tracking-tight text-[#f8f9f3]">
+                  Seat Walk-In at Unit {unit.label}
+                </DialogTitle>
+              </div>
             </div>
+            <DialogClose
+              disabled={isSubmitting}
+              aria-label="Close walk-in check-in dialog"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-[#f8f9f3]/85 transition-colors hover:bg-[#ffffff]/15 hover:text-[#ffffff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83] disabled:opacity-50"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </DialogClose>
           </div>
           <DialogDescription className="mt-2 text-xs leading-relaxed text-[#f8f9f3]/75">
             Enter the visitor&apos;s name and chosen study pass. Their seat turns Occupied

@@ -197,10 +197,14 @@ export function CreateSpaceWizardDialog({
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<number>(1)
   const [stepDirection, setStepDirection] = useState<1 | -1>(1)
+  const stepScrollRef = useRef<HTMLDivElement>(null)
 
   function navigateToStep(nextStep: number) {
     setStepDirection(nextStep >= step ? 1 : -1)
     setStep(nextStep)
+    requestAnimationFrame(() => {
+      stepScrollRef.current?.scrollTo({ top: 0, behavior: 'instant' })
+    })
   }
 
   // Step 1: Space Basics & Metro Cebu Pin
@@ -910,7 +914,10 @@ export function CreateSpaceWizardDialog({
           </div>
 
           {/* Step Body Scroll Area */}
-          <div className="min-h-0 flex-1 overflow-y-auto bg-[#f8f9f3] p-5 sm:p-6">
+          <div
+            ref={stepScrollRef}
+            className="min-h-0 flex-1 overflow-y-auto bg-[#f8f9f3] p-5 sm:p-6"
+          >
             {submitError && (
               <Alert
                 variant="destructive"
@@ -1292,14 +1299,22 @@ export function CreateSpaceWizardDialog({
                                       type="button"
                                       onClick={() =>
                                         setRatePackages((prev) =>
-                                          prev.map((item) =>
-                                            item.localId === pkg.localId
-                                              ? {
-                                                  ...item,
-                                                  durationMinutes: String(opt.minutes),
-                                                }
-                                              : item,
-                                          ),
+                                          prev.map((item) => {
+                                            if (item.localId !== pkg.localId) return item
+                                            const hrs = opt.minutes / 60
+                                            const autoSubtitlePattern =
+                                              /^\d+-hour access, anytime$/i
+                                            const nextSubtitle = autoSubtitlePattern.test(
+                                              item.subtitle.trim(),
+                                            )
+                                              ? `${hrs}-hour access, anytime`
+                                              : item.subtitle
+                                            return {
+                                              ...item,
+                                              durationMinutes: String(opt.minutes),
+                                              subtitle: nextSubtitle,
+                                            }
+                                          }),
                                         )
                                       }
                                       className={`min-h-8 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
@@ -1384,6 +1399,22 @@ export function CreateSpaceWizardDialog({
                                     }
                                     placeholder="Price (₱)"
                                     className="min-h-11 font-mono tabular-nums"
+                                  />
+                                  <Input
+                                    aria-label={`Pass ${idx + 1} short note`}
+                                    value={pkg.subtitle}
+                                    onChange={(e) =>
+                                      setRatePackages((prev) =>
+                                        prev.map((item) =>
+                                          item.localId === pkg.localId
+                                            ? { ...item, subtitle: e.target.value }
+                                            : item,
+                                        ),
+                                      )
+                                    }
+                                    placeholder="Short note (optional, e.g. 4-hour access, anytime)"
+                                    maxLength={100}
+                                    className="min-h-11 sm:col-span-2"
                                   />
                                 </div>
                               </div>
@@ -1995,7 +2026,7 @@ export function CreateSpaceWizardDialog({
                     setSubmitError(null)
                     navigateToStep(Math.max(1, step - 1))
                   }}
-                  className="wq-hs-btn wq-hs-btn--outline"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#102b20]/20 bg-[#ffffff] px-4 text-sm font-semibold text-[#102b20] transition-colors hover:bg-[#f8f9f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <ArrowLeft aria-hidden="true" className="size-4" />
                   <span>Previous</span>
@@ -2019,7 +2050,7 @@ export function CreateSpaceWizardDialog({
                 <button
                   type="button"
                   onClick={goToNextStep}
-                  className="wq-hs-btn wq-hs-btn--primary"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#215c3f] px-5 text-sm font-semibold text-[#ffffff] shadow-xs transition-colors hover:bg-[#173c2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
                 >
                   <span>Next step</span>
                   <ArrowRight aria-hidden="true" className="size-4" />
@@ -2029,7 +2060,7 @@ export function CreateSpaceWizardDialog({
                   type="button"
                   disabled={!readyToSubmit || isSubmitting}
                   onClick={handleFinalSubmit}
-                  className="wq-hs-btn wq-hs-btn--primary disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#215c3f] px-5 text-sm font-semibold text-[#ffffff] shadow-xs transition-colors hover:bg-[#173c2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Send aria-hidden="true" className="size-4" />
                   <span>

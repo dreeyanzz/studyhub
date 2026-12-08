@@ -373,7 +373,7 @@ export default async function SpaceProfilePage({
       />
 
       {/* Host Rates & Packages + Overtime Policy (booking basis for Seekers) */}
-      <section className="section" aria-label="Space rates and packages">
+      <section className="py-8 sm:py-10" aria-label="Space rates and packages">
         <div className="wrap">
           <SpaceRateCard
             packages={packagesOverview.packages}

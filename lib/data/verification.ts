@@ -109,8 +109,24 @@ export function toSpaceEvents(rows: EventRow[]): SpaceEventItem[] {
   }))
 }
 
+const SPACE_COLUMNS_BASE =
+  'id, name, description, address, opens_at, closes_at, status, status_reason, status_changed_at, created_at, updated_at, profiles!spaces_host_id_fkey(full_name), space_events(*, profiles!space_events_actor_id_fkey(full_name))'
+
 const SPACE_COLUMNS =
   'id, name, description, address, opens_at, closes_at, status, status_reason, status_changed_at, created_at, updated_at, overtime_rate_php, profiles!spaces_host_id_fkey(full_name), space_packages(id, space_id, category, name, duration_minutes, price_php, subtitle, position), space_events(*, profiles!space_events_actor_id_fkey(full_name))'
+
+function isMissingPackagesSchemaError(
+  error: { code?: string; message?: string } | null,
+): boolean {
+  if (!error) return false
+  const msg = (error.message ?? '').toLowerCase()
+  return (
+    error.code === '42703' ||
+    error.code === 'PGRST200' ||
+    msg.includes('overtime_rate_php') ||
+    msg.includes('space_packages')
+  )
+}
 
 /** The uploaded photos' public URLs, or null when the bucket could not be read (D-063). */
 async function loadPhotos(
@@ -127,6 +143,24 @@ async function loadPhotos(
     .map((file) => bucket.getPublicUrl(`${spaceId}/${file.name}`).data.publicUrl)
 }
 
+interface VerificationQueryRow {
+  id: string
+  name: string
+  description: string | null
+  address: string
+  opens_at: string
+  closes_at: string
+  status: SpaceStatus
+  status_reason: string | null
+  status_changed_at: string
+  created_at: string
+  updated_at: string
+  overtime_rate_php?: number | null
+  profiles?: { full_name: string | null } | null
+  space_packages?: SpacePackage[] | null
+  space_events?: EventRow[] | null
+}
+
 /**
  * One of `/admin/verification`'s four lists (STORY-20 design §3, screen 1): Pending oldest
  * `status_changed_at` first (D-084), the others newest first, each Space with its Host's
@@ -137,17 +171,33 @@ export async function getVerificationSpaces(
   supabase: SupabaseClient<Database>,
   tab: VerificationQueueTab,
 ): Promise<VerificationSpacesResult> {
-  const { data, error } = await supabase
+  let rowsData: VerificationQueryRow[] | null = null
+
+  const primary = await supabase
     .from('spaces')
     .select(SPACE_COLUMNS)
     .eq('status', tab)
     .order('status_changed_at', { ascending: tab === 'pending' })
     .order('id', { ascending: true })
 
-  if (error || !data) return { ok: false }
+  if (primary.error && isMissingPackagesSchemaError(primary.error)) {
+    const fallback = await supabase
+      .from('spaces')
+      .select(SPACE_COLUMNS_BASE)
+      .eq('status', tab)
+      .order('status_changed_at', { ascending: tab === 'pending' })
+      .order('id', { ascending: true })
+    if (fallback.error || !fallback.data) return { ok: false }
+    rowsData = fallback.data as unknown as VerificationQueryRow[]
+  } else {
+    if (primary.error || !primary.data) return { ok: false }
+    rowsData = primary.data as unknown as VerificationQueryRow[]
+  }
+
+  if (!rowsData) return { ok: false }
 
   const spaces = await Promise.all(
-    data.map(async (space): Promise<VerificationSpace> => {
+    rowsData.map(async (space): Promise<VerificationSpace> => {
       const rows = (space.space_events ?? []) as EventRow[]
       const events = toSpaceEvents(rows)
       return {
