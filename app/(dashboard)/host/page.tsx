@@ -162,7 +162,7 @@ export default async function HostPage() {
                           key={space.id}
                           className="flex flex-wrap items-center justify-between gap-2.5 rounded-[14px] border border-[#173c2d]/12 bg-[#f8f9f3] px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3"
                         >
-                          <span className="min-w-0 truncate font-heading text-[15px] font-semibold text-[#173c2d]">
+                          <span className="min-w-0 font-heading text-[15px] font-semibold wrap-anywhere text-[#173c2d]">
                             {space.name}
                           </span>
                           <div className="flex flex-wrap items-center gap-2">

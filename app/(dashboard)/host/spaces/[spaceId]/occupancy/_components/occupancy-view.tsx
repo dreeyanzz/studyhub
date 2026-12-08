@@ -352,7 +352,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
         >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate font-heading text-[15px] font-semibold text-[#173c2d]">
+              <p className="font-heading text-[15px] font-semibold wrap-anywhere text-[#173c2d]">
                 Unit {selectedUnit.label}
               </p>
               {selectedUnit.reservationId ? (
