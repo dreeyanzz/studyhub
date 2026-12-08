@@ -125,7 +125,7 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
       await hostPage
         .locator('[data-slot="card"]')
         .filter({
-          has: hostPage.getByRole('heading', { level: 3, name: 'Sulok Co-working' }),
+          has: hostPage.getByRole('heading', { level: 2, name: 'Sulok Co-working' }),
         })
         .getByRole('link')
         .first()

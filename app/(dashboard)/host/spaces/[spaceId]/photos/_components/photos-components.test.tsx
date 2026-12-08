@@ -168,7 +168,7 @@ describe('Host photo components (STORY-11, TSK-11.2)', () => {
       // The app has no dark theme (D-031), so a dark: class would follow the OS setting
       // and put pale text on a see-through dark green on the light page (#308).
       expect(html).not.toContain('dark:')
-      expect(html).toContain('bg-emerald-50 text-emerald-900')
+      expect(html).toContain('bg-[#e3efd6] text-[#173c2d]')
     })
   })
 

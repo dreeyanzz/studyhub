@@ -1316,7 +1316,7 @@
 @media (max-width: 1023px) {
   .sp-page > .sp-seats {
     height: auto;
-    min-height: 100svh;
+    min-height: 0;
   }
 }
 
@@ -1372,13 +1372,19 @@
     display: flex;
     flex-direction: column;
     height: auto;
-    min-height: calc(var(--h, 1) * 100vh);
-    min-height: calc(var(--h, 1) * 100svh);
+    min-height: 0;
   }
   .sp-page > :is(section, .section):not(.hero) > .wrap {
     flex: 1 0 auto;
     height: auto;
   }
+}
+
+/* globals.css defines --muted as #eef1e8 (a light surface token), whereas system.css and
+   space-profile.css use var(--muted) as text color on light grounds. Restore dark muted ink
+   on light sections so review metadata, breakdown labels, Report, and muted headings are crisp. */
+.sp-page > :is(section, .section):not(.hero) {
+  --muted: #3c4d41;
 }
 
 /* ------------------------------------------------------------------ Kit vs Tailwind/shadcn overrides */

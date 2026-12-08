@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, KeyRound, LayoutGrid, ScanLine } from 'lucide-react'
+import { ArrowLeft, LayoutGrid } from 'lucide-react'
 
+import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
@@ -58,6 +59,8 @@ export default async function HostCheckInPage({
     notFound()
   }
 
+  const coverUrl = await getSpaceCoverUrl(supabase, space.id)
+
   return (
     <section
       id="check-in-station"
@@ -69,6 +72,7 @@ export default async function HostCheckInPage({
         <SpaceWorkspaceHeader
           spaceId={space.id}
           spaceName={space.name}
+          coverUrl={coverUrl}
           crumb="Check-in desk"
           current="check-in"
           titleId="checkin-page-title"
@@ -94,52 +98,8 @@ export default async function HostCheckInPage({
           }
         />
 
-        <CheckInShell
-          spaceId={space.id}
-          spaceName={space.name}
-          specifications={<StationSpecifications />}
-        />
+        <CheckInShell spaceId={space.id} spaceName={space.name} />
       </div>
-    </section>
-  )
-}
-
-/**
- * The check-in station's fixed design values, labelled as such so they don't read as live counts
- * (STORY-10 design §3: 12-character Crockford codes, D-060; the scanner's 200 ms detection loop in
- * camera-scanner.tsx). Hidden on phones, where the scanner needs the room.
- */
-function StationSpecifications() {
-  return (
-    <section
-      aria-labelledby="checkin-specs-heading"
-      data-ui="checkin-specs"
-      className="hidden gap-2.5 sm:grid"
-    >
-      <h2 id="checkin-specs-heading" className="wq-hs-kicker">
-        Station specifications
-      </h2>
-      <dl className="grid grid-cols-2 gap-3">
-        <div className="wq-hs-kpi">
-          <dt className="wq-hs-kpi__head">
-            <span className="wq-hs-kpi__label">Booking code</span>
-            <KeyRound className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-          </dt>
-          <dd className="wq-hs-kpi__val">12</dd>
-          <dd className="wq-hs-kpi__meta">Crockford characters</dd>
-        </div>
-        <div className="wq-hs-kpi">
-          <dt className="wq-hs-kpi__head">
-            <span className="wq-hs-kpi__label">Scan rate</span>
-            <ScanLine className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-          </dt>
-          <dd className="wq-hs-kpi__val">200 ms</dd>
-          <dd className="wq-hs-kpi__meta">Between camera reads</dd>
-        </div>
-      </dl>
-      <p className="text-[13px] text-[#3c4d41]">
-        Fixed by the check-in design, not live counts.
-      </p>
     </section>
   )
 }
