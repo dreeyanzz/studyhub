@@ -370,6 +370,8 @@ export async function prepareCompleteSpaceAction(
     customTagNames,
     files,
     overtimeRatePhp,
+    allowsOpenTime,
+    openTimeRatePhp,
     packages,
   } = parsed.data
 
@@ -394,6 +396,8 @@ export async function prepareCompleteSpaceAction(
     .insert({
       ...spaceColumns(space),
       overtime_rate_php: overtimeRatePhp,
+      allows_open_time: allowsOpenTime,
+      open_time_rate_php: allowsOpenTime ? (openTimeRatePhp ?? overtimeRatePhp) : null,
     })
     .select('id')
     .single()

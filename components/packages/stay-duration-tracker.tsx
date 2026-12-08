@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import {
   DEFAULT_OVERTIME_RATE_PHP,
   OVERTIME_GRACE_MINUTES,
+  computeOpenTimeFee,
   computeStayTracker,
   formatPackageDuration,
 } from '@/lib/packages/overtime'
@@ -58,9 +59,13 @@ export function StayDurationTracker({
   }, [initialNowMs])
 
   const safeOvertimeRate =
-    typeof overtimeRatePhp === 'number' && overtimeRatePhp >= 0
-      ? overtimeRatePhp
-      : DEFAULT_OVERTIME_RATE_PHP
+    packageDurationMinutes !== null
+      ? typeof overtimeRatePhp === 'number' && overtimeRatePhp >= 0
+        ? overtimeRatePhp
+        : DEFAULT_OVERTIME_RATE_PHP
+      : typeof overtimeRatePhp === 'number' && overtimeRatePhp > 0
+        ? overtimeRatePhp
+        : 0
 
   const snapshot = computeStayTracker({
     checkedInAt,
@@ -68,6 +73,11 @@ export function StayDurationTracker({
     overtimeRatePhp: safeOvertimeRate,
     nowMs,
   })
+
+  const openTimeEstimate =
+    snapshot.phase === 'open_time' && safeOvertimeRate > 0
+      ? computeOpenTimeFee(snapshot.elapsedMinutes, safeOvertimeRate)
+      : null
 
   const endsAtLabel = snapshot.endsAtIso ? formatManilaClock(snapshot.endsAtIso) : null
   const displayPackage = packageName
@@ -152,6 +162,14 @@ export function StayDurationTracker({
             <span className="text-[11px] text-[#102b20]/65" suppressHydrationWarning>
               Ends {endsAtLabel}
             </span>
+          ) : openTimeEstimate ? (
+            <span
+              className="text-[11px] font-semibold text-[#215c3f]"
+              suppressHydrationWarning
+            >
+              Est. ₱{openTimeEstimate.feePhp.toLocaleString()} · ₱
+              {safeOvertimeRate.toLocaleString()}/hr
+            </span>
           ) : null}
         </div>
 
@@ -229,8 +247,26 @@ export function StayDurationTracker({
         >
           <p>Elapsed: {snapshot.elapsedLabel}</p>
           {endsAtLabel ? <p>Scheduled end: {endsAtLabel}</p> : null}
+          {openTimeEstimate ? (
+            <p className="font-semibold text-[#215c3f]">
+              Rate: ₱{safeOvertimeRate.toLocaleString()}/hr
+            </p>
+          ) : null}
         </div>
       </div>
+
+      {openTimeEstimate ? (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-[#215c3f]/20 bg-[#215c3f]/[0.06] px-3 py-2 text-xs text-[#102b20]">
+          <span>
+            Running Open-time total ({openTimeEstimate.billableHours}{' '}
+            {openTimeEstimate.billableHours === 1 ? 'hr' : 'hrs'} × ₱
+            {safeOvertimeRate.toLocaleString()}/hr)
+          </span>
+          <span className="font-bold text-[#215c3f] tabular-nums">
+            ₱{openTimeEstimate.feePhp.toLocaleString()}
+          </span>
+        </div>
+      ) : null}
 
       {snapshot.progressPercent !== null ? (
         <div

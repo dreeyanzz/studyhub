@@ -3,10 +3,17 @@
 -- snapshot columns, optional `p_package_id` on `hold_unit`, overtime computation on `check_out`,
 -- extended `my_reservation`, and `host_occupied_sessions(p_space_id)`.
 
--- 1. Host-configurable per-hour overtime rate on spaces (default ₱50/hr)
+-- 1. Host-configurable per-hour overtime rate + opt-in open-time settings on spaces
 alter table public.spaces
   add column if not exists overtime_rate_php integer not null default 50
   check (overtime_rate_php >= 0 and overtime_rate_php <= 10000);
+
+alter table public.spaces
+  add column if not exists allows_open_time boolean not null default false;
+
+alter table public.spaces
+  add column if not exists open_time_rate_php integer null
+  check (open_time_rate_php is null or (open_time_rate_php >= 0 and open_time_rate_php <= 10000));
 
 -- 2. Custom rate packages table
 create table public.space_packages (
@@ -202,7 +209,7 @@ begin
       using errcode = 'P0001', hint = 'unit_not_found';
   end if;
 
-  select s.id, s.status, s.opens_at, s.closes_at, s.max_wait_window, s.overtime_rate_php
+  select s.id, s.status, s.opens_at, s.closes_at, s.max_wait_window, s.overtime_rate_php, s.allows_open_time, s.open_time_rate_php
   into v_space
   from public.spaces s
   where s.id = v_unit.space_id;
@@ -258,7 +265,9 @@ begin
       using errcode = 'P0001', hint = 'seeker_has_hold';
   end if;
 
-  -- Validate optional package belongs to this Space
+  -- Validate optional package belongs to this Space.
+  -- If the Space has published rate packages and did NOT opt into Open-time seating,
+  -- a Seeker MUST pick one of those packages (cannot bypass into open-time).
   if p_package_id is not null then
     select sp.id, sp.name, sp.duration_minutes, sp.price_php
     into v_pkg
@@ -276,6 +285,10 @@ begin
     if v_pkg.price_php > 0 then
       v_fee_amount := v_pkg.price_php * 100;
     end if;
+  elsif not coalesce(v_space.allows_open_time, false)
+        and exists (select 1 from public.space_packages sp where sp.space_id = v_space.id) then
+    raise exception 'invalid_package'
+      using errcode = 'P0001', hint = 'invalid_package';
   end if;
 
   -- 5. Inserts reservation and pending payment
@@ -307,7 +320,11 @@ begin
       case when p_package_id is not null then v_pkg.name else null end,
       case when p_package_id is not null then v_pkg.duration_minutes else null end,
       case when p_package_id is not null then v_pkg.price_php else null end,
-      case when p_package_id is not null then v_space.overtime_rate_php else null end
+      case
+        when p_package_id is not null then v_space.overtime_rate_php
+        when coalesce(v_space.allows_open_time, false) then coalesce(v_space.open_time_rate_php, v_space.overtime_rate_php, 50)
+        else null
+      end
     )
     returning reservations.id, reservations.status into v_new_reservation_id, v_new_status;
 
@@ -428,11 +445,14 @@ begin
 
   v_now := clock_timestamp();
 
-  if v_res.package_duration_minutes is not null and v_res.checked_in_at is not null then
+  if v_res.checked_in_at is not null then
     v_elapsed_minutes := greatest(
       0,
       floor(extract(epoch from (v_now - v_res.checked_in_at)) / 60)::integer
     );
+  end if;
+
+  if v_res.package_duration_minutes is not null and v_res.checked_in_at is not null then
     v_overtime_minutes := greatest(0, v_elapsed_minutes - v_res.package_duration_minutes);
     if v_overtime_minutes > 5 then
       v_overtime_fee := ceil(v_overtime_minutes / 60.0)::integer * coalesce(v_res.overtime_rate_php, 50);
@@ -452,7 +472,12 @@ begin
     'reservation_id', v_res.id,
     'unit_id', v_res.unit_id,
     'overtime_minutes', v_overtime_minutes,
-    'overtime_fee_php', v_overtime_fee
+    'overtime_fee_php', v_overtime_fee,
+    'open_time_fee_php', case
+      when v_res.package_duration_minutes is null and coalesce(v_res.overtime_rate_php, 0) > 0
+      then greatest(1, ceil(v_elapsed_minutes::numeric / 60.0))::integer * v_res.overtime_rate_php
+      else 0
+    end
   );
 end;
 $$;
@@ -725,7 +750,7 @@ begin
       using errcode = 'P0001', hint = 'unit_not_found';
   end if;
 
-  select s.id, s.host_id, s.overtime_rate_php
+  select s.id, s.host_id, s.overtime_rate_php, s.allows_open_time, s.open_time_rate_php
   into v_space
   from public.spaces s
   where s.id = v_unit.space_id;
@@ -763,6 +788,10 @@ begin
       raise exception 'invalid_package'
         using errcode = 'P0001', hint = 'invalid_package';
     end if;
+  elsif not coalesce(v_space.allows_open_time, false)
+        and exists (select 1 from public.space_packages sp where sp.space_id = v_space.id) then
+    raise exception 'invalid_package'
+      using errcode = 'P0001', hint = 'invalid_package';
   end if;
 
   v_now := clock_timestamp();
@@ -790,7 +819,11 @@ begin
     case when p_package_id is not null then v_pkg.name else null end,
     case when p_package_id is not null then v_pkg.duration_minutes else null end,
     case when p_package_id is not null then v_pkg.price_php else 0 end,
-    coalesce(v_space.overtime_rate_php, 50),
+    case
+      when p_package_id is not null then coalesce(v_space.overtime_rate_php, 50)
+      when coalesce(v_space.allows_open_time, false) then coalesce(v_space.open_time_rate_php, v_space.overtime_rate_php, 50)
+      else 0
+    end,
     'active',
     v_now
   )
@@ -810,7 +843,11 @@ begin
     'package_name', case when p_package_id is not null then v_pkg.name else null end,
     'package_duration_minutes', case when p_package_id is not null then v_pkg.duration_minutes else null end,
     'package_price_php', case when p_package_id is not null then v_pkg.price_php else 0 end,
-    'overtime_rate_php', coalesce(v_space.overtime_rate_php, 50)
+    'overtime_rate_php', case
+      when p_package_id is not null then coalesce(v_space.overtime_rate_php, 50)
+      when coalesce(v_space.allows_open_time, false) then coalesce(v_space.open_time_rate_php, v_space.overtime_rate_php, 50)
+      else 0
+    end
   );
 end;
 $$;
@@ -832,6 +869,7 @@ declare
   v_elapsed_minutes integer := 0;
   v_overtime_minutes integer := 0;
   v_overtime_fee_php integer := 0;
+  v_open_time_fee_php integer := 0;
 begin
   v_caller_id := (select auth.uid());
   if v_caller_id is null then
@@ -871,6 +909,8 @@ begin
     if v_overtime_minutes > 5 and coalesce(v_session.overtime_rate_php, 0) > 0 then
       v_overtime_fee_php := ceil(v_overtime_minutes::numeric / 60.0)::integer * v_session.overtime_rate_php;
     end if;
+  elsif coalesce(v_session.overtime_rate_php, 0) > 0 then
+    v_open_time_fee_php := greatest(1, ceil(v_elapsed_minutes::numeric / 60.0))::integer * v_session.overtime_rate_php;
   end if;
 
   update public.walk_in_sessions
@@ -898,7 +938,8 @@ begin
     'package_price_php', v_session.package_price_php,
     'overtime_rate_php', v_session.overtime_rate_php,
     'overtime_minutes', v_overtime_minutes,
-    'overtime_fee_php', v_overtime_fee_php
+    'overtime_fee_php', v_overtime_fee_php,
+    'open_time_fee_php', v_open_time_fee_php
   );
 end;
 $$;

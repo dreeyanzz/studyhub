@@ -234,6 +234,8 @@ export default async function SpaceProfilePage({
       : getMyShortName(supabase),
     getSpacePackages(supabase, space.id).catch(() => ({
       overtimeRatePhp: 50,
+      allowsOpenTime: false,
+      openTimeRatePhp: null,
       packages: [],
     })),
   ])
@@ -301,6 +303,8 @@ export default async function SpaceProfilePage({
       : null,
     packages: packagesOverview.packages,
     overtimeRatePhp: packagesOverview.overtimeRatePhp,
+    allowsOpenTime: packagesOverview.allowsOpenTime,
+    openTimeRatePhp: packagesOverview.openTimeRatePhp,
   }
 
   // STORY-16's Hold again (design §3 Screen 3, D-077): the history links here with
@@ -378,6 +382,8 @@ export default async function SpaceProfilePage({
           <SpaceRateCard
             packages={packagesOverview.packages}
             overtimeRatePhp={packagesOverview.overtimeRatePhp}
+            allowsOpenTime={packagesOverview.allowsOpenTime}
+            openTimeRatePhp={packagesOverview.openTimeRatePhp}
           />
         </div>
       </section>

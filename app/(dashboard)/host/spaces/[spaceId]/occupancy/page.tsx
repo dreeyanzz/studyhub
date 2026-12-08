@@ -66,6 +66,8 @@ export default async function OccupancyPage({
     getHostOccupiedSessions(supabase, space.id).catch(() => ({})),
     getSpacePackages(supabase, space.id).catch(() => ({
       overtimeRatePhp: 50,
+      allowsOpenTime: false,
+      openTimeRatePhp: null,
       packages: [],
     })),
   ])
@@ -85,6 +87,8 @@ export default async function OccupancyPage({
           occupiedSessions={occupiedSessions}
           packages={packagesOverview.packages}
           overtimeRatePhp={packagesOverview.overtimeRatePhp}
+          allowsOpenTime={packagesOverview.allowsOpenTime}
+          openTimeRatePhp={packagesOverview.openTimeRatePhp}
         />
       </div>
     </section>

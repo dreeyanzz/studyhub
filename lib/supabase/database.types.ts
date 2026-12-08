@@ -621,6 +621,7 @@ export type Database = {
       spaces: {
         Row: {
           address: string
+          allows_open_time: boolean
           avatar_path: string | null
           closes_at: string
           created_at: string
@@ -631,6 +632,7 @@ export type Database = {
           longitude: number | null
           max_wait_window: string
           name: string
+          open_time_rate_php: number | null
           opens_at: string
           overtime_rate_php: number
           price_tier: Database["public"]["Enums"]["price_tier"]
@@ -642,6 +644,7 @@ export type Database = {
         }
         Insert: {
           address: string
+          allows_open_time?: boolean
           avatar_path?: string | null
           closes_at: string
           created_at?: string
@@ -652,6 +655,7 @@ export type Database = {
           longitude?: number | null
           max_wait_window?: string
           name: string
+          open_time_rate_php?: number | null
           opens_at: string
           overtime_rate_php?: number
           price_tier?: Database["public"]["Enums"]["price_tier"]
@@ -663,6 +667,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          allows_open_time?: boolean
           avatar_path?: string | null
           closes_at?: string
           created_at?: string
@@ -673,6 +678,7 @@ export type Database = {
           longitude?: number | null
           max_wait_window?: string
           name?: string
+          open_time_rate_php?: number | null
           opens_at?: string
           overtime_rate_php?: number
           price_tier?: Database["public"]["Enums"]["price_tier"]

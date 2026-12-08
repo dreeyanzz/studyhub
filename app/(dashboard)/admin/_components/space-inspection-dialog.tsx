@@ -419,6 +419,8 @@ function SpaceInspectionDossier({
         <SpaceRateCard
           packages={space.packages ?? []}
           overtimeRatePhp={space.overtime_rate_php}
+          allowsOpenTime={space.allows_open_time}
+          openTimeRatePhp={space.open_time_rate_php}
           compact
           title="Submitted Rates & Packages"
         />

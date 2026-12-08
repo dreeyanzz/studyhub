@@ -57,6 +57,8 @@ interface EditablePackage {
 interface PackagesEditorProps {
   spaceId: string
   initialOvertimeRatePhp: number
+  initialAllowsOpenTime?: boolean
+  initialOpenTimeRatePhp?: number | null
   initialPackages: SpacePackage[]
 }
 
@@ -74,11 +76,17 @@ function toEditable(pkg: SpacePackage): EditablePackage {
 export function PackagesEditor({
   spaceId,
   initialOvertimeRatePhp,
+  initialAllowsOpenTime = false,
+  initialOpenTimeRatePhp = null,
   initialPackages,
 }: PackagesEditorProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [overtimeRate, setOvertimeRate] = useState(String(initialOvertimeRatePhp))
+  const [allowsOpenTime, setAllowsOpenTime] = useState(Boolean(initialAllowsOpenTime))
+  const [openTimeRate, setOpenTimeRate] = useState(
+    String(initialOpenTimeRatePhp ?? initialOvertimeRatePhp ?? 50),
+  )
   const [rows, setRows] = useState<EditablePackage[]>(() =>
     initialPackages.map(toEditable),
   )
@@ -153,6 +161,9 @@ export function PackagesEditor({
     const payload = {
       spaceId,
       overtimeRatePhp: Number(overtimeRate),
+      allowsOpenTime,
+      openTimeRatePhp:
+        allowsOpenTime && openTimeRate.trim() !== '' ? Number(openTimeRate) : null,
       packages: rows.map((r, index) => ({
         category: r.category,
         name: r.name,
@@ -198,6 +209,10 @@ export function PackagesEditor({
   const previewOvertimeRate = Number.isFinite(Number(overtimeRate))
     ? Math.max(0, Math.floor(Number(overtimeRate)))
     : 50
+  const previewOpenTimeRate =
+    allowsOpenTime && openTimeRate.trim() !== '' && Number.isFinite(Number(openTimeRate))
+      ? Math.max(0, Math.floor(Number(openTimeRate)))
+      : null
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
@@ -273,6 +288,82 @@ export function PackagesEditor({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Opt-in Open-Time Seating Card */}
+        <div className="rounded-2xl border border-[#102b20]/12 bg-[#ffffff] p-5 shadow-xs">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <label
+                htmlFor="host-allows-open-time"
+                className="block cursor-pointer text-base font-semibold text-[#102b20]"
+              >
+                Allow Open-time seating (pay-as-you-stay)
+              </label>
+              <p className="text-xs text-[#102b20]/65">
+                Off by default. Turn this on only if Seekers and walk-in guests may sit
+                without picking a fixed pass and pay an hourly rate upon checkout.
+              </p>
+            </div>
+            <input
+              id="host-allows-open-time"
+              type="checkbox"
+              checked={allowsOpenTime}
+              onChange={(e) => {
+                setSavedNotice(false)
+                setErrorMessage(null)
+                setAllowsOpenTime(e.target.checked)
+              }}
+              className="mt-1 size-5 shrink-0 cursor-pointer rounded border-[#102b20]/30 accent-[#215c3f]"
+            />
+          </div>
+
+          {allowsOpenTime ? (
+            <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-[#102b20]/10 pt-4">
+              <div className="min-w-0 flex-1 space-y-1">
+                <Label
+                  htmlFor="host-open-time-rate"
+                  className="text-xs font-semibold text-[#102b20]"
+                >
+                  Open-time hourly rate (₱ / hr) <span className="text-[#7a1a12]">*</span>
+                </Label>
+                <p className="text-xs text-[#102b20]/65">
+                  Billed per started hour from QR check-in (1-hour minimum), settled at
+                  your front desk upon check-out.
+                </p>
+              </div>
+              <div className="w-full max-w-[190px] space-y-1.5">
+                <div className="relative flex items-center">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 font-mono text-sm font-bold text-[#215c3f]"
+                  >
+                    ₱
+                  </span>
+                  <Input
+                    id="host-open-time-rate"
+                    type="number"
+                    min={0}
+                    max={10000}
+                    step={1}
+                    value={openTimeRate}
+                    onChange={(e) => {
+                      setSavedNotice(false)
+                      setOpenTimeRate(e.target.value)
+                    }}
+                    required
+                    className="min-h-12 pr-12 pl-8 font-mono tabular-nums"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 text-xs font-medium text-[#3c4d41]"
+                  >
+                    / hr
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* Rate Packages List */}
@@ -584,6 +675,8 @@ export function PackagesEditor({
         <SpaceRateCard
           packages={previewPackages}
           overtimeRatePhp={previewOvertimeRate}
+          allowsOpenTime={allowsOpenTime}
+          openTimeRatePhp={previewOpenTimeRate}
           compact
         />
       </div>

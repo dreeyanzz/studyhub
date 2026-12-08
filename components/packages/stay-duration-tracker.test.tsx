@@ -61,18 +61,21 @@ describe('StayDurationTracker', () => {
     expect(html).toContain('+₱100')
   })
 
-  it('renders open-time session when no package duration is set', () => {
+  it('renders open-time session with live running hourly estimate when Host rate is set', () => {
     const html = renderToStaticMarkup(
       <StayDurationTracker
         variant="seeker"
         checkedInAt="2026-12-08T08:00:00.000Z"
         packageDurationMinutes={null}
-        initialNowMs={BASE + 45 * 60_000}
+        overtimeRatePhp={60}
+        initialNowMs={BASE + 75 * 60_000}
       />,
     )
 
     expect(html).toContain('Open-time session')
-    expect(html).toContain('45m')
+    expect(html).toContain('1h 15m')
+    expect(html).toContain('Running Open-time total')
+    expect(html).toContain('₱120')
     expect(html).toContain('data-stay-phase="open_time"')
   })
 })

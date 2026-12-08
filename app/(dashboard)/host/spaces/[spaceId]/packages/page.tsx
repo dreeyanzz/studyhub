@@ -124,14 +124,22 @@ export default async function SpacePackagesPage({
 
               <div className="wq-hs-kpi">
                 <dt className="wq-hs-kpi__head">
-                  <span className="wq-hs-kpi__label">Verification</span>
+                  <span className="wq-hs-kpi__label">Open-time seating</span>
                   <ShieldCheck
                     className="size-4 shrink-0 text-[#215c3f]"
                     aria-hidden="true"
                   />
                 </dt>
-                <dd className="wq-hs-kpi__val">Unchanged</dd>
-                <dd className="wq-hs-kpi__meta">Safe to update anytime</dd>
+                <dd className="wq-hs-kpi__val">
+                  {overview.allowsOpenTime
+                    ? `₱${(overview.openTimeRatePhp ?? overview.overtimeRatePhp).toLocaleString()}/hr`
+                    : 'Off'}
+                </dd>
+                <dd className="wq-hs-kpi__meta">
+                  {overview.allowsOpenTime
+                    ? 'Pay-as-you-stay enabled'
+                    : 'Fixed passes only'}
+                </dd>
               </div>
             </dl>
           </div>
@@ -146,6 +154,8 @@ export default async function SpacePackagesPage({
           <PackagesEditor
             spaceId={space.id}
             initialOvertimeRatePhp={overview.overtimeRatePhp}
+            initialAllowsOpenTime={overview.allowsOpenTime}
+            initialOpenTimeRatePhp={overview.openTimeRatePhp}
             initialPackages={overview.packages}
           />
         </div>

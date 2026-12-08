@@ -166,6 +166,7 @@ export interface WalkInCheckOutReceipt {
   packagePricePhp: number
   overtimeMinutes: number
   overtimeFeePhp: number
+  openTimeFeePhp: number
 }
 
 export type WalkInCheckOutResult =
@@ -234,6 +235,7 @@ export async function checkOutWalkInAction(
     package_price_php?: number
     overtime_minutes?: number
     overtime_fee_php?: number
+    open_time_fee_php?: number
   }
 
   revalidatePath(occupancyPath)
@@ -251,6 +253,7 @@ export async function checkOutWalkInAction(
       packagePricePhp: raw.package_price_php ?? 0,
       overtimeMinutes: raw.overtime_minutes ?? 0,
       overtimeFeePhp: raw.overtime_fee_php ?? 0,
+      openTimeFeePhp: raw.open_time_fee_php ?? 0,
     },
   }
 }

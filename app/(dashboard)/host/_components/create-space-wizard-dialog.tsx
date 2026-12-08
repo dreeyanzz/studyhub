@@ -56,6 +56,7 @@ import { completeSpaceWizardSchema } from '@/lib/validation/complete-space'
 import {
   PACKAGE_CATEGORY_SUGGESTIONS,
   PRESET_RATE_PACKAGES,
+  openTimeRateSchema,
   overtimeRateSchema,
   spacePackageInputSchema,
 } from '@/lib/validation/packages'
@@ -226,6 +227,8 @@ export function CreateSpaceWizardDialog({
 
   // Step 3: Mandatory Rate Menu & Overtime Policy
   const [overtimeRatePhp, setOvertimeRatePhp] = useState('50')
+  const [allowsOpenTime, setAllowsOpenTime] = useState(false)
+  const [openTimeRatePhp, setOpenTimeRatePhp] = useState('50')
   const [ratePackages, setRatePackages] = useState<WizardStagedPackage[]>([])
   const [rateError, setRateError] = useState<string | null>(null)
   const [rateFieldErrors, setRateFieldErrors] = useState<Record<string, string>>({})
@@ -289,6 +292,8 @@ export function CreateSpaceWizardDialog({
     setMaxWaitWindowMinutes('60')
     setPriceTier('budget')
     setOvertimeRatePhp('50')
+    setAllowsOpenTime(false)
+    setOpenTimeRatePhp('50')
     setRatePackages([])
     setRateError(null)
     setRateFieldErrors({})
@@ -433,15 +438,30 @@ export function CreateSpaceWizardDialog({
       }
     }
 
-    if (ratePackages.length === 0) {
+    if (allowsOpenTime) {
+      if (openTimeRatePhp.trim() === '') {
+        nextFieldErrors.openTimeRatePhp =
+          'Enter an hourly rate (₱ / hr) for Open-time seating.'
+      } else {
+        const openCheck = openTimeRateSchema.safeParse(openTimeRatePhp)
+        if (!openCheck.success) {
+          nextFieldErrors.openTimeRatePhp =
+            openCheck.error.issues[0]?.message ??
+            'Enter a valid hourly rate (₱0–₱10,000/hr).'
+        }
+      }
+    }
+
+    if (ratePackages.length === 0 && !allowsOpenTime) {
       setRateFieldErrors(nextFieldErrors)
       setRateError(
-        'Add at least 1 rate package (or click "Load study-hub presets") before continuing.',
+        'Add at least 1 rate package (click "Load study-hub presets" or "Add pass") — or turn on Open-time seating with an hourly rate — before continuing.',
       )
       return false
     }
 
-    let firstIssue: string | null = nextFieldErrors.overtimeRatePhp ?? null
+    let firstIssue: string | null =
+      nextFieldErrors.overtimeRatePhp ?? nextFieldErrors.openTimeRatePhp ?? null
 
     ratePackages.forEach((pkg, idx) => {
       if (!pkg.category.trim()) {
@@ -757,7 +777,14 @@ export function CreateSpaceWizardDialog({
     ) {
       return false
     }
-    if (ratePackages.length < 1) return false
+    if (
+      allowsOpenTime &&
+      (openTimeRatePhp.trim() === '' ||
+        !openTimeRateSchema.safeParse(openTimeRatePhp).success)
+    ) {
+      return false
+    }
+    if (ratePackages.length < 1 && !allowsOpenTime) return false
     return ratePackages.every(
       (pkg, idx) =>
         pkg.category.trim().length > 0 &&
@@ -773,7 +800,7 @@ export function CreateSpaceWizardDialog({
           position: idx,
         }).success,
     )
-  }, [overtimeRatePhp, ratePackages])
+  }, [overtimeRatePhp, allowsOpenTime, openTimeRatePhp, ratePackages])
   const seatMapReady = zones.length >= 1 && units.length >= 1
   const photosReady = photos.length >= 1
   const tagsReady = selectedCuratedIds.size + customTagNames.length >= 1
@@ -806,6 +833,8 @@ export function CreateSpaceWizardDialog({
         type: p.file.type,
       })),
       overtimeRatePhp: Number(overtimeRatePhp || 50),
+      allowsOpenTime,
+      openTimeRatePhp: allowsOpenTime ? Number(openTimeRatePhp) : null,
       packages: ratePackages
         .filter((pkg) => pkg.name.trim().length > 0)
         .map((pkg, idx) => ({
@@ -954,8 +983,9 @@ export function CreateSpaceWizardDialog({
             </div>
 
             <span className="inline-flex items-center rounded-[8px] border border-[#215c3f]/22 bg-[#e5eddc] px-3 py-1.5 font-mono text-[13px] font-medium text-[#173c2d] tabular-nums">
-              {ratePackages.length} passes · {units.length} units · {photos.length} photos
-              · {selectedCuratedIds.size + customTagNames.length} tags
+              {ratePackages.length} passes{allowsOpenTime ? ' + Open-time' : ''} ·{' '}
+              {units.length} units · {photos.length} photos ·{' '}
+              {selectedCuratedIds.size + customTagNames.length} tags
             </span>
           </div>
 
@@ -1412,6 +1442,101 @@ export function CreateSpaceWizardDialog({
                           </div>
                         </div>
 
+                        {/* Optional Opt-in Open-Time Seating Toggle Card */}
+                        <div className="rounded-2xl border border-[#102b20]/15 bg-[#ffffff] p-4 shadow-2xs">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <label
+                                htmlFor="wizard-allows-open-time"
+                                className="block cursor-pointer text-sm font-bold text-[#102b20]"
+                              >
+                                Allow Open-time seating (pay-as-you-stay)
+                              </label>
+                              <p className="text-xs leading-relaxed text-[#3c4d41]">
+                                Off by default. Enable this only if you allow guests to
+                                sit without picking a fixed pass and pay an hourly rate at
+                                checkout.
+                              </p>
+                            </div>
+                            <input
+                              id="wizard-allows-open-time"
+                              type="checkbox"
+                              checked={allowsOpenTime}
+                              onChange={(e) => {
+                                setRateError(null)
+                                setRateFieldErrors((prev) => {
+                                  const next = { ...prev }
+                                  delete next.openTimeRatePhp
+                                  return next
+                                })
+                                setAllowsOpenTime(e.target.checked)
+                              }}
+                              className="mt-1 size-5 shrink-0 cursor-pointer rounded border-[#102b20]/30 accent-[#215c3f]"
+                            />
+                          </div>
+
+                          {allowsOpenTime ? (
+                            <div className="mt-3.5 flex flex-wrap items-start justify-between gap-3 border-t border-[#102b20]/10 pt-3.5">
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <Label
+                                  htmlFor="wizard-open-time-rate"
+                                  className="text-xs font-bold text-[#102b20]"
+                                >
+                                  Open-time hourly rate{' '}
+                                  <span className="text-[#7a1a12]">*</span>
+                                </Label>
+                                <p className="text-xs text-[#3c4d41]">
+                                  Billed per started hour from QR check-in (1-hour
+                                  minimum), settled at the front desk.
+                                </p>
+                              </div>
+                              <div className="w-full max-w-[180px] space-y-1">
+                                <div className="relative flex items-center">
+                                  <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute left-3.5 font-mono text-sm font-bold text-[#215c3f]"
+                                  >
+                                    ₱
+                                  </span>
+                                  <Input
+                                    id="wizard-open-time-rate"
+                                    type="number"
+                                    min={0}
+                                    max={10000}
+                                    step={1}
+                                    value={openTimeRatePhp}
+                                    onChange={(e) => {
+                                      setRateError(null)
+                                      setRateFieldErrors((prev) => {
+                                        const next = { ...prev }
+                                        delete next.openTimeRatePhp
+                                        return next
+                                      })
+                                      setOpenTimeRatePhp(e.target.value)
+                                    }}
+                                    placeholder="e.g. 50"
+                                    aria-invalid={Boolean(
+                                      rateFieldErrors.openTimeRatePhp,
+                                    )}
+                                    className="min-h-12 bg-[#ffffff] pr-12 pl-8 font-mono tabular-nums"
+                                  />
+                                  <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute right-3 text-xs font-medium text-[#3c4d41]"
+                                  >
+                                    / hr
+                                  </span>
+                                </div>
+                                {rateFieldErrors.openTimeRatePhp ? (
+                                  <p className="text-xs font-medium text-[#7a1a12]">
+                                    {rateFieldErrors.openTimeRatePhp}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+
                         <datalist id="wizard-package-categories">
                           {PACKAGE_CATEGORY_SUGGESTIONS.map((cat) => (
                             <option key={cat} value={cat} />
@@ -1421,7 +1546,9 @@ export function CreateSpaceWizardDialog({
                         {ratePackages.length === 0 ? (
                           <div className="rounded-2xl border border-dashed border-[#102b20]/25 bg-[#ffffff] px-5 py-8 text-center">
                             <p className="text-sm font-semibold text-[#102b20]">
-                              No study passes added yet (at least 1 required)
+                              {allowsOpenTime
+                                ? 'Open-time seating enabled (optional: also add fixed passes)'
+                                : 'No study passes added yet (add at least 1 pass or enable Open-time)'}
                             </p>
                             <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#3c4d41]">
                               Start in one click with{' '}
@@ -1793,6 +1920,14 @@ export function CreateSpaceWizardDialog({
                         </p>
                         <SpaceRateCard
                           compact
+                          allowsOpenTime={allowsOpenTime}
+                          openTimeRatePhp={
+                            allowsOpenTime &&
+                            openTimeRatePhp.trim() !== '' &&
+                            Number.isFinite(Number(openTimeRatePhp))
+                              ? Math.max(0, Math.floor(Number(openTimeRatePhp)))
+                              : null
+                          }
                           overtimeRatePhp={
                             overtimeRatePhp.trim() !== '' &&
                             Number.isFinite(Number(overtimeRatePhp))

@@ -37,7 +37,8 @@ export async function saveSpacePackagesAction(
     }
   }
 
-  const { spaceId, overtimeRatePhp, packages } = parsed.data
+  const { spaceId, overtimeRatePhp, allowsOpenTime, openTimeRatePhp, packages } =
+    parsed.data
 
   // Verify ownership before mutating
   const { data: space, error: spaceReadError } = await supabase
@@ -55,10 +56,14 @@ export async function saveSpacePackagesAction(
     }
   }
 
-  // 1. Update overtime rate on spaces
+  // 1. Update overtime rate & opt-in open-time settings on spaces
   const { error: rateError } = await supabase
     .from('spaces')
-    .update({ overtime_rate_php: overtimeRatePhp })
+    .update({
+      overtime_rate_php: overtimeRatePhp,
+      allows_open_time: allowsOpenTime,
+      open_time_rate_php: allowsOpenTime ? (openTimeRatePhp ?? overtimeRatePhp) : null,
+    })
     .eq('id', spaceId)
     .eq('host_id', user.id)
 
@@ -105,6 +110,7 @@ export async function saveSpacePackagesAction(
   }
 
   revalidatePath(`/host/spaces/${spaceId}/packages`)
+  revalidatePath(`/host/spaces/${spaceId}/occupancy`)
   revalidatePath(`/spaces/${spaceId}`)
   revalidatePath('/admin/verification')
   revalidatePath('/admin')

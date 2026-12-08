@@ -49,6 +49,8 @@ export interface VerificationSpace {
   host_name: string | null
   photos?: string[] | null
   overtime_rate_php?: number
+  allows_open_time?: boolean
+  open_time_rate_php?: number | null
   packages?: SpacePackage[]
   origin: PendingOrigin
   /** Newest first. */
@@ -113,7 +115,7 @@ const SPACE_COLUMNS_BASE =
   'id, name, description, address, opens_at, closes_at, status, status_reason, status_changed_at, created_at, updated_at, profiles!spaces_host_id_fkey(full_name), space_events(*, profiles!space_events_actor_id_fkey(full_name))'
 
 const SPACE_COLUMNS =
-  'id, name, description, address, opens_at, closes_at, status, status_reason, status_changed_at, created_at, updated_at, overtime_rate_php, profiles!spaces_host_id_fkey(full_name), space_packages(id, space_id, category, name, duration_minutes, price_php, subtitle, position), space_events(*, profiles!space_events_actor_id_fkey(full_name))'
+  'id, name, description, address, opens_at, closes_at, status, status_reason, status_changed_at, created_at, updated_at, overtime_rate_php, allows_open_time, open_time_rate_php, profiles!spaces_host_id_fkey(full_name), space_packages(id, space_id, category, name, duration_minutes, price_php, subtitle, position), space_events(*, profiles!space_events_actor_id_fkey(full_name))'
 
 function isMissingPackagesSchemaError(
   error: { code?: string; message?: string } | null,
@@ -124,6 +126,8 @@ function isMissingPackagesSchemaError(
     error.code === '42703' ||
     error.code === 'PGRST200' ||
     msg.includes('overtime_rate_php') ||
+    msg.includes('allows_open_time') ||
+    msg.includes('open_time_rate_php') ||
     msg.includes('space_packages')
   )
 }
@@ -156,6 +160,8 @@ interface VerificationQueryRow {
   created_at: string
   updated_at: string
   overtime_rate_php?: number | null
+  allows_open_time?: boolean | null
+  open_time_rate_php?: number | null
   profiles?: { full_name: string | null } | null
   space_packages?: SpacePackage[] | null
   space_events?: EventRow[] | null
@@ -215,6 +221,8 @@ export async function getVerificationSpaces(
         host_name: space.profiles?.full_name ?? null,
         photos: await loadPhotos(supabase, space.id),
         overtime_rate_php: space.overtime_rate_php ?? 50,
+        allows_open_time: Boolean(space.allows_open_time),
+        open_time_rate_php: space.open_time_rate_php ?? null,
         packages: ((space.space_packages ?? []) as SpacePackage[]).sort(
           (a, b) => a.position - b.position,
         ),

@@ -52,13 +52,35 @@ describe('space packages validation (STORY-17)', () => {
     expect(overtimeRateSchema.safeParse(50).success).toBe(true)
   })
 
-  it('validates saveSpacePackagesSchema with preset packages', () => {
+  it('validates saveSpacePackagesSchema with preset packages and opt-in open-time', () => {
     const res = saveSpacePackagesSchema.safeParse({
       spaceId: 'e0000000-0000-4000-8000-000000000001',
       overtimeRatePhp: 50,
       packages: PRESET_RATE_PACKAGES.map((p, idx) => ({ ...p, position: idx })),
     })
     expect(res.success).toBe(true)
+    if (res.success) {
+      expect(res.data.allowsOpenTime).toBe(false)
+      expect(res.data.openTimeRatePhp).toBeNull()
+    }
+
+    const withOpenTime = saveSpacePackagesSchema.safeParse({
+      spaceId: 'e0000000-0000-4000-8000-000000000001',
+      overtimeRatePhp: 50,
+      allowsOpenTime: true,
+      openTimeRatePhp: 60,
+      packages: [],
+    })
+    expect(withOpenTime.success).toBe(true)
+
+    const missingOpenTimeRate = saveSpacePackagesSchema.safeParse({
+      spaceId: 'e0000000-0000-4000-8000-000000000001',
+      overtimeRatePhp: 50,
+      allowsOpenTime: true,
+      openTimeRatePhp: null,
+      packages: [],
+    })
+    expect(missingOpenTimeRate.success).toBe(false)
   })
 
   it('validates walk-in check-in and check-out payloads', () => {

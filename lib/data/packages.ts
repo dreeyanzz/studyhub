@@ -17,6 +17,8 @@ export interface SpacePackage {
 
 export interface SpacePackagesOverview {
   overtimeRatePhp: number
+  allowsOpenTime: boolean
+  openTimeRatePhp: number | null
   packages: SpacePackage[]
 }
 
@@ -44,13 +46,18 @@ export async function getSpacePackages(
 ): Promise<SpacePackagesOverview> {
   const parsed = spaceIdSchema.safeParse(spaceId)
   if (!parsed.success) {
-    return { overtimeRatePhp: DEFAULT_OVERTIME_RATE_PHP, packages: [] }
+    return {
+      overtimeRatePhp: DEFAULT_OVERTIME_RATE_PHP,
+      allowsOpenTime: false,
+      openTimeRatePhp: null,
+      packages: [],
+    }
   }
 
   const [spaceResult, packagesResult] = await Promise.all([
     supabase
       .from('spaces')
-      .select('overtime_rate_php')
+      .select('overtime_rate_php, allows_open_time, open_time_rate_php')
       .eq('id', parsed.data)
       .maybeSingle(),
     supabase
@@ -63,8 +70,30 @@ export async function getSpacePackages(
       .order('created_at', { ascending: true }),
   ])
 
+  let overtimeRatePhp = DEFAULT_OVERTIME_RATE_PHP
+  let allowsOpenTime = false
+  let openTimeRatePhp: number | null = null
+
+  if (!spaceResult.error && spaceResult.data) {
+    overtimeRatePhp = spaceResult.data.overtime_rate_php ?? DEFAULT_OVERTIME_RATE_PHP
+    allowsOpenTime = Boolean(spaceResult.data.allows_open_time)
+    openTimeRatePhp = spaceResult.data.open_time_rate_php ?? null
+  } else if (spaceResult.error) {
+    // Graceful pre-migration fallback if open-time columns aren't migrated yet
+    const fallbackSpace = await supabase
+      .from('spaces')
+      .select('overtime_rate_php')
+      .eq('id', parsed.data)
+      .maybeSingle()
+    if (!fallbackSpace.error && fallbackSpace.data) {
+      overtimeRatePhp = fallbackSpace.data.overtime_rate_php ?? DEFAULT_OVERTIME_RATE_PHP
+    }
+  }
+
   return {
-    overtimeRatePhp: spaceResult.data?.overtime_rate_php ?? DEFAULT_OVERTIME_RATE_PHP,
+    overtimeRatePhp,
+    allowsOpenTime,
+    openTimeRatePhp,
     packages: (packagesResult.data ?? []) as SpacePackage[],
   }
 }

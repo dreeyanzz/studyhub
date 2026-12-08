@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(10);
 
 -- Test accounts from seed.sql:
 -- host@example.test owns Kapihan Study Hall (verified) and Kapihan Night Desk (pending)
@@ -129,6 +129,28 @@ select throws_ok(
   '42501',
   null,
   'Seeker cannot call check_in_walk_in'
+);
+
+-- 10. Opt-in Open-time guard: Host cannot check in with null package when packages exist and allows_open_time = false
+select tests.authenticate_as('host@example.test');
+select throws_ok(
+  $$
+    select public.check_in_walk_in(
+      (
+        select u.id
+        from public.units u
+        join public.spaces s on s.id = u.space_id
+        where s.status = 'verified' and u.host_state = 'available'
+        limit 1
+      ),
+      'Walk-In Without Package',
+      null,
+      null
+    )
+  $$,
+  'P0001',
+  'invalid_package',
+  'check_in_walk_in rejects null package when Space has packages and allows_open_time is false'
 );
 
 select * from finish();

@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog'
 import type { HostOccupiedSession } from '@/lib/data/packages'
 import {
+  computeOpenTimeFee,
   computeStayTracker,
   formatDurationCompact,
   formatPackageDuration,
@@ -68,6 +69,10 @@ export function WalkInCheckOutDialog({
     overtimeRatePhp: session.overtimeRatePhp,
   })
   const hasOvertimeFee = snapshot.overtimeFeePhp > 0
+  const openTimeFee =
+    session.packageDurationMinutes === null && session.overtimeRatePhp > 0
+      ? computeOpenTimeFee(snapshot.elapsedMinutes, session.overtimeRatePhp)
+      : null
   const customerName = session.customerName || 'Walk-in customer'
 
   return (
@@ -150,7 +155,9 @@ export function WalkInCheckOutDialog({
                   ? session.packageDurationMinutes
                     ? `${session.packageName} (${formatPackageDuration(session.packageDurationMinutes)})`
                     : session.packageName
-                  : 'Open-time seating'}
+                  : openTimeFee
+                    ? `Open-time seating (₱${session.overtimeRatePhp.toLocaleString()}/hr)`
+                    : 'Standard walk-in seating'}
                 {typeof session.packagePricePhp === 'number' &&
                 session.packagePricePhp > 0
                   ? ` · ₱${session.packagePricePhp.toLocaleString()}`
@@ -176,7 +183,7 @@ export function WalkInCheckOutDialog({
             </div>
           </dl>
 
-          {/* Overtime Consequence Banner */}
+          {/* Overtime or Open-Time Balance Banner */}
           {hasOvertimeFee ? (
             <div
               role="alert"
@@ -198,6 +205,28 @@ export function WalkInCheckOutDialog({
                 {snapshot.billableOvertimeHours === 1 ? 'hr' : 'hrs'} billed × ₱
                 {session.overtimeRatePhp.toLocaleString()}/hr). Collect this balance at
                 the counter before releasing the seat.
+              </p>
+            </div>
+          ) : openTimeFee ? (
+            <div className="rounded-xl border border-[#b79248]/45 bg-[#faf3de]/80 p-4 text-xs text-[#102b20]">
+              <div className="flex items-center justify-between gap-2 font-bold">
+                <span className="inline-flex items-center gap-1.5 text-sm text-[#5c3d04]">
+                  <Clock className="size-4 shrink-0" aria-hidden="true" />
+                  Collect Open-Time Total
+                </span>
+                <span className="font-mono text-lg text-[#102b20] tabular-nums">
+                  ₱{openTimeFee.feePhp.toLocaleString()}
+                </span>
+              </div>
+              <p className="mt-1.5 leading-relaxed text-[#102b20]/80">
+                Billed at{' '}
+                <strong>
+                  {openTimeFee.billableHours}{' '}
+                  {openTimeFee.billableHours === 1 ? 'hr' : 'hrs'} × ₱
+                  {session.overtimeRatePhp.toLocaleString()}/hr
+                </strong>{' '}
+                (per started hour, 1-hour minimum). Collect this total at the counter
+                before releasing Unit {unitLabel}.
               </p>
             </div>
           ) : (
@@ -240,7 +269,9 @@ export function WalkInCheckOutDialog({
               <span>
                 {hasOvertimeFee
                   ? `Confirm Check-Out (₱${snapshot.overtimeFeePhp.toLocaleString()} Collected)`
-                  : 'Confirm Check-Out & Release Seat'}
+                  : openTimeFee
+                    ? `Confirm Check-Out (₱${openTimeFee.feePhp.toLocaleString()} Collected)`
+                    : 'Confirm Check-Out & Release Seat'}
               </span>
             </button>
           </div>

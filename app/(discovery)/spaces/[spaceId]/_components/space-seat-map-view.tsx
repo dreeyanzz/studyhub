@@ -56,6 +56,8 @@ export interface SpaceSeatMapHoldConfig {
   currentHold: { id: string; unitLabel: string; spaceName: string } | null
   packages?: SpacePackage[]
   overtimeRatePhp?: number
+  allowsOpenTime?: boolean
+  openTimeRatePhp?: number | null
 }
 
 export interface SpaceSeatMapViewProps {
@@ -547,6 +549,8 @@ export function SpaceSeatMapView({
                           currentHold={holdPanelConfig.currentHold}
                           packages={holdPanelConfig.packages}
                           overtimeRatePhp={holdPanelConfig.overtimeRatePhp}
+                          allowsOpenTime={holdPanelConfig.allowsOpenTime}
+                          openTimeRatePhp={holdPanelConfig.openTimeRatePhp}
                         />
                       ) : (
                         ((selectedUnit.id === initialSelectedUnitId

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import type { MyReservation } from '@/lib/data/reservations'
 import {
   DEFAULT_OVERTIME_RATE_PHP,
+  computeOpenTimeFee,
   computeStayTracker,
   formatDurationCompact,
   formatPackageDuration,
@@ -243,6 +244,13 @@ export function CurrentHoldCard({
                   overtimeRatePhp: hold.overtimeRatePhp ?? DEFAULT_OVERTIME_RATE_PHP,
                 })
               : null
+            const openTimeDue =
+              checkoutSnap &&
+              !hold.packageDurationMinutes &&
+              hold.overtimeRatePhp &&
+              hold.overtimeRatePhp > 0
+                ? computeOpenTimeFee(checkoutSnap.elapsedMinutes, hold.overtimeRatePhp)
+                : null
 
             return (
               <div
@@ -305,6 +313,39 @@ export function CurrentHoldCard({
                     </dl>
                     <p className="mt-2 text-[11px] text-[#7a1a12]/90">
                       Please settle this overtime balance with the Host at the front desk
+                      before leaving.
+                    </p>
+                  </div>
+                ) : openTimeDue ? (
+                  <div className="rounded-xl border border-[#b79248]/45 bg-[#faf3de]/80 p-3.5 text-xs text-[#102b20]">
+                    <p className="flex items-center gap-1.5 font-semibold text-[#5c3d04]">
+                      <Clock className="size-4 shrink-0" aria-hidden="true" />
+                      Open-Time Balance Due at Front Desk
+                    </p>
+                    <dl className="mt-2 grid gap-1 text-[#102b20]">
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-[#102b20]/70">Actual time stayed</dt>
+                        <dd className="font-mono font-medium tabular-nums">
+                          {checkoutSnap?.elapsedLabel}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-[#102b20]/70">Open-time rate</dt>
+                        <dd className="font-mono font-medium tabular-nums">
+                          {openTimeDue.billableHours}{' '}
+                          {openTimeDue.billableHours === 1 ? 'hr' : 'hrs'} × ₱
+                          {hold.overtimeRatePhp?.toLocaleString()}/hr
+                        </dd>
+                      </div>
+                      <div className="mt-1 flex justify-between gap-2 border-t border-[#b79248]/30 pt-1.5 text-sm font-bold text-[#102b20]">
+                        <dt>Open-time total due</dt>
+                        <dd className="tabular-nums">
+                          ₱{openTimeDue.feePhp.toLocaleString()}
+                        </dd>
+                      </div>
+                    </dl>
+                    <p className="mt-2 text-[11px] text-[#102b20]/80">
+                      Please settle this Open-time total with the Host at the front desk
                       before leaving.
                     </p>
                   </div>
@@ -393,7 +434,9 @@ export function CurrentHoldCard({
                   ? hold.packageDurationMinutes
                     ? `${hold.packageName} (${formatPackageDuration(hold.packageDurationMinutes)})`
                     : hold.packageName
-                  : 'Open-time seating'}
+                  : hold.overtimeRatePhp && hold.overtimeRatePhp > 0
+                    ? `Open-time seating (₱${hold.overtimeRatePhp.toLocaleString()}/hr)`
+                    : 'Standard seating'}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">

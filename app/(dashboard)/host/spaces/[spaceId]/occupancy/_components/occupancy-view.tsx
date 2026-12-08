@@ -42,6 +42,8 @@ export interface OccupancyViewProps {
   occupiedSessions?: Record<string, HostOccupiedSession>
   packages?: SpacePackage[]
   overtimeRatePhp?: number
+  allowsOpenTime?: boolean
+  openTimeRatePhp?: number | null
 }
 
 const AUTO_REFRESH_MS = 30_000
@@ -60,6 +62,8 @@ export function OccupancyView({
   occupiedSessions = {},
   packages = [],
   overtimeRatePhp = DEFAULT_OVERTIME_RATE_PHP,
+  allowsOpenTime = false,
+  openTimeRatePhp = null,
 }: OccupancyViewProps) {
   const router = useRouter()
   const shouldReduceMotion = useReducedMotion()
@@ -218,12 +222,15 @@ export function OccupancyView({
         setWalkInCheckOutTarget(null)
         const { receipt } = result
         const hasOvertime = receipt.overtimeFeePhp > 0
+        const hasOpenTimeFee = receipt.openTimeFeePhp > 0
         setDeskNotice({
           tone: hasOvertime ? 'terracotta' : 'emerald',
           title: `Checked out ${receipt.customerName} from Unit ${receipt.unitLabel}`,
           detail: hasOvertime
             ? `Seat released · Stayed ${formatDurationCompact(receipt.elapsedMinutes)} (+${formatDurationCompact(receipt.overtimeMinutes)} overtime · ₱${receipt.overtimeFeePhp.toLocaleString()} collected).`
-            : `Seat released · Stayed ${formatDurationCompact(receipt.elapsedMinutes)} · On time (₱0 overtime).`,
+            : hasOpenTimeFee
+              ? `Seat released · Open-time stay ${formatDurationCompact(receipt.elapsedMinutes)} · ₱${receipt.openTimeFeePhp.toLocaleString()} collected.`
+              : `Seat released · Stayed ${formatDurationCompact(receipt.elapsedMinutes)} · On time (₱0 overtime).`,
         })
         router.refresh()
       } catch {
@@ -266,40 +273,6 @@ export function OccupancyView({
                   onClick={() => setViewMode('seat_map')}
                   className="wq-op-switch__opt"
                 >
-                  {deskNotice ? (
-                    <div
-                      role="status"
-                      className={`mx-4 mt-4 flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm sm:mx-5 ${
-                        deskNotice.tone === 'terracotta'
-                          ? 'border-[#7a1a12]/30 bg-[#fdf3f2] text-[#7a1a12]'
-                          : 'border-[#215c3f]/30 bg-[#eff4e8] text-[#102b20]'
-                      }`}
-                    >
-                      <div className="flex items-start gap-2.5">
-                        <CheckCircle2
-                          className={`mt-0.5 size-4 shrink-0 ${
-                            deskNotice.tone === 'terracotta'
-                              ? 'text-[#7a1a12]'
-                              : 'text-[#215c3f]'
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <div>
-                          <p className="font-semibold">{deskNotice.title}</p>
-                          <p className="mt-0.5 text-xs opacity-85">{deskNotice.detail}</p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setDeskNotice(null)}
-                        aria-label="Dismiss front desk notice"
-                        className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg hover:bg-[#102b20]/10"
-                      >
-                        <X className="size-4" />
-                      </button>
-                    </div>
-                  ) : null}
-
                   {viewMode === 'seat_map' ? (
                     <motion.span
                       layoutId="occupancy-view-pill"
@@ -553,6 +526,8 @@ export function OccupancyView({
         unit={walkInCheckInUnit}
         packages={packages}
         overtimeRatePhp={overtimeRatePhp}
+        allowsOpenTime={allowsOpenTime}
+        openTimeRatePhp={openTimeRatePhp}
         isSubmitting={isPending}
         errorMessage={walkInDialogError}
         onSubmit={handleWalkInCheckInSubmit}

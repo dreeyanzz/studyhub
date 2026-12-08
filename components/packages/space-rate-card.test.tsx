@@ -43,12 +43,29 @@ describe('SpaceRateCard', () => {
     expect(html).toContain('4 hrs')
     expect(html).toContain('Overtime ₱60/hr')
     expect(html).toContain('Time Limit &amp; Overtime Policy')
+    expect(html).not.toContain('Open-time seating')
   })
 
-  it('shows graceful open-time seating fallback when no packages are configured', () => {
+  it('shows rates-not-published fallback without open-time when allowsOpenTime is false', () => {
     const html = renderToStaticMarkup(
-      <SpaceRateCard packages={[]} overtimeRatePhp={50} />,
+      <SpaceRateCard packages={[]} overtimeRatePhp={50} allowsOpenTime={false} />,
+    )
+    expect(html).toContain('Rates not published yet')
+    expect(html).not.toContain('Open-time seating')
+  })
+
+  it('shows opt-in open-time seating with Host hourly rate when allowsOpenTime is true', () => {
+    const html = renderToStaticMarkup(
+      <SpaceRateCard
+        packages={[]}
+        overtimeRatePhp={50}
+        allowsOpenTime={true}
+        openTimeRatePhp={65}
+      />,
     )
     expect(html).toContain('Open-time seating')
+    expect(html).toContain('₱65')
+    expect(html).toContain('/hr')
+    expect(html).toContain('Pay-as-you-stay')
   })
 })

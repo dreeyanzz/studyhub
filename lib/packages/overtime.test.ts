@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  computeOpenTimeFee,
   computeOvertimeFee,
   computeStayTracker,
   formatDurationCompact,
@@ -91,5 +92,14 @@ describe('overtime and stay tracker logic (STORY-17)', () => {
     expect(over.overtimeMinutes).toBe(22)
     expect(over.billableOvertimeHours).toBe(1)
     expect(over.overtimeFeePhp).toBe(50)
+  })
+
+  it('computes open-time pay-as-you-stay fees per started hour with a 1-hour minimum', () => {
+    expect(computeOpenTimeFee(0, 50)).toEqual({ billableHours: 1, feePhp: 50 })
+    expect(computeOpenTimeFee(25, 60)).toEqual({ billableHours: 1, feePhp: 60 })
+    expect(computeOpenTimeFee(60, 60)).toEqual({ billableHours: 1, feePhp: 60 })
+    expect(computeOpenTimeFee(61, 60)).toEqual({ billableHours: 2, feePhp: 120 })
+    expect(computeOpenTimeFee(130, 50)).toEqual({ billableHours: 3, feePhp: 150 })
+    expect(computeOpenTimeFee(90, 0)).toEqual({ billableHours: 0, feePhp: 0 })
   })
 })

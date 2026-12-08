@@ -37,6 +37,10 @@ export interface HoldUnitPanelProps {
   packages?: SpacePackage[]
   /** Space's overtime surcharge per started hour after grace period. */
   overtimeRatePhp?: number
+  /** Whether the Host explicitly opted in to Open-time pay-as-you-stay seating. */
+  allowsOpenTime?: boolean
+  /** Host-set hourly rate (₱/hr) for Open-time seating when enabled. */
+  openTimeRatePhp?: number | null
 }
 
 const DISCOVERY_HREF = '/spaces'
@@ -105,11 +109,16 @@ export function HoldUnitPanel({
   view = 'grid',
   packages = [],
   overtimeRatePhp = DEFAULT_OVERTIME_RATE_PHP,
+  allowsOpenTime = false,
+  openTimeRatePhp = null,
 }: HoldUnitPanelProps) {
   const [selectedPackageId, setSelectedPackageId] = useState<string>(() =>
     packages.length > 0 ? (packages[0]?.id ?? '') : '',
   )
   const [agreedToTerms, setAgreedToTerms] = useState(false)
+  const hasOpenTime = Boolean(allowsOpenTime)
+  const safeOpenTimeRate =
+    typeof openTimeRatePhp === 'number' && openTimeRatePhp >= 0 ? openTimeRatePhp : 0
   // Back to this profile with no unit chosen: the Seeker picks again (D-058).
   const returnUrl = encodeURIComponent(`/spaces/${spaceId}`)
 
@@ -248,30 +257,37 @@ export function HoldUnitPanel({
                 </label>
               )
             })}
-            <label
-              htmlFor="hold-package-open-time"
-              className={`flex min-h-12 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-xs transition-colors ${
-                selectedPackageId === ''
-                  ? 'border-[#215c3f] bg-[#215c3f]/10 text-[#102b20]'
-                  : 'border-[#102b20]/12 bg-[#ffffff] text-[#102b20] hover:border-[#215c3f]/40'
-              }`}
-            >
-              <input
-                id="hold-package-open-time"
-                type="radio"
-                name="packageId"
-                value=""
-                checked={selectedPackageId === ''}
-                onChange={() => setSelectedPackageId('')}
-                className="size-4 shrink-0 accent-[#215c3f]"
-              />
-              <span className="flex flex-col">
-                Open-time seating
-                <span className="text-[11px] font-normal text-[#102b20]/65">
-                  Pay standard walk-in rate at the front desk
+            {hasOpenTime ? (
+              <label
+                htmlFor="hold-package-open-time"
+                className={`flex min-h-12 cursor-pointer items-center justify-between gap-2.5 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                  selectedPackageId === ''
+                    ? 'border-[#215c3f] bg-[#215c3f]/10 text-[#102b20]'
+                    : 'border-[#102b20]/12 bg-[#ffffff] text-[#102b20] hover:border-[#215c3f]/40'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <input
+                    id="hold-package-open-time"
+                    type="radio"
+                    name="packageId"
+                    value=""
+                    checked={selectedPackageId === ''}
+                    onChange={() => setSelectedPackageId('')}
+                    className="size-4 shrink-0 accent-[#215c3f]"
+                  />
+                  <span className="flex flex-col">
+                    <span className="font-semibold">Open-time seating</span>
+                    <span className="text-[11px] font-normal text-[#102b20]/65">
+                      Pay-as-you-stay · billed per started hour at checkout
+                    </span>
+                  </span>
                 </span>
-              </span>
-            </label>
+                <span className="shrink-0 font-bold text-[#102b20] tabular-nums">
+                  ₱{safeOpenTimeRate.toLocaleString()}/hr
+                </span>
+              </label>
+            ) : null}
           </div>
 
           {selectedPackageId !== '' ? (
@@ -299,8 +315,65 @@ export function HoldUnitPanel({
                 hour), payable at the front desk upon check-out.
               </span>
             </label>
+          ) : hasOpenTime ? (
+            <label
+              htmlFor="hold-accept-open-time-terms"
+              className="mt-2 flex min-h-12 cursor-pointer items-start gap-2.5 rounded-lg border border-[#b79248]/40 bg-[#faf3de]/70 p-2.5 text-[11px] leading-relaxed text-[#102b20]"
+            >
+              <input
+                id="hold-accept-open-time-terms"
+                type="checkbox"
+                name="acceptTimeTerms"
+                value="yes"
+                required
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 accent-[#215c3f]"
+              />
+              <span>
+                <strong className="font-semibold text-[#5c3d04]">
+                  Open-Time Billing Rule:
+                </strong>{' '}
+                My timer starts upon QR check-in and bills{' '}
+                <strong>₱{safeOpenTimeRate.toLocaleString()}/hr</strong> (per started
+                hour, 1-hour minimum), payable at the front desk upon check-out.
+              </span>
+            </label>
           ) : null}
         </fieldset>
+      ) : hasOpenTime ? (
+        <div className="space-y-2 rounded-xl border border-[#b79248]/35 bg-[#faf3de]/65 p-3 text-xs text-[#102b20]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-[#102b20]">Open-time seating</span>
+            <span className="font-mono font-bold text-[#102b20] tabular-nums">
+              ₱{safeOpenTimeRate.toLocaleString()}/hr
+            </span>
+          </div>
+          <p className="text-[11px] leading-relaxed text-[#102b20]/75">
+            Pay-as-you-stay from QR check-in (per started hour, 1-hour minimum), settled
+            at the front desk upon check-out.
+          </p>
+          <label
+            htmlFor="hold-accept-open-time-only"
+            className="flex min-h-10 cursor-pointer items-start gap-2 pt-1 text-[11px] leading-relaxed text-[#102b20]"
+          >
+            <input
+              id="hold-accept-open-time-only"
+              type="checkbox"
+              name="acceptTimeTerms"
+              value="yes"
+              required
+              checked={agreedToTerms}
+              onChange={(e) => setAgreedToTerms(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-[#215c3f]"
+            />
+            <span>
+              I understand my Open-time stay is billed at{' '}
+              <strong>₱{safeOpenTimeRate.toLocaleString()}/hr</strong> from QR check-in
+              and settled at checkout.
+            </span>
+          </label>
+        </div>
       ) : null}
 
       <fieldset className="sp-wait">

@@ -29,6 +29,8 @@ export interface WalkInCheckInDialogProps {
   unit: SeatMapUnit | null
   packages: SpacePackage[]
   overtimeRatePhp: number
+  allowsOpenTime?: boolean
+  openTimeRatePhp?: number | null
   isSubmitting: boolean
   errorMessage: string | null
   onSubmit: (payload: {
@@ -51,6 +53,8 @@ export function WalkInCheckInDialog({
   unit,
   packages,
   overtimeRatePhp = DEFAULT_OVERTIME_RATE_PHP,
+  allowsOpenTime = false,
+  openTimeRatePhp = null,
   isSubmitting,
   errorMessage,
   onSubmit,
@@ -64,6 +68,9 @@ export function WalkInCheckInDialog({
 
   if (!unit) return null
 
+  const hasOpenTime = Boolean(allowsOpenTime)
+  const safeOpenTimeRate =
+    typeof openTimeRatePhp === 'number' && openTimeRatePhp >= 0 ? openTimeRatePhp : 0
   const selectedPackage = packages.find((p) => p.id === selectedPackageId) ?? null
   const safeOvertimeRate =
     typeof overtimeRatePhp === 'number' && overtimeRatePhp >= 0
@@ -253,30 +260,52 @@ export function WalkInCheckInDialog({
                 )
               })}
 
-              <label
-                htmlFor="walkin-pkg-open-time"
-                className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
-                  selectedPackageId === ''
-                    ? 'border-[#215c3f] bg-[#215c3f]/10 text-[#102b20]'
-                    : 'border-[#102b20]/15 bg-[#f8f9f3]/70 text-[#102b20] hover:border-[#215c3f]/45'
-                }`}
-              >
-                <input
-                  id="walkin-pkg-open-time"
-                  type="radio"
-                  name="walkInPackage"
-                  value=""
-                  checked={selectedPackageId === ''}
-                  onChange={() => setSelectedPackageId('')}
-                  className="size-4 shrink-0 accent-[#215c3f]"
-                />
-                <span className="flex flex-col">
-                  Open-time seating (no fixed countdown)
-                  <span className="text-[11px] font-normal text-[#102b20]/65">
-                    Tracks elapsed time since arrival; settle walk-in rate at check-out
+              {hasOpenTime ? (
+                <label
+                  htmlFor="walkin-pkg-open-time"
+                  className={`flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
+                    selectedPackageId === ''
+                      ? 'border-[#215c3f] bg-[#215c3f]/10 text-[#102b20]'
+                      : 'border-[#102b20]/15 bg-[#f8f9f3]/70 text-[#102b20] hover:border-[#215c3f]/45'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <input
+                      id="walkin-pkg-open-time"
+                      type="radio"
+                      name="walkInPackage"
+                      value=""
+                      checked={selectedPackageId === ''}
+                      onChange={() => setSelectedPackageId('')}
+                      className="size-4 shrink-0 accent-[#215c3f]"
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-sm font-semibold text-[#102b20]">
+                        Open-time seating (pay-as-you-stay)
+                      </span>
+                      <span className="text-[11px] font-normal text-[#102b20]/65">
+                        Billed per started hour from arrival (1-hour minimum); settled at
+                        check-out
+                      </span>
+                    </span>
                   </span>
-                </span>
-              </label>
+                  <span className="shrink-0 font-mono text-sm font-bold text-[#102b20] tabular-nums">
+                    ₱{safeOpenTimeRate.toLocaleString()}/hr
+                  </span>
+                </label>
+              ) : packages.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#102b20]/20 bg-[#f8f9f3] px-3.5 py-3 text-xs text-[#102b20]/75">
+                  No rate packages configured yet. Standard walk-in occupancy will be
+                  logged — or{' '}
+                  <Link
+                    href={`/host/spaces/${spaceId}/packages`}
+                    className="font-semibold text-[#215c3f] underline underline-offset-4"
+                  >
+                    configure packages / Open-time
+                  </Link>
+                  .
+                </div>
+              ) : null}
             </div>
           </fieldset>
 
@@ -285,12 +314,18 @@ export function WalkInCheckInDialog({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#102b20]">
                 <Sparkles className="size-3.5 text-[#215c3f]" aria-hidden="true" />
-                Collect at front desk now
+                {selectedPackage
+                  ? 'Collect at front desk now'
+                  : hasOpenTime
+                    ? 'Open-time hourly rate'
+                    : 'Walk-in seating'}
               </span>
               <span className="font-mono text-base font-bold text-[#102b20] tabular-nums">
                 {selectedPackage
                   ? `₱${selectedPackage.price_php.toLocaleString()}`
-                  : 'Walk-in rate'}
+                  : hasOpenTime
+                    ? `₱${safeOpenTimeRate.toLocaleString()}/hr`
+                    : 'Settled on-site'}
               </span>
             </div>
             <div className="mt-2 flex items-start gap-2 border-t border-[#102b20]/10 pt-2 text-[11px] text-[#102b20]/75">
@@ -310,6 +345,19 @@ export function WalkInCheckInDialog({
                       ₱{safeOvertimeRate.toLocaleString()}/hr
                     </strong>{' '}
                     upon check-out.
+                  </span>
+                </>
+              ) : hasOpenTime ? (
+                <>
+                  <Clock
+                    className="mt-0.5 size-3.5 shrink-0 text-[#215c3f]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Running Open-time total updates live at{' '}
+                    <strong>₱{safeOpenTimeRate.toLocaleString()}/hr</strong> (per started
+                    hour, 1-hour minimum) until you check out this visitor from Unit{' '}
+                    {unit.label}.
                   </span>
                 </>
               ) : (

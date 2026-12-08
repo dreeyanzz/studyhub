@@ -46,13 +46,34 @@ export const overtimeRateSchema = z.coerce
   .min(0, 'Overtime rate cannot be negative')
   .max(10000, 'Overtime rate must be ₱10,000/hr or less')
 
-export const saveSpacePackagesSchema = z.object({
-  spaceId: z.string().uuid('Invalid Space ID'),
-  overtimeRatePhp: overtimeRateSchema,
-  packages: z
-    .array(spacePackageInputSchema)
-    .max(20, 'You can configure up to 20 rate packages per Space'),
-})
+export const openTimeRateSchema = z.coerce
+  .number()
+  .int('Open-time hourly rate must be a whole peso amount')
+  .min(0, 'Open-time hourly rate cannot be negative')
+  .max(10000, 'Open-time hourly rate must be ₱10,000/hr or less')
+
+export const saveSpacePackagesSchema = z
+  .object({
+    spaceId: z.string().uuid('Invalid Space ID'),
+    overtimeRatePhp: overtimeRateSchema,
+    allowsOpenTime: z.boolean().default(false),
+    openTimeRatePhp: openTimeRateSchema.nullable().optional().default(null),
+    packages: z
+      .array(spacePackageInputSchema)
+      .max(20, 'You can configure up to 20 rate packages per Space'),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.allowsOpenTime &&
+      (data.openTimeRatePhp === null || data.openTimeRatePhp === undefined)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['openTimeRatePhp'],
+        message: 'Set an hourly rate (₱ / hr) when Open-time seating is enabled',
+      })
+    }
+  })
 
 export type SaveSpacePackagesInput = z.infer<typeof saveSpacePackagesSchema>
 

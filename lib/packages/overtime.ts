@@ -50,6 +50,26 @@ export function formatPackageDuration(minutes: number): string {
 }
 
 /**
+ * Computes billable hours and PHP charge for an Open-time (pay-as-you-stay) session.
+ * Charges per started hour (minimum 1 hour once checked in) at the Host's hourly rate.
+ */
+export function computeOpenTimeFee(
+  elapsedMinutes: number,
+  hourlyRatePhp: number = DEFAULT_OVERTIME_RATE_PHP,
+): { billableHours: number; feePhp: number } {
+  const safeRate = Math.max(0, Math.floor(hourlyRatePhp))
+  if (safeRate === 0) {
+    return { billableHours: 0, feePhp: 0 }
+  }
+  const safeElapsed = Math.max(0, Math.floor(elapsedMinutes))
+  const billableHours = Math.max(1, Math.ceil(safeElapsed / 60))
+  return {
+    billableHours,
+    feePhp: billableHours * safeRate,
+  }
+}
+
+/**
  * Computes billable overtime hours and PHP fee past the package duration.
  * Applies a 5-minute grace period, then charges per started hour.
  */
