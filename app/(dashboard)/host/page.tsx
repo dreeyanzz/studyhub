@@ -4,13 +4,20 @@ import { redirect } from 'next/navigation'
 import { ArrowRight, LayoutGrid, ScanLine } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { getCuratedTagsCatalog, getHostPortalAnalytics } from '@/lib/data/host-analytics'
+import {
+  fetchHostUnitStates,
+  getCuratedTagsCatalog,
+  getHostPortalAnalytics,
+} from '@/lib/data/host-analytics'
+import { getHostDashboardExtras } from '@/lib/data/host-dashboard'
 import { getSpaceAvatarPublicUrl, isMissingAvatarColumnError } from '@/lib/space/avatar'
 import { createClient } from '@/lib/supabase/server'
 
 import { CreateSpaceWizardDialog } from './_components/create-space-wizard-dialog'
 import { HostAnalyticsPanel } from './_components/host-analytics-panel'
+import { HostAttentionCard } from './_components/host-attention-card'
 import { HostMotionStack, HostMotionTile } from './_components/host-motion'
+import { HostRecentReviewsCard } from './_components/host-recent-reviews-card'
 import { SpaceList } from './_components/space-list'
 
 export const metadata: Metadata = {
@@ -51,7 +58,7 @@ export default async function HostPage() {
   const [spacesResult, curatedTags] = await Promise.all([
     supabase
       .from('spaces')
-      .select('id, name, status, avatar_path')
+      .select('id, name, status, avatar_path, opens_at, closes_at')
       .eq('host_id', user.id)
       .order('updated_at', { ascending: false })
       .order('name', { ascending: true }),
@@ -62,7 +69,7 @@ export default async function HostPage() {
   if (error && isMissingAvatarColumnError(error)) {
     const fallback = await supabase
       .from('spaces')
-      .select('id, name, status')
+      .select('id, name, status, opens_at, closes_at')
       .eq('host_id', user.id)
       .order('updated_at', { ascending: false })
       .order('name', { ascending: true })
@@ -83,10 +90,20 @@ export default async function HostPage() {
     }
   }
 
-  const analytics = await getHostPortalAnalytics(
+  // One round of unit_states() calls feeds the charts and "What needs you" (TSK-17.8).
+  const spaceRows = spaces ?? []
+  const unitStatesBySpaceId = await fetchHostUnitStates(
     supabase,
-    (spaces ?? []).map((s) => ({ id: s.id, name: s.name, status: s.status })),
+    spaceRows.map((s) => s.id),
   )
+  const [analytics, extras] = await Promise.all([
+    getHostPortalAnalytics(
+      supabase,
+      spaceRows.map((s) => ({ id: s.id, name: s.name, status: s.status })),
+      unitStatesBySpaceId,
+    ),
+    getHostDashboardExtras(supabase, spaceRows, unitStatesBySpaceId),
+  ])
 
   return (
     <section
@@ -135,7 +152,15 @@ export default async function HostPage() {
                   avatarUrlBySpaceId={avatarUrlBySpaceId}
                 />
               </HostMotionTile>
-
+              <HostMotionTile>
+                <div className="wq-hs-dashboard-row">
+                  <HostAttentionCard items={extras.attention} loaded={extras.loaded} />
+                  <HostRecentReviewsCard
+                    reviews={extras.recentReviews}
+                    loaded={extras.loaded}
+                  />
+                </div>
+              </HostMotionTile>
               {quickLaunchSpaces.length > 0 ? (
                 <HostMotionTile>
                   <section

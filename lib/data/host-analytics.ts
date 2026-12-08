@@ -43,10 +43,33 @@ export interface HostSpaceRowForMetrics {
   status: SpaceStatus
 }
 
-interface RawUnitStateRow {
+export interface RawUnitStateRow {
   unit_id: string
   seat_state: 'available' | 'pending_payment' | 'reserved' | 'occupied'
   reservation_id: string | null
+  host_updated_at?: string | null
+  wait_window_ends_at?: string | null
+}
+
+/**
+ * Reads each Space's unit states through `public.unit_states` (N15/D-057), once, so the
+ * Dashboard's charts and its "What needs you" list share one round of calls (TSK-17.8).
+ */
+export async function fetchHostUnitStates(
+  supabase: ServerSupabaseClient,
+  spaceIds: string[],
+): Promise<Record<string, RawUnitStateRow[]>> {
+  const results = await Promise.all(
+    spaceIds.map((spaceId) =>
+      supabase.rpc('unit_states', { p_space_id: spaceId }).then((res) => ({
+        spaceId,
+        rows: (res.data ?? []) as RawUnitStateRow[],
+      })),
+    ),
+  )
+  const bySpaceId: Record<string, RawUnitStateRow[]> = {}
+  for (const entry of results) bySpaceId[entry.spaceId] = entry.rows
+  return bySpaceId
 }
 
 /**
@@ -150,32 +173,23 @@ export function buildHostPortfolioAnalytics(
 export async function getHostPortalAnalytics(
   supabase: ServerSupabaseClient,
   spaces: HostSpaceRowForMetrics[],
+  prefetchedUnitStates?: Record<string, RawUnitStateRow[]>,
 ): Promise<HostPortalAnalytics> {
   if (spaces.length === 0) {
     return buildHostPortfolioAnalytics([], {}, {})
   }
 
   const spaceIds = spaces.map((s) => s.id)
-  const [unitStateResults, reviewsResult] = await Promise.all([
-    Promise.all(
-      spaceIds.map((spaceId) =>
-        supabase.rpc('unit_states', { p_space_id: spaceId }).then((res) => ({
-          spaceId,
-          rows: (res.data ?? []) as RawUnitStateRow[],
-        })),
-      ),
-    ),
+  const [unitStatesBySpaceId, reviewsResult] = await Promise.all([
+    prefetchedUnitStates
+      ? Promise.resolve(prefetchedUnitStates)
+      : fetchHostUnitStates(supabase, spaceIds),
     supabase
       .from('reviews')
       .select('space_id, quietness, wifi_reliability, cleanliness, comfort')
       .in('space_id', spaceIds)
       .eq('status', 'visible'),
   ])
-
-  const unitStatesBySpaceId: Record<string, RawUnitStateRow[]> = {}
-  for (const entry of unitStateResults) {
-    unitStatesBySpaceId[entry.spaceId] = entry.rows
-  }
 
   const reviewScoresBySpaceId: Record<string, number[]> = {}
   for (const row of reviewsResult.data ?? []) {
