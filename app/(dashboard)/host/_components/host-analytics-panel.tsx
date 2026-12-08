@@ -163,13 +163,23 @@ export function HostAnalyticsPanel({
         closeInspector()
       }
     }
+    // The panel is fixed where it opened, so a scroll would leave it floating away from
+    // its chart: close it instead (setInspectMenu, so focus is not pulled back mid-scroll).
+    // Scrolling the panel's own content (it scrolls on short screens) keeps it open.
+    const handleScroll = (event: Event) => {
+      if (event.target instanceof Node && inspectRef.current?.contains(event.target))
+        return
+      setInspectMenu(null)
+    }
     // Move focus into the panel regardless of whether opened via button or right-click.
     inspectCloseRef.current?.focus({ preventScroll: true })
     document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('scroll', handleScroll, true)
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('scroll', handleScroll, true)
     }
   }, [inspectMenu])
 
@@ -623,7 +633,9 @@ export function HostAnalyticsPanel({
               <div className="w-full">
                 <svg
                   viewBox={`0 0 ${chartW} ${chartH}`}
-                  role="img"
+                  // A group, not an img: an img hides its children, and each Space's point
+                  // below is a button (axe nested-interactive).
+                  role="group"
                   aria-label="Line chart of live occupancy percentage across your Spaces"
                   onMouseLeave={() => setHoveredSpaceId(null)}
                   className="h-auto max-h-48 w-full sm:max-h-52"
@@ -1069,7 +1081,7 @@ export function HostAnalyticsPanel({
                     type="button"
                     aria-label="Close metric explanation"
                     onClick={closeInspector}
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-[#173c2d]/14 bg-white text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+                    className="inline-flex size-12 shrink-0 items-center justify-center rounded-[10px] border border-[#173c2d]/14 bg-white text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
                   >
                     <X aria-hidden="true" className="size-4" />
                   </button>

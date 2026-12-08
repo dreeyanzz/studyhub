@@ -42,7 +42,7 @@ export function HostNoticeBanner({ notice }: HostNoticeBannerProps) {
         type="button"
         onClick={handleDismiss}
         aria-label="Dismiss notification"
-        className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#173c2d]/75 transition-colors hover:bg-[#173c2d]/10 hover:text-[#173c2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+        className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#173c2d]/75 transition-colors hover:bg-[#173c2d]/10 hover:text-[#173c2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
       >
         <X aria-hidden="true" className="size-4" />
       </button>

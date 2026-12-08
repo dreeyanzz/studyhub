@@ -1033,7 +1033,7 @@ export function CreateSpaceWizardDialog({
                         aria-current={active ? 'step' : undefined}
                         onClick={() => navigateToStep(item.id)}
                         className={cn(
-                          'min-h-11 rounded-[6px] px-1 font-medium whitespace-nowrap underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:px-1.5',
+                          'min-h-12 rounded-[6px] px-1 font-medium whitespace-nowrap underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:px-1.5',
                           active ? 'font-semibold text-[#215c3f]' : 'text-[#173c2d]',
                         )}
                       >
@@ -1378,7 +1378,7 @@ export function CreateSpaceWizardDialog({
                                 <button
                                   type="button"
                                   onClick={() => setActiveZoneId(zone.tempId)}
-                                  className="min-h-11 px-1.5 outline-none focus-visible:underline"
+                                  className="min-h-12 px-1.5 outline-none focus-visible:underline"
                                 >
                                   {zone.name}
                                 </button>
@@ -1387,7 +1387,7 @@ export function CreateSpaceWizardDialog({
                                     type="button"
                                     aria-label={`Remove zone ${zone.name}`}
                                     onClick={() => handleRemoveZone(zone.tempId)}
-                                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md hover:bg-black/15"
+                                    className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-md hover:bg-black/15"
                                   >
                                     <X aria-hidden="true" className="size-3.5" />
                                   </button>
@@ -1647,7 +1647,7 @@ export function CreateSpaceWizardDialog({
                                 variant="outline"
                                 onClick={() => handleRemovePhoto(photo.id)}
                                 aria-label={`Remove ${photo.file.name}`}
-                                className="h-auto min-h-11 min-w-11 shrink-0 rounded-lg px-2.5 text-destructive hover:border-destructive/50"
+                                className="h-auto min-h-12 min-w-12 shrink-0 rounded-lg px-2.5 text-destructive hover:border-destructive/50"
                               >
                                 <Trash2 aria-hidden="true" className="size-4" />
                               </Button>
@@ -1786,7 +1786,7 @@ export function CreateSpaceWizardDialog({
                                         <label
                                           key={tag.id}
                                           className={cn(
-                                            'relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#215c3f]',
+                                            'relative inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#215c3f]',
                                             checked
                                               ? 'border-[#215c3f] bg-[#215c3f] text-white shadow-2xs'
                                               : 'border-[#173c2d]/16 bg-[#f8f9f3] text-[#173c2d] hover:border-[#215c3f]/60',
@@ -1856,7 +1856,7 @@ export function CreateSpaceWizardDialog({
                                   type="button"
                                   aria-label={`Remove tag ${tag}`}
                                   onClick={() => handleRemoveCustomTag(tag)}
-                                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-black/10"
+                                  className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full hover:bg-black/10"
                                 >
                                   <X aria-hidden="true" className="size-3.5" />
                                 </button>
@@ -1886,7 +1886,7 @@ export function CreateSpaceWizardDialog({
                   ref={keepEditingRef}
                   type="button"
                   onClick={() => setConfirmDiscard(false)}
-                  className="wq-hs-btn wq-hs-btn--outline min-h-11 px-4 text-[13px]"
+                  className="wq-hs-btn wq-hs-btn--outline min-h-12 px-4 text-[13px]"
                 >
                   Keep editing
                 </button>
@@ -1897,7 +1897,7 @@ export function CreateSpaceWizardDialog({
                     setOpen(false)
                     resetWizard()
                   }}
-                  className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[#ad2929] px-4 text-[13px] font-semibold text-white hover:bg-[#8f1f1f]"
+                  className="inline-flex min-h-12 items-center justify-center rounded-[10px] bg-[#ad2929] px-4 text-[13px] font-semibold text-white hover:bg-[#8f1f1f]"
                 >
                   Discard draft
                 </button>

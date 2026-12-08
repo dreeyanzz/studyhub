@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  useTransition,
-} from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import {
   AnimatePresence,
   LayoutGroup,
@@ -17,6 +10,8 @@ import {
 } from 'framer-motion'
 import Link from 'next/link'
 import { Camera, Keyboard } from 'lucide-react'
+
+import { formatManilaTime } from '@/lib/reservations/format'
 
 import {
   HOST_INDICATOR_SPRING,
@@ -44,17 +39,15 @@ type CheckInTab = 'scanner' | 'manual'
 interface CheckInShellProps {
   spaceId: string
   spaceName: string
-  /** Fixed station values shown under the Arrival verification card (the page draws them). */
-  specifications?: ReactNode
 }
 
 /**
  * Interactive Host Check-in portal shell managing capability-detected Camera Scanner
  * vs Manual Entry tabs, Server Action submission, and C1–C7 banners (STORY-10 design §3, STORY-17).
  * Laid out as Luke's #496 check-in: the scanner in a window frame on the left; the answer banner,
- * the Arrival verification card and the station specifications on the right.
+ * the Arrival verification card and the check-ins made from this screen on the right.
  */
-export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShellProps) {
+export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
   const shouldReduceMotion = useReducedMotion()
   const supportsScanner = useSyncExternalStore(
     noopSubscribe,
@@ -90,10 +83,8 @@ export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShel
       setAnswerCount((prev) => prev + 1)
       if (outcome.outcome === 'success') {
         setFormResetKey((prev) => prev + 1)
-        const timeLabel = new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        })
+        // Manila time whatever the device's zone (D-048).
+        const timeLabel = formatManilaTime(new Date())
         setRecentCheckIns((prev) =>
           [
             {
@@ -282,11 +273,11 @@ export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShel
                   id="recent-checkins-heading"
                   className="font-heading text-[16px] font-semibold text-[#173c2d]"
                 >
-                  Recent check-ins (this shift)
+                  Checked in from this screen
                 </h2>
                 <Link
                   href={`/host/spaces/${spaceId}/occupancy`}
-                  className="inline-flex min-h-11 items-center px-1 text-[13px] font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
+                  className="inline-flex min-h-12 items-center px-1 text-[13px] font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
                 >
                   Occupancy
                 </Link>
@@ -308,8 +299,6 @@ export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShel
               </ul>
             </section>
           ) : null}
-
-          {specifications}
         </div>
       </div>
     </MotionConfig>

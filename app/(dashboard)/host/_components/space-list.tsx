@@ -501,7 +501,7 @@ function CompactSpaceCard({
           {!setup.hasUnits ? (
             <Link
               href={`/host/spaces/${space.id}/seat-map`}
-              className="inline-flex min-h-11 items-center rounded-full border border-[#b79248]/45 bg-white px-3.5 font-semibold whitespace-nowrap text-[#45360b] hover:border-[#215c3f] hover:text-[#215c3f]"
+              className="inline-flex min-h-12 items-center rounded-full border border-[#b79248]/45 bg-white px-3.5 font-semibold whitespace-nowrap text-[#45360b] hover:border-[#215c3f] hover:text-[#215c3f]"
             >
               Add seat map →
             </Link>
@@ -509,7 +509,7 @@ function CompactSpaceCard({
           {!setup.hasPhotos ? (
             <Link
               href={`/host/spaces/${space.id}/photos`}
-              className="inline-flex min-h-11 items-center rounded-full border border-[#b79248]/45 bg-white px-3.5 font-semibold whitespace-nowrap text-[#45360b] hover:border-[#215c3f] hover:text-[#215c3f]"
+              className="inline-flex min-h-12 items-center rounded-full border border-[#b79248]/45 bg-white px-3.5 font-semibold whitespace-nowrap text-[#45360b] hover:border-[#215c3f] hover:text-[#215c3f]"
             >
               Add photos →
             </Link>
@@ -517,7 +517,7 @@ function CompactSpaceCard({
           {!setup.hasTags ? (
             <Link
               href={`/host/spaces/${space.id}/tags`}
-              className="inline-flex min-h-11 items-center rounded-full border border-[#b79248]/45 bg-white px-3.5 font-semibold whitespace-nowrap text-[#45360b] hover:border-[#215c3f] hover:text-[#215c3f]"
+              className="inline-flex min-h-12 items-center rounded-full border border-[#b79248]/45 bg-white px-3.5 font-semibold whitespace-nowrap text-[#45360b] hover:border-[#215c3f] hover:text-[#215c3f]"
             >
               Add tags →
             </Link>
@@ -929,7 +929,7 @@ export function SpaceList({
                 type="button"
                 aria-label="Clear Space search"
                 onClick={() => setSearchQuery('')}
-                className="absolute top-1/2 right-1 inline-grid size-11 -translate-y-1/2 place-items-center rounded-[8px] text-[#3c4d41] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+                className="absolute top-1/2 right-1 inline-grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-[#3c4d41] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>

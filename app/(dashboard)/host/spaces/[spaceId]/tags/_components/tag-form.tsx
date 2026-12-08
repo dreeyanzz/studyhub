@@ -426,13 +426,13 @@ export function TagForm({
                   <button
                     type="button"
                     onClick={() => setConfirmLeave(false)}
-                    className="wq-hs-btn wq-hs-btn--outline min-h-11 px-3 text-[13px]"
+                    className="wq-hs-btn wq-hs-btn--outline min-h-12 px-3 text-[13px]"
                   >
                     Keep editing
                   </button>
                   <Link
                     href="/host/spaces"
-                    className="inline-flex min-h-11 items-center rounded-[10px] bg-[#ad2929] px-3 text-[13px] font-semibold text-white hover:bg-[#8f1f1f]"
+                    className="inline-flex min-h-12 items-center rounded-[10px] bg-[#ad2929] px-3 text-[13px] font-semibold text-white hover:bg-[#8f1f1f]"
                   >
                     Leave without saving
                   </Link>

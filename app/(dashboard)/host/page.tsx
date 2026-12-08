@@ -71,6 +71,11 @@ export default async function HostPage() {
   }
 
   const hasSpaces = Boolean(spaces && spaces.length > 0)
+  // Occupancy and the Check-in desk only work on a Verified Space (the Your Spaces card
+  // offers them only there), so Quick Launch lists Verified Spaces only.
+  const quickLaunchSpaces = (spaces ?? [])
+    .filter((space) => space.status === 'verified')
+    .slice(0, 3)
   const avatarUrlBySpaceId: Record<string, string | null> = {}
   if (spaces && spaces.length > 0) {
     for (const s of spaces) {
@@ -131,60 +136,62 @@ export default async function HostPage() {
                 />
               </HostMotionTile>
 
-              <HostMotionTile>
-                <section
-                  aria-labelledby="host-quick-launch-heading"
-                  className="wq-hs-panel grid gap-3 p-4 sm:p-5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2
-                      id="host-quick-launch-heading"
-                      className="font-heading text-[18px] font-semibold tracking-[-0.02em] text-[#173c2d]"
-                    >
-                      Quick Launch
-                    </h2>
-                    <Link
-                      href="/host/spaces"
-                      className="inline-flex min-h-11 items-center px-1 text-[14px] font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
-                    >
-                      All Spaces ({spaces.length})
-                    </Link>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {spaces.slice(0, 3).map((space) => (
-                      <div
-                        key={space.id}
-                        className="flex flex-wrap items-center justify-between gap-2.5 rounded-[14px] border border-[#173c2d]/12 bg-[#f8f9f3] px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3"
+              {quickLaunchSpaces.length > 0 ? (
+                <HostMotionTile>
+                  <section
+                    aria-labelledby="host-quick-launch-heading"
+                    className="wq-hs-panel grid gap-3 p-4 sm:p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2
+                        id="host-quick-launch-heading"
+                        className="font-heading text-[18px] font-semibold tracking-[-0.02em] text-[#173c2d]"
                       >
-                        <span className="min-w-0 truncate font-heading text-[15px] font-semibold text-[#173c2d]">
-                          {space.name}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={`/host/spaces/${space.id}/occupancy`}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[#173c2d]/16 bg-white px-3 text-[13px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8]"
-                          >
-                            <LayoutGrid
-                              aria-hidden="true"
-                              className="size-3.5 text-[#215c3f]"
-                            />
-                            <span>Occupancy</span>
-                            <span className="sr-only"> for {space.name}</span>
-                          </Link>
-                          <Link
-                            href={`/host/spaces/${space.id}/check-in`}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[#215c3f] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#184730]"
-                          >
-                            <ScanLine aria-hidden="true" className="size-3.5" />
-                            <span>Check-in</span>
-                            <span className="sr-only"> for {space.name}</span>
-                          </Link>
+                        Quick Launch
+                      </h2>
+                      <Link
+                        href="/host/spaces"
+                        className="inline-flex min-h-12 items-center px-1 text-[14px] font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
+                      >
+                        All Spaces ({spaces.length})
+                      </Link>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {quickLaunchSpaces.map((space) => (
+                        <div
+                          key={space.id}
+                          className="flex flex-wrap items-center justify-between gap-2.5 rounded-[14px] border border-[#173c2d]/12 bg-[#f8f9f3] px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3"
+                        >
+                          <span className="min-w-0 truncate font-heading text-[15px] font-semibold text-[#173c2d]">
+                            {space.name}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              href={`/host/spaces/${space.id}/occupancy`}
+                              className="inline-flex min-h-12 items-center gap-1.5 rounded-[10px] border border-[#173c2d]/16 bg-white px-3 text-[13px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8]"
+                            >
+                              <LayoutGrid
+                                aria-hidden="true"
+                                className="size-3.5 text-[#215c3f]"
+                              />
+                              <span>Occupancy</span>
+                              <span className="sr-only"> for {space.name}</span>
+                            </Link>
+                            <Link
+                              href={`/host/spaces/${space.id}/check-in`}
+                              className="inline-flex min-h-12 items-center gap-1.5 rounded-[10px] bg-[#215c3f] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#184730]"
+                            >
+                              <ScanLine aria-hidden="true" className="size-3.5" />
+                              <span>Check-in</span>
+                              <span className="sr-only"> for {space.name}</span>
+                            </Link>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </HostMotionTile>
+                      ))}
+                    </div>
+                  </section>
+                </HostMotionTile>
+              ) : null}
             </HostMotionStack>
           </div>
         ) : (

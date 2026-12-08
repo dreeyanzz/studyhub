@@ -370,7 +370,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
               type="button"
               disabled={isPending || selectedUnit.seatState === 'available'}
               onClick={() => handleStateTap(selectedUnit, 'available')}
-              className="inline-flex min-h-11 items-center rounded-[10px] border border-[#215c3f]/30 bg-[#eff4e8] px-3 text-[13px] font-semibold text-[#173c2d] disabled:opacity-50"
+              className="inline-flex min-h-12 items-center rounded-[10px] border border-[#215c3f]/30 bg-[#eff4e8] px-3 text-[13px] font-semibold text-[#173c2d] disabled:opacity-50"
             >
               Available
             </button>
@@ -378,7 +378,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
               type="button"
               disabled={isPending || selectedUnit.seatState === 'reserved'}
               onClick={() => handleStateTap(selectedUnit, 'reserved')}
-              className="inline-flex min-h-11 items-center rounded-[10px] border border-[#4c7499]/35 bg-[#edf4f9] px-3 text-[13px] font-semibold text-[#234361] disabled:opacity-50"
+              className="inline-flex min-h-12 items-center rounded-[10px] border border-[#4c7499]/35 bg-[#edf4f9] px-3 text-[13px] font-semibold text-[#234361] disabled:opacity-50"
             >
               Reserved
             </button>
@@ -386,7 +386,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
               type="button"
               disabled={isPending || selectedUnit.seatState === 'occupied'}
               onClick={() => handleStateTap(selectedUnit, 'occupied')}
-              className="inline-flex min-h-11 items-center rounded-[10px] bg-[#215c3f] px-3 text-[13px] font-semibold text-white disabled:opacity-50"
+              className="inline-flex min-h-12 items-center rounded-[10px] bg-[#215c3f] px-3 text-[13px] font-semibold text-white disabled:opacity-50"
             >
               Occupied
             </button>
