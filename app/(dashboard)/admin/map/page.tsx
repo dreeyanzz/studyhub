@@ -161,7 +161,7 @@ export default async function AdminDiscoveryMapPage({
                   aria-hidden="true"
                 />
               </summary>
-              <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[14px] border border-[rgba(23,60,45,0.16)] bg-[#ffffff] shadow-[0_18px_40px_-14px_rgba(23,60,45,0.25)]">
+              <div className="absolute left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[14px] border border-[rgba(23,60,45,0.16)] bg-[#ffffff] shadow-[0_18px_40px_-14px_rgba(23,60,45,0.25)] xl:right-0 xl:left-auto">
                 <div className="flex items-center justify-between border-b border-[rgba(23,60,45,0.1)] bg-[#f8f9f3] px-3.5 py-2.5 text-[11px] font-semibold text-[#3c4d41]">
                   <span>Pending Spaces</span>
                   <Link
