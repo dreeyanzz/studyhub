@@ -689,7 +689,7 @@ create policy "walk_in_sessions_select_owner_or_admin"
       where s.id = walk_in_sessions.space_id
         and s.host_id = (select auth.uid())
     )
-    or private.is_admin()
+    or (select private.has_role('admin'))
   );
 
 grant select on public.walk_in_sessions to authenticated;
