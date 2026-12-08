@@ -165,15 +165,15 @@ export function CameraScanner({
         const name = err instanceof Error ? err.name : ''
         if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
           setCameraError(
-            'Camera permission was denied. Allow access in your browser bar, scan a QR screenshot, or type the code below.',
+            'Camera permission was denied. Allow access in your browser bar, scan a QR screenshot, or switch to Booking Code.',
           )
         } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
           setCameraError(
-            'No webcam detected on this device. Upload a QR screenshot or enter the 12-character code below.',
+            'No webcam detected on this device. Upload a QR screenshot or switch to Booking Code.',
           )
         } else {
           setCameraError(
-            'Camera is unavailable or busy in another app. Upload a QR screenshot or type the code below.',
+            'Camera is unavailable or busy in another app. Upload a QR screenshot or switch to Booking Code.',
           )
         }
         setScannerState('unavailable')
@@ -211,7 +211,7 @@ export function CameraScanner({
         const decoded = decodeQrFromMediaSource(img, canvas, 960)
         if (!decoded) {
           setUploadNotice(
-            'No QR code could be read from that image. Use a clearer screenshot or type the 12-character code below.',
+            'No QR code could be read from that image. Use a clearer screenshot or switch to Booking Code.',
           )
           return
         }
@@ -450,7 +450,8 @@ export function CameraScanner({
                   Camera unavailable
                 </p>
                 <p className="mx-auto max-w-[38ch] text-[13px] leading-relaxed text-[#f8f9f3]/75">
-                  {cameraError ?? 'Camera unavailable. Use manual code entry below.'}
+                  {cameraError ??
+                    'Camera unavailable. Switch to Enter Booking Code instead.'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2.5">

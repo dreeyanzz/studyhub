@@ -116,17 +116,19 @@ describe('CheckInResultBanner (STORY-10, C1–C7)', () => {
 })
 
 describe('CheckInShell (STORY-10, TSK-10.4)', () => {
-  it('renders both universal QR camera scanner and manual booking entry without requiring BarcodeDetector', () => {
+  it('defaults to the camera QR scanner view and hides manual booking code until selected', () => {
     const html = renderToStaticMarkup(
       <CheckInShell spaceId={SPACE_ID} spaceName="Kapihan Study Hall" />,
     )
     expect(html).toContain('Verify booking at Kapihan Study Hall')
+    expect(html).toContain('role="tablist"')
+    expect(html).toContain('role="tabpanel"')
+    expect(html).toContain('QR Camera')
+    expect(html).toContain('Booking Code')
     expect(html).toContain('Start Camera Scanner')
     expect(html).toContain('Scan QR from image')
-    expect(html).not.toContain('role="tablist"')
-    expect(html).not.toContain('role="tabpanel"')
     expect(region(html, 'status')).toBe('')
-    expect(html).toContain('placeholder="ABCD-EFGH-JKMN"')
-    expect(html).toContain('Check In')
+    expect(html).not.toContain('id="booking-token-input"')
+    expect(html).not.toContain('This browser can&#x27;t scan QR codes')
   })
 })

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { MotionConfig } from 'framer-motion'
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, Clock, Keyboard, UserPlus } from 'lucide-react'
+import { ArrowRight, Camera, CheckCircle2, Clock, Keyboard, UserPlus } from 'lucide-react'
 
 import { formatManilaTime } from '@/lib/reservations/format'
 
@@ -37,13 +37,16 @@ function formatManilaClockWithSeconds(nowMs: number): string {
   }).format(new Date(nowMs))
 }
 
+type CheckInMode = 'camera' | 'manual'
+
 /**
- * Interactive Host Check-in portal shell combining the Deep Pine Optical QR Scanner
- * (BarcodeDetector + jsQR fallback), compact inline Manual Entry bar, 1-second ticking
- * Manila desk clock, Arrival Ticket confirmation, and Front-Desk Walk-In shortcut
- * (STORY-10 design §3, STORY-17).
+ * Interactive Host Check-in portal shell featuring a camera-first 2-mode check-in
+ * workspace (Deep Pine Optical QR Scanner default, Manual Booking Code on selection),
+ * 1-second ticking Manila desk clock, Boarding-Pass Arrival Ticket, and Front-Desk
+ * Walk-In shortcut (STORY-10 design §3, STORY-17).
  */
 export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
+  const [mode, setMode] = useState<CheckInMode>('camera')
   const [result, setResult] = useState<CheckInResult | null>(null)
   const [lastSuccessMeta, setLastSuccessMeta] = useState<{
     timeLabel: string
@@ -68,10 +71,10 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
 
   // A successful check-in replaces the form, which drops focus to the page. Put it back
   // in the field so a Host at the desk can type the next code (design §3, Accessibility).
-  // Not after a camera scan: focusing the field there would open a phone's keyboard.
+  // Also focus the input whenever the Host switches to the manual booking code tab.
   useEffect(() => {
-    if (manualAnswerCount > 0) tokenInputRef.current?.focus()
-  }, [manualAnswerCount])
+    if (mode === 'manual') tokenInputRef.current?.focus()
+  }, [mode, manualAnswerCount])
 
   function handleSubmitToken(rawToken: string, source: 'camera' | 'manual') {
     startTransition(async () => {
@@ -105,9 +108,13 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
     })
   }
 
-  function focusManualInput() {
-    tokenInputRef.current?.focus()
-    tokenInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  function switchToManual() {
+    handleSelectMode('manual')
+  }
+
+  function handleSelectMode(nextMode: CheckInMode) {
+    setMode(nextMode)
+    setResult((prev) => (prev && prev.outcome !== 'success' ? null : prev))
   }
 
   function handleScanNext() {
@@ -126,41 +133,86 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
           here="Check-in desk"
           bodyClassName="grid gap-5 text-[#173c2d] sm:p-6"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-heading text-[20px] leading-tight font-semibold tracking-tight text-[#173c2d]">
-              Verify booking at {spaceName}
-            </h2>
-            <span className="font-mono text-[12px] font-medium text-[#3c4d41]">
-              QR or 12-char code
-            </span>
+          <div className="space-y-3.5">
+            <div>
+              <h2 className="font-heading text-[20px] leading-tight font-semibold tracking-tight text-[#173c2d]">
+                Verify booking at {spaceName}
+              </h2>
+              <p className="mt-1 text-[13px] text-[#3c4d41]">
+                {mode === 'camera'
+                  ? 'Scan the Seeker QR pass with your camera or upload a QR screenshot.'
+                  : 'Type or paste the 12-character code from the Seeker hold card.'}
+              </p>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Check-in method"
+              className="grid w-full grid-cols-2 gap-1 rounded-[12px] border border-[#173c2d]/14 bg-[#f3f5ec] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="checkin-tab-camera"
+                aria-selected={mode === 'camera'}
+                aria-controls="checkin-panel-camera"
+                onClick={() => handleSelectMode('camera')}
+                className={
+                  mode === 'camera'
+                    ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] bg-[#102b20] px-3 text-[13px] font-semibold whitespace-nowrap text-[#f8f9f3] shadow-xs'
+                    : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] bg-transparent px-3 text-[13px] font-semibold whitespace-nowrap text-[#3c4d41] hover:text-[#173c2d]'
+                }
+              >
+                <Camera className="size-4 shrink-0" aria-hidden="true" />
+                <span>QR Camera</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="checkin-tab-manual"
+                aria-selected={mode === 'manual'}
+                aria-controls="checkin-panel-manual"
+                onClick={() => handleSelectMode('manual')}
+                className={
+                  mode === 'manual'
+                    ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] bg-[#102b20] px-3 text-[13px] font-semibold whitespace-nowrap text-[#f8f9f3] shadow-xs'
+                    : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] bg-transparent px-3 text-[13px] font-semibold whitespace-nowrap text-[#3c4d41] hover:text-[#173c2d]'
+                }
+              >
+                <Keyboard className="size-4 shrink-0" aria-hidden="true" />
+                <span>Booking Code</span>
+              </button>
+            </div>
           </div>
 
-          <section aria-label="Camera QR scanner">
-            <CameraScanner
-              onDetected={(rawToken) => handleSubmitToken(rawToken, 'camera')}
-              isPending={isPending}
-              onUseManual={focusManualInput}
-            />
-          </section>
-
-          <div className="relative flex items-center gap-3" aria-hidden="true">
-            <div className="h-px flex-1 bg-[#173c2d]/14" />
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#3c4d41] uppercase">
-              <Keyboard className="size-3.5 text-[#215c3f]" />
-              <span>Or enter booking code</span>
-            </span>
-            <div className="h-px flex-1 bg-[#173c2d]/14" />
-          </div>
-
-          <section aria-label="Manual booking code entry">
-            <ManualEntryForm
-              key={`manual-${formResetKey}`}
-              inputRef={tokenInputRef}
-              onSubmitToken={(rawToken) => handleSubmitToken(rawToken, 'manual')}
-              onClear={handleClearManual}
-              isPending={isPending}
-            />
-          </section>
+          {mode === 'camera' ? (
+            <section
+              id="checkin-panel-camera"
+              role="tabpanel"
+              aria-labelledby="checkin-tab-camera"
+            >
+              <CameraScanner
+                onDetected={(rawToken) => handleSubmitToken(rawToken, 'camera')}
+                isPending={isPending}
+                onUseManual={switchToManual}
+              />
+            </section>
+          ) : (
+            <section
+              id="checkin-panel-manual"
+              role="tabpanel"
+              aria-labelledby="checkin-tab-manual"
+              className="rounded-[16px] border border-[#173c2d]/14 bg-[#f8f9f3] p-5 sm:p-6"
+            >
+              <ManualEntryForm
+                key={`manual-${formResetKey}`}
+                inputRef={tokenInputRef}
+                onSubmitToken={(rawToken) => handleSubmitToken(rawToken, 'manual')}
+                onClear={handleClearManual}
+                isPending={isPending}
+              />
+            </section>
+          )}
         </WorkspaceWindow>
 
         <div className="grid content-start gap-4">
