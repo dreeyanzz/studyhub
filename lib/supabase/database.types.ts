@@ -166,6 +166,13 @@ export type Database = {
           created_at: string
           ended_at: string | null
           id: string
+          overtime_fee_php: number
+          overtime_minutes: number
+          overtime_rate_php: number | null
+          package_duration_minutes: number | null
+          package_id: string | null
+          package_name: string | null
+          package_price_php: number | null
           payment_window_ends_at: string
           seeker_id: string
           space_id: string
@@ -184,6 +191,13 @@ export type Database = {
           created_at?: string
           ended_at?: string | null
           id?: string
+          overtime_fee_php?: number
+          overtime_minutes?: number
+          overtime_rate_php?: number | null
+          package_duration_minutes?: number | null
+          package_id?: string | null
+          package_name?: string | null
+          package_price_php?: number | null
           payment_window_ends_at: string
           seeker_id: string
           space_id: string
@@ -202,6 +216,13 @@ export type Database = {
           created_at?: string
           ended_at?: string | null
           id?: string
+          overtime_fee_php?: number
+          overtime_minutes?: number
+          overtime_rate_php?: number | null
+          package_duration_minutes?: number | null
+          package_id?: string | null
+          package_name?: string | null
+          package_price_php?: number | null
           payment_window_ends_at?: string
           seeker_id?: string
           space_id?: string
@@ -550,6 +571,53 @@ export type Database = {
           },
         ]
       }
+      space_packages: {
+        Row: {
+          category: string
+          created_at: string
+          duration_minutes: number
+          id: string
+          name: string
+          position: number
+          price_php: number
+          space_id: string
+          subtitle: string | null
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          duration_minutes: number
+          id?: string
+          name: string
+          position?: number
+          price_php: number
+          space_id: string
+          subtitle?: string | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          name?: string
+          position?: number
+          price_php?: number
+          space_id?: string
+          subtitle?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_packages_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spaces: {
         Row: {
           address: string
@@ -564,6 +632,7 @@ export type Database = {
           max_wait_window: string
           name: string
           opens_at: string
+          overtime_rate_php: number
           price_tier: Database["public"]["Enums"]["price_tier"]
           status: Database["public"]["Enums"]["space_status"]
           status_changed_at: string
@@ -584,6 +653,7 @@ export type Database = {
           max_wait_window?: string
           name: string
           opens_at: string
+          overtime_rate_php?: number
           price_tier?: Database["public"]["Enums"]["price_tier"]
           status?: Database["public"]["Enums"]["space_status"]
           status_changed_at?: string
@@ -604,6 +674,7 @@ export type Database = {
           max_wait_window?: string
           name?: string
           opens_at?: string
+          overtime_rate_php?: number
           price_tier?: Database["public"]["Enums"]["price_tier"]
           status?: Database["public"]["Enums"]["space_status"]
           status_changed_at?: string
@@ -852,12 +923,28 @@ export type Database = {
         }[]
       }
       hold_unit: {
-        Args: { p_unit_id: string; p_wait_window_minutes: number }
+        Args: {
+          p_package_id?: string | null
+          p_unit_id: string
+          p_wait_window_minutes: number
+        }
         Returns: {
           checkout_url: string
           created: boolean
           reservation_id: string
           status: Database["public"]["Enums"]["reservation_status"]
+        }[]
+      }
+      host_occupied_sessions: {
+        Args: { p_space_id: string }
+        Returns: {
+          checked_in_at: string
+          overtime_rate_php: number
+          package_duration_minutes: number
+          package_name: string
+          package_price_php: number
+          reservation_id: string
+          unit_id: string
         }[]
       }
       moderate_review: {
@@ -892,6 +979,13 @@ export type Database = {
           ended_at: string
           fee_amount: number
           id: string
+          overtime_fee_php: number
+          overtime_minutes: number
+          overtime_rate_php: number
+          package_duration_minutes: number
+          package_id: string
+          package_name: string
+          package_price_php: number
           payment_status: Database["public"]["Enums"]["payment_status"]
           payment_window_ends_at: string
           space_address: string

@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  overtimeRateSchema,
+  PRESET_RATE_PACKAGES,
+  saveSpacePackagesSchema,
+  spacePackageInputSchema,
+} from './packages'
+
+describe('space packages validation (STORY-17)', () => {
+  it('accepts valid rate package inputs and normalizes blank subtitles to null', () => {
+    const parsed = spacePackageInputSchema.safeParse({
+      category: '  Standard Desk ',
+      name: '  Half Day  ',
+      duration_minutes: '240',
+      price_php: '180',
+      subtitle: '   ',
+    })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) {
+      expect(parsed.data.category).toBe('Standard Desk')
+      expect(parsed.data.name).toBe('Half Day')
+      expect(parsed.data.duration_minutes).toBe(240)
+      expect(parsed.data.price_php).toBe(180)
+      expect(parsed.data.subtitle).toBeNull()
+    }
+  })
+
+  it('rejects out-of-range durations, negative prices, and excessive overtime rates', () => {
+    expect(
+      spacePackageInputSchema.safeParse({
+        category: 'Desk',
+        name: 'Quick',
+        duration_minutes: 5,
+        price_php: 20,
+      }).success,
+    ).toBe(false)
+
+    expect(
+      spacePackageInputSchema.safeParse({
+        category: 'Desk',
+        name: 'Bad',
+        duration_minutes: 60,
+        price_php: -10,
+      }).success,
+    ).toBe(false)
+
+    expect(overtimeRateSchema.safeParse(-1).success).toBe(false)
+    expect(overtimeRateSchema.safeParse(15000).success).toBe(false)
+    expect(overtimeRateSchema.safeParse(50).success).toBe(true)
+  })
+
+  it('validates saveSpacePackagesSchema with preset packages', () => {
+    const res = saveSpacePackagesSchema.safeParse({
+      spaceId: 'e0000000-0000-4000-8000-000000000001',
+      overtimeRatePhp: 50,
+      packages: PRESET_RATE_PACKAGES.map((p, idx) => ({ ...p, position: idx })),
+    })
+    expect(res.success).toBe(true)
+  })
+})

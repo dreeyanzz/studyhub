@@ -8,6 +8,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { getMyReservation } from '@/lib/data/reservations'
+import { formatPackageDuration } from '@/lib/packages/overtime'
 import { expireCheckoutQuietly, openCheckout } from '@/lib/payments/checkout'
 import { createCheckoutSession, expireCheckoutSession } from '@/lib/payments/stripe'
 import { createClient } from '@/lib/supabase/server'
@@ -56,12 +57,21 @@ export async function startCheckout(reservationId: string): Promise<void> {
   }
 
   const confirmationUrl = `${await siteOrigin()}${holdPath}/confirmation`
+  const packageSummary = hold.packageName
+    ? hold.packageDurationMinutes
+      ? `${hold.packageName} (${formatPackageDuration(hold.packageDurationMinutes)})`
+      : hold.packageName
+    : null
+  const checkoutDescription = packageSummary
+    ? `${packageSummary}: ${hold.unitLabel}, ${hold.spaceName}`
+    : `Reservation fee: ${hold.unitLabel}, ${hold.spaceName}`
+
   const result = await openCheckout(
     {
       reservationId: id,
       feeAmount: hold.feeAmount,
       checkoutUrl: hold.checkoutUrl,
-      description: `Reservation fee: ${hold.unitLabel}, ${hold.spaceName}`,
+      description: checkoutDescription,
     },
     { successUrl: confirmationUrl, cancelUrl: `${confirmationUrl}?status=cancelled` },
     Math.floor(Date.now() / 1000),

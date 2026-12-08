@@ -16,6 +16,7 @@ import {
   formatFreshnessLabel,
   useFreshnessNow,
 } from '@/components/space/freshness-badge'
+import type { SpacePackage } from '@/lib/data/packages'
 import type { HoldTerms, ViewerRole } from '@/lib/data/reservations'
 import {
   GRID_COLS,
@@ -53,6 +54,8 @@ export interface SpaceSeatMapHoldConfig {
   terms: HoldTerms | null
   viewerRole: ViewerRole | null
   currentHold: { id: string; unitLabel: string; spaceName: string } | null
+  packages?: SpacePackage[]
+  overtimeRatePhp?: number
 }
 
 export interface SpaceSeatMapViewProps {
@@ -542,6 +545,8 @@ export function SpaceSeatMapView({
                           viewerRole={holdPanelConfig.viewerRole}
                           view={view}
                           currentHold={holdPanelConfig.currentHold}
+                          packages={holdPanelConfig.packages}
+                          overtimeRatePhp={holdPanelConfig.overtimeRatePhp}
                         />
                       ) : (
                         ((selectedUnit.id === initialSelectedUnitId

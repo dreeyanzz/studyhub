@@ -18,6 +18,7 @@ import {
   PersonStanding,
   Plus,
   Send,
+  Sparkles,
   Tag,
   Trash2,
   X,
@@ -25,6 +26,7 @@ import {
 import { z } from 'zod'
 
 import type { CuratedTagOption } from '@/app/(dashboard)/host/spaces/[spaceId]/tags/_components/tag-form'
+import { SpaceRateCard } from '@/components/packages/space-rate-card'
 import { SeatMapGrid } from '@/components/seat-map/seat-map-grid'
 import { SeatMapTile } from '@/components/seat-map/seat-map-tile'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -49,7 +51,12 @@ import {
 } from '@/lib/seat-map/grid'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
+import { formatPackageDuration } from '@/lib/packages/overtime'
 import { completeSpaceWizardSchema } from '@/lib/validation/complete-space'
+import {
+  PACKAGE_CATEGORY_SUGGESTIONS,
+  PRESET_RATE_PACKAGES,
+} from '@/lib/validation/packages'
 import { WAIT_WINDOW_OPTIONS } from '@/lib/validation/reservation'
 import type { PriceTier } from '@/lib/validation/search'
 import { addUnitSchema, zoneNameSchema } from '@/lib/validation/seat-map'
@@ -95,6 +102,15 @@ interface WizardStagedPhoto {
   id: string
   file: File
   previewUrl: string
+}
+
+interface WizardStagedPackage {
+  localId: string
+  category: string
+  name: string
+  durationMinutes: string
+  pricePhp: string
+  subtitle: string
 }
 
 const STEPS = [
@@ -195,11 +211,13 @@ export function CreateSpaceWizardDialog({
   const [longitude, setLongitude] = useState('')
   const [stepErrors, setStepErrors] = useState<Record<string, string>>({})
 
-  // Step 2: Schedule, Wait Window & Price Tier
+  // Step 2: Schedule, Wait Window, Price Tier & Optional Rate Packages
   const [opensAt, setOpensAt] = useState('08:00')
   const [closesAt, setClosesAt] = useState('20:00')
   const [maxWaitWindowMinutes, setMaxWaitWindowMinutes] = useState('60')
   const [priceTier, setPriceTier] = useState<PriceTier>('budget')
+  const [overtimeRatePhp, setOvertimeRatePhp] = useState('50')
+  const [ratePackages, setRatePackages] = useState<WizardStagedPackage[]>([])
 
   // Step 3: Interactive 6-Col Seat Map Builder
   const [zones, setZones] = useState<WizardStagedZone[]>([
@@ -259,6 +277,8 @@ export function CreateSpaceWizardDialog({
     setClosesAt('20:00')
     setMaxWaitWindowMinutes('60')
     setPriceTier('budget')
+    setOvertimeRatePhp('50')
+    setRatePackages([])
     setZones([{ tempId: 'zone-default', name: 'Main Study Hall' }])
     setActiveZoneId('zone-default')
     setNewZoneName('')
@@ -658,6 +678,17 @@ export function CreateSpaceWizardDialog({
         size: p.file.size,
         type: p.file.type,
       })),
+      overtimeRatePhp: Number(overtimeRatePhp || 50),
+      packages: ratePackages
+        .filter((pkg) => pkg.name.trim().length > 0)
+        .map((pkg, idx) => ({
+          category: pkg.category.trim() || 'Standard Desk',
+          name: pkg.name.trim(),
+          duration_minutes: Number(pkg.durationMinutes),
+          price_php: Number(pkg.pricePhp),
+          subtitle: pkg.subtitle.trim() || undefined,
+          position: idx,
+        })),
     }
 
     const clientCheck = completeSpaceWizardSchema.safeParse(payload)
@@ -1100,6 +1131,309 @@ export function CreateSpaceWizardDialog({
                         ))}
                       </div>
                     </fieldset>
+
+                    {/* Custom Rate Packages & Overtime Rate (included before Admin review) */}
+                    <div className="space-y-4 rounded-2xl border border-[#102b20]/15 bg-[#f8f9f3]/80 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <h3 className="text-sm font-bold text-[#102b20]">
+                            Rate Menu &amp; Overtime Policy
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            Define your study passes before Admin review so Seekers can
+                            pick a package and track their appointed time.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                              setRatePackages(
+                                PRESET_RATE_PACKAGES.map((p, idx) => ({
+                                  localId: `wiz-preset-${idx}-${crypto.randomUUID().slice(0, 6)}`,
+                                  category: p.category,
+                                  name: p.name,
+                                  durationMinutes: String(p.duration_minutes),
+                                  pricePhp: String(p.price_php),
+                                  subtitle: p.subtitle ?? '',
+                                })),
+                              )
+                            }
+                            className="min-h-12 gap-1.5 border-[#102b20]/20 bg-[#ffffff] text-xs font-semibold text-[#102b20] hover:bg-[#f8f9f3]"
+                          >
+                            <Sparkles
+                              className="size-3.5 text-[#215c3f]"
+                              aria-hidden="true"
+                            />
+                            Load study-hub presets
+                          </Button>
+                          <Button
+                            type="button"
+                            onClick={() =>
+                              setRatePackages((prev) =>
+                                prev.length >= 20
+                                  ? prev
+                                  : [
+                                      ...prev,
+                                      {
+                                        localId: `wiz-pkg-${crypto.randomUUID().slice(0, 8)}`,
+                                        category:
+                                          prev[prev.length - 1]?.category ||
+                                          'Standard Desk',
+                                        name: '',
+                                        durationMinutes: '60',
+                                        pricePhp: '50',
+                                        subtitle: '',
+                                      },
+                                    ],
+                              )
+                            }
+                            className="min-h-12 gap-1.5 bg-[#215c3f] text-xs font-semibold text-[#ffffff] hover:bg-[#173c2d]"
+                          >
+                            <Plus className="size-3.5" aria-hidden="true" />
+                            Add package
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor="wizard-overtime-rate"
+                            className="text-xs font-semibold text-[#102b20]"
+                          >
+                            Overtime surcharge (₱ / hr)
+                          </Label>
+                          <Input
+                            id="wizard-overtime-rate"
+                            type="number"
+                            min={0}
+                            max={10000}
+                            step={1}
+                            value={overtimeRatePhp}
+                            onChange={(e) => setOvertimeRatePhp(e.target.value)}
+                            className="min-h-12 bg-[#ffffff] font-mono tabular-nums"
+                          />
+                          <p className="text-[11px] text-muted-foreground">
+                            Charged per started hour after a 5-min grace period.
+                          </p>
+                        </div>
+                      </div>
+
+                      <datalist id="wizard-package-categories">
+                        {PACKAGE_CATEGORY_SUGGESTIONS.map((cat) => (
+                          <option key={cat} value={cat} />
+                        ))}
+                      </datalist>
+
+                      {ratePackages.length > 0 ? (
+                        <div className="space-y-3">
+                          {ratePackages.map((pkg, idx) => {
+                            const mins = Number(pkg.durationMinutes)
+                            const price = Number(pkg.pricePhp)
+                            const perHr =
+                              Number.isFinite(mins) &&
+                              mins >= 15 &&
+                              Number.isFinite(price) &&
+                              price > 0
+                                ? Math.round((price / mins) * 60)
+                                : null
+                            return (
+                              <div
+                                key={pkg.localId}
+                                className="rounded-xl border border-[#102b20]/12 bg-[#ffffff] p-3.5"
+                              >
+                                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-mono text-[11px] font-semibold text-[#215c3f]">
+                                      Pass #{idx + 1}
+                                    </span>
+                                    {Number.isFinite(mins) && mins >= 15 ? (
+                                      <span className="inline-flex items-center rounded-full bg-[#102b20] px-2 py-0.5 text-[10px] font-semibold text-[#e7cb83]">
+                                        {formatPackageDuration(mins)}
+                                      </span>
+                                    ) : null}
+                                    {perHr ? (
+                                      <span className="inline-flex items-center rounded-full bg-[#215c3f]/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#215c3f] tabular-nums">
+                                        ≈ ₱{perHr.toLocaleString()}/hr
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() =>
+                                      setRatePackages((prev) =>
+                                        prev.filter(
+                                          (item) => item.localId !== pkg.localId,
+                                        ),
+                                      )
+                                    }
+                                    aria-label={`Remove pass ${idx + 1}`}
+                                    className="min-h-10 min-w-10 text-[#7a1a12] hover:bg-[#fdf3f2]"
+                                  >
+                                    <Trash2 className="size-4" />
+                                  </Button>
+                                </div>
+
+                                <div className="mb-2.5 flex flex-wrap gap-1.5">
+                                  {[
+                                    { label: '1 hr', minutes: 60 },
+                                    { label: '2 hrs', minutes: 120 },
+                                    { label: '4 hrs', minutes: 240 },
+                                    { label: '8 hrs', minutes: 480 },
+                                    { label: '12 hrs', minutes: 720 },
+                                  ].map((opt) => (
+                                    <button
+                                      key={opt.minutes}
+                                      type="button"
+                                      onClick={() =>
+                                        setRatePackages((prev) =>
+                                          prev.map((item) =>
+                                            item.localId === pkg.localId
+                                              ? {
+                                                  ...item,
+                                                  durationMinutes: String(opt.minutes),
+                                                }
+                                              : item,
+                                          ),
+                                        )
+                                      }
+                                      className={`min-h-8 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                                        mins === opt.minutes
+                                          ? 'border-[#102b20] bg-[#102b20] text-[#e7cb83]'
+                                          : 'border-[#102b20]/15 bg-[#f8f9f3] text-[#102b20] hover:border-[#215c3f]'
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  ))}
+                                </div>
+
+                                <div className="grid gap-2.5 sm:grid-cols-2">
+                                  <Input
+                                    aria-label={`Pass ${idx + 1} category`}
+                                    list="wizard-package-categories"
+                                    value={pkg.category}
+                                    onChange={(e) =>
+                                      setRatePackages((prev) =>
+                                        prev.map((item) =>
+                                          item.localId === pkg.localId
+                                            ? { ...item, category: e.target.value }
+                                            : item,
+                                        ),
+                                      )
+                                    }
+                                    placeholder="Category (e.g. Standard Desk)"
+                                    maxLength={40}
+                                    className="min-h-11"
+                                  />
+                                  <Input
+                                    aria-label={`Pass ${idx + 1} name`}
+                                    value={pkg.name}
+                                    onChange={(e) =>
+                                      setRatePackages((prev) =>
+                                        prev.map((item) =>
+                                          item.localId === pkg.localId
+                                            ? { ...item, name: e.target.value }
+                                            : item,
+                                        ),
+                                      )
+                                    }
+                                    placeholder="Pass name (e.g. Half Day)"
+                                    maxLength={60}
+                                    className="min-h-11"
+                                  />
+                                  <Input
+                                    aria-label={`Pass ${idx + 1} duration in minutes`}
+                                    type="number"
+                                    min={15}
+                                    max={1440}
+                                    step={15}
+                                    value={pkg.durationMinutes}
+                                    onChange={(e) =>
+                                      setRatePackages((prev) =>
+                                        prev.map((item) =>
+                                          item.localId === pkg.localId
+                                            ? { ...item, durationMinutes: e.target.value }
+                                            : item,
+                                        ),
+                                      )
+                                    }
+                                    placeholder="Duration (mins)"
+                                    className="min-h-11 font-mono tabular-nums"
+                                  />
+                                  <Input
+                                    aria-label={`Pass ${idx + 1} price in PHP`}
+                                    type="number"
+                                    min={0}
+                                    max={100000}
+                                    step={1}
+                                    value={pkg.pricePhp}
+                                    onChange={(e) =>
+                                      setRatePackages((prev) =>
+                                        prev.map((item) =>
+                                          item.localId === pkg.localId
+                                            ? { ...item, pricePhp: e.target.value }
+                                            : item,
+                                        ),
+                                      )
+                                    }
+                                    placeholder="Price (₱)"
+                                    className="min-h-11 font-mono tabular-nums"
+                                  />
+                                </div>
+                              </div>
+                            )
+                          })}
+
+                          {/* Live Seeker Rate Menu Preview inside Step 2 */}
+                          <div className="space-y-1.5 pt-2">
+                            <p className="text-[11px] font-semibold tracking-[0.12em] text-[#215c3f] uppercase">
+                              Live Preview — What Seekers &amp; Admins Will See
+                            </p>
+                            <SpaceRateCard
+                              compact
+                              overtimeRatePhp={
+                                Number.isFinite(Number(overtimeRatePhp))
+                                  ? Math.max(0, Math.floor(Number(overtimeRatePhp)))
+                                  : 50
+                              }
+                              packages={ratePackages
+                                .filter(
+                                  (p) =>
+                                    p.name.trim().length > 0 &&
+                                    Number(p.durationMinutes) >= 15,
+                                )
+                                .map((p) => ({
+                                  category: p.category.trim() || 'Standard Desk',
+                                  name: p.name.trim(),
+                                  duration_minutes: Math.max(
+                                    15,
+                                    Math.min(
+                                      1440,
+                                      Math.floor(Number(p.durationMinutes) || 60),
+                                    ),
+                                  ),
+                                  price_php: Math.max(
+                                    0,
+                                    Math.floor(Number(p.pricePhp) || 0),
+                                  ),
+                                  subtitle: p.subtitle.trim() || null,
+                                }))}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-[#102b20]/65">
+                          No packages added yet — Seekers will see Open-time seating until
+                          you add passes here or under <strong>Rates</strong> later.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
 

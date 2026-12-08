@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
+import { getHostOccupiedSessions } from '@/lib/data/packages'
 import { getSeatMap } from '@/lib/data/seat-map'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
@@ -60,7 +61,10 @@ export default async function OccupancyPage({
     notFound()
   }
 
-  const zones = await getSeatMap(supabase, space.id)
+  const [zones, occupiedSessions] = await Promise.all([
+    getSeatMap(supabase, space.id),
+    getHostOccupiedSessions(supabase, space.id).catch(() => ({})),
+  ])
 
   return (
     <section
@@ -71,7 +75,11 @@ export default async function OccupancyPage({
     >
       <div className="wrap wq-op-hero__wrap">
         <OccupancyHeader space={space} zones={zones} />
-        <OccupancyView space={space} initialZones={zones} />
+        <OccupancyView
+          space={space}
+          initialZones={zones}
+          occupiedSessions={occupiedSessions}
+        />
       </div>
     </section>
   )

@@ -17,6 +17,7 @@ import {
   HOST_SPRING,
 } from '@/app/(dashboard)/host/_components/host-motion'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import type { HostOccupiedSession } from '@/lib/data/packages'
 import { tapOutcome, toSetUnitStateInput } from '@/lib/occupancy/override'
 import type { SeatMapUnit, SeatMapZone } from '@/lib/seat-map/grid'
 import type { ExpectedReservationStatus, UnitState } from '@/lib/validation/occupancy'
@@ -35,6 +36,7 @@ export interface OccupancyViewProps {
     name: string
   }
   initialZones: SeatMapZone[]
+  occupiedSessions?: Record<string, HostOccupiedSession>
 }
 
 const AUTO_REFRESH_MS = 30_000
@@ -47,7 +49,11 @@ const MIN_FOCUS_REFRESH_GAP_MS = 5_000
  * using a Framer Motion layoutId pill, manages unit selection with a gliding selection ring,
  * dispatches occupancy updates via setUnitStateAction, and refreshes on focus / 30s interval.
  */
-export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
+export function OccupancyView({
+  space,
+  initialZones,
+  occupiedSessions = {},
+}: OccupancyViewProps) {
   const router = useRouter()
   const shouldReduceMotion = useReducedMotion()
   const [isPending, startTransition] = useTransition()
@@ -318,6 +324,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
               {selectedUnit ? (
                 <UnitControlCard
                   unit={selectedUnit}
+                  occupiedSession={occupiedSessions[selectedUnit.id]}
                   isPending={isPending}
                   onStateTap={handleStateTap}
                 />
@@ -338,6 +345,7 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
           >
             <OccupancyList
               zones={initialZones}
+              occupiedSessions={occupiedSessions}
               isPending={isPending}
               onStateTap={handleStateTap}
             />

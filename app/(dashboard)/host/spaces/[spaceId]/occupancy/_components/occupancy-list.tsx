@@ -4,6 +4,8 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Armchair } from 'lucide-react'
 
 import { HOST_INTERACTIVE_SPRING } from '@/app/(dashboard)/host/_components/host-motion'
+import { StayDurationTracker } from '@/components/packages/stay-duration-tracker'
+import type { HostOccupiedSession } from '@/lib/data/packages'
 import { tapOutcome } from '@/lib/occupancy/override'
 import type { SeatMapUnit, SeatMapZone } from '@/lib/seat-map/grid'
 import type { UnitState } from '@/lib/validation/occupancy'
@@ -15,6 +17,7 @@ import { ACTIONS, TYPE_CONFIG, UnitStateBadges } from './unit-control-card'
 
 export interface OccupancyListProps {
   zones: SeatMapZone[]
+  occupiedSessions?: Record<string, HostOccupiedSession>
   isPending?: boolean
   onStateTap: (unit: SeatMapUnit, targetState: UnitState) => void | Promise<void>
 }
@@ -76,6 +79,7 @@ function OccupancyPills({ unit, isPending = false, onStateTap }: PillsProps) {
  */
 export function OccupancyList({
   zones,
+  occupiedSessions = {},
   isPending = false,
   onStateTap,
 }: OccupancyListProps) {
@@ -127,6 +131,17 @@ export function OccupancyList({
                 </p>
               </div>
               <UnitStateBadges unit={unit} />
+              {unit.seatState === 'occupied' && occupiedSessions[unit.id] ? (
+                <StayDurationTracker
+                  variant="host"
+                  checkedInAt={occupiedSessions[unit.id]!.checkedInAt}
+                  packageName={occupiedSessions[unit.id]!.packageName}
+                  packageDurationMinutes={
+                    occupiedSessions[unit.id]!.packageDurationMinutes
+                  }
+                  overtimeRatePhp={occupiedSessions[unit.id]!.overtimeRatePhp}
+                />
+              ) : null}
               <p className="font-mono text-[13px] text-[#3c4d41]">
                 Host-updated · <RelativeTime date={unit.hostUpdatedAt} />
               </p>

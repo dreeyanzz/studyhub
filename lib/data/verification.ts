@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import type { SpacePackage } from '@/lib/data/packages'
 import type { Database } from '@/lib/supabase/database.types'
 import type { VerificationQueueTab } from '@/lib/validation/verification'
 
@@ -47,6 +48,8 @@ export interface VerificationSpace {
   updated_at: string
   host_name: string | null
   photos?: string[] | null
+  overtime_rate_php?: number
+  packages?: SpacePackage[]
   origin: PendingOrigin
   /** Newest first. */
   events: SpaceEventItem[]
@@ -107,7 +110,7 @@ export function toSpaceEvents(rows: EventRow[]): SpaceEventItem[] {
 }
 
 const SPACE_COLUMNS =
-  'id, name, description, address, opens_at, closes_at, status, status_reason, status_changed_at, created_at, updated_at, profiles!spaces_host_id_fkey(full_name), space_events(*, profiles!space_events_actor_id_fkey(full_name))'
+  'id, name, description, address, opens_at, closes_at, status, status_reason, status_changed_at, created_at, updated_at, overtime_rate_php, profiles!spaces_host_id_fkey(full_name), space_packages(id, space_id, category, name, duration_minutes, price_php, subtitle, position), space_events(*, profiles!space_events_actor_id_fkey(full_name))'
 
 /** The uploaded photos' public URLs, or null when the bucket could not be read (D-063). */
 async function loadPhotos(
@@ -161,6 +164,10 @@ export async function getVerificationSpaces(
         updated_at: space.updated_at,
         host_name: space.profiles?.full_name ?? null,
         photos: await loadPhotos(supabase, space.id),
+        overtime_rate_php: space.overtime_rate_php ?? 50,
+        packages: ((space.space_packages ?? []) as SpacePackage[]).sort(
+          (a, b) => a.position - b.position,
+        ),
         origin: pendingOrigin(
           space.status,
           events.map((event) => ({

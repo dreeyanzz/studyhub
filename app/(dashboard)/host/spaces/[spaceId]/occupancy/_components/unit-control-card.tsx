@@ -15,6 +15,8 @@ import {
   HOST_INTERACTIVE_SPRING,
   HOST_SPRING,
 } from '@/app/(dashboard)/host/_components/host-motion'
+import { StayDurationTracker } from '@/components/packages/stay-duration-tracker'
+import type { HostOccupiedSession } from '@/lib/data/packages'
 import { tapOutcome } from '@/lib/occupancy/override'
 import type { SeatMapUnit, SeatState, UnitType } from '@/lib/seat-map/grid'
 import type { UnitState } from '@/lib/validation/occupancy'
@@ -116,6 +118,7 @@ export function UnitStateBadges({ unit }: { unit: SeatMapUnit }) {
 
 export interface UnitControlCardProps {
   unit: SeatMapUnit
+  occupiedSession?: HostOccupiedSession
   isPending?: boolean
   onStateTap: (unit: SeatMapUnit, targetState: UnitState) => void | Promise<void>
   className?: string
@@ -130,6 +133,7 @@ export interface UnitControlCardProps {
  */
 export function UnitControlCard({
   unit,
+  occupiedSession,
   isPending = false,
   onStateTap,
   className,
@@ -171,6 +175,16 @@ export function UnitControlCard({
 
         <UnitStateBadges unit={unit} />
       </div>
+
+      {unit.seatState === 'occupied' && occupiedSession ? (
+        <StayDurationTracker
+          variant="host"
+          checkedInAt={occupiedSession.checkedInAt}
+          packageName={occupiedSession.packageName}
+          packageDurationMinutes={occupiedSession.packageDurationMinutes}
+          overtimeRatePhp={occupiedSession.overtimeRatePhp}
+        />
+      ) : null}
 
       <dl className="grid gap-2 text-[14px]">
         <div className="flex flex-wrap items-center justify-between gap-2">

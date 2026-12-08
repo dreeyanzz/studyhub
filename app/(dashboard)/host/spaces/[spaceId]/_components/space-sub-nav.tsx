@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Pencil,
   QrCode,
+  Receipt,
   Tag,
   Trash2,
   Users,
@@ -17,7 +18,14 @@ import { HOST_INDICATOR_SPRING } from '@/app/(dashboard)/host/_components/host-m
 import { cn } from '@/lib/utils'
 
 export type HostSpaceSection =
-  'occupancy' | 'check-in' | 'seat-map' | 'edit' | 'photos' | 'tags' | 'delete'
+  | 'occupancy'
+  | 'check-in'
+  | 'seat-map'
+  | 'edit'
+  | 'packages'
+  | 'photos'
+  | 'tags'
+  | 'delete'
 
 type SectionItem = {
   key: HostSpaceSection
@@ -35,6 +43,7 @@ const LIVE_OPS_SECTIONS: ReadonlyArray<SectionItem> = [
 
 const SETTINGS_SECTIONS: ReadonlyArray<SectionItem> = [
   { key: 'edit', label: 'Edit details', icon: Pencil },
+  { key: 'packages', label: 'Rates', icon: Receipt },
   { key: 'photos', label: 'Photos', icon: Camera },
   { key: 'tags', label: 'Tags', icon: Tag },
   { key: 'delete', label: 'Delete', icon: Trash2, danger: true },

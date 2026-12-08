@@ -42,6 +42,13 @@ export interface MyReservation {
    * `status` is `cancelled`.
    */
   cancelledByTakeDown: boolean
+  packageId?: string | null
+  packageName?: string | null
+  packageDurationMinutes?: number | null
+  packagePricePhp?: number | null
+  overtimeRatePhp?: number | null
+  overtimeMinutes?: number
+  overtimeFeePhp?: number
 }
 
 /**
@@ -87,6 +94,13 @@ export async function getMyReservation(
     checkedInAt: data.checked_in_at ?? null,
     endedAt: data.ended_at ?? null,
     cancelledByTakeDown: data.cancelled_by_take_down,
+    packageId: data.package_id ?? null,
+    packageName: data.package_name ?? null,
+    packageDurationMinutes: data.package_duration_minutes ?? null,
+    packagePricePhp: data.package_price_php ?? null,
+    overtimeRatePhp: data.overtime_rate_php ?? null,
+    overtimeMinutes: data.overtime_minutes ?? 0,
+    overtimeFeePhp: data.overtime_fee_php ?? 0,
   }
 }
 
