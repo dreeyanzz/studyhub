@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react'
 import { SpaceForm } from '@/app/(dashboard)/host/_components/space-form'
 import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
 import { updateSpace } from '@/app/(dashboard)/host/actions'
+import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import { formatOpeningHours } from '@/lib/space/format'
 import { createClient } from '@/lib/supabase/server'
 import { parseIntervalToMinutes } from '@/lib/validation/reservation'
@@ -68,6 +69,7 @@ export default async function EditSpacePage({
   const status = statusBadges[space.status]
   const waitMinutes = parseIntervalToMinutes(space.max_wait_window)
   const hoursLabel = formatOpeningHours(space.opens_at, space.closes_at)
+  const coverUrl = await getSpaceCoverUrl(supabase, space.id)
 
   // One workspace (Luke's #496 order): header and section links, then the form in the first screen.
   // The configuration tiles and the "Profile fields configured" bar are gone.
@@ -82,6 +84,7 @@ export default async function EditSpacePage({
         <SpaceWorkspaceHeader
           spaceId={space.id}
           spaceName={space.name}
+          coverUrl={coverUrl}
           crumb="Edit details"
           current="edit"
           titleId="edit-page-title"

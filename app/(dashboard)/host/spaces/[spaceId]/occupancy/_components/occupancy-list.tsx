@@ -100,7 +100,7 @@ export function OccupancyList({
 
   if (rows.length === 0) {
     return (
-      <div className="wq-hs-panel p-8 text-center text-[15px] text-[#3c4d41]">
+      <div className="wq-hs-panel p-6 text-center text-[15px] text-[#3c4d41] sm:p-8">
         No units available in this Space.
       </div>
     )

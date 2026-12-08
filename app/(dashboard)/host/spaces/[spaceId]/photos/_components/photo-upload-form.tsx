@@ -89,10 +89,10 @@ export function UploadSuccessAlert({ message }: { message: string }) {
   return (
     <Alert
       variant="default"
-      className="border-emerald-500/40 bg-emerald-50 text-emerald-900"
+      className="rounded-[14px] border border-[#215c3f]/28 bg-[#e3efd6] text-[#173c2d] shadow-none"
       role="status"
     >
-      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+      <CheckCircle2 className="h-4 w-4 text-[#215c3f]" />
       <AlertTitle>Success</AlertTitle>
       <AlertDescription>{message}</AlertDescription>
     </Alert>

@@ -5,6 +5,7 @@ import { LayoutGrid, List } from 'lucide-react'
 
 import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
 import { getSeatMap } from '@/lib/data/seat-map'
+import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import type { SeatMapZone } from '@/lib/seat-map/grid'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
@@ -130,7 +131,10 @@ export default async function SeatMapPage({
 
   const query = await searchParams
   const isListView = query.view === 'list'
-  const zones = await getSeatMap(supabase, space.id)
+  const [zones, coverUrl] = await Promise.all([
+    getSeatMap(supabase, space.id),
+    getSpaceCoverUrl(supabase, space.id),
+  ])
   const confirm = findRemovalTarget(zones, query)
   const status = statusBadges[space.status]
   const baseHref = `/host/spaces/${space.id}/seat-map`
@@ -149,6 +153,7 @@ export default async function SeatMapPage({
         <SpaceWorkspaceHeader
           spaceId={space.id}
           spaceName={space.name}
+          coverUrl={coverUrl}
           crumb="Seat map"
           current="seat-map"
           titleId="seat-map-page-title"

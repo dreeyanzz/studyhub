@@ -13,10 +13,8 @@ interface WorkspaceWindowProps {
 }
 
 /**
- * A Host tool drawn as an app window (STORY-17): a bar with three dots, a "Host / here" trail and
- * the tool's own controls, over the tool itself. Luke's #496 framed the seat map, the seat map
- * builder and the check-in scanner this way; this is the same frame on the portal's Worq kit,
- * the window the landing page's product mockups use. The dots and trail are decoration.
+ * A Host tool workspace frame: a header bar with a "Host / here" trail and
+ * the tool's own controls, over the tool itself.
  */
 export function WorkspaceWindow({
   here,
@@ -29,13 +27,12 @@ export function WorkspaceWindow({
     <div className={cn('wq-ws-window', className)}>
       <div className="wq-ws-window__bar">
         <div className="wq-ws-window__trail">
-          <span className="wq-ws-window__dots" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
+          <span
+            className="inline-block size-2 shrink-0 rounded-full bg-[#215c3f]"
+            aria-hidden="true"
+          />
           <span className="wq-ws-window__crumb" aria-hidden="true">
-            Host <span className="wq-ws-window__sep">/</span> <b>{here}</b>
+            <b>{here}</b>
           </span>
         </div>
         {tools ? <div className="wq-ws-window__tools">{tools}</div> : null}

@@ -12,6 +12,8 @@ interface OccupancyHeaderProps {
     name: string
   }
   zones: SeatMapZone[]
+  /** The Space's first gallery photo for the header banner (getSpaceCoverUrl). */
+  coverUrl?: string | null
 }
 
 /**
@@ -21,7 +23,7 @@ interface OccupancyHeaderProps {
  * freshness chip, the Check-in desk action, then the section links (SpaceWorkspaceHeader). The
  * four state tiles and zone bars are gone: the seat map below them shows the same states.
  */
-export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
+export function OccupancyHeader({ space, zones, coverUrl }: OccupancyHeaderProps) {
   const allUnits = zones.flatMap((z) => z.units)
   const totalUnits = allUnits.length
   const occupiedUnits = allUnits.filter((u) => u.seatState === 'occupied').length
@@ -42,18 +44,12 @@ export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
     <SpaceWorkspaceHeader
       spaceId={space.id}
       spaceName={space.name}
+      coverUrl={coverUrl}
       crumb="Occupancy"
       current="occupancy"
       size="console"
-      kicker="Front-desk occupancy console"
       titleId="occupancy-page-title"
       title={`${space.name} Occupancy`}
-      lead={
-        <>
-          Tap a unit to update it. {occupiedUnits} / {totalUnits} units occupied across{' '}
-          {zones.length} {zones.length === 1 ? 'zone' : 'zones'}.
-        </>
-      }
       meta={
         <div data-ui="occupancy-telemetry" className="wq-ws-chips">
           <span className="wq-ws-chip">

@@ -6,6 +6,7 @@ vi.mock('../actions', () => ({ resubmitSpaceAction: vi.fn() }))
 
 import {
   canResubmit,
+  filterSpacesByQuery,
   SpaceDetailsBody,
   SpaceList,
   statusBadges,
@@ -241,5 +242,35 @@ describe('Verification reasons and Resubmit on /host (STORY-20 TSK-20.2, D-084)'
     )
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
     expect(html).not.toContain('<img')
+  })
+
+  it('filters Spaces case-insensitively by name, address, or description', () => {
+    const spaces: SpaceListItem[] = [
+      space({
+        id: 'id-1',
+        name: 'Kapihan Study Hub',
+        address: '123 Cebu Tech Park',
+        description: 'Quiet study space with fiber.',
+      }),
+      space({
+        id: 'id-2',
+        name: 'Night Owls Coworking',
+        address: '456 Mango Ave',
+        description: 'Open 24 hours.',
+      }),
+    ]
+
+    expect(filterSpacesByQuery(spaces, '')).toHaveLength(2)
+    expect(filterSpacesByQuery(spaces, '  kapihan ').map((s) => s.id)).toEqual(['id-1'])
+    expect(filterSpacesByQuery(spaces, 'mango ave').map((s) => s.id)).toEqual(['id-2'])
+    expect(filterSpacesByQuery(spaces, 'fiber').map((s) => s.id)).toEqual(['id-1'])
+    expect(filterSpacesByQuery(spaces, 'nonexistent')).toEqual([])
+  })
+
+  it('renders an accessible search input in SpaceList when Spaces exist', () => {
+    const html = renderToStaticMarkup(<SpaceList spaces={[space({})]} canCreate={true} />)
+    expect(html).toContain('id="host-spaces-search"')
+    expect(html).toContain('type="search"')
+    expect(html).toContain('Search your Spaces')
   })
 })

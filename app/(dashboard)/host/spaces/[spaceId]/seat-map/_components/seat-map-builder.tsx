@@ -395,7 +395,7 @@ export function SeatMapBuilder({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid gap-6">
+      <div className="grid gap-4 sm:gap-6">
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}
         </p>
@@ -404,7 +404,7 @@ export function SeatMapBuilder({
         <section
           aria-labelledby="toolbar-heading"
           data-ui="seat-map-toolbar"
-          className="wq-hs-panel grid gap-4 p-5"
+          className="wq-hs-panel grid gap-3 p-4 sm:gap-4 sm:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3
@@ -619,7 +619,7 @@ export function SeatMapBuilder({
                   animate={{ opacity: 1, y: 0 }}
                   exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
                   transition={HOST_SPRING}
-                  className="wq-hs-panel grid gap-4 p-5 text-[#173c2d]"
+                  className="wq-hs-panel grid gap-4 p-4 text-[#173c2d] sm:p-5"
                 >
                   <div className="flex items-start justify-between gap-2 rounded-[12px] bg-[#f8f9f3] p-3.5">
                     <div className="space-y-1">
@@ -728,7 +728,7 @@ export function SeatMapBuilder({
                   initial={shouldReduceMotion ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={shouldReduceMotion ? undefined : { opacity: 0 }}
-                  className="wq-hs-panel grid gap-3 p-6 text-[#173c2d]"
+                  className="wq-hs-panel grid gap-3 p-4 text-[#173c2d] sm:p-6"
                 >
                   <h3 className="font-heading text-[18px] font-semibold tracking-tight text-[#173c2d]">
                     Unit inspector
