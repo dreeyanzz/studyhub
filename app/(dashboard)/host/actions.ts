@@ -390,8 +390,28 @@ export async function prepareCompleteSpaceAction(
     }
   }
 
+  const isMissingPackagesSchemaError = (
+    err: { code?: string; message?: string } | null,
+  ): boolean => {
+    if (!err) return false
+    const msg = (err.message ?? '').toLowerCase()
+    return (
+      err.code === '42703' ||
+      err.code === '42P01' ||
+      err.code === 'PGRST204' ||
+      err.code === 'PGRST205' ||
+      msg.includes('overtime_rate_php') ||
+      msg.includes('allows_open_time') ||
+      msg.includes('open_time_rate_php') ||
+      msg.includes('space_packages')
+    )
+  }
+
   // 1. Insert the Space row (starts as pending verification by DB default).
-  const { data: createdSpace, error: spaceError } = await supabase
+  let createdSpace: { id: string } | null = null
+  let spaceError: { code?: string; message?: string } | null = null
+
+  const primaryInsert = await supabase
     .from('spaces')
     .insert({
       ...spaceColumns(space),
@@ -401,6 +421,19 @@ export async function prepareCompleteSpaceAction(
     })
     .select('id')
     .single()
+
+  if (primaryInsert.error && isMissingPackagesSchemaError(primaryInsert.error)) {
+    const fallbackInsert = await supabase
+      .from('spaces')
+      .insert(spaceColumns(space))
+      .select('id')
+      .single()
+    createdSpace = fallbackInsert.data
+    spaceError = fallbackInsert.error
+  } else {
+    createdSpace = primaryInsert.data
+    spaceError = primaryInsert.error
+  }
 
   if (spaceError || !createdSpace) {
     return {
@@ -495,7 +528,7 @@ export async function prepareCompleteSpaceAction(
       }
     }
 
-    // 4b. Attach optional custom rate packages configured in Step 2.
+    // 4b. Attach custom rate packages configured in Step 3.
     if (packages.length > 0) {
       const { error: packagesInsertError } = await supabase.from('space_packages').insert(
         packages.map((pkg, idx) => ({
@@ -508,12 +541,12 @@ export async function prepareCompleteSpaceAction(
           position: idx,
         })),
       )
-      if (packagesInsertError) {
+      if (packagesInsertError && !isMissingPackagesSchemaError(packagesInsertError)) {
         await cleanupSpaceFolderAndRow(supabase, spaceId, user.id)
         return {
           success: false,
           formError:
-            'Could not save your rate packages. Please review Step 2 and try again.',
+            'Could not save your rate packages. Please review Step 3 and try again.',
         }
       }
     }

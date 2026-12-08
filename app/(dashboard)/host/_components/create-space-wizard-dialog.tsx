@@ -983,9 +983,12 @@ export function CreateSpaceWizardDialog({
             </div>
 
             <span className="inline-flex items-center rounded-[8px] border border-[#215c3f]/22 bg-[#e5eddc] px-3 py-1.5 font-mono text-[13px] font-medium text-[#173c2d] tabular-nums">
-              {ratePackages.length} passes{allowsOpenTime ? ' + Open-time' : ''} ·{' '}
-              {units.length} units · {photos.length} photos ·{' '}
-              {selectedCuratedIds.size + customTagNames.length} tags
+              {ratePackages.length} {ratePackages.length === 1 ? 'pass' : 'passes'}
+              {allowsOpenTime ? ' + Open-time' : ''} · {units.length}{' '}
+              {units.length === 1 ? 'unit' : 'units'} · {photos.length}{' '}
+              {photos.length === 1 ? 'photo' : 'photos'} ·{' '}
+              {selectedCuratedIds.size + customTagNames.length}{' '}
+              {selectedCuratedIds.size + customTagNames.length === 1 ? 'tag' : 'tags'}
             </span>
           </div>
 

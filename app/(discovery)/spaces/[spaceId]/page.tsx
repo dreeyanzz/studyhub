@@ -377,7 +377,7 @@ export default async function SpaceProfilePage({
       />
 
       {/* Host Rates & Packages + Overtime Policy (booking basis for Seekers) */}
-      <section className="py-8 sm:py-10" aria-label="Space rates and packages">
+      <div role="region" className="py-8 sm:py-10" aria-label="Space rates and packages">
         <div className="wrap">
           <SpaceRateCard
             packages={packagesOverview.packages}
@@ -386,7 +386,7 @@ export default async function SpaceProfilePage({
             openTimeRatePhp={packagesOverview.openTimeRatePhp}
           />
         </div>
-      </section>
+      </div>
 
       {/* The seat map is the profile's working surface (TSK-11.5, STORY-09 hold, D-051). */}
       <section
