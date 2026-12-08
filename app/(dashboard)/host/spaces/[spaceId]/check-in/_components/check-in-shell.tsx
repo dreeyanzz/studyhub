@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { MotionConfig } from 'framer-motion'
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, Keyboard, QrCode, UserPlus } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Clock, Keyboard, UserPlus } from 'lucide-react'
 
 import { formatManilaTime } from '@/lib/reservations/format'
 
 import { WorkspaceWindow } from '../../_components/workspace-window'
 import { checkInAction, type CheckInResult } from '../actions'
 import { CameraScanner } from './camera-scanner'
-import { CheckInResultBanner } from './check-in-result-banner'
+import { CheckInResultBanner, formatStopwatchHms } from './check-in-result-banner'
 import { ManualEntryForm } from './manual-entry-form'
 
 interface CheckInShellProps {
@@ -23,13 +23,24 @@ interface RecentCheckInEntry {
   unitLabel: string
   zoneName: string | null
   checkedInAt: string
+  startedAtMs: number
   source: 'camera' | 'manual'
 }
 
+function formatManilaClockWithSeconds(nowMs: number): string {
+  return new Intl.DateTimeFormat('en-PH', {
+    timeZone: 'Asia/Manila',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).format(new Date(nowMs))
+}
+
 /**
- * Interactive Host Check-in portal shell combining the cross-browser QR Camera Scanner
- * (BarcodeDetector + jsQR fallback) and always-accessible Manual Entry form, paired
- * with instant C1–C7 confirmation banners and stay-timer feedback
+ * Interactive Host Check-in portal shell combining the Deep Pine Optical QR Scanner
+ * (BarcodeDetector + jsQR fallback), compact inline Manual Entry bar, 1-second ticking
+ * Manila desk clock, Arrival Ticket confirmation, and Front-Desk Walk-In shortcut
  * (STORY-10 design §3, STORY-17).
  */
 export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
@@ -39,6 +50,7 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
     startedAtMs: number
   } | null>(null)
   const [recentCheckIns, setRecentCheckIns] = useState<RecentCheckInEntry[]>([])
+  const [deskNowMs, setDeskNowMs] = useState<number | null>(null)
   // Counts answers, so the banner announces the same answer twice in a row too.
   const [answerCount, setAnswerCount] = useState(0)
   const [formResetKey, setFormResetKey] = useState(0)
@@ -46,6 +58,13 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
   const [manualAnswerCount, setManualAnswerCount] = useState(0)
   const tokenInputRef = useRef<HTMLInputElement>(null)
   const [isPending, startTransition] = useTransition()
+
+  useEffect(() => {
+    const tick = () => setDeskNowMs(Date.now())
+    tick()
+    const id = window.setInterval(tick, 1000)
+    return () => window.clearInterval(id)
+  }, [])
 
   // A successful check-in replaces the form, which drops focus to the page. Put it back
   // in the field so a Host at the desk can type the next code (design §3, Accessibility).
@@ -64,14 +83,16 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
         const now = new Date()
         // Manila time whatever the device's zone (D-048).
         const timeLabel = formatManilaTime(now)
-        setLastSuccessMeta({ timeLabel, startedAtMs: now.getTime() })
+        const startedAtMs = now.getTime()
+        setLastSuccessMeta({ timeLabel, startedAtMs })
         setRecentCheckIns((prev) =>
           [
             {
-              id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              id: `${startedAtMs}-${Math.random().toString(36).slice(2, 6)}`,
               unitLabel: outcome.unitLabel,
               zoneName: outcome.zoneName,
               checkedInAt: timeLabel,
+              startedAtMs,
               source,
             },
             ...prev,
@@ -101,14 +122,13 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
           here="Check-in desk"
           bodyClassName="grid gap-5 text-[#173c2d] sm:p-6"
         >
-          <div className="space-y-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-heading text-[20px] leading-tight font-semibold tracking-tight text-[#173c2d]">
               Verify booking at {spaceName}
             </h2>
-            <p className="text-[14px] text-[#3c4d41]">
-              Scan the Seeker&apos;s QR code with your camera or enter their 12-character
-              code below.
-            </p>
+            <span className="font-mono text-[12px] font-medium text-[#3c4d41]">
+              QR or 12-char code
+            </span>
           </div>
 
           <section aria-label="Camera QR scanner">
@@ -119,11 +139,11 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
             />
           </section>
 
-          <div className="relative flex items-center gap-3 py-1" aria-hidden="true">
+          <div className="relative flex items-center gap-3" aria-hidden="true">
             <div className="h-px flex-1 bg-[#173c2d]/14" />
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#3c4d41] uppercase">
               <Keyboard className="size-3.5 text-[#215c3f]" />
-              <span>Or enter booking code manually</span>
+              <span>Or enter booking code</span>
             </span>
             <div className="h-px flex-1 bg-[#173c2d]/14" />
           </div>
@@ -148,86 +168,81 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
             onScanNext={handleScanNext}
           />
 
-          {!result ? (
-            <section
-              aria-labelledby="arrival-verification-heading"
-              className="wq-hs-panel grid gap-3 p-4 sm:p-5"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#eff4e8] text-[#215c3f]">
-                  <QrCode className="size-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <h2
-                    id="arrival-verification-heading"
-                    className="font-heading text-[17px] font-semibold text-[#173c2d]"
-                  >
-                    Arrival verification
-                  </h2>
-                  <p className="text-[12px] text-[#3c4d41]">
-                    Automatic unit check-in &amp; stay timer start
-                  </p>
-                </div>
-              </div>
-              <p className="text-[14px] leading-relaxed text-[#3c4d41]">
-                Scanning a Seeker&apos;s QR pass or entering their 12-character booking
-                code immediately marks their reserved unit Occupied and starts their
-                appointed stay counter.
-              </p>
-              <dl className="divide-y divide-[#173c2d]/10 border-t border-[#173c2d]/12 text-[13px]">
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
-                  <dt className="text-[#3c4d41]">Desk status</dt>
-                  <dd className="inline-flex items-center gap-1.5 font-mono font-medium text-[#215c3f]">
-                    <span
-                      aria-hidden="true"
-                      className="size-2 rounded-full bg-[#215c3f]"
-                    />
-                    <span>Ready for arrival</span>
-                  </dd>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
-                  <dt className="text-[#3c4d41]">Accepted format</dt>
-                  <dd className="font-mono font-medium text-[#173c2d]">
-                    QR scan or XXXX-XXXX-XXXX
-                  </dd>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
-                  <dt className="text-[#3c4d41]">Stay timer</dt>
-                  <dd className="font-mono font-medium text-[#173c2d]">Starts on scan</dd>
-                </div>
-              </dl>
-            </section>
-          ) : null}
-
+          {/* Unified Minimal Front-Desk Terminal Card */}
           <section
-            aria-labelledby="walkin-shortcut-heading"
-            className="wq-hs-panel grid gap-3 border-[#b79248]/35 bg-[#faf3de]/45 p-4 sm:p-5"
+            aria-labelledby="arrival-verification-heading"
+            className="wq-hs-panel overflow-hidden p-0"
           >
-            <div className="flex items-start gap-3">
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#102b20] text-[#e7cb83]">
-                <UserPlus className="size-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 space-y-1">
+            {/* Manila Front-Desk Clock Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#173c2d]/10 bg-[#f8f9f3] px-5 py-4">
+              <div>
+                <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#215c3f] uppercase">
+                  <span aria-hidden="true" className="size-2 rounded-full bg-[#215c3f]" />
+                  <span>Ready for arrival</span>
+                </p>
                 <h2
-                  id="walkin-shortcut-heading"
-                  className="font-heading text-[16px] font-semibold text-[#173c2d]"
+                  id="arrival-verification-heading"
+                  className="mt-0.5 font-heading text-[17px] font-semibold text-[#173c2d]"
                 >
-                  Walk-in guest without a QR code?
+                  Front-desk status
                 </h2>
-                <p className="text-[13px] leading-relaxed text-[#3c4d41]">
-                  Open the Occupancy console to seat walk-in visitors directly on an open
-                  unit and track their stay.
+              </div>
+
+              <div className="text-right">
+                <p className="inline-flex items-center gap-1 font-mono text-[11px] text-[#3c4d41] uppercase">
+                  <Clock className="size-3 text-[#215c3f]" aria-hidden="true" />
+                  <span>Manila</span>
+                </p>
+                <p
+                  className="font-mono text-[17px] font-bold tracking-tight text-[#173c2d] tabular-nums"
+                  suppressHydrationWarning
+                >
+                  {deskNowMs ? formatManilaClockWithSeconds(deskNowMs) : '--:--:--'}
                 </p>
               </div>
             </div>
-            <div>
+
+            {/* Clean 3-Step Visual Arrival Flow */}
+            <ol className="grid grid-cols-3 divide-x divide-[#173c2d]/10 bg-[#ffffff] text-center">
+              <li className="px-3 py-3.5">
+                <span className="font-mono text-[11px] font-bold text-[#215c3f]">01</span>
+                <p className="mt-0.5 text-[12px] font-semibold text-[#173c2d]">Scan QR</p>
+              </li>
+              <li className="px-3 py-3.5">
+                <span className="font-mono text-[11px] font-bold text-[#215c3f]">02</span>
+                <p className="mt-0.5 text-[12px] font-semibold text-[#173c2d]">
+                  Unit Occupied
+                </p>
+              </li>
+              <li className="px-3 py-3.5">
+                <span className="font-mono text-[11px] font-bold text-[#215c3f]">03</span>
+                <p className="mt-0.5 text-[12px] font-semibold text-[#173c2d]">
+                  Clock Starts
+                </p>
+              </li>
+            </ol>
+
+            {/* Walk-in Shortcut Footer */}
+            <div className="border-t border-[#173c2d]/10 bg-[#faf3de]/45 px-5 py-3.5">
               <Link
                 href={`/host/spaces/${spaceId}/occupancy`}
-                className="wq-hs-btn wq-hs-btn--outline w-full justify-between"
+                className="group flex min-h-11 items-center justify-between gap-3 text-[#173c2d]"
               >
-                <span>Open Occupancy console</span>
+                <span className="flex items-center gap-2.5">
+                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-[#102b20] text-[#e7cb83]">
+                    <UserPlus className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-left">
+                    <span className="block text-[13px] font-semibold text-[#173c2d]">
+                      Walk-in guest without a QR code?
+                    </span>
+                    <span className="block text-[12px] text-[#3c4d41]">
+                      Seat directly on the Occupancy console
+                    </span>
+                  </span>
+                </span>
                 <ArrowRight
-                  className="size-4 shrink-0 text-[#215c3f]"
+                  className="size-4 shrink-0 text-[#215c3f] transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
               </Link>
@@ -248,7 +263,7 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
                 </h2>
                 <Link
                   href={`/host/spaces/${spaceId}/occupancy`}
-                  className="inline-flex min-h-12 items-center px-1 text-[13px] font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
+                  className="inline-flex min-h-11 items-center px-1 text-[13px] font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
                 >
                   Occupancy
                 </Link>
@@ -275,6 +290,15 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
                       </span>
                     </span>
                     <span className="inline-flex items-center gap-2 font-mono text-[12px] text-[#3c4d41] tabular-nums">
+                      <span
+                        className="rounded-md bg-[#102b20] px-2 py-0.5 text-[11px] font-semibold text-[#e7cb83]"
+                        suppressHydrationWarning
+                      >
+                        {formatStopwatchHms(
+                          entry.startedAtMs,
+                          Math.max(deskNowMs ?? entry.startedAtMs, entry.startedAtMs),
+                        )}
+                      </span>
                       <span className="rounded-md bg-[#eff4e8] px-1.5 py-0.5 text-[10px] font-semibold text-[#215c3f] uppercase">
                         {entry.source === 'camera' ? 'QR' : 'Code'}
                       </span>

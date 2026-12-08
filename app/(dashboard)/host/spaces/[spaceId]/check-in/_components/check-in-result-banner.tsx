@@ -29,12 +29,12 @@ interface ResultCopy {
   icon: typeof XCircle
 }
 
-function formatElapsedCompact(startedAtMs: number, nowMs: number): string {
-  const mins = Math.max(0, Math.floor((nowMs - startedAtMs) / 60_000))
-  if (mins < 60) return `${mins}m`
-  const hrs = Math.floor(mins / 60)
-  const rem = mins % 60
-  return rem === 0 ? `${hrs}h` : `${hrs}h ${rem}m`
+export function formatStopwatchHms(startedAtMs: number, nowMs: number): string {
+  const totalSeconds = Math.max(0, Math.floor((nowMs - startedAtMs) / 1000))
+  const hrs = Math.floor(totalSeconds / 3600)
+  const mins = Math.floor((totalSeconds % 3600) / 60)
+  const secs = totalSeconds % 60
+  return [hrs, mins, secs].map((n) => String(n).padStart(2, '0')).join(':')
 }
 
 /** The words for each outcome, C1 to C7 (STORY-10 design §3). */
@@ -47,7 +47,7 @@ function resultCopy(result: CheckInResult): ResultCopy {
       return {
         tone: 'success',
         title: `Checked in unit ${location}`,
-        body: 'Unit is now Occupied and the Seeker’s appointed stay counter is running.',
+        body: 'Unit is now Occupied and the Seeker’s stay clock is running.',
         icon: CheckCircle2,
       }
     }
@@ -110,7 +110,7 @@ const TONE_CLASSES: Record<Tone, { alert: string; icon?: string; description?: s
   {
     success: {
       alert:
-        'rounded-[16px] border border-[#215c3f]/35 bg-emerald-50 text-emerald-950 p-4 sm:p-5 shadow-none',
+        'rounded-[18px] border border-[#215c3f]/35 bg-emerald-50 text-emerald-950 p-4 sm:p-5 shadow-xs',
       icon: 'text-[#215c3f]',
       description: 'text-[#173c2d]',
     },
@@ -135,7 +135,7 @@ interface CheckInResultBannerProps {
   answerKey?: number
   /** Formatted Asia/Manila time of the check-in confirmation. */
   checkedInTimeLabel?: string | null
-  /** Client epoch timestamp when the check-in succeeded, for ticking elapsed display. */
+  /** Client epoch timestamp when the check-in succeeded, for 1-second ticking clock. */
   checkedInAtMs?: number | null
   /** Optional reset action to prepare the desk for the next arrival. */
   onScanNext?: () => void
@@ -143,8 +143,7 @@ interface CheckInResultBannerProps {
 
 /**
  * Accessible outcome banner for C1–C7 check-in results (STORY-10 design §3, STORY-17, C1–C7).
- * Conveys every result in explicit text and iconography, never color alone (D-031), with
- * smooth Framer Motion AnimatePresence transitions honoring prefers-reduced-motion.
+ * On success, renders a boarding-pass Arrival Ticket with a 1-second ticking HH:MM:SS stay clock.
  */
 export function CheckInResultBanner({
   spaceId,
@@ -161,7 +160,7 @@ export function CheckInResultBanner({
     if (!checkedInAtMs) return
     const id = window.setInterval(() => {
       setNowMs(Date.now())
-    }, 30_000)
+    }, 1000)
     return () => window.clearInterval(id)
   }, [checkedInAtMs])
 
@@ -199,12 +198,12 @@ export function CheckInResultBanner({
               className={classes.alert}
             >
               <Icon className={classes.icon} aria-hidden="true" />
-              <AlertTitle className="font-heading text-[17px] font-semibold">
+              <AlertTitle className="font-heading text-[18px] font-semibold">
                 {copy.title}
               </AlertTitle>
               <AlertDescription
                 className={cn(
-                  'mt-1 text-[15px]',
+                  'mt-1 text-[14px]',
                   copy.tone === 'success' && 'flex flex-col gap-3.5',
                   classes.description,
                 )}
@@ -213,39 +212,38 @@ export function CheckInResultBanner({
                   <>
                     <span>{copy.body}</span>
 
-                    <div className="grid gap-2 rounded-[12px] border border-[#215c3f]/25 bg-[#ffffff] p-3 text-[13px] text-[#173c2d]">
+                    {/* Deep Pine Digital Stay Clock Strip */}
+                    <div className="rounded-[14px] bg-[#102b20] p-4 text-[#f8f9f3] shadow-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#215c3f]">
-                          <Timer className="size-4 shrink-0" aria-hidden="true" />
-                          <span>Stay counter active</span>
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#e7cb83] uppercase">
+                          <Timer className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span>Stay clock running</span>
                         </span>
                         <span
-                          className="inline-flex items-center rounded-full bg-[#102b20] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#e7cb83] tabular-nums"
+                          className="font-mono text-[12px] text-[#f8f9f3]/75 tabular-nums"
+                          suppressHydrationWarning
+                        >
+                          Arrived {checkedInTimeLabel ?? 'just now'}
+                        </span>
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+                        <p
+                          className="font-mono text-[28px] leading-none font-bold tracking-tight text-[#ffffff] tabular-nums"
                           suppressHydrationWarning
                         >
                           {checkedInAtMs
-                            ? `${formatElapsedCompact(checkedInAtMs, Math.max(nowMs, checkedInAtMs))} elapsed`
-                            : '0m elapsed'}
+                            ? formatStopwatchHms(
+                                checkedInAtMs,
+                                Math.max(nowMs, checkedInAtMs),
+                              )
+                            : '00:00:00'}
+                        </p>
+                        <span className="rounded-full border border-[#e7cb83]/35 bg-[#e7cb83]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#e7cb83]">
+                          Unit {result.unitLabel}
+                          {result.zoneName ? ` · ${result.zoneName}` : ''}
                         </span>
                       </div>
-                      <dl className="grid grid-cols-2 gap-2 border-t border-[#173c2d]/10 pt-2 text-[12px]">
-                        <div>
-                          <dt className="text-[#3c4d41]">Assigned unit</dt>
-                          <dd className="font-semibold text-[#173c2d]">
-                            Unit {result.unitLabel}
-                            {result.zoneName ? ` · ${result.zoneName}` : ''}
-                          </dd>
-                        </div>
-                        <div className="text-right">
-                          <dt className="text-[#3c4d41]">Checked in at</dt>
-                          <dd
-                            className="font-mono font-semibold text-[#173c2d] tabular-nums"
-                            suppressHydrationWarning
-                          >
-                            {checkedInTimeLabel ?? 'Just now'}
-                          </dd>
-                        </div>
-                      </dl>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
