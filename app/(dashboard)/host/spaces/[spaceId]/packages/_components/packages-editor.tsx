@@ -237,26 +237,40 @@ export function PackagesEditor({
                 past their package limit. Settled at your front desk upon check-out.
               </p>
             </div>
-            <div className="w-full max-w-[180px] space-y-1.5">
+            <div className="w-full max-w-[190px] space-y-1.5">
               <Label
                 htmlFor="host-overtime-rate"
                 className="text-xs font-semibold text-[#102b20]"
               >
                 Overtime rate (₱ / hr)
               </Label>
-              <Input
-                id="host-overtime-rate"
-                type="number"
-                min={0}
-                max={10000}
-                step={1}
-                value={overtimeRate}
-                onChange={(e) => {
-                  setSavedNotice(false)
-                  setOvertimeRate(e.target.value)
-                }}
-                className="min-h-12 font-mono tabular-nums"
-              />
+              <div className="relative flex items-center">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 font-mono text-sm font-bold text-[#215c3f]"
+                >
+                  ₱
+                </span>
+                <Input
+                  id="host-overtime-rate"
+                  type="number"
+                  min={0}
+                  max={10000}
+                  step={1}
+                  value={overtimeRate}
+                  onChange={(e) => {
+                    setSavedNotice(false)
+                    setOvertimeRate(e.target.value)
+                  }}
+                  className="min-h-12 pr-12 pl-8 font-mono tabular-nums"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 text-xs font-medium text-[#3c4d41]"
+                >
+                  / hr
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -372,14 +386,33 @@ export function PackagesEditor({
                     </div>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <div className="space-y-1.5 sm:col-span-2">
                       <Label
                         htmlFor={`pkg-cat-${row.localId}`}
-                        className="text-xs font-medium text-[#102b20]"
+                        className="text-xs font-semibold text-[#102b20]"
                       >
-                        Category
+                        Seat category <span className="text-[#7a1a12]">*</span>
                       </Label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {PACKAGE_CATEGORY_SUGGESTIONS.map((cat) => {
+                          const active = row.category.trim() === cat
+                          return (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => updateRow(row.localId, { category: cat })}
+                              className={`min-h-8 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+                                active
+                                  ? 'border-[#215c3f] bg-[#215c3f] text-[#ffffff]'
+                                  : 'border-[#102b20]/15 bg-[#ffffff] text-[#102b20] hover:border-[#215c3f]'
+                              }`}
+                            >
+                              {cat}
+                            </button>
+                          )
+                        })}
+                      </div>
                       <Input
                         id={`pkg-cat-${row.localId}`}
                         list="package-category-suggestions"
@@ -387,25 +420,25 @@ export function PackagesEditor({
                         onChange={(e) =>
                           updateRow(row.localId, { category: e.target.value })
                         }
-                        placeholder="Standard Desk"
+                        placeholder="Or type a custom category (e.g. Quiet Cubicle)"
                         maxLength={40}
                         required
                         className="min-h-12 bg-[#ffffff]"
                       />
                     </div>
 
-                    <div className="space-y-1">
+                    <div className="space-y-1.5 sm:col-span-2">
                       <Label
                         htmlFor={`pkg-name-${row.localId}`}
-                        className="text-xs font-medium text-[#102b20]"
+                        className="text-xs font-semibold text-[#102b20]"
                       >
-                        Package name
+                        Pass name <span className="text-[#7a1a12]">*</span>
                       </Label>
                       <Input
                         id={`pkg-name-${row.localId}`}
                         value={row.name}
                         onChange={(e) => updateRow(row.localId, { name: e.target.value })}
-                        placeholder="e.g. Half Day"
+                        placeholder="e.g. Hourly, Half Day, Day Pass, Night Owl"
                         maxLength={60}
                         required
                         className="min-h-12 bg-[#ffffff]"
@@ -415,9 +448,9 @@ export function PackagesEditor({
                     <div className="space-y-1.5">
                       <Label
                         htmlFor={`pkg-dur-${row.localId}`}
-                        className="text-xs font-medium text-[#102b20]"
+                        className="text-xs font-semibold text-[#102b20]"
                       >
-                        Stay duration (quick pick or custom mins)
+                        Stay duration <span className="text-[#7a1a12]">*</span>
                       </Label>
                       <div className="flex flex-wrap gap-1.5">
                         {QUICK_DURATION_OPTIONS.map((opt) => {
@@ -426,11 +459,17 @@ export function PackagesEditor({
                             <button
                               key={opt.minutes}
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                const hrs = opt.minutes / 60
+                                const autoPattern = /^\d+-hour access, anytime$/i
+                                const nextSub = autoPattern.test(row.subtitle.trim())
+                                  ? `${hrs}-hour access, anytime`
+                                  : row.subtitle
                                 updateRow(row.localId, {
                                   durationMinutes: String(opt.minutes),
+                                  subtitle: nextSub,
                                 })
-                              }
+                              }}
                               className={`min-h-9 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
                                 active
                                   ? 'border-[#102b20] bg-[#102b20] text-[#e7cb83]'
@@ -442,41 +481,62 @@ export function PackagesEditor({
                           )
                         })}
                       </div>
-                      <Input
-                        id={`pkg-dur-${row.localId}`}
-                        type="number"
-                        min={15}
-                        max={1440}
-                        step={15}
-                        value={row.durationMinutes}
-                        onChange={(e) =>
-                          updateRow(row.localId, { durationMinutes: e.target.value })
-                        }
-                        required
-                        className="min-h-12 bg-[#ffffff] font-mono tabular-nums"
-                      />
+                      <div className="relative flex items-center">
+                        <Input
+                          id={`pkg-dur-${row.localId}`}
+                          type="number"
+                          min={15}
+                          max={1440}
+                          step={15}
+                          value={row.durationMinutes}
+                          onChange={(e) =>
+                            updateRow(row.localId, { durationMinutes: e.target.value })
+                          }
+                          placeholder="e.g. 240"
+                          required
+                          className="min-h-12 bg-[#ffffff] pr-14 font-mono tabular-nums"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute right-3 text-xs font-medium text-[#3c4d41]"
+                        >
+                          mins
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Label
                         htmlFor={`pkg-price-${row.localId}`}
-                        className="text-xs font-medium text-[#102b20]"
+                        className="text-xs font-semibold text-[#102b20]"
                       >
-                        Price (₱)
+                        Package price (₱ PHP) <span className="text-[#7a1a12]">*</span>
                       </Label>
-                      <Input
-                        id={`pkg-price-${row.localId}`}
-                        type="number"
-                        min={0}
-                        max={100000}
-                        step={1}
-                        value={row.pricePhp}
-                        onChange={(e) =>
-                          updateRow(row.localId, { pricePhp: e.target.value })
-                        }
-                        required
-                        className="min-h-12 bg-[#ffffff] font-mono tabular-nums"
-                      />
+                      <p className="text-[11px] text-[#3c4d41]">
+                        Charged via Stripe when a Seeker books this pass.
+                      </p>
+                      <div className="relative flex items-center">
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-3.5 font-mono text-sm font-bold text-[#215c3f]"
+                        >
+                          ₱
+                        </span>
+                        <Input
+                          id={`pkg-price-${row.localId}`}
+                          type="number"
+                          min={0}
+                          max={100000}
+                          step={1}
+                          value={row.pricePhp}
+                          onChange={(e) =>
+                            updateRow(row.localId, { pricePhp: e.target.value })
+                          }
+                          placeholder="e.g. 180"
+                          required
+                          className="min-h-12 bg-[#ffffff] pl-8 font-mono tabular-nums"
+                        />
+                      </div>
                     </div>
                   </div>
 

@@ -56,6 +56,8 @@ import { completeSpaceWizardSchema } from '@/lib/validation/complete-space'
 import {
   PACKAGE_CATEGORY_SUGGESTIONS,
   PRESET_RATE_PACKAGES,
+  overtimeRateSchema,
+  spacePackageInputSchema,
 } from '@/lib/validation/packages'
 import { WAIT_WINDOW_OPTIONS } from '@/lib/validation/reservation'
 import type { PriceTier } from '@/lib/validation/search'
@@ -116,9 +118,10 @@ interface WizardStagedPackage {
 const STEPS = [
   { id: 1, title: 'Details & Pin', short: 'Details' },
   { id: 2, title: 'Hours & Tier', short: 'Schedule' },
-  { id: 3, title: 'Seat Map', short: 'Seat Map' },
-  { id: 4, title: 'Photos', short: 'Photos' },
-  { id: 5, title: 'Tags & Submit', short: 'Tags & Review' },
+  { id: 3, title: 'Rate Menu & Overtime', short: 'Rate Menu' },
+  { id: 4, title: 'Seat Map', short: 'Seat Map' },
+  { id: 5, title: 'Photos', short: 'Photos' },
+  { id: 6, title: 'Tags & Submit', short: 'Tags & Review' },
 ] as const
 
 const PRICE_TIER_OPTIONS: { value: PriceTier; label: string; hint: string }[] = [
@@ -215,13 +218,17 @@ export function CreateSpaceWizardDialog({
   const [longitude, setLongitude] = useState('')
   const [stepErrors, setStepErrors] = useState<Record<string, string>>({})
 
-  // Step 2: Schedule, Wait Window, Price Tier & Optional Rate Packages
+  // Step 2: Schedule, Wait Window & Price Tier
   const [opensAt, setOpensAt] = useState('08:00')
   const [closesAt, setClosesAt] = useState('20:00')
   const [maxWaitWindowMinutes, setMaxWaitWindowMinutes] = useState('60')
   const [priceTier, setPriceTier] = useState<PriceTier>('budget')
+
+  // Step 3: Mandatory Rate Menu & Overtime Policy
   const [overtimeRatePhp, setOvertimeRatePhp] = useState('50')
   const [ratePackages, setRatePackages] = useState<WizardStagedPackage[]>([])
+  const [rateError, setRateError] = useState<string | null>(null)
+  const [rateFieldErrors, setRateFieldErrors] = useState<Record<string, string>>({})
 
   // Step 3: Interactive 6-Col Seat Map Builder
   const [zones, setZones] = useState<WizardStagedZone[]>([
@@ -283,6 +290,8 @@ export function CreateSpaceWizardDialog({
     setPriceTier('budget')
     setOvertimeRatePhp('50')
     setRatePackages([])
+    setRateError(null)
+    setRateFieldErrors({})
     setZones([{ tempId: 'zone-default', name: 'Main Study Hall' }])
     setActiveZoneId('zone-default')
     setNewZoneName('')
@@ -409,7 +418,95 @@ export function CreateSpaceWizardDialog({
     return Object.keys(nextErrors).length === 0
   }
 
-  function validateStep3(): boolean {
+  function validateStep3Rates(): boolean {
+    const nextFieldErrors: Record<string, string> = {}
+
+    if (overtimeRatePhp.trim() === '') {
+      nextFieldErrors.overtimeRatePhp =
+        'Enter an overtime rate per hour (enter 0 if no overtime fee).'
+    } else {
+      const otCheck = overtimeRateSchema.safeParse(overtimeRatePhp)
+      if (!otCheck.success) {
+        nextFieldErrors.overtimeRatePhp =
+          otCheck.error.issues[0]?.message ??
+          'Enter a valid overtime rate (₱0–₱10,000/hr).'
+      }
+    }
+
+    if (ratePackages.length === 0) {
+      setRateFieldErrors(nextFieldErrors)
+      setRateError(
+        'Add at least 1 rate package (or click "Load study-hub presets") before continuing.',
+      )
+      return false
+    }
+
+    let firstIssue: string | null = nextFieldErrors.overtimeRatePhp ?? null
+
+    ratePackages.forEach((pkg, idx) => {
+      if (!pkg.category.trim()) {
+        nextFieldErrors[`${pkg.localId}.category`] = 'Pick or type a seat category.'
+        firstIssue ??= `Pass #${idx + 1}: enter a Seat category (e.g. Standard Desk).`
+      }
+      if (!pkg.name.trim()) {
+        nextFieldErrors[`${pkg.localId}.name`] = 'Enter a package name (e.g. Half Day).'
+        firstIssue ??= `Pass #${idx + 1}: enter a Package name (e.g. Half Day).`
+      }
+      if (pkg.durationMinutes.trim() === '') {
+        nextFieldErrors[`${pkg.localId}.duration`] = 'Pick a duration or enter minutes.'
+        firstIssue ??= `Pass #${idx + 1}: enter a Stay duration (15–1,440 mins).`
+      }
+      if (pkg.pricePhp.trim() === '') {
+        nextFieldErrors[`${pkg.localId}.price`] = 'Enter a peso price (or 0 for free).'
+        firstIssue ??= `Pass #${idx + 1}: enter a Price in pesos (₱).`
+      }
+
+      const parsed = spacePackageInputSchema.safeParse({
+        category: pkg.category,
+        name: pkg.name,
+        duration_minutes:
+          pkg.durationMinutes.trim() === '' ? Number.NaN : Number(pkg.durationMinutes),
+        price_php: pkg.pricePhp.trim() === '' ? Number.NaN : Number(pkg.pricePhp),
+        subtitle: pkg.subtitle,
+        position: idx,
+      })
+
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          const field = String(issue.path[0] ?? '')
+          if (
+            field === 'duration_minutes' &&
+            !nextFieldErrors[`${pkg.localId}.duration`]
+          ) {
+            nextFieldErrors[`${pkg.localId}.duration`] = issue.message
+          }
+          if (field === 'price_php' && !nextFieldErrors[`${pkg.localId}.price`]) {
+            nextFieldErrors[`${pkg.localId}.price`] = issue.message
+          }
+          if (field === 'category' && !nextFieldErrors[`${pkg.localId}.category`]) {
+            nextFieldErrors[`${pkg.localId}.category`] = issue.message
+          }
+          if (field === 'name' && !nextFieldErrors[`${pkg.localId}.name`]) {
+            nextFieldErrors[`${pkg.localId}.name`] = issue.message
+          }
+          firstIssue ??= `Pass #${idx + 1}: ${issue.message}`
+        }
+      }
+    })
+
+    setRateFieldErrors(nextFieldErrors)
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setRateError(
+        firstIssue ?? 'Complete all required fields on every pass before continuing.',
+      )
+      return false
+    }
+
+    setRateError(null)
+    return true
+  }
+
+  function validateStep4SeatMap(): boolean {
     if (zones.length === 0) {
       setUnitError('Add at least one Zone for your seat map before continuing.')
       return false
@@ -424,7 +521,7 @@ export function CreateSpaceWizardDialog({
     return true
   }
 
-  function validateStep4(): boolean {
+  function validateStep5Photos(): boolean {
     if (photos.length === 0) {
       setPhotoError('Upload at least one photo of your Space before continuing.')
       return false
@@ -437,9 +534,10 @@ export function CreateSpaceWizardDialog({
     setSubmitError(null)
     if (step === 1 && !validateStep1()) return
     if (step === 2 && !validateStep2()) return
-    if (step === 3 && !validateStep3()) return
-    if (step === 4 && !validateStep4()) return
-    navigateToStep(Math.min(5, step + 1))
+    if (step === 3 && !validateStep3Rates()) return
+    if (step === 4 && !validateStep4SeatMap()) return
+    if (step === 5 && !validateStep5Photos()) return
+    navigateToStep(Math.min(STEPS.length, step + 1))
   }
 
   // Step 3 Handlers
@@ -652,10 +750,35 @@ export function CreateSpaceWizardDialog({
       maxWaitWindowMinutes,
     ],
   )
+  const ratesReady = useMemo(() => {
+    if (
+      overtimeRatePhp.trim() === '' ||
+      !overtimeRateSchema.safeParse(overtimeRatePhp).success
+    ) {
+      return false
+    }
+    if (ratePackages.length < 1) return false
+    return ratePackages.every(
+      (pkg, idx) =>
+        pkg.category.trim().length > 0 &&
+        pkg.name.trim().length > 0 &&
+        pkg.durationMinutes.trim() !== '' &&
+        pkg.pricePhp.trim() !== '' &&
+        spacePackageInputSchema.safeParse({
+          category: pkg.category,
+          name: pkg.name,
+          duration_minutes: Number(pkg.durationMinutes),
+          price_php: Number(pkg.pricePhp),
+          subtitle: pkg.subtitle,
+          position: idx,
+        }).success,
+    )
+  }, [overtimeRatePhp, ratePackages])
   const seatMapReady = zones.length >= 1 && units.length >= 1
   const photosReady = photos.length >= 1
   const tagsReady = selectedCuratedIds.size + customTagNames.length >= 1
-  const readyToSubmit = detailsReady && seatMapReady && photosReady && tagsReady
+  const readyToSubmit =
+    detailsReady && ratesReady && seatMapReady && photosReady && tagsReady
 
   async function handleFinalSubmit() {
     if (isSubmitting || !readyToSubmit) return
@@ -798,7 +921,7 @@ export function CreateSpaceWizardDialog({
             Create and verify a new Study Space
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Complete all five steps to submit for review.
+            Complete all six steps to submit for review.
           </DialogDescription>
 
           {/* Light Worq Sticky Top Bar */}
@@ -824,14 +947,15 @@ export function CreateSpaceWizardDialog({
                   Add a Space
                 </p>
                 <p className="text-[13px] text-[#3c4d41]">
-                  Step {step} of {STEPS.length} · Seat map, photos, and tags required
+                  Step {step} of {STEPS.length} · Rates, seat map, photos, and tags
+                  required
                 </p>
               </div>
             </div>
 
             <span className="inline-flex items-center rounded-[8px] border border-[#215c3f]/22 bg-[#e5eddc] px-3 py-1.5 font-mono text-[13px] font-medium text-[#173c2d] tabular-nums">
-              {units.length} units · {photos.length} photos ·{' '}
-              {selectedCuratedIds.size + customTagNames.length} tags
+              {ratePackages.length} passes · {units.length} units · {photos.length} photos
+              · {selectedCuratedIds.size + customTagNames.length} tags
             </span>
           </div>
 
@@ -874,9 +998,10 @@ export function CreateSpaceWizardDialog({
                 const completed =
                   (item.id === 1 && detailsReady && step > 1) ||
                   (item.id === 2 && detailsReady && step > 2) ||
-                  (item.id === 3 && seatMapReady && step > 3) ||
-                  (item.id === 4 && photosReady && step > 4) ||
-                  (item.id === 5 && tagsReady && step > 5)
+                  (item.id === 3 && ratesReady && step > 3) ||
+                  (item.id === 4 && seatMapReady && step > 4) ||
+                  (item.id === 5 && photosReady && step > 5) ||
+                  (item.id === 6 && tagsReady && step > 6)
                 const canJump = !isSubmitting && item.id <= step
                 return (
                   <li key={item.id} className="flex items-center gap-1.5">
@@ -1138,343 +1263,574 @@ export function CreateSpaceWizardDialog({
                         ))}
                       </div>
                     </fieldset>
-
-                    {/* Custom Rate Packages & Overtime Rate (included before Admin review) */}
-                    <div className="space-y-4 rounded-2xl border border-[#102b20]/15 bg-[#f8f9f3]/80 p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <h3 className="text-sm font-bold text-[#102b20]">
-                            Rate Menu &amp; Overtime Policy
-                          </h3>
-                          <p className="text-xs text-muted-foreground">
-                            Define your study passes before Admin review so Seekers can
-                            pick a package and track their appointed time.
-                          </p>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() =>
-                              setRatePackages(
-                                PRESET_RATE_PACKAGES.map((p, idx) => ({
-                                  localId: `wiz-preset-${idx}-${crypto.randomUUID().slice(0, 6)}`,
-                                  category: p.category,
-                                  name: p.name,
-                                  durationMinutes: String(p.duration_minutes),
-                                  pricePhp: String(p.price_php),
-                                  subtitle: p.subtitle ?? '',
-                                })),
-                              )
-                            }
-                            className="min-h-12 gap-1.5 border-[#102b20]/20 bg-[#ffffff] text-xs font-semibold text-[#102b20] hover:bg-[#f8f9f3]"
-                          >
-                            <Sparkles
-                              className="size-3.5 text-[#215c3f]"
-                              aria-hidden="true"
-                            />
-                            Load study-hub presets
-                          </Button>
-                          <Button
-                            type="button"
-                            onClick={() =>
-                              setRatePackages((prev) =>
-                                prev.length >= 20
-                                  ? prev
-                                  : [
-                                      ...prev,
-                                      {
-                                        localId: `wiz-pkg-${crypto.randomUUID().slice(0, 8)}`,
-                                        category:
-                                          prev[prev.length - 1]?.category ||
-                                          'Standard Desk',
-                                        name: '',
-                                        durationMinutes: '60',
-                                        pricePhp: '50',
-                                        subtitle: '',
-                                      },
-                                    ],
-                              )
-                            }
-                            className="min-h-12 gap-1.5 bg-[#215c3f] text-xs font-semibold text-[#ffffff] hover:bg-[#173c2d]"
-                          >
-                            <Plus className="size-3.5" aria-hidden="true" />
-                            Add package
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <Label
-                            htmlFor="wizard-overtime-rate"
-                            className="text-xs font-semibold text-[#102b20]"
-                          >
-                            Overtime surcharge (₱ / hr)
-                          </Label>
-                          <Input
-                            id="wizard-overtime-rate"
-                            type="number"
-                            min={0}
-                            max={10000}
-                            step={1}
-                            value={overtimeRatePhp}
-                            onChange={(e) => setOvertimeRatePhp(e.target.value)}
-                            className="min-h-12 bg-[#ffffff] font-mono tabular-nums"
-                          />
-                          <p className="text-[11px] text-muted-foreground">
-                            Charged per started hour after a 5-min grace period.
-                          </p>
-                        </div>
-                      </div>
-
-                      <datalist id="wizard-package-categories">
-                        {PACKAGE_CATEGORY_SUGGESTIONS.map((cat) => (
-                          <option key={cat} value={cat} />
-                        ))}
-                      </datalist>
-
-                      {ratePackages.length > 0 ? (
-                        <div className="space-y-3">
-                          {ratePackages.map((pkg, idx) => {
-                            const mins = Number(pkg.durationMinutes)
-                            const price = Number(pkg.pricePhp)
-                            const perHr =
-                              Number.isFinite(mins) &&
-                              mins >= 15 &&
-                              Number.isFinite(price) &&
-                              price > 0
-                                ? Math.round((price / mins) * 60)
-                                : null
-                            return (
-                              <div
-                                key={pkg.localId}
-                                className="rounded-xl border border-[#102b20]/12 bg-[#ffffff] p-3.5"
-                              >
-                                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="font-mono text-[11px] font-semibold text-[#215c3f]">
-                                      Pass #{idx + 1}
-                                    </span>
-                                    {Number.isFinite(mins) && mins >= 15 ? (
-                                      <span className="inline-flex items-center rounded-full bg-[#102b20] px-2 py-0.5 text-[10px] font-semibold text-[#e7cb83]">
-                                        {formatPackageDuration(mins)}
-                                      </span>
-                                    ) : null}
-                                    {perHr ? (
-                                      <span className="inline-flex items-center rounded-full bg-[#215c3f]/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#215c3f] tabular-nums">
-                                        ≈ ₱{perHr.toLocaleString()}/hr
-                                      </span>
-                                    ) : null}
-                                  </div>
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() =>
-                                      setRatePackages((prev) =>
-                                        prev.filter(
-                                          (item) => item.localId !== pkg.localId,
-                                        ),
-                                      )
-                                    }
-                                    aria-label={`Remove pass ${idx + 1}`}
-                                    className="min-h-10 min-w-10 text-[#7a1a12] hover:bg-[#fdf3f2]"
-                                  >
-                                    <Trash2 className="size-4" />
-                                  </Button>
-                                </div>
-
-                                <div className="mb-2.5 flex flex-wrap gap-1.5">
-                                  {[
-                                    { label: '1 hr', minutes: 60 },
-                                    { label: '2 hrs', minutes: 120 },
-                                    { label: '4 hrs', minutes: 240 },
-                                    { label: '8 hrs', minutes: 480 },
-                                    { label: '12 hrs', minutes: 720 },
-                                  ].map((opt) => (
-                                    <button
-                                      key={opt.minutes}
-                                      type="button"
-                                      onClick={() =>
-                                        setRatePackages((prev) =>
-                                          prev.map((item) => {
-                                            if (item.localId !== pkg.localId) return item
-                                            const hrs = opt.minutes / 60
-                                            const autoSubtitlePattern =
-                                              /^\d+-hour access, anytime$/i
-                                            const nextSubtitle = autoSubtitlePattern.test(
-                                              item.subtitle.trim(),
-                                            )
-                                              ? `${hrs}-hour access, anytime`
-                                              : item.subtitle
-                                            return {
-                                              ...item,
-                                              durationMinutes: String(opt.minutes),
-                                              subtitle: nextSubtitle,
-                                            }
-                                          }),
-                                        )
-                                      }
-                                      className={`min-h-8 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
-                                        mins === opt.minutes
-                                          ? 'border-[#102b20] bg-[#102b20] text-[#e7cb83]'
-                                          : 'border-[#102b20]/15 bg-[#f8f9f3] text-[#102b20] hover:border-[#215c3f]'
-                                      }`}
-                                    >
-                                      {opt.label}
-                                    </button>
-                                  ))}
-                                </div>
-
-                                <div className="grid gap-2.5 sm:grid-cols-2">
-                                  <Input
-                                    aria-label={`Pass ${idx + 1} category`}
-                                    list="wizard-package-categories"
-                                    value={pkg.category}
-                                    onChange={(e) =>
-                                      setRatePackages((prev) =>
-                                        prev.map((item) =>
-                                          item.localId === pkg.localId
-                                            ? { ...item, category: e.target.value }
-                                            : item,
-                                        ),
-                                      )
-                                    }
-                                    placeholder="Category (e.g. Standard Desk)"
-                                    maxLength={40}
-                                    className="min-h-11"
-                                  />
-                                  <Input
-                                    aria-label={`Pass ${idx + 1} name`}
-                                    value={pkg.name}
-                                    onChange={(e) =>
-                                      setRatePackages((prev) =>
-                                        prev.map((item) =>
-                                          item.localId === pkg.localId
-                                            ? { ...item, name: e.target.value }
-                                            : item,
-                                        ),
-                                      )
-                                    }
-                                    placeholder="Pass name (e.g. Half Day)"
-                                    maxLength={60}
-                                    className="min-h-11"
-                                  />
-                                  <Input
-                                    aria-label={`Pass ${idx + 1} duration in minutes`}
-                                    type="number"
-                                    min={15}
-                                    max={1440}
-                                    step={15}
-                                    value={pkg.durationMinutes}
-                                    onChange={(e) =>
-                                      setRatePackages((prev) =>
-                                        prev.map((item) =>
-                                          item.localId === pkg.localId
-                                            ? { ...item, durationMinutes: e.target.value }
-                                            : item,
-                                        ),
-                                      )
-                                    }
-                                    placeholder="Duration (mins)"
-                                    className="min-h-11 font-mono tabular-nums"
-                                  />
-                                  <Input
-                                    aria-label={`Pass ${idx + 1} price in PHP`}
-                                    type="number"
-                                    min={0}
-                                    max={100000}
-                                    step={1}
-                                    value={pkg.pricePhp}
-                                    onChange={(e) =>
-                                      setRatePackages((prev) =>
-                                        prev.map((item) =>
-                                          item.localId === pkg.localId
-                                            ? { ...item, pricePhp: e.target.value }
-                                            : item,
-                                        ),
-                                      )
-                                    }
-                                    placeholder="Price (₱)"
-                                    className="min-h-11 font-mono tabular-nums"
-                                  />
-                                  <Input
-                                    aria-label={`Pass ${idx + 1} short note`}
-                                    value={pkg.subtitle}
-                                    onChange={(e) =>
-                                      setRatePackages((prev) =>
-                                        prev.map((item) =>
-                                          item.localId === pkg.localId
-                                            ? { ...item, subtitle: e.target.value }
-                                            : item,
-                                        ),
-                                      )
-                                    }
-                                    placeholder="Short note (optional, e.g. 4-hour access, anytime)"
-                                    maxLength={100}
-                                    className="min-h-11 sm:col-span-2"
-                                  />
-                                </div>
-                              </div>
-                            )
-                          })}
-
-                          {/* Live Seeker Rate Menu Preview inside Step 2 */}
-                          <div className="space-y-1.5 pt-2">
-                            <p className="text-[11px] font-semibold tracking-[0.12em] text-[#215c3f] uppercase">
-                              Live Preview — What Seekers &amp; Admins Will See
-                            </p>
-                            <SpaceRateCard
-                              compact
-                              overtimeRatePhp={
-                                Number.isFinite(Number(overtimeRatePhp))
-                                  ? Math.max(0, Math.floor(Number(overtimeRatePhp)))
-                                  : 50
-                              }
-                              packages={ratePackages
-                                .filter(
-                                  (p) =>
-                                    p.name.trim().length > 0 &&
-                                    Number(p.durationMinutes) >= 15,
-                                )
-                                .map((p) => ({
-                                  category: p.category.trim() || 'Standard Desk',
-                                  name: p.name.trim(),
-                                  duration_minutes: Math.max(
-                                    15,
-                                    Math.min(
-                                      1440,
-                                      Math.floor(Number(p.durationMinutes) || 60),
-                                    ),
-                                  ),
-                                  price_php: Math.max(
-                                    0,
-                                    Math.floor(Number(p.pricePhp) || 0),
-                                  ),
-                                  subtitle: p.subtitle.trim() || null,
-                                }))}
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="text-xs text-[#102b20]/65">
-                          No packages added yet — Seekers will see Open-time seating until
-                          you add passes here or under <strong>Rates</strong> later.
-                        </p>
-                      )}
-                    </div>
                   </div>
                 )}
 
-                {/* STEP 3: INTERACTIVE 6-COL SEAT MAP BUILDER (REQUIRED >= 1 UNIT) */}
+                {/* STEP 3: DEDICATED RATE MENU & OVERTIME STUDIO (REQUIRED >= 1 PASS) */}
                 {step === 3 && (
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
                       <div className="space-y-1">
                         <h2 className="font-heading text-2xl font-bold text-foreground">
-                          3. Build Your Seat Map
+                          3. Rate Menu &amp; Overtime Policy
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                          Set your study passes and overtime surcharge so Seekers see
+                          exact prices before booking and track their stay time after
+                          check-in.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setRateError(null)
+                            setRateFieldErrors({})
+                            setRatePackages(
+                              PRESET_RATE_PACKAGES.map((p, idx) => ({
+                                localId: `wiz-preset-${idx}-${crypto.randomUUID().slice(0, 6)}`,
+                                category: p.category,
+                                name: p.name,
+                                durationMinutes: String(p.duration_minutes),
+                                pricePhp: String(p.price_php),
+                                subtitle: p.subtitle ?? '',
+                              })),
+                            )
+                          }}
+                          className="min-h-12 gap-1.5 border-[#102b20]/20 bg-[#ffffff] text-xs font-semibold text-[#102b20] hover:bg-[#f8f9f3]"
+                        >
+                          <Sparkles
+                            className="size-4 text-[#215c3f]"
+                            aria-hidden="true"
+                          />
+                          Load study-hub presets
+                        </Button>
+                        <Button
+                          type="button"
+                          onClick={() => {
+                            setRateError(null)
+                            setRatePackages((prev) =>
+                              prev.length >= 20
+                                ? prev
+                                : [
+                                    ...prev,
+                                    {
+                                      localId: `wiz-pkg-${crypto.randomUUID().slice(0, 8)}`,
+                                      category:
+                                        prev[prev.length - 1]?.category ||
+                                        'Standard Desk',
+                                      name: '',
+                                      durationMinutes: '60',
+                                      pricePhp: '50',
+                                      subtitle: '',
+                                    },
+                                  ],
+                            )
+                          }}
+                          className="min-h-12 gap-1.5 bg-[#215c3f] text-xs font-semibold text-[#ffffff] hover:bg-[#173c2d]"
+                        >
+                          <Plus className="size-4" aria-hidden="true" />
+                          Add pass
+                        </Button>
+                      </div>
+                    </div>
+
+                    {rateError && (
+                      <Alert
+                        variant="destructive"
+                        role="alert"
+                        className="rounded-2xl border border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12]"
+                      >
+                        <AlertCircle className="size-4" />
+                        <AlertDescription className="font-medium">
+                          {rateError}
+                        </AlertDescription>
+                      </Alert>
+                    )}
+
+                    <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
+                      {/* Left Column: Overtime Policy + Labeled Pass Cards */}
+                      <div className="space-y-4">
+                        {/* Overtime Policy Card */}
+                        <div className="rounded-2xl border border-[#102b20]/15 bg-[#ffffff] p-4 shadow-2xs">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <Label
+                                htmlFor="wizard-overtime-rate"
+                                className="text-sm font-bold text-[#102b20]"
+                              >
+                                Overtime surcharge per hour{' '}
+                                <span className="text-[#7a1a12]">*</span>
+                              </Label>
+                              <p className="text-xs leading-relaxed text-[#3c4d41]">
+                                Charged per started hour if a Seeker or walk-in stays past
+                                their pass duration (after a 5-min grace period). Enter{' '}
+                                <strong>0</strong> for no overtime fee.
+                              </p>
+                            </div>
+                            <div className="w-full max-w-[180px] space-y-1">
+                              <div className="relative flex items-center">
+                                <span
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute left-3.5 font-mono text-sm font-bold text-[#215c3f]"
+                                >
+                                  ₱
+                                </span>
+                                <Input
+                                  id="wizard-overtime-rate"
+                                  type="number"
+                                  min={0}
+                                  max={10000}
+                                  step={1}
+                                  value={overtimeRatePhp}
+                                  onChange={(e) => {
+                                    setRateError(null)
+                                    setRateFieldErrors((prev) => {
+                                      const next = { ...prev }
+                                      delete next.overtimeRatePhp
+                                      return next
+                                    })
+                                    setOvertimeRatePhp(e.target.value)
+                                  }}
+                                  aria-invalid={Boolean(rateFieldErrors.overtimeRatePhp)}
+                                  className="min-h-12 bg-[#ffffff] pr-12 pl-8 font-mono tabular-nums"
+                                />
+                                <span
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute right-3 text-xs font-medium text-[#3c4d41]"
+                                >
+                                  / hr
+                                </span>
+                              </div>
+                              {rateFieldErrors.overtimeRatePhp ? (
+                                <p className="text-xs font-medium text-[#7a1a12]">
+                                  {rateFieldErrors.overtimeRatePhp}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+
+                        <datalist id="wizard-package-categories">
+                          {PACKAGE_CATEGORY_SUGGESTIONS.map((cat) => (
+                            <option key={cat} value={cat} />
+                          ))}
+                        </datalist>
+
+                        {ratePackages.length === 0 ? (
+                          <div className="rounded-2xl border border-dashed border-[#102b20]/25 bg-[#ffffff] px-5 py-8 text-center">
+                            <p className="text-sm font-semibold text-[#102b20]">
+                              No study passes added yet (at least 1 required)
+                            </p>
+                            <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#3c4d41]">
+                              Start in one click with{' '}
+                              <strong>Load study-hub presets</strong> (Hourly, Half Day,
+                              Day Pass, Night Owl) or click <strong>Add pass</strong> to
+                              create your own custom rate.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-3.5">
+                            {ratePackages.map((pkg, idx) => {
+                              const mins = Number(pkg.durationMinutes)
+                              const price = Number(pkg.pricePhp)
+                              const perHr =
+                                Number.isFinite(mins) &&
+                                mins >= 15 &&
+                                Number.isFinite(price) &&
+                                price > 0
+                                  ? Math.round((price / mins) * 60)
+                                  : null
+                              const catErr = rateFieldErrors[`${pkg.localId}.category`]
+                              const nameErr = rateFieldErrors[`${pkg.localId}.name`]
+                              const durErr = rateFieldErrors[`${pkg.localId}.duration`]
+                              const priceErr = rateFieldErrors[`${pkg.localId}.price`]
+
+                              return (
+                                <div
+                                  key={pkg.localId}
+                                  className="space-y-3.5 rounded-2xl border border-[#102b20]/15 bg-[#ffffff] p-4 shadow-2xs"
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#102b20]/10 pb-2.5">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="font-mono text-xs font-bold text-[#102b20]">
+                                        Pass #{idx + 1}
+                                      </span>
+                                      {Number.isFinite(mins) && mins >= 15 ? (
+                                        <span className="inline-flex items-center rounded-full bg-[#102b20] px-2.5 py-0.5 text-[11px] font-semibold text-[#e7cb83]">
+                                          {formatPackageDuration(mins)}
+                                        </span>
+                                      ) : null}
+                                      {perHr ? (
+                                        <span className="inline-flex items-center rounded-full bg-[#215c3f]/12 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#215c3f] tabular-nums">
+                                          ≈ ₱{perHr.toLocaleString()}/hr
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => {
+                                        setRateError(null)
+                                        setRatePackages((prev) =>
+                                          prev.filter(
+                                            (item) => item.localId !== pkg.localId,
+                                          ),
+                                        )
+                                      }}
+                                      aria-label={`Remove pass ${idx + 1}`}
+                                      className="min-h-10 min-w-10 text-[#7a1a12] hover:bg-[#fdf3f2]"
+                                    >
+                                      <Trash2 className="size-4" />
+                                    </Button>
+                                  </div>
+
+                                  {/* Seat Category with 1-tap picker chips */}
+                                  <div className="space-y-1.5">
+                                    <Label
+                                      htmlFor={`wiz-pkg-cat-${pkg.localId}`}
+                                      className="text-xs font-semibold text-[#102b20]"
+                                    >
+                                      Seat category{' '}
+                                      <span className="text-[#7a1a12]">*</span>
+                                    </Label>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {PACKAGE_CATEGORY_SUGGESTIONS.map((cat) => {
+                                        const active = pkg.category.trim() === cat
+                                        return (
+                                          <button
+                                            key={cat}
+                                            type="button"
+                                            onClick={() => {
+                                              setRateError(null)
+                                              setRateFieldErrors((prev) => {
+                                                const next = { ...prev }
+                                                delete next[`${pkg.localId}.category`]
+                                                return next
+                                              })
+                                              setRatePackages((prev) =>
+                                                prev.map((item) =>
+                                                  item.localId === pkg.localId
+                                                    ? { ...item, category: cat }
+                                                    : item,
+                                                ),
+                                              )
+                                            }}
+                                            className={`min-h-8 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                                              active
+                                                ? 'border-[#215c3f] bg-[#215c3f] text-[#ffffff]'
+                                                : 'border-[#102b20]/15 bg-[#f8f9f3] text-[#102b20] hover:border-[#215c3f]'
+                                            }`}
+                                          >
+                                            {cat}
+                                          </button>
+                                        )
+                                      })}
+                                    </div>
+                                    <Input
+                                      id={`wiz-pkg-cat-${pkg.localId}`}
+                                      list="wizard-package-categories"
+                                      value={pkg.category}
+                                      onChange={(e) => {
+                                        setRateError(null)
+                                        setRateFieldErrors((prev) => {
+                                          const next = { ...prev }
+                                          delete next[`${pkg.localId}.category`]
+                                          return next
+                                        })
+                                        setRatePackages((prev) =>
+                                          prev.map((item) =>
+                                            item.localId === pkg.localId
+                                              ? { ...item, category: e.target.value }
+                                              : item,
+                                          ),
+                                        )
+                                      }}
+                                      placeholder="Or type a custom category (e.g. Quiet Cubicle)"
+                                      maxLength={40}
+                                      aria-invalid={Boolean(catErr)}
+                                      className="min-h-11"
+                                    />
+                                    {catErr ? (
+                                      <p className="text-xs font-medium text-[#7a1a12]">
+                                        {catErr}
+                                      </p>
+                                    ) : null}
+                                  </div>
+
+                                  {/* Pass Name */}
+                                  <div className="space-y-1.5">
+                                    <Label
+                                      htmlFor={`wiz-pkg-name-${pkg.localId}`}
+                                      className="text-xs font-semibold text-[#102b20]"
+                                    >
+                                      Pass name <span className="text-[#7a1a12]">*</span>
+                                    </Label>
+                                    <Input
+                                      id={`wiz-pkg-name-${pkg.localId}`}
+                                      value={pkg.name}
+                                      onChange={(e) => {
+                                        setRateError(null)
+                                        setRateFieldErrors((prev) => {
+                                          const next = { ...prev }
+                                          delete next[`${pkg.localId}.name`]
+                                          return next
+                                        })
+                                        setRatePackages((prev) =>
+                                          prev.map((item) =>
+                                            item.localId === pkg.localId
+                                              ? { ...item, name: e.target.value }
+                                              : item,
+                                          ),
+                                        )
+                                      }}
+                                      placeholder="e.g. Hourly, Half Day, Day Pass, Night Owl"
+                                      maxLength={60}
+                                      aria-invalid={Boolean(nameErr)}
+                                      className="min-h-11"
+                                    />
+                                    {nameErr ? (
+                                      <p className="text-xs font-medium text-[#7a1a12]">
+                                        {nameErr}
+                                      </p>
+                                    ) : null}
+                                  </div>
+
+                                  {/* Stay Duration (quick pills + labeled minutes) & Price (with ₱ prefix) */}
+                                  <div className="grid gap-3 sm:grid-cols-2">
+                                    <div className="space-y-1.5">
+                                      <Label
+                                        htmlFor={`wiz-pkg-dur-${pkg.localId}`}
+                                        className="text-xs font-semibold text-[#102b20]"
+                                      >
+                                        Stay duration{' '}
+                                        <span className="text-[#7a1a12]">*</span>
+                                      </Label>
+                                      <div className="flex flex-wrap gap-1">
+                                        {[
+                                          { label: '1 hr', minutes: 60 },
+                                          { label: '2 hrs', minutes: 120 },
+                                          { label: '4 hrs', minutes: 240 },
+                                          { label: '8 hrs', minutes: 480 },
+                                          { label: '12 hrs', minutes: 720 },
+                                        ].map((opt) => (
+                                          <button
+                                            key={opt.minutes}
+                                            type="button"
+                                            onClick={() => {
+                                              setRateError(null)
+                                              setRateFieldErrors((prev) => {
+                                                const next = { ...prev }
+                                                delete next[`${pkg.localId}.duration`]
+                                                return next
+                                              })
+                                              setRatePackages((prev) =>
+                                                prev.map((item) => {
+                                                  if (item.localId !== pkg.localId)
+                                                    return item
+                                                  const hrs = opt.minutes / 60
+                                                  const autoSubtitlePattern =
+                                                    /^\d+-hour access, anytime$/i
+                                                  const nextSubtitle =
+                                                    autoSubtitlePattern.test(
+                                                      item.subtitle.trim(),
+                                                    )
+                                                      ? `${hrs}-hour access, anytime`
+                                                      : item.subtitle
+                                                  return {
+                                                    ...item,
+                                                    durationMinutes: String(opt.minutes),
+                                                    subtitle: nextSubtitle,
+                                                  }
+                                                }),
+                                              )
+                                            }}
+                                            className={`min-h-8 rounded-lg border px-2 text-[11px] font-semibold transition-colors ${
+                                              mins === opt.minutes
+                                                ? 'border-[#102b20] bg-[#102b20] text-[#e7cb83]'
+                                                : 'border-[#102b20]/15 bg-[#f8f9f3] text-[#102b20] hover:border-[#215c3f]'
+                                            }`}
+                                          >
+                                            {opt.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                      <div className="relative flex items-center">
+                                        <Input
+                                          id={`wiz-pkg-dur-${pkg.localId}`}
+                                          type="number"
+                                          min={15}
+                                          max={1440}
+                                          step={15}
+                                          value={pkg.durationMinutes}
+                                          onChange={(e) => {
+                                            setRateError(null)
+                                            setRateFieldErrors((prev) => {
+                                              const next = { ...prev }
+                                              delete next[`${pkg.localId}.duration`]
+                                              return next
+                                            })
+                                            setRatePackages((prev) =>
+                                              prev.map((item) =>
+                                                item.localId === pkg.localId
+                                                  ? {
+                                                      ...item,
+                                                      durationMinutes: e.target.value,
+                                                    }
+                                                  : item,
+                                              ),
+                                            )
+                                          }}
+                                          placeholder="e.g. 240"
+                                          aria-invalid={Boolean(durErr)}
+                                          className="min-h-11 pr-14 font-mono tabular-nums"
+                                        />
+                                        <span
+                                          aria-hidden="true"
+                                          className="pointer-events-none absolute right-3 text-xs font-medium text-[#3c4d41]"
+                                        >
+                                          mins
+                                        </span>
+                                      </div>
+                                      {durErr ? (
+                                        <p className="text-xs font-medium text-[#7a1a12]">
+                                          {durErr}
+                                        </p>
+                                      ) : null}
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                      <Label
+                                        htmlFor={`wiz-pkg-price-${pkg.localId}`}
+                                        className="text-xs font-semibold text-[#102b20]"
+                                      >
+                                        Package price (₱ PHP){' '}
+                                        <span className="text-[#7a1a12]">*</span>
+                                      </Label>
+                                      <p className="text-[11px] text-[#3c4d41]">
+                                        Charged via Stripe when a Seeker books this pass.
+                                      </p>
+                                      <div className="relative flex items-center">
+                                        <span
+                                          aria-hidden="true"
+                                          className="pointer-events-none absolute left-3.5 font-mono text-sm font-bold text-[#215c3f]"
+                                        >
+                                          ₱
+                                        </span>
+                                        <Input
+                                          id={`wiz-pkg-price-${pkg.localId}`}
+                                          type="number"
+                                          min={0}
+                                          max={100000}
+                                          step={1}
+                                          value={pkg.pricePhp}
+                                          onChange={(e) => {
+                                            setRateError(null)
+                                            setRateFieldErrors((prev) => {
+                                              const next = { ...prev }
+                                              delete next[`${pkg.localId}.price`]
+                                              return next
+                                            })
+                                            setRatePackages((prev) =>
+                                              prev.map((item) =>
+                                                item.localId === pkg.localId
+                                                  ? { ...item, pricePhp: e.target.value }
+                                                  : item,
+                                              ),
+                                            )
+                                          }}
+                                          placeholder="e.g. 180"
+                                          aria-invalid={Boolean(priceErr)}
+                                          className="min-h-11 pl-8 font-mono tabular-nums"
+                                        />
+                                      </div>
+                                      {priceErr ? (
+                                        <p className="text-xs font-medium text-[#7a1a12]">
+                                          {priceErr}
+                                        </p>
+                                      ) : null}
+                                    </div>
+                                  </div>
+
+                                  {/* Optional Short Note */}
+                                  <div className="space-y-1.5">
+                                    <Label
+                                      htmlFor={`wiz-pkg-note-${pkg.localId}`}
+                                      className="text-xs font-semibold text-[#102b20]"
+                                    >
+                                      Short note / perks (optional)
+                                    </Label>
+                                    <Input
+                                      id={`wiz-pkg-note-${pkg.localId}`}
+                                      value={pkg.subtitle}
+                                      onChange={(e) =>
+                                        setRatePackages((prev) =>
+                                          prev.map((item) =>
+                                            item.localId === pkg.localId
+                                              ? { ...item, subtitle: e.target.value }
+                                              : item,
+                                          ),
+                                        )
+                                      }
+                                      placeholder="e.g. 4-hour access, anytime · includes brewed coffee"
+                                      maxLength={100}
+                                      className="min-h-11"
+                                    />
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Right Column (Sticky): Live Seeker & Admin Rate Menu Preview */}
+                      <div className="space-y-2 lg:sticky lg:top-0">
+                        <p className="text-[11px] font-semibold tracking-[0.12em] text-[#215c3f] uppercase">
+                          Live Preview — What Seekers &amp; Admins See
+                        </p>
+                        <SpaceRateCard
+                          compact
+                          overtimeRatePhp={
+                            overtimeRatePhp.trim() !== '' &&
+                            Number.isFinite(Number(overtimeRatePhp))
+                              ? Math.max(0, Math.floor(Number(overtimeRatePhp)))
+                              : 50
+                          }
+                          packages={ratePackages
+                            .filter(
+                              (p) =>
+                                p.name.trim().length > 0 &&
+                                Number(p.durationMinutes) >= 15,
+                            )
+                            .map((p) => ({
+                              category: p.category.trim() || 'Standard Desk',
+                              name: p.name.trim(),
+                              duration_minutes: Math.max(
+                                15,
+                                Math.min(
+                                  1440,
+                                  Math.floor(Number(p.durationMinutes) || 60),
+                                ),
+                              ),
+                              price_php: Math.max(0, Math.floor(Number(p.pricePhp) || 0)),
+                              subtitle: p.subtitle.trim() || null,
+                            }))}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 4: INTERACTIVE 6-COL SEAT MAP BUILDER (REQUIRED >= 1 UNIT) */}
+                {step === 4 && (
+                  <div className="space-y-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
+                      <div className="space-y-1">
+                        <h2 className="font-heading text-2xl font-bold text-foreground">
+                          4. Build Your Seat Map
                         </h2>
                         <p className="text-sm text-muted-foreground">
                           Pick a unit type, then tap a cell to place it. Tap it again to
@@ -1690,13 +2046,13 @@ export function CreateSpaceWizardDialog({
                   </div>
                 )}
 
-                {/* STEP 4: MANDATORY SPACE PHOTOS (1-5) */}
-                {step === 4 && (
+                {/* STEP 5: MANDATORY SPACE PHOTOS (1-5) */}
+                {step === 5 && (
                   <div className="mx-auto max-w-3xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-4">
                       <div className="space-y-1">
                         <h2 className="font-heading text-2xl font-bold text-foreground">
-                          4. Upload Space Photos
+                          5. Upload Space Photos
                         </h2>
                         <p className="text-sm text-muted-foreground">
                           Add 1 to 5 photos (JPEG, PNG or WebP, up to 5 MB each).
@@ -1799,8 +2155,8 @@ export function CreateSpaceWizardDialog({
                   </div>
                 )}
 
-                {/* STEP 5: MANDATORY TAGS & VERIFICATION READINESS GATE */}
-                {step === 5 && (
+                {/* STEP 6: MANDATORY TAGS & VERIFICATION READINESS GATE */}
+                {step === 6 && (
                   <div className="space-y-5">
                     {/* Verification Gate Summary Card */}
                     <div className="rounded-3xl border border-primary/25 bg-card p-5 shadow-card">
@@ -1810,7 +2166,7 @@ export function CreateSpaceWizardDialog({
                             Verification Gate
                           </p>
                           <h2 className="font-heading text-2xl font-bold text-foreground">
-                            5. Amenity Tags &amp; Verification Submission
+                            6. Amenity Tags &amp; Verification Submission
                           </h2>
                         </div>
                         <Badge
@@ -1827,7 +2183,7 @@ export function CreateSpaceWizardDialog({
                         </Badge>
                       </div>
 
-                      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
                         {[
                           {
                             label: 'Details & Hours',
@@ -1836,22 +2192,28 @@ export function CreateSpaceWizardDialog({
                             jumpStep: 1,
                           },
                           {
+                            label: 'Rate Menu',
+                            done: ratesReady,
+                            hint: `${ratePackages.length} pass${ratePackages.length === 1 ? '' : 'es'} · ₱${overtimeRatePhp || '0'}/hr OT`,
+                            jumpStep: 3,
+                          },
+                          {
                             label: 'Seat Map',
                             done: seatMapReady,
                             hint: `${units.length} unit(s) placed`,
-                            jumpStep: 3,
+                            jumpStep: 4,
                           },
                           {
                             label: 'Photos',
                             done: photosReady,
                             hint: `${photos.length} uploaded`,
-                            jumpStep: 4,
+                            jumpStep: 5,
                           },
                           {
                             label: 'Amenity Tags',
                             done: tagsReady,
                             hint: `${selectedCuratedIds.size + customTagNames.length} selected`,
-                            jumpStep: 5,
+                            jumpStep: 6,
                           },
                         ].map((check) => (
                           <button
@@ -2046,7 +2408,7 @@ export function CreateSpaceWizardDialog({
                 </span>
               )}
 
-              {step < 5 ? (
+              {step < STEPS.length ? (
                 <button
                   type="button"
                   onClick={goToNextStep}

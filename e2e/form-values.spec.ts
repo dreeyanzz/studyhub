@@ -132,6 +132,9 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     await wizard.getByLabel('Closing time').fill('20:00')
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
+    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 

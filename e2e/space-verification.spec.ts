@@ -63,6 +63,9 @@ async function createWizardSpace(
     await wizard.getByLabel('Closing time').fill(closesAt)
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
+    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
