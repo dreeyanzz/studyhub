@@ -343,7 +343,8 @@ export function CameraScanner({
         type="file"
         accept="image/png,image/jpeg,image/webp"
         onChange={handleUploadQrImage}
-        className="sr-only"
+        hidden
+        tabIndex={-1}
         aria-label="Upload QR code image"
       />
 
@@ -409,7 +410,7 @@ export function CameraScanner({
                 <button
                   type="button"
                   onClick={handleToggleFacing}
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[#f8f9f3]/25 bg-[#ffffff]/10 px-3.5 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#ffffff]/18"
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[10px] border border-[#f8f9f3]/25 bg-[#ffffff]/10 px-3.5 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#ffffff]/18"
                 >
                   <RefreshCw
                     className="size-4 shrink-0 text-[#e7cb83]"
@@ -421,7 +422,7 @@ export function CameraScanner({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isPending}
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[#f8f9f3]/25 bg-[#ffffff]/10 px-3.5 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#ffffff]/18 disabled:opacity-50"
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[10px] border border-[#f8f9f3]/25 bg-[#ffffff]/10 px-3.5 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#ffffff]/18 disabled:opacity-50"
                 >
                   <ImageUp
                     className="size-4 shrink-0 text-[#e7cb83]"
@@ -432,7 +433,7 @@ export function CameraScanner({
                 <button
                   type="button"
                   onClick={handleStopCamera}
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[#e57373]/40 bg-[#7a1a12]/40 px-3.5 text-[13px] font-semibold text-[#fdecea] transition-colors hover:bg-[#7a1a12]/65"
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[10px] border border-[#e57373]/40 bg-[#7a1a12]/40 px-3.5 text-[13px] font-semibold text-[#fdecea] transition-colors hover:bg-[#7a1a12]/65"
                 >
                   <Square className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>Stop</span>
@@ -450,8 +451,7 @@ export function CameraScanner({
                   Camera unavailable
                 </p>
                 <p className="mx-auto max-w-[38ch] text-[13px] leading-relaxed text-[#f8f9f3]/75">
-                  {cameraError ??
-                    'Camera unavailable. Switch to Enter Booking Code instead.'}
+                  {cameraError ?? 'Camera unavailable. Switch to Booking Code instead.'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -511,7 +511,7 @@ export function CameraScanner({
                   type="button"
                   onClick={() => void startCamera(facingMode)}
                   disabled={scannerState === 'starting'}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-[#e7cb83] px-5 text-[14px] font-semibold whitespace-nowrap text-[#102b20] shadow-xs transition-colors hover:bg-[#f1dc9e] disabled:opacity-60 sm:w-auto"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-[#e7cb83] px-5 text-center text-[14px] font-semibold text-[#102b20] shadow-xs transition-colors hover:bg-[#f1dc9e] disabled:opacity-60 sm:w-auto"
                 >
                   <Camera className="size-4 shrink-0" aria-hidden="true" />
                   <span>
@@ -524,7 +524,7 @@ export function CameraScanner({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isPending}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] border border-[#f8f9f3]/25 bg-[#ffffff]/10 px-4 text-[14px] font-semibold whitespace-nowrap text-[#f8f9f3] transition-colors hover:bg-[#ffffff]/18 disabled:opacity-50 sm:w-auto"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] border border-[#f8f9f3]/25 bg-[#ffffff]/10 px-4 text-center text-[14px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#ffffff]/18 disabled:opacity-50 sm:w-auto"
                 >
                   <ImageUp
                     className="size-4 shrink-0 text-[#e7cb83]"

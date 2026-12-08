@@ -159,8 +159,8 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
                 onClick={() => handleSelectMode('camera')}
                 className={
                   mode === 'camera'
-                    ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] bg-[#102b20] px-3 text-[13px] font-semibold whitespace-nowrap text-[#f8f9f3] shadow-xs'
-                    : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] bg-transparent px-3 text-[13px] font-semibold whitespace-nowrap text-[#3c4d41] hover:text-[#173c2d]'
+                    ? 'inline-flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[9px] bg-[#102b20] px-3 text-center text-[13px] font-semibold text-[#f8f9f3] shadow-xs'
+                    : 'inline-flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[9px] bg-transparent px-3 text-center text-[13px] font-semibold text-[#3c4d41] hover:text-[#173c2d]'
                 }
               >
                 <Camera className="size-4 shrink-0" aria-hidden="true" />
@@ -175,8 +175,8 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
                 onClick={() => handleSelectMode('manual')}
                 className={
                   mode === 'manual'
-                    ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] bg-[#102b20] px-3 text-[13px] font-semibold whitespace-nowrap text-[#f8f9f3] shadow-xs'
-                    : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] bg-transparent px-3 text-[13px] font-semibold whitespace-nowrap text-[#3c4d41] hover:text-[#173c2d]'
+                    ? 'inline-flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[9px] bg-[#102b20] px-3 text-center text-[13px] font-semibold text-[#f8f9f3] shadow-xs'
+                    : 'inline-flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[9px] bg-transparent px-3 text-center text-[13px] font-semibold text-[#3c4d41] hover:text-[#173c2d]'
                 }
               >
                 <Keyboard className="size-4 shrink-0" aria-hidden="true" />
@@ -283,7 +283,7 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
             <div className="border-t border-[#173c2d]/10 bg-[#faf3de]/45 px-5 py-3.5">
               <Link
                 href={`/host/spaces/${spaceId}/occupancy`}
-                className="group flex min-h-11 items-center justify-between gap-3 text-[#173c2d]"
+                className="group flex min-h-12 items-center justify-between gap-3 text-[#173c2d]"
               >
                 <span className="flex items-center gap-2.5">
                   <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-[#102b20] text-[#e7cb83]">
@@ -320,7 +320,7 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
                 </h2>
                 <Link
                   href={`/host/spaces/${spaceId}/occupancy`}
-                  className="inline-flex min-h-11 items-center px-1 text-[13px] font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
+                  className="inline-flex min-h-12 items-center px-1 text-[13px] font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
                 >
                   Occupancy
                 </Link>
