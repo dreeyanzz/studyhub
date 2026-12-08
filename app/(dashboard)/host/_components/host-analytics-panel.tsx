@@ -701,8 +701,8 @@ export function HostAnalyticsPanel({
                     return (
                       <g key={pt.id}>
                         <text
-                          x={pt.x}
-                          y={Math.max(16, pt.y - 12)}
+                          x={Math.max(padL + 16, pt.x)}
+                          y={Math.max(16, pt.y - 14)}
                           textAnchor="middle"
                           className={cn(
                             'font-mono text-[12px] tabular-nums',
@@ -867,7 +867,7 @@ export function HostAnalyticsPanel({
                       cy="56"
                       r={DONUT_RADIUS}
                       fill="none"
-                      stroke="#173c2d"
+                      stroke="#b79248"
                       strokeWidth="12"
                       strokeDasharray={`${occupiedArc} ${DONUT_CIRCUMFERENCE}`}
                       strokeDashoffset={0}
@@ -879,7 +879,7 @@ export function HostAnalyticsPanel({
                       cy="56"
                       r={DONUT_RADIUS}
                       fill="none"
-                      stroke="#b79248"
+                      stroke="#4c7499"
                       strokeWidth="12"
                       strokeDasharray={`${heldArc} ${DONUT_CIRCUMFERENCE}`}
                       strokeDashoffset={-occupiedArc}
@@ -921,7 +921,7 @@ export function HostAnalyticsPanel({
                   <span className="flex items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-[3px] bg-[#173c2d]"
+                      className="size-2.5 shrink-0 rounded-[3px] bg-[#b79248]"
                     />
                     Occupied
                   </span>
@@ -933,7 +933,7 @@ export function HostAnalyticsPanel({
                   <span className="flex items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-[3px] bg-[#b79248]"
+                      className="size-2.5 shrink-0 rounded-[3px] bg-[#4c7499]"
                     />
                     Reserved / held
                   </span>

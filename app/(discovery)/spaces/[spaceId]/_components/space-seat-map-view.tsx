@@ -514,7 +514,7 @@ export function SpaceSeatMapView({
                     <div>
                       <dt>Host-updated</dt>
                       <dd>
-                        <FreshnessBadge date={selectedUnit.hostUpdatedAt} />
+                        <FreshnessBadge date={selectedUnit.hostUpdatedAt} omitPrefix />
                       </dd>
                     </div>
                   </dl>

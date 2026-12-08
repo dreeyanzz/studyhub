@@ -117,6 +117,7 @@ type Notice = {
 interface VerificationQueueProps {
   tab: VerificationQueueTab
   initialSpaces: PendingSpace[]
+  initialInspectSpaceId?: string
 }
 
 /**
@@ -142,7 +143,11 @@ export function filterVerificationSpaces(
  * four status lists, their decisions and dialogs, the result announcement, and the live
  * notice that pauses decisions on a Space its Host has just changed (D-086).
  */
-export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps) {
+export function VerificationQueue({
+  tab,
+  initialSpaces,
+  initialInspectSpaceId,
+}: VerificationQueueProps) {
   const router = useRouter()
   const [spaces, setSpaces] = useState<PendingSpace[]>(initialSpaces)
   const [loaded, setLoaded] = useState(initialSpaces)
@@ -151,7 +156,11 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
   const [deciding, setDeciding] = useState<ReadonlySet<string>>(new Set())
   const [notice, setNotice] = useState<Notice | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
-  const [inspectingSpace, setInspectingSpace] = useState<PendingSpace | null>(null)
+  const [inspectingSpace, setInspectingSpace] = useState<PendingSpace | null>(() =>
+    initialInspectSpaceId
+      ? (initialSpaces.find((space) => space.id === initialInspectSpaceId) ?? null)
+      : null,
+  )
   const [reasonDialog, setReasonDialog] = useState<{
     space: PendingSpace
     mode: ReasonMode
