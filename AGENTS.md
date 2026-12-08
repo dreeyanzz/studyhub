@@ -91,16 +91,16 @@ Most of that tree does not exist yet; it is where files go when a story creates 
 `(public)/` (with STORY-17's `/for-hosts` Host page, STORY-08's discovery map in `spaces/`, STORY-11's Space profile in `spaces/[spaceId]/` with STORY-09's hold panel and STORY-13's community reviews, and STORY-21's `privacy/` policy page), STORY-03's `(auth)/` pages (with STORY-21's Google OAuth button and `choose-role/` onboarding page) and `api/auth/callback/`, STORY-09's `api/webhooks/stripe/`, STORY-04's
 `(dashboard)/seeker/` portal (with STORY-09's hold and return pages in `reservations/[id]/`, and STORY-16's reservation history in `reservations/`), STORY-05's Host portal and Space actions in
 `(dashboard)/host/` (STORY-17's Dashboard at the root and Your Spaces list in `spaces/`, with STORY-12's occupancy views and actions, STORY-11's photo
-page, STORY-08's tags page and STORY-10's check-in desk), and STORY-15's Administrator portal in `(dashboard)/admin/` (with STORY-17's telemetry dashboard at the root, Space Verification in `verification/`, in-portal Discovery Map in `map/`, STORY-14's review moderation page in `moderation/`, and Payments page in `payments/`)),
+page, STORY-08's tags page, STORY-10's check-in desk, and #504's rate packages page and walk-in desk), and STORY-15's Administrator portal in `(dashboard)/admin/` (with STORY-17's telemetry dashboard at the root, Space Verification in `verification/`, in-portal Discovery Map in `map/`, STORY-14's review moderation page in `moderation/`, and Payments page in `payments/`)),
 `components/ui/`
 (STORY-02's six primitives, STORY-12's `alert-dialog`, and STORY-13's `dialog`), `components/brand/` (STORY-17's Worq mark), `components/discovery/`
-(STORY-08's Space card and price tier badge), `components/reservation/` (STORY-10's
+(STORY-08's Space card and price tier badge), `components/packages/` (#504's rate card and stay tracker), `components/reservation/` (STORY-10's
 booking QR code), `components/review/` (STORY-13's shared review form and rating summary), `components/seat-map/` (STORY-07's shared
 renderer), `components/space/` (STORY-11's freshness badge), `proxy.ts` (STORY-03), `lib/utils.ts`, `lib/auth/`
 (STORY-03's role guard), `lib/check-in/` (STORY-10's booking token normalization and
 wait-window countdown), `lib/data/` (STORY-07's seat map, STORY-08's discovery search,
 STORY-09's reservation queries, STORY-13's review queries, STORY-14's admin moderation and payment queries, STORY-16's reservation history and STORY-17's Host Dashboard reads), `lib/geo/` (STORY-08's Haversine distance and
-campus dictionary), `lib/host-dashboard/` (STORY-17's Host Dashboard to-do list and recent reviews), `lib/occupancy/` (STORY-12's override rules), `lib/payments/`
+campus dictionary), `lib/host-dashboard/` (STORY-17's Host Dashboard to-do list and recent reviews), `lib/occupancy/` (STORY-12's override rules), `lib/packages/` (#504's overtime and Open-time totals), `lib/payments/`
 (STORY-09's Stripe checkout, webhook and hold refusals, STORY-14's Stripe refund, and STORY-20's take-down cleanup), `lib/reservations/` (STORY-09's
 fee, time and countdown formatters, and STORY-16's Manila date formatter), `lib/seat-map/`
 (STORY-07's grid rules), `lib/space/` (STORY-15's shared Space formatters, and
