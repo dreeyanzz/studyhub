@@ -473,6 +473,30 @@
   clip-path: inset(0 round var(--r-lg, 16px));
 }
 
+/* A height of its own, not the form's: stretched to the row (the kit's split hero), the photo
+   frame jumped from 540 px on Sign in to 639 px on Create account at 1440 x 900, and below
+   1024 px, where it fills what the form leaves, it shrank as the form grew (STORY-17). */
+.hero--split .wq-auth-grid .hero__media.wq-auth-stage {
+  --wq-auth-stage-h: clamp(440px, calc(100svh - 260px), 680px);
+  align-self: start;
+  height: var(--wq-auth-stage-h);
+  /* Centred in the screen below the 72 px nav, from the screen's height alone, so switching Sign in
+     and Create account never moves it. It starts 48 px below the nav (the hero's 120 px top padding,
+     the same at every desktop width), hence the 48 px taken back. */
+  margin-top: max(0px, calc((100svh - 72px - var(--wq-auth-stage-h)) / 2 - 48px));
+}
+
+@media (max-width: 1023px) {
+  .hero--split .wq-auth-grid .hero__media.wq-auth-stage {
+    /* the full width of the stacked column; start would shrink it to its (absolute) photos */
+    align-self: stretch;
+    flex: none;
+    margin-top: var(--s-6);
+    /* about what the Sign in form leaves on an 800 x 1024 tablet, so the screen still fits */
+    height: clamp(200px, 25svh, 320px);
+  }
+}
+
 .wq-auth-stage__img {
   position: absolute;
   inset: 0;
@@ -498,35 +522,74 @@
 }
 
 .ly-float.wq-auth-float .ly-float__title {
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0.01em;
   color: inherit;
 }
 
+/* min-width 0: the kit lays .ly-float out as a grid, whose item would otherwise never be narrower
+   than the name's animated width, pushing the dots out of the pill */
 .wq-auth-float__row {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-/* not clipped: at 200% text the Space name wraps instead of being cut (WCAG 1.4.4) */
+/* Its width is animated to the current name's one-line width (auth-access.tsx), and from 640 px the
+   name stays on one line, so the pill does not grow a second line while the width catches up. At
+   200% text the longest name with the dots needs about 390 px, and the frame there is 408 px or
+   wider. On a phone the name may wrap, so it is never cut (WCAG 1.4.4). Only the name leaving
+   sideways is clipped, so it does not run over the dots. */
 .wq-auth-float__name-wrap {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
+/* hidden copies of every Space name, each measured at its natural one-line width */
+.wq-auth-float__sizer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* never squeezed: where the pill runs out of room the name wraps, and each dot keeps its 48 px */
+/* The three 48 px buttons span 144 px, but their dots sit 26 px apart: the first draws its dot near
+   its right edge, the second in its middle, the last near its left edge (--dot-x). The spare tap
+   area lies outside the cluster, over the end of the name and past the pill's edge, which the
+   negative margins allow, so no two buttons overlap and each keeps 48 x 48 px (SRS §3.2.2). */
 .wq-auth-dots {
+  flex: none;
   display: inline-flex;
   align-items: center;
   margin-block: -12px;
-  margin-inline-end: -14px;
+  margin-inline: -36px -40px;
 }
 
-/* each dot is a 48 x 48 px button (SRS §3.2.2) that draws its small pill in the middle */
+.wq-auth-dot:nth-child(1) {
+  --dot-x: 46px;
+}
+
+.wq-auth-dot:nth-child(2) {
+  --dot-x: 24px;
+}
+
+.wq-auth-dot:nth-child(3) {
+  --dot-x: 2px;
+}
+
 .wq-auth-dot {
+  flex: none;
   position: relative;
   display: grid;
   place-items: center;
@@ -541,6 +604,10 @@
 
 .wq-auth-dot::before {
   content: '';
+  position: absolute;
+  top: 50%;
+  left: var(--dot-x, 24px);
+  translate: -50% -50%;
   width: 6px;
   height: 6px;
   border-radius: 999px;
@@ -555,9 +622,21 @@
   background: rgba(248, 249, 243, 0.92);
 }
 
+/* the ring goes round the dot, not the whole button, which reaches over the name */
 .wq-auth-dot:focus-visible {
+  outline: none;
+}
+
+.wq-auth-dot:focus-visible::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: var(--dot-x, 24px);
+  translate: -50% -50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
   outline: 2px solid rgba(248, 249, 243, 0.9);
-  outline-offset: -8px;
 }
 
 /* ------------------------------------------------------------- Mobile ergonomics (fit 390x844 hero) */
@@ -622,6 +701,8 @@
   .hero.hero--split .wq-auth-grid .wq-auth-stage {
     margin-top: 10px;
     min-height: 116px;
+    /* Sign in still fits one 390 x 844 screen */
+    height: 150px;
   }
 
   .wq-auth-switch {
@@ -633,6 +714,10 @@
 
   .wq-auth-float {
     display: none;
+  }
+
+  .ly-float.wq-auth-float .ly-float__title:not(.wq-auth-float__sizer) {
+    white-space: normal;
   }
 
   footer.closing.wq-auth-closing {
