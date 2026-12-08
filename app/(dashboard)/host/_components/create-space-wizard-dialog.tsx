@@ -757,7 +757,7 @@ export function CreateSpaceWizardDialog({
 
         <DialogContent
           showCloseButton={false}
-          className="flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-[20px] border border-[#173c2d]/16 bg-[#f8f9f3] p-0 text-[#173c2d] shadow-hero sm:max-w-4xl"
+          className="wq-hs-dialog flex h-[min(860px,calc(100dvh-1.5rem))] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-[20px] border border-[#173c2d]/16 bg-[#f8f9f3] p-0 text-[#173c2d] shadow-hero sm:max-w-4xl"
         >
           <DialogTitle className="sr-only">
             Create and verify a new Study Space
@@ -1651,7 +1651,7 @@ export function CreateSpaceWizardDialog({
           </div>
 
           {/* Sticky Wizard Footer */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#173c2d]/12 bg-white px-5 py-3.5">
+          <div className="sticky bottom-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t-2 border-[#173c2d]/15 bg-[#ffffff] px-5 py-3.5 shadow-[0_-8px_24px_-12px_rgba(23,60,45,0.16)]">
             <div>
               {step > 1 ? (
                 <button
@@ -1685,7 +1685,7 @@ export function CreateSpaceWizardDialog({
                 <button
                   type="button"
                   onClick={goToNextStep}
-                  className="wq-hs-btn wq-hs-btn--primary"
+                  className="wq-hs-btn wq-hs-btn--primary min-h-12 px-6 text-sm font-semibold shadow-sm"
                 >
                   <span>Next step</span>
                   <ArrowRight aria-hidden="true" className="size-4" />

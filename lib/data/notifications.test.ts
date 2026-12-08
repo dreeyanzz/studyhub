@@ -112,4 +112,11 @@ describe('getHostNotifications (STORY-17)', () => {
     const items = await getHostNotifications(hostClient(status), 'host-id')
     expect(items[0]?.href).toBe(href)
   })
+
+  it('tells the Host when an Admin approved their Space and it is live on Worq', async () => {
+    const items = await getHostNotifications(hostClient('verified'), 'host-id')
+    expect(items[0]?.title).toBe('Kapihan Study Hall approved by Admin')
+    expect(items[0]?.description).toContain('successfully been approved by the admin')
+    expect(items[0]?.description).toContain('live on Worq')
+  })
 })

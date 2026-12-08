@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest'
 
 import type { SpaceEventItem } from '@/lib/data/verification'
 import { describeSpaceEvent, SpaceEventsList } from './space-events-list'
-import { VerificationCard, type VerificationCardItem } from './verification-card'
+import {
+  formatQueueDuration,
+  VerificationCard,
+  type VerificationCardItem,
+} from './verification-card'
 
 const space: VerificationCardItem = {
   id: 'e0000000-0000-4000-8000-000000000001',
@@ -80,6 +84,19 @@ describe('VerificationCard (minimal card + Inspect drawer trigger)', () => {
   it('marks an Edited or Resubmitted Pending Space', () => {
     expect(render({ ...space, origin: 'edited' })).toContain('>Edited</span>')
     expect(render({ ...space, origin: 'resubmitted' })).toContain('>Resubmitted</span>')
+  })
+
+  it('shows waiting and verified durations in minutes/hours', () => {
+    const base = Date.parse('2026-12-08T08:00:00Z')
+    expect(formatQueueDuration('2026-12-08T08:00:00Z', 'pending', base)).toBe(
+      'Posted just now',
+    )
+    expect(formatQueueDuration('2026-12-08T07:45:00Z', 'pending', base)).toBe(
+      'Waiting 15 mins',
+    )
+    expect(formatQueueDuration('2026-12-08T06:00:00Z', 'verified', base)).toBe(
+      'Verified 2h ago',
+    )
   })
 
   it('shows Updated by Host notice and enabled Reload button when stale (D-086)', () => {

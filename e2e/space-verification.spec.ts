@@ -378,6 +378,15 @@ test.describe('Space verification portal (STORY-15)', () => {
       .click()
     await page.getByRole('button', { name: 'Confirm approval' }).click()
 
+    // Celebratory approval popup confirms the Space is live on Worq
+    const approvedDialog = page.getByRole('dialog', {
+      name: 'Successfully approved study hub space',
+    })
+    await expect(approvedDialog).toBeVisible()
+    await expect(approvedDialog).toContainText(uniqueApprovedName)
+    await approvedDialog.getByRole('button', { name: 'Done' }).click()
+    await expect(approvedDialog).toBeHidden()
+
     // Status alert announces success (role="status", aria-live="polite")
     const successAlert = page.getByRole('status')
     await expect(successAlert).toContainText(`${uniqueApprovedName} has been approved.`)
@@ -514,6 +523,11 @@ test.describe('The live notice (STORY-20, D-086)', () => {
     // The decision is on the latest version.
     await drawer.getByRole('button', { name: `Approve ${renamed}` }).click()
     await admin.getByRole('button', { name: 'Confirm approval' }).click()
+    const approvedDialog = admin.getByRole('dialog', {
+      name: 'Successfully approved study hub space',
+    })
+    await expect(approvedDialog).toBeVisible()
+    await approvedDialog.getByRole('button', { name: 'Done' }).click()
     await expect(
       admin.getByRole('status').filter({ hasText: 'has been approved' }),
     ).toContainText(`${renamed} has been approved.`)

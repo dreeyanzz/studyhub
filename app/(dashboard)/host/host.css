@@ -14,7 +14,8 @@ html:has(.wq-hs-main) {
 }
 
 .wq-hs-nav,
-.wq-hs-main {
+.wq-hs-main,
+.wq-hs-dialog {
   --wq-ground: #f8f9f3;
   --wq-paper: #ffffff;
   --wq-sage: #e5eddc;
@@ -383,7 +384,7 @@ html:has(.wq-hs-main) {
   min-width: 48px;
   max-width: 100%;
   padding: 10px 18px;
-  border-radius: var(--wq-r-btn);
+  border-radius: var(--wq-r-btn, 10px);
   border: 1px solid transparent;
   font-size: 15px;
   font-weight: 600;
@@ -394,10 +395,10 @@ html:has(.wq-hs-main) {
   white-space: normal;
   cursor: pointer;
   transition:
-    background-color 0.16s var(--wq-ease),
-    border-color 0.16s var(--wq-ease),
-    color 0.16s var(--wq-ease),
-    transform 0.14s var(--wq-ease);
+    background-color 0.16s var(--wq-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color 0.16s var(--wq-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    color 0.16s var(--wq-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 0.14s var(--wq-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .wq-hs-btn:hover:not(:disabled) {
@@ -412,7 +413,7 @@ html:has(.wq-hs-main) {
 .wq-hs-action-link:focus-visible,
 .wq-hs-tab:focus-visible,
 .wq-hs-section-toggle:focus-visible {
-  outline: 2px solid var(--wq-emerald);
+  outline: 2px solid var(--wq-emerald, #215c3f);
   outline-offset: 2px;
 }
 
@@ -422,28 +423,28 @@ html:has(.wq-hs-main) {
 
 /* Primary filled emerald */
 .wq-hs-btn--primary {
-  background: var(--wq-emerald);
-  border-color: var(--wq-emerald);
+  background: var(--wq-emerald, #215c3f);
+  border-color: var(--wq-emerald, #215c3f);
   color: #f8f9f3;
 }
 
 .wq-hs-btn--primary:hover:not(:disabled) {
-  background: var(--wq-emerald-hover);
-  border-color: var(--wq-emerald-hover);
+  background: var(--wq-emerald-hover, #184730);
+  border-color: var(--wq-emerald-hover, #184730);
   color: #f8f9f3;
 }
 
 /* Secondary crisp white outline */
 .wq-hs-btn--outline {
-  background: var(--wq-paper);
-  border-color: var(--wq-line-strong);
-  color: var(--wq-ink);
+  background: var(--wq-paper, #ffffff);
+  border-color: var(--wq-line-strong, rgba(23, 60, 45, 0.24));
+  color: var(--wq-ink, #173c2d);
 }
 
 .wq-hs-btn--outline:hover:not(:disabled) {
-  background: var(--wq-sage-soft);
-  border-color: var(--wq-emerald);
-  color: var(--wq-ink);
+  background: var(--wq-sage-soft, #eff4e8);
+  border-color: var(--wq-emerald, #215c3f);
+  color: var(--wq-ink, #173c2d);
 }
 
 /* Quiet 48px utility link for card secondary jumps */

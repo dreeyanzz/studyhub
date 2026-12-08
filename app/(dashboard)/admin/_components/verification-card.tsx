@@ -1,12 +1,14 @@
 'use client'
 
-import { ArrowRight, Building2, MapPin, RefreshCw, User } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, Building2, Clock, MapPin, RefreshCw, User } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { VerificationSpace } from '@/lib/data/verification'
+import { formatDateTime } from '@/lib/space/format'
 import { cn } from '@/lib/utils'
 import { SPACE_STATUS_LABELS } from './space-events-list'
 
@@ -42,10 +44,43 @@ const STATUS_CARD_CLASS = {
 } as const
 
 /**
+ * Formats how long a Space has been in its current verification status (e.g.
+ * `"Waiting 12 mins"` for Pending or `"Verified 2h ago"` for Verified).
+ */
+export function formatQueueDuration(
+  iso: string,
+  status: VerificationSpace['status'],
+  nowMs = Date.now(),
+): string {
+  const ts = Date.parse(iso)
+  if (Number.isNaN(ts)) return ''
+  const diffMins = Math.max(0, Math.floor((nowMs - ts) / 60_000))
+  let span: string
+  if (diffMins < 1) {
+    span = 'just now'
+  } else if (diffMins < 60) {
+    span = `${diffMins} ${diffMins === 1 ? 'min' : 'mins'}`
+  } else if (diffMins < 1440) {
+    const hrs = Math.floor(diffMins / 60)
+    const remMins = diffMins % 60
+    span = remMins > 0 ? `${hrs}h ${remMins}m` : `${hrs}h`
+  } else {
+    const days = Math.floor(diffMins / 1440)
+    span = `${days}d`
+  }
+
+  if (status === 'pending') {
+    return span === 'just now' ? 'Posted just now' : `Waiting ${span}`
+  }
+  const verb =
+    status === 'verified' ? 'Verified' : status === 'rejected' ? 'Rejected' : 'Taken down'
+  return span === 'just now' ? `${verb} just now` : `${verb} ${span} ago`
+}
+
+/**
  * Minimal, editorial Space card on `/admin/verification` (STORY-15, STORY-17, STORY-20).
  * Displays only essential at-a-glance identity (photo/monogram, Space name, address,
- * Host name, and status) plus a single `Inspect` trigger that opens the right slide-over
- * inspection drawer where full details and decisions live.
+ * Host name, waiting/status duration, and status) plus a single `Inspect` trigger.
  */
 export function VerificationCard({
   space,
@@ -53,8 +88,18 @@ export function VerificationCard({
   stale = false,
   onReload,
 }: VerificationCardProps) {
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setNowMs(Date.now())
+    }, 60_000)
+    return () => window.clearInterval(interval)
+  }, [])
+
   const hostDisplay = space.host_name?.trim() || 'Unnamed'
   const coverPhoto = space.photos && space.photos.length > 0 ? space.photos[0] : null
+  const durationLabel = formatQueueDuration(space.status_changed_at, space.status, nowMs)
 
   return (
     <Card
@@ -121,6 +166,20 @@ export function VerificationCard({
                 >
                   Resubmitted
                 </Badge>
+              ) : null}
+              {durationLabel ? (
+                <span
+                  title={`Updated ${formatDateTime(space.status_changed_at)}`}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
+                    space.status === 'pending'
+                      ? 'border-[#b79248]/40 bg-[#fbf5e6] text-[#6d4f12]'
+                      : 'border-[#173c2d]/15 bg-[#f8f9f3] text-[#3c4d41]',
+                  )}
+                >
+                  <Clock className="size-3 shrink-0" aria-hidden="true" />
+                  <span suppressHydrationWarning>{durationLabel}</span>
+                </span>
               ) : null}
             </div>
 

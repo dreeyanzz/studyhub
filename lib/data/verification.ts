@@ -125,10 +125,11 @@ async function loadPhotos(
 }
 
 /**
- * One of `/admin/verification`'s four lists (STORY-20 design §3, screen 1): Pending oldest
- * `status_changed_at` first (D-084), the others newest first, each Space with its Host's
- * name, its reason, its list of changes and, when Pending, how it got there. Runs as the
- * signed-in Administrator, so RLS decides what it reads (N13, N14).
+ * One of `/admin/verification`'s four lists (STORY-20 design §3, screen 1): newest
+ * `status_changed_at` first across all tabs so newly submitted/updated Spaces appear
+ * at the top, each Space with its Host's name, its reason, its list of changes and,
+ * when Pending, how it got there. Runs as the signed-in Administrator, so RLS decides
+ * what it reads (N13, N14).
  */
 export async function getVerificationSpaces(
   supabase: SupabaseClient<Database>,
@@ -138,7 +139,7 @@ export async function getVerificationSpaces(
     .from('spaces')
     .select(SPACE_COLUMNS)
     .eq('status', tab)
-    .order('status_changed_at', { ascending: tab === 'pending' })
+    .order('status_changed_at', { ascending: false })
     .order('id', { ascending: true })
 
   if (error || !data) return { ok: false }
