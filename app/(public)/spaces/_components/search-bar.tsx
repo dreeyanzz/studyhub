@@ -2,11 +2,29 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { LocateFixed, Loader2, MapPin, Search, X } from 'lucide-react'
-import { type KeyboardEvent, type ReactNode, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+
+import {
+  SmartSearchPanel,
+  clearSearchHistory,
+  readSearchHistory,
+  removeSearchHistoryTerm,
+  saveSearchHistoryTerm,
+} from '@/components/search/smart-search-panel'
+import { buildSeekerSpaceSuggestions } from '@/components/search/space-suggestions'
+import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 import { resolveCampusCoordinates } from '@/lib/geo/campuses'
 import { cn } from '@/lib/utils'
 
 const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 }
+const SEEKER_HISTORY_KEY = 'worq:seeker-search-history'
 
 export interface SearchBarProps {
   query: string
@@ -17,15 +35,19 @@ export interface SearchBarProps {
   onClearLocation?: () => void
   canUseLocation?: boolean
   onRequireLocationAuth?: () => void
+  /** Preloaded verified Spaces powering the 3-level Smart Search dropdown. */
+  spaces?: ReadonlyArray<VerifiedSpaceSearchResult>
+  /** Optional handler when a Space is picked from Smart Search (focuses map & list). */
+  onSelectSpace?: (space: VerifiedSpaceSearchResult) => void
   /** Optional inline control rendered inside the search box (e.g. unified Filters trigger). */
   trailingSlot?: ReactNode
   className?: string
 }
 
 /**
- * SearchBar provides a single unified search box containing text search,
- * inline geolocation, optional inline Filters trigger, and Search submit
- * (STORY-08, FR-1.1, D-031, STORY-17).
+ * SearchBar provides a single unified smart search box containing incremental 3-level
+ * hover preview search, inline geolocation, optional inline Filters trigger, and Search
+ * submit (STORY-08, FR-1.1, D-031, STORY-17).
  */
 export function SearchBar({
   query,
@@ -36,6 +58,8 @@ export function SearchBar({
   onClearLocation,
   canUseLocation = true,
   onRequireLocationAuth,
+  spaces = [],
+  onSelectSpace,
   trailingSlot,
   className,
 }: SearchBarProps) {
@@ -43,6 +67,57 @@ export function SearchBar({
   const [inputValue, setInputValue] = useState(query)
   const [isLocating, setIsLocating] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
+  const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [history, setHistory] = useState<string[]>([])
+  const comboRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      setHistory(readSearchHistory(SEEKER_HISTORY_KEY))
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [])
+
+  const smartResults = useMemo(
+    () =>
+      buildSeekerSpaceSuggestions(spaces, inputValue, {
+        onSelectSpace: (space) => {
+          setInputValue(space.name)
+          setHistory(saveSearchHistoryTerm(SEEKER_HISTORY_KEY, space.name))
+          if (onSelectSpace) {
+            onSelectSpace(space)
+          } else {
+            onSearchChange(space.name)
+          }
+        },
+        onSelectCampus: (campusName) => {
+          setInputValue(campusName)
+          setHistory(saveSearchHistoryTerm(SEEKER_HISTORY_KEY, campusName))
+          onSearchChange(campusName)
+        },
+      }),
+    [spaces, inputValue, onSelectSpace, onSearchChange],
+  )
+
+  const featuredSpaces = useMemo(
+    () =>
+      buildSeekerSpaceSuggestions(spaces, '', {
+        limit: 5,
+        onSelectSpace: (space) => {
+          setInputValue(space.name)
+          setHistory(saveSearchHistoryTerm(SEEKER_HISTORY_KEY, space.name))
+          if (onSelectSpace) {
+            onSelectSpace(space)
+          } else {
+            onSearchChange(space.name)
+          }
+        },
+      }).items,
+    [spaces, onSelectSpace, onSearchChange],
+  )
+
+  const activeList = inputValue.trim() ? smartResults.items : featuredSpaces
 
   const hasUserLocation = lat !== undefined && lng !== undefined
   const matchedCampus = inputValue.trim()
@@ -53,10 +128,35 @@ export function SearchBar({
 
   const runSearch = () => {
     setGeoError(null)
-    onSearchChange(inputValue.trim())
+    const trimmed = inputValue.trim()
+    if (trimmed) {
+      setHistory(saveSearchHistoryTerm(SEEKER_HISTORY_KEY, trimmed))
+    }
+    setDropdownOpen(false)
+    onSearchChange(trimmed)
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setDropdownOpen(true)
+      if (activeList.length > 0) {
+        setActiveIndex((prev) => (prev + 1) % activeList.length)
+      }
+      return
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setDropdownOpen(true)
+      if (activeList.length > 0) {
+        setActiveIndex((prev) => (prev - 1 + activeList.length) % activeList.length)
+      }
+      return
+    }
+    if (e.key === 'Escape') {
+      setDropdownOpen(false)
+      return
+    }
     if (e.key === 'Enter') {
       e.preventDefault()
       runSearch()
@@ -66,11 +166,13 @@ export function SearchBar({
   const handleClearInput = () => {
     setInputValue('')
     setGeoError(null)
+    setActiveIndex(0)
     onSearchChange('')
   }
 
   const handleUseMyLocation = () => {
     setGeoError(null)
+    setDropdownOpen(false)
 
     if (!canUseLocation && onRequireLocationAuth) {
       onRequireLocationAuth()
@@ -127,15 +229,26 @@ export function SearchBar({
         Campus, street, or Space name
       </label>
 
-      <div role="search" aria-label="Search study Spaces" className="wq-search__combo">
+      <div
+        ref={comboRef}
+        role="search"
+        aria-label="Search study Spaces"
+        className="wq-search__combo"
+      >
         <Search className="wq-search__icon" aria-hidden="true" />
         <input
           id="discovery-search-input"
           data-testid="discovery-search-input"
           type="search"
           value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
+          onFocus={() => setDropdownOpen(true)}
+          onChange={(e) => {
+            setInputValue(e.target.value)
+            setActiveIndex(0)
+            setDropdownOpen(true)
+          }}
           onKeyDown={handleKeyDown}
+          autoComplete="off"
           placeholder="Search campus, street, or Space…"
           maxLength={100}
           className="wq-search__input"
@@ -200,6 +313,36 @@ export function SearchBar({
           Search
         </motion.button>
       </div>
+
+      <SmartSearchPanel
+        open={dropdownOpen && spaces.length > 0}
+        query={inputValue}
+        anchorRef={comboRef}
+        suggestions={smartResults.items}
+        featuredSuggestions={featuredSpaces}
+        featuredHeading="Verified Spaces · Quick preview"
+        totalMatchCount={smartResults.totalMatches}
+        history={history}
+        onSelectHistory={(term) => {
+          setInputValue(term)
+          setActiveIndex(0)
+          setDropdownOpen(true)
+        }}
+        onRemoveHistory={(term) =>
+          setHistory(removeSearchHistoryTerm(SEEKER_HISTORY_KEY, term))
+        }
+        onClearHistory={() => setHistory(clearSearchHistory(SEEKER_HISTORY_KEY))}
+        onSaveQuery={(term) =>
+          setHistory(saveSearchHistoryTerm(SEEKER_HISTORY_KEY, term))
+        }
+        onClearQuery={handleClearInput}
+        onClose={() => setDropdownOpen(false)}
+        activeIndex={activeIndex}
+        onActiveIndexChange={setActiveIndex}
+        align="left"
+        emptyHint="Try a Space name (e.g. Hub), district (IT Park), campus (USC, CIT), or amenity (Wi-Fi, quiet, 24h)."
+        testId="discovery-smart-search"
+      />
 
       <AnimatePresence mode="wait">
         {feedbackKey && (

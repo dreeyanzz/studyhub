@@ -450,6 +450,7 @@
 
 .wq-bento-search__capsule:focus-within {
   border-color: var(--wq-emerald);
+  box-shadow: 0 0 0 2px rgba(33, 92, 63, 0.16);
 }
 
 .wq-bento-search__input-wrap {
@@ -487,9 +488,14 @@
   color: var(--wq-muted);
 }
 
+.wq-sk-search-input:focus,
 .wq-sk-search-input:focus-visible {
-  outline: 2px solid var(--wq-emerald);
-  outline-offset: 0;
+  outline: none;
+}
+
+.wq-sk-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .wq-bento-intents__list {

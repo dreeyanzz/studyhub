@@ -222,7 +222,7 @@ export default async function SeekerPage({
                       checkOutError={checkOutError}
                     />
                   )}
-                  <FindSpaceCard />
+                  <FindSpaceCard spaces={verifiedSpaces} />
                 </div>
               )}
             </BentoTile>
