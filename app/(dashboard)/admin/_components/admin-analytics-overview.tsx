@@ -296,10 +296,10 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                 <Link
                   key={item.id}
                   href={item.href}
-                  className="group flex min-h-[48px] items-center justify-between gap-4 px-5 py-4 transition-colors duration-150 hover:bg-[#f8f9f3]"
+                  className="group flex min-h-[48px] min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 transition-colors duration-150 hover:bg-[#f8f9f3]"
                 >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span
                         aria-hidden="true"
                         className={cn(
@@ -311,11 +311,13 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                         className="size-3.5 shrink-0 text-[#3c4d41]"
                         aria-hidden="true"
                       />
-                      <span className="truncate text-xs font-semibold text-[#173c2d]">
+                      <span className="min-w-0 text-xs font-semibold wrap-anywhere text-[#173c2d]">
                         {item.label}
                       </span>
                     </div>
-                    <p className="truncate pl-4 text-xs text-[#3c4d41]">{item.meta}</p>
+                    <p className="pl-4 text-xs wrap-anywhere text-[#3c4d41]">
+                      {item.meta}
+                    </p>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -337,7 +339,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
       {/* Focused View Switcher — Keeps One Clean Section Visible at a Time */}
       <section aria-label="Dashboard views" className="space-y-5">
         <div
-          role="tablist"
+          role="group"
           aria-label="Administrator dashboard sections"
           className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-[14px] border border-[rgba(23,60,45,0.13)] bg-[#ffffff] p-1"
         >
@@ -347,11 +349,10 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
+                aria-pressed={isActive}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'inline-flex min-h-[48px] items-center gap-2 rounded-[10px] px-4 py-2 text-xs font-semibold whitespace-nowrap transition-colors',
+                  'inline-flex min-h-[48px] max-w-full items-center gap-2 rounded-[10px] px-4 py-2 text-left text-xs font-semibold wrap-anywhere transition-colors',
                   isActive
                     ? 'bg-[#215c3f] text-[#f8f9f3]'
                     : 'text-[#3c4d41] hover:bg-[#eff4e8] hover:text-[#173c2d]',
@@ -803,7 +804,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                   />
                 </div>
 
-                <div className="overflow-hidden rounded-[12px] border border-[rgba(23,60,45,0.12)]">
+                <div className="overflow-x-auto rounded-[12px] border border-[rgba(23,60,45,0.12)]">
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-[rgba(23,60,45,0.1)] bg-[#f8f9f3] text-[11px] font-semibold text-[#3c4d41]">
                       <tr>

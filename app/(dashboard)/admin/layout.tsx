@@ -52,7 +52,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <div className="wq-ad-shell flex min-h-screen antialiased">
       <a
         href="#main-content"
-        className="sr-only z-50 inline-flex min-h-[48px] min-w-[48px] items-center rounded-[10px] bg-[#215c3f] px-5 font-medium text-[#f8f9f3] outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+        className="sr-only z-50 inline-flex min-h-[48px] min-w-[48px] items-center rounded-[10px] bg-[#215c3f] px-5 font-medium text-[#f8f9f3] outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:ring-3 focus-visible:ring-[#215c3f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f8f9f3]"
       >
         Skip to main content
       </a>
