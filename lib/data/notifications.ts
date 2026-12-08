@@ -165,8 +165,9 @@ export async function getHostNotifications(
       }
       return {
         id: `host-space-${space.id}-${space.status}`,
-        title: `${space.name} approved by Admin`,
-        description: `The ${space.name} hub has successfully been approved by the admin and is now live on Worq.`,
+        title: `${space.name} was approved`,
+        description:
+          'An Administrator approved this Space. It is now Verified and live on Worq.',
         href: `/host/spaces/${space.id}/occupancy`,
         tone: 'success',
         timeLabel,

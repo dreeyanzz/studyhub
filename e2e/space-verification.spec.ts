@@ -380,7 +380,7 @@ test.describe('Space verification portal (STORY-15)', () => {
 
     // Celebratory approval popup confirms the Space is live on Worq
     const approvedDialog = page.getByRole('dialog', {
-      name: 'Successfully approved study hub space',
+      name: 'Space approved',
     })
     await expect(approvedDialog).toBeVisible()
     await expect(approvedDialog).toContainText(uniqueApprovedName)
@@ -524,7 +524,7 @@ test.describe('The live notice (STORY-20, D-086)', () => {
     await drawer.getByRole('button', { name: `Approve ${renamed}` }).click()
     await admin.getByRole('button', { name: 'Confirm approval' }).click()
     const approvedDialog = admin.getByRole('dialog', {
-      name: 'Successfully approved study hub space',
+      name: 'Space approved',
     })
     await expect(approvedDialog).toBeVisible()
     await approvedDialog.getByRole('button', { name: 'Done' }).click()

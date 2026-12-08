@@ -201,7 +201,7 @@ async function approveSpace(admin: Page, name: string) {
   await admin.getByRole('button', { name: `Approve ${name}` }).click()
   await admin.getByRole('button', { name: 'Confirm approval' }).click()
   const approvedDialog = admin.getByRole('dialog', {
-    name: 'Successfully approved study hub space',
+    name: 'Space approved',
   })
   await expect(approvedDialog).toBeVisible()
   await approvedDialog.getByRole('button', { name: 'Done' }).click()
@@ -521,7 +521,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await admin.getByRole('button', { name: `Approve ${name}` }).click()
     await admin.getByRole('button', { name: 'Confirm approval' }).click()
     const approvedDialog = admin.getByRole('dialog', {
-      name: 'Successfully approved study hub space',
+      name: 'Space approved',
     })
     await expect(approvedDialog).toBeVisible()
     await approvedDialog.getByRole('button', { name: 'Done' }).click()

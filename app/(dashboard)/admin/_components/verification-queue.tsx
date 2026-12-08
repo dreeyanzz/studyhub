@@ -247,7 +247,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
         setApprovedSuccess({
           id: space.id,
           name: space.name,
-          hostName: space.host_name?.trim() || 'Assigned Host',
+          hostName: space.host_name?.trim() || 'Unnamed',
         })
       }
       setTimeout(() => {
@@ -524,7 +524,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
                 </div>
                 <DialogHeader className="pr-0">
                   <DialogTitle className="font-heading text-xl font-bold text-[#ffffff]">
-                    Successfully approved study hub space
+                    Space approved
                   </DialogTitle>
                   <DialogDescription className="text-sm text-[#e5eddc]/85">
                     This Space is now verified, live on Worq, and visible to Seekers on
@@ -542,7 +542,7 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
                     />
                     <div className="min-w-0">
                       <p className="font-mono text-[10px] font-semibold tracking-wider text-[#3c4d41] uppercase">
-                        Study Hub Space
+                        Space
                       </p>
                       <p className="font-heading text-base font-bold wrap-anywhere text-[#173c2d]">
                         {approvedSuccess.name}
