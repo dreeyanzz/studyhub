@@ -433,7 +433,7 @@ test.describe('Space verification portal (STORY-15)', () => {
     const hostApprovedCard = page
       .locator('article, .rounded-lg, [data-slot="card"]')
       .filter({
-        has: page.getByRole('heading', { level: 3, name: uniqueApprovedName }),
+        has: page.getByRole('heading', { level: 2, name: uniqueApprovedName }),
       })
     await expect(hostApprovedCard.getByText('Verified', { exact: true })).toBeVisible()
 
@@ -442,7 +442,7 @@ test.describe('Space verification portal (STORY-15)', () => {
     const hostRejectedCard = page
       .locator('article, .rounded-lg, [data-slot="card"]')
       .filter({
-        has: page.getByRole('heading', { level: 3, name: uniqueRejectedName }),
+        has: page.getByRole('heading', { level: 2, name: uniqueRejectedName }),
       })
     await expect(hostRejectedCard.getByText('Rejected', { exact: true })).toBeVisible()
   })

@@ -154,7 +154,7 @@ export function PhotoGrid({ spaceId, spaceName, photos }: PhotoGridProps) {
             </svg>
           </div>
 
-          <div className="card wq-hs-panel flex h-full flex-col justify-between gap-5 p-6">
+          <div className="card wq-hs-panel flex h-full flex-col justify-between gap-4 p-4 sm:gap-5 sm:p-6">
             <div className="space-y-2">
               <h3 className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
                 Ready for your first upload
@@ -195,7 +195,7 @@ export function PhotoGrid({ spaceId, spaceName, photos }: PhotoGridProps) {
           </a>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {photos.map((photo, index) => (
             <motion.article
               key={photo.name}
