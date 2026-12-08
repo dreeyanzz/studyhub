@@ -22,7 +22,11 @@ export interface SpacePackagesOverview {
 
 export interface HostOccupiedSession {
   unitId: string
-  reservationId: string
+  reservationId: string | null
+  sessionId: string
+  source: 'seeker' | 'walk_in'
+  customerName: string | null
+  notes: string | null
   checkedInAt: string
   packageName: string | null
   packageDurationMinutes: number | null
@@ -87,7 +91,11 @@ export async function getHostOccupiedSessions(
     if (!row.unit_id || !row.checked_in_at) continue
     map[row.unit_id] = {
       unitId: row.unit_id,
-      reservationId: row.reservation_id,
+      reservationId: row.reservation_id ?? null,
+      sessionId: row.session_id,
+      source: row.source === 'walk_in' ? 'walk_in' : 'seeker',
+      customerName: row.customer_name ?? null,
+      notes: row.notes ?? null,
       checkedInAt: row.checked_in_at,
       packageName: row.package_name ?? null,
       packageDurationMinutes: row.package_duration_minutes ?? null,

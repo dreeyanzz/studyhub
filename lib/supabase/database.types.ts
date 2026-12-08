@@ -939,13 +939,30 @@ export type Database = {
         Args: { p_space_id: string }
         Returns: {
           checked_in_at: string
+          customer_name: string | null
+          notes: string | null
           overtime_rate_php: number
-          package_duration_minutes: number
-          package_name: string
-          package_price_php: number
-          reservation_id: string
+          package_duration_minutes: number | null
+          package_name: string | null
+          package_price_php: number | null
+          reservation_id: string | null
+          session_id: string
+          source: string
           unit_id: string
         }[]
+      }
+      check_in_walk_in: {
+        Args: {
+          p_customer_name: string
+          p_notes?: string | null
+          p_package_id?: string | null
+          p_unit_id: string
+        }
+        Returns: Json
+      }
+      check_out_walk_in: {
+        Args: { p_session_id: string }
+        Returns: Json
       }
       moderate_review: {
         Args: {

@@ -615,11 +615,308 @@ comment on function public.my_reservation(uuid) is
 revoke all on function public.my_reservation(uuid) from public, anon, authenticated;
 grant execute on function public.my_reservation(uuid) to authenticated;
 
--- 7. Host-scoped active occupied sessions RPC for live stay & overtime tracking
+-- 7. Walk-in customer sessions table (front-desk check-in & check-out for non-app visitors)
+create table public.walk_in_sessions (
+  id uuid primary key default gen_random_uuid(),
+  space_id uuid not null references public.spaces(id) on delete cascade,
+  unit_id uuid not null references public.units(id) on delete cascade,
+  unit_label text not null,
+  customer_name text not null
+    check (char_length(btrim(customer_name)) between 1 and 80),
+  notes text null
+    check (notes is null or char_length(notes) <= 160),
+  package_id uuid null references public.space_packages(id) on delete set null,
+  package_name text null,
+  package_duration_minutes integer null
+    check (package_duration_minutes is null or package_duration_minutes between 15 and 1440),
+  package_price_php integer not null default 0
+    check (package_price_php >= 0),
+  overtime_rate_php integer not null default 50
+    check (overtime_rate_php >= 0),
+  status text not null default 'active'
+    check (status in ('active', 'completed')),
+  checked_in_at timestamptz not null default now(),
+  checked_out_at timestamptz null,
+  overtime_minutes integer not null default 0
+    check (overtime_minutes >= 0),
+  overtime_fee_php integer not null default 0
+    check (overtime_fee_php >= 0),
+  created_at timestamptz not null default now()
+);
+
+create unique index walk_in_sessions_one_active_per_unit
+  on public.walk_in_sessions (unit_id)
+  where (status = 'active');
+
+create index walk_in_sessions_space_status_idx
+  on public.walk_in_sessions (space_id, status, checked_in_at desc);
+
+alter table public.walk_in_sessions enable row level security;
+
+create policy "walk_in_sessions_select_owner_or_admin"
+  on public.walk_in_sessions
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.spaces s
+      where s.id = walk_in_sessions.space_id
+        and s.host_id = (select auth.uid())
+    )
+    or private.is_admin()
+  );
+
+grant select on public.walk_in_sessions to authenticated;
+
+-- 8. Host front-desk walk-in check-in RPC (atomic unit occupy + timer start)
+create or replace function public.check_in_walk_in(
+  p_unit_id uuid,
+  p_customer_name text,
+  p_package_id uuid default null,
+  p_notes text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_caller_id uuid;
+  v_unit record;
+  v_space record;
+  v_pkg record;
+  v_now timestamptz;
+  v_clean_name text;
+  v_clean_notes text;
+  v_session_id uuid;
+begin
+  v_caller_id := (select auth.uid());
+  if v_caller_id is null then
+    raise exception 'permission denied' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p where p.id = v_caller_id and p.role = 'host'
+  ) then
+    raise exception 'permission denied' using errcode = '42501';
+  end if;
+
+  v_clean_name := btrim(coalesce(p_customer_name, ''));
+  if char_length(v_clean_name) < 1 or char_length(v_clean_name) > 80 then
+    raise exception 'invalid_customer_name'
+      using errcode = 'P0001', hint = 'invalid_customer_name';
+  end if;
+
+  v_clean_notes := nullif(btrim(coalesce(p_notes, '')), '');
+  if v_clean_notes is not null and char_length(v_clean_notes) > 160 then
+    raise exception 'invalid_notes'
+      using errcode = 'P0001', hint = 'invalid_notes';
+  end if;
+
+  select u.id, u.space_id, u.label, u.host_state
+  into v_unit
+  from public.units u
+  where u.id = p_unit_id
+  for update;
+
+  if v_unit.id is null then
+    raise exception 'unit_not_found'
+      using errcode = 'P0001', hint = 'unit_not_found';
+  end if;
+
+  select s.id, s.host_id, s.overtime_rate_php
+  into v_space
+  from public.spaces s
+  where s.id = v_unit.space_id;
+
+  if v_space.id is null or v_space.host_id != v_caller_id then
+    raise exception 'permission denied' using errcode = '42501';
+  end if;
+
+  -- Record any lapsed Seeker holds on this unit before checking availability
+  perform private.record_lapses(array[p_unit_id]);
+
+  if v_unit.host_state != 'available'
+     or exists (
+       select 1 from public.reservations r
+       where r.unit_id = p_unit_id
+         and r.status in ('pending_payment', 'reserved', 'occupied')
+     )
+     or exists (
+       select 1 from public.walk_in_sessions w
+       where w.unit_id = p_unit_id
+         and w.status = 'active'
+     ) then
+    raise exception 'unit_not_available'
+      using errcode = 'P0001', hint = 'unit_not_available';
+  end if;
+
+  if p_package_id is not null then
+    select sp.id, sp.name, sp.duration_minutes, sp.price_php
+    into v_pkg
+    from public.space_packages sp
+    where sp.id = p_package_id
+      and sp.space_id = v_space.id;
+
+    if not found then
+      raise exception 'invalid_package'
+        using errcode = 'P0001', hint = 'invalid_package';
+    end if;
+  end if;
+
+  v_now := clock_timestamp();
+
+  insert into public.walk_in_sessions (
+    space_id,
+    unit_id,
+    unit_label,
+    customer_name,
+    notes,
+    package_id,
+    package_name,
+    package_duration_minutes,
+    package_price_php,
+    overtime_rate_php,
+    status,
+    checked_in_at
+  ) values (
+    v_space.id,
+    v_unit.id,
+    v_unit.label,
+    v_clean_name,
+    v_clean_notes,
+    case when p_package_id is not null then v_pkg.id else null end,
+    case when p_package_id is not null then v_pkg.name else null end,
+    case when p_package_id is not null then v_pkg.duration_minutes else null end,
+    case when p_package_id is not null then v_pkg.price_php else 0 end,
+    coalesce(v_space.overtime_rate_php, 50),
+    'active',
+    v_now
+  )
+  returning id into v_session_id;
+
+  update public.units
+  set host_state = 'occupied',
+      host_updated_at = v_now
+  where id = v_unit.id;
+
+  return jsonb_build_object(
+    'session_id', v_session_id,
+    'unit_id', v_unit.id,
+    'unit_label', v_unit.label,
+    'customer_name', v_clean_name,
+    'checked_in_at', v_now,
+    'package_name', case when p_package_id is not null then v_pkg.name else null end,
+    'package_duration_minutes', case when p_package_id is not null then v_pkg.duration_minutes else null end,
+    'package_price_php', case when p_package_id is not null then v_pkg.price_php else 0 end,
+    'overtime_rate_php', coalesce(v_space.overtime_rate_php, 50)
+  );
+end;
+$$;
+
+revoke all on function public.check_in_walk_in(uuid, text, uuid, text) from public, anon, authenticated;
+grant execute on function public.check_in_walk_in(uuid, text, uuid, text) to authenticated;
+
+-- 9. Host front-desk walk-in check-out RPC (computes overtime + releases seat atomically)
+create or replace function public.check_out_walk_in(p_session_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_caller_id uuid;
+  v_session record;
+  v_now timestamptz;
+  v_elapsed_minutes integer := 0;
+  v_overtime_minutes integer := 0;
+  v_overtime_fee_php integer := 0;
+begin
+  v_caller_id := (select auth.uid());
+  if v_caller_id is null then
+    raise exception 'permission denied' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p where p.id = v_caller_id and p.role = 'host'
+  ) then
+    raise exception 'permission denied' using errcode = '42501';
+  end if;
+
+  select w.*, s.host_id
+  into v_session
+  from public.walk_in_sessions w
+  join public.spaces s on s.id = w.space_id
+  where w.id = p_session_id
+  for update of w;
+
+  if not found or v_session.host_id != v_caller_id then
+    raise exception 'permission denied' using errcode = '42501';
+  end if;
+
+  if v_session.status != 'active' then
+    raise exception 'session_ended'
+      using errcode = 'P0001', hint = 'session_ended';
+  end if;
+
+  v_now := clock_timestamp();
+  v_elapsed_minutes := greatest(
+    0,
+    floor(extract(epoch from (v_now - v_session.checked_in_at)) / 60)::integer
+  );
+
+  if v_session.package_duration_minutes is not null then
+    v_overtime_minutes := greatest(0, v_elapsed_minutes - v_session.package_duration_minutes);
+    if v_overtime_minutes > 5 and coalesce(v_session.overtime_rate_php, 0) > 0 then
+      v_overtime_fee_php := ceil(v_overtime_minutes::numeric / 60.0)::integer * v_session.overtime_rate_php;
+    end if;
+  end if;
+
+  update public.walk_in_sessions
+  set status = 'completed',
+      checked_out_at = v_now,
+      overtime_minutes = v_overtime_minutes,
+      overtime_fee_php = v_overtime_fee_php
+  where id = v_session.id;
+
+  update public.units
+  set host_state = 'available',
+      host_updated_at = v_now
+  where id = v_session.unit_id;
+
+  return jsonb_build_object(
+    'session_id', v_session.id,
+    'unit_id', v_session.unit_id,
+    'unit_label', v_session.unit_label,
+    'customer_name', v_session.customer_name,
+    'checked_in_at', v_session.checked_in_at,
+    'checked_out_at', v_now,
+    'elapsed_minutes', v_elapsed_minutes,
+    'package_name', v_session.package_name,
+    'package_duration_minutes', v_session.package_duration_minutes,
+    'package_price_php', v_session.package_price_php,
+    'overtime_rate_php', v_session.overtime_rate_php,
+    'overtime_minutes', v_overtime_minutes,
+    'overtime_fee_php', v_overtime_fee_php
+  );
+end;
+$$;
+
+revoke all on function public.check_out_walk_in(uuid) from public, anon, authenticated;
+grant execute on function public.check_out_walk_in(uuid) to authenticated;
+
+-- 10. Unified Host-scoped active occupied sessions RPC (online Seekers + Walk-in Customers)
+drop function if exists public.host_occupied_sessions(uuid);
+
 create or replace function public.host_occupied_sessions(p_space_id uuid)
 returns table (
   unit_id uuid,
   reservation_id uuid,
+  session_id uuid,
+  source text,
+  customer_name text,
+  notes text,
   checked_in_at timestamptz,
   package_name text,
   package_duration_minutes integer,
@@ -652,20 +949,43 @@ begin
   select
     r.unit_id,
     r.id as reservation_id,
+    r.id as session_id,
+    'seeker'::text as source,
+    p.full_name as customer_name,
+    null::text as notes,
     r.checked_in_at,
     r.package_name,
     r.package_duration_minutes,
     r.package_price_php,
     r.overtime_rate_php
   from public.reservations r
+  left join public.profiles p on p.id = r.seeker_id
   where r.space_id = p_space_id
     and r.status = 'occupied'
-    and r.unit_id is not null;
+    and r.unit_id is not null
+
+  union all
+
+  select
+    w.unit_id,
+    null::uuid as reservation_id,
+    w.id as session_id,
+    'walk_in'::text as source,
+    w.customer_name,
+    w.notes,
+    w.checked_in_at,
+    w.package_name,
+    w.package_duration_minutes,
+    w.package_price_php,
+    w.overtime_rate_php
+  from public.walk_in_sessions w
+  where w.space_id = p_space_id
+    and w.status = 'active';
 end;
 $$;
 
 comment on function public.host_occupied_sessions(uuid) is
-  'Returns active checked-in (occupied) sessions for a Host''s own Space so the occupancy board displays live stay & overtime trackers. Returns 0 rows for non-owners.';
+  'Returns active checked-in (occupied) sessions — both online Seekers and walk-in customers — for a Host''s own Space so the occupancy board displays live stay & overtime trackers. Returns 0 rows for non-owners.';
 
 revoke all on function public.host_occupied_sessions(uuid) from public, anon, authenticated;
 grant execute on function public.host_occupied_sessions(uuid) to authenticated;

@@ -5,6 +5,8 @@ import {
   PRESET_RATE_PACKAGES,
   saveSpacePackagesSchema,
   spacePackageInputSchema,
+  walkInCheckInSchema,
+  walkInCheckOutSchema,
 } from './packages'
 
 describe('space packages validation (STORY-17)', () => {
@@ -57,5 +59,40 @@ describe('space packages validation (STORY-17)', () => {
       packages: PRESET_RATE_PACKAGES.map((p, idx) => ({ ...p, position: idx })),
     })
     expect(res.success).toBe(true)
+  })
+
+  it('validates walk-in check-in and check-out payloads', () => {
+    const valid = walkInCheckInSchema.safeParse({
+      unitId: 'e0000000-0000-4000-8000-000000000001',
+      customerName: '  Juan Dela Cruz  ',
+      packageId: 'e0000000-0000-4000-8000-000000000002',
+      notes: 'Student ID at desk',
+    })
+    expect(valid.success).toBe(true)
+    if (valid.success) {
+      expect(valid.data.customerName).toBe('Juan Dela Cruz')
+      expect(valid.data.packageId).toBe('e0000000-0000-4000-8000-000000000002')
+      expect(valid.data.notes).toBe('Student ID at desk')
+    }
+
+    const openTime = walkInCheckInSchema.safeParse({
+      unitId: 'e0000000-0000-4000-8000-000000000001',
+      customerName: 'Maria Clara',
+      packageId: '',
+      notes: '   ',
+    })
+    expect(openTime.success).toBe(true)
+    if (openTime.success) {
+      expect(openTime.data.packageId).toBeNull()
+      expect(openTime.data.notes).toBeNull()
+    }
+
+    expect(
+      walkInCheckInSchema.safeParse({
+        unitId: 'e0000000-0000-4000-8000-000000000001',
+        customerName: '   ',
+      }).success,
+    ).toBe(false)
+    expect(walkInCheckOutSchema.safeParse({ sessionId: 'bad' }).success).toBe(false)
   })
 })

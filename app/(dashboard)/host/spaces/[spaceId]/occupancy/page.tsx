@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
-import { getHostOccupiedSessions } from '@/lib/data/packages'
+import { getHostOccupiedSessions, getSpacePackages } from '@/lib/data/packages'
 import { getSeatMap } from '@/lib/data/seat-map'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
@@ -61,9 +61,13 @@ export default async function OccupancyPage({
     notFound()
   }
 
-  const [zones, occupiedSessions] = await Promise.all([
+  const [zones, occupiedSessions, packagesOverview] = await Promise.all([
     getSeatMap(supabase, space.id),
     getHostOccupiedSessions(supabase, space.id).catch(() => ({})),
+    getSpacePackages(supabase, space.id).catch(() => ({
+      overtimeRatePhp: 50,
+      packages: [],
+    })),
   ])
 
   return (
@@ -79,6 +83,8 @@ export default async function OccupancyPage({
           space={space}
           initialZones={zones}
           occupiedSessions={occupiedSessions}
+          packages={packagesOverview.packages}
+          overtimeRatePhp={packagesOverview.overtimeRatePhp}
         />
       </div>
     </section>

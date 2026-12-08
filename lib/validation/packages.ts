@@ -86,3 +86,34 @@ export const PRESET_RATE_PACKAGES: Omit<SpacePackageInput, 'id' | 'position'>[] 
     subtitle: 'From 7pm to 7am only',
   },
 ]
+
+export const walkInCheckInSchema = z.object({
+  unitId: z.string().uuid('Invalid unit identifier'),
+  customerName: z
+    .string()
+    .trim()
+    .min(1, 'Customer name is required')
+    .max(80, 'Customer name must be 80 characters or fewer'),
+  packageId: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine((v) => v === null || z.string().uuid().safeParse(v).success, {
+      message: 'Invalid package selection',
+    }),
+  notes: z
+    .string()
+    .trim()
+    .max(160, 'Desk note must be 160 characters or fewer')
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+})
+
+export type WalkInCheckInInput = z.infer<typeof walkInCheckInSchema>
+
+export const walkInCheckOutSchema = z.object({
+  sessionId: z.string().uuid('Invalid walk-in session identifier'),
+})
+
+export type WalkInCheckOutInput = z.infer<typeof walkInCheckOutSchema>
