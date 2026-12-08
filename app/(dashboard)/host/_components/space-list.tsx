@@ -407,8 +407,10 @@ function CompactSpaceCard({
         </span>
       </Link>
 
-      {/* Primary Action + Direct 1-Line Settings Strip + Details Toggle */}
-      <div className="flex flex-col gap-2.5 border-t border-[#173c2d]/12 px-3 py-3 sm:px-[18px]">
+      {/* Primary Action + Direct 1-Line Settings Strip + Details Toggle. Hidden on
+          phones, where the card is one link to the Space and its workspace links
+          reach the rest (Adrian, PR #505). */}
+      <div className="hidden flex-col gap-2.5 border-t border-[#173c2d]/12 px-3 py-3 sm:flex sm:px-[18px]">
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {isVerified ? (
             <>
@@ -494,7 +496,7 @@ function CompactSpaceCard({
 
       {/* Inline Missing-Step Chips for Non-Verified Spaces */}
       {!isVerified && setup && (!setup.hasUnits || !setup.hasPhotos || !setup.hasTags) ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#173c2d]/8 bg-[#faf3de]/45 px-3 py-2 text-[13px] sm:px-[18px]">
+        <div className="hidden flex-wrap items-center gap-2 border-t border-[#173c2d]/8 bg-[#faf3de]/45 px-3 py-2 text-[13px] sm:flex sm:px-[18px]">
           <span className="font-medium whitespace-nowrap text-[#45360b]">
             Next setup steps:
           </span>
@@ -526,7 +528,7 @@ function CompactSpaceCard({
       ) : null}
 
       {detailsOpen ? (
-        <div className="space-y-4 border-t border-[#173c2d]/12 bg-[#f8f9f3]/75 px-3 py-4 sm:px-[18px]">
+        <div className="hidden space-y-4 border-t border-[#173c2d]/12 bg-[#f8f9f3]/75 px-3 py-4 sm:block sm:px-[18px]">
           <SpaceDetailsBody space={space} setup={setup} metrics={metrics} embedded />
         </div>
       ) : null}
