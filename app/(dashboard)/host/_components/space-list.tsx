@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import {
@@ -820,14 +820,12 @@ export function SpaceList({
   setupBySpaceId,
   analyticsBySpaceId,
   avatarUrlBySpaceId,
-  emptyAction,
 }: {
   spaces: SpaceListItem[]
   canCreate: boolean
   setupBySpaceId?: Record<string, SpaceSetupStatus>
   analyticsBySpaceId?: Record<string, HostSpaceMetrics>
   avatarUrlBySpaceId?: Record<string, string | null>
-  emptyAction?: ReactNode
 }) {
   const shouldReduceMotion = useReducedMotion()
 
@@ -872,7 +870,6 @@ export function SpaceList({
           <p className="mt-1.5 max-w-[40ch] text-[15px] leading-relaxed text-[#3c4d41]">
             Use Add a Space to set up your seat map, photos, and tags.
           </p>
-          {emptyAction ? <div className="mt-5">{emptyAction}</div> : null}
         </div>
       </MotionConfig>
     )

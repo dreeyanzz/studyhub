@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState, useState, type FormEvent } from 'react'
+import { useActionState, type FormEvent } from 'react'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import { AlertCircle, Loader2, Trash2 } from 'lucide-react'
 
@@ -16,12 +16,11 @@ import { deleteSpace } from '../actions'
  */
 export function DeleteSpaceForm({ spaceId }: { spaceId: string }) {
   const [state, formAction, pending] = useActionState(deleteSpace, {})
-  const [confirmed, setConfirmed] = useState(false)
   const shouldReduceMotion = useReducedMotion()
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     // A second press while the first delete runs does nothing.
-    if (pending || !confirmed) event.preventDefault()
+    if (pending) event.preventDefault()
   }
 
   return (
@@ -53,28 +52,14 @@ export function DeleteSpaceForm({ spaceId }: { spaceId: string }) {
 
         <input type="hidden" name="spaceId" value={spaceId} />
 
-        <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[12px] border border-[#ad2929]/25 bg-[#fdf3f2] px-3.5 py-2.5 text-[14px] text-[#7a1a12]">
-          <input
-            type="checkbox"
-            checked={confirmed}
-            onChange={(e) => setConfirmed(e.target.checked)}
-            disabled={pending}
-            className="mt-1 size-4 shrink-0 accent-[#ad2929]"
-          />
-          <span>
-            I understand this permanently deletes this Space, its seat map, and all
-            uploaded photos.
-          </span>
-        </label>
-
         <div className="grid gap-3 pt-1 sm:grid-cols-2">
           <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline w-full">
             Cancel
           </Link>
           <button
             type="submit"
-            disabled={pending || !confirmed}
-            className="wq-hs-btn wq-hs-btn--danger w-full disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={pending}
+            className="wq-hs-btn wq-hs-btn--danger w-full"
           >
             {pending ? (
               <>

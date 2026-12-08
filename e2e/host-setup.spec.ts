@@ -171,7 +171,7 @@ async function createSpace(host: Page, name: string) {
 
 function hostCard(host: Page, name: string) {
   return host.locator('[data-slot="card"]').filter({
-    has: host.getByRole('heading', { level: 3, name }),
+    has: host.getByRole('heading', { level: 2, name }),
   })
 }
 

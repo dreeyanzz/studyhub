@@ -185,15 +185,6 @@ export default async function HostSpacesPage({
             setupBySpaceId={setupBySpaceId}
             analyticsBySpaceId={analytics.bySpaceId}
             avatarUrlBySpaceId={avatarUrlBySpaceId}
-            emptyAction={
-              canCreate ? (
-                <CreateSpaceWizardDialog
-                  curatedTags={curatedTags}
-                  triggerLabel="Add a Space"
-                  triggerVariant="default"
-                />
-              ) : null
-            }
           />
         )}
       </div>
