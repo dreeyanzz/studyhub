@@ -366,13 +366,23 @@ async function checkKeyboardFocusPath(page: Page): Promise<{
           sig: 'nextjs-portal',
         }
       }
-      const hasFocusStyle = (node: Element | null): boolean => {
-        if (!node) return false
-        const style = window.getComputedStyle(node)
+      const drawsRing = (style: CSSStyleDeclaration): boolean => {
         const hasOutline =
           style.outlineStyle !== 'none' && parseFloat(style.outlineWidth || '0') > 0
         const hasShadow = style.boxShadow !== 'none' && style.boxShadow !== ''
         return hasOutline || hasShadow
+      }
+      const hasFocusStyle = (node: Element | null): boolean => {
+        if (!node) return false
+        if (drawsRing(window.getComputedStyle(node))) return true
+        // A ring drawn by a rendered ::before or ::after counts too: the sign-in
+        // page's Space dots circle the dot, not the whole 48 px button (90a2072).
+        return (['::before', '::after'] as const).some((pseudo) => {
+          const style = window.getComputedStyle(node, pseudo)
+          return (
+            style.content !== 'none' && style.content !== 'normal' && drawsRing(style)
+          )
+        })
       }
       const wrappingLabel = el.closest('label')
       // Native date/time inputs highlight an internal shadow-DOM spinbutton segment
