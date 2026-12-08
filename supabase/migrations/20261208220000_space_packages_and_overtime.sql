@@ -15,6 +15,12 @@ alter table public.spaces
   add column if not exists open_time_rate_php integer null
   check (open_time_rate_php is null or (open_time_rate_php >= 0 and open_time_rate_php <= 10000));
 
+-- `spaces` grants insert and update column by column, so a Host can set
+-- these three only when they are listed. Never `status`, which only set_space_status changes (D-053).
+grant insert (overtime_rate_php, allows_open_time, open_time_rate_php),
+  update (overtime_rate_php, allows_open_time, open_time_rate_php)
+  on table public.spaces to authenticated;
+
 -- 2. Custom rate packages table
 create table public.space_packages (
   id uuid primary key default gen_random_uuid(),
@@ -144,7 +150,12 @@ declare
   v_units_to_lapse uuid[];
   v_unit record;
   v_space record;
-  v_pkg record;
+  -- Scalars, not a record: PL/pgSQL reads a record field even in a case branch
+  -- that is not taken, and an unassigned record raises 55000 when no package is chosen.
+  v_pkg_id uuid;
+  v_pkg_name text;
+  v_pkg_duration_minutes integer;
+  v_pkg_price_php integer;
   v_existing_res_id uuid;
   v_existing_status public.reservation_status;
   v_existing_checkout_url text;
@@ -204,6 +215,7 @@ begin
   end if;
 
   -- 4. Refuses with P0001 and one of these hints, in this exact order:
+  --   a) unit_not_found: no such unit, or its Space isn't Verified (N4, D-055)
   if v_unit.id is null then
     raise exception 'unit_not_found'
       using errcode = 'P0001', hint = 'unit_not_found';
@@ -219,12 +231,14 @@ begin
       using errcode = 'P0001', hint = 'unit_not_found';
   end if;
 
+  --   b) space_closed: the Space is closed now (N4)
   v_now := clock_timestamp();
   if not private.is_open(v_space.opens_at, v_space.closes_at, v_now) then
     raise exception 'space_closed'
       using errcode = 'P0001', hint = 'space_closed';
   end if;
 
+  --   c) wait_window_not_allowed: not a valid wait window, or longer than the Space's maximum (N4)
   if p_wait_window_minutes is null
      or p_wait_window_minutes not in (15, 30, 45, 60, 75, 90, 105, 120)
      or (p_wait_window_minutes * interval '1 minute') > v_space.max_wait_window then
@@ -232,6 +246,7 @@ begin
       using errcode = 'P0001', hint = 'wait_window_not_allowed';
   end if;
 
+  --   d) wait_window_past_closing: payment window and wait window don't both fit before closing time (N4, D-048)
   select s.payment_window, s.fee_amount
   into v_payment_window, v_fee_amount
   from private.reservation_settings s
@@ -247,6 +262,7 @@ begin
     end if;
   end if;
 
+  --   e) unit_not_available: the unit has a hold, or its Host-set state isn't available (N1)
   if v_unit.host_state != 'available' or exists (
     select 1 from public.reservations r
     where r.unit_id = p_unit_id
@@ -256,6 +272,7 @@ begin
       using errcode = 'P0001', hint = 'unit_not_available';
   end if;
 
+  --   f) seeker_has_hold: the caller holds another unit (N2)
   if exists (
     select 1 from public.reservations r
     where r.seeker_id = (select auth.uid())
@@ -265,12 +282,14 @@ begin
       using errcode = 'P0001', hint = 'seeker_has_hold';
   end if;
 
+  --   g) invalid_package: the package isn't this Space's, or the Space has packages,
+  --      no Open-time, and none was chosen
   -- Validate optional package belongs to this Space.
   -- If the Space has published rate packages and did NOT opt into Open-time seating,
   -- a Seeker MUST pick one of those packages (cannot bypass into open-time).
   if p_package_id is not null then
     select sp.id, sp.name, sp.duration_minutes, sp.price_php
-    into v_pkg
+    into v_pkg_id, v_pkg_name, v_pkg_duration_minutes, v_pkg_price_php
     from public.space_packages sp
     where sp.id = p_package_id
       and sp.space_id = v_space.id;
@@ -282,8 +301,8 @@ begin
 
     -- Connect selected package price directly to Stripe Sandbox checkout (in centavos).
     -- Free (₱0) packages or open-time holds fall back to the default reservation fee.
-    if v_pkg.price_php > 0 then
-      v_fee_amount := v_pkg.price_php * 100;
+    if v_pkg_price_php > 0 then
+      v_fee_amount := v_pkg_price_php * 100;
     end if;
   elsif not coalesce(v_space.allows_open_time, false)
         and exists (select 1 from public.space_packages sp where sp.space_id = v_space.id) then
@@ -316,10 +335,10 @@ begin
       'pending_payment',
       v_wait_interval,
       v_payment_window_ends_at,
-      case when p_package_id is not null then v_pkg.id else null end,
-      case when p_package_id is not null then v_pkg.name else null end,
-      case when p_package_id is not null then v_pkg.duration_minutes else null end,
-      case when p_package_id is not null then v_pkg.price_php else null end,
+      v_pkg_id,
+      v_pkg_name,
+      v_pkg_duration_minutes,
+      v_pkg_price_php,
       case
         when p_package_id is not null then v_space.overtime_rate_php
         when coalesce(v_space.allows_open_time, false) then coalesce(v_space.open_time_rate_php, v_space.overtime_rate_php, 50)
@@ -360,6 +379,7 @@ begin
       end if;
   end;
 
+  -- 6. Returns reservation_id, status, checkout_url and created
   return query select v_new_reservation_id, v_new_status, null::text, true;
   return;
 end;
@@ -710,7 +730,12 @@ declare
   v_caller_id uuid;
   v_unit record;
   v_space record;
-  v_pkg record;
+  -- Scalars, not a record: PL/pgSQL reads a record field even in a case branch
+  -- that is not taken, and an unassigned record raises 55000 when no package is chosen.
+  v_pkg_id uuid;
+  v_pkg_name text;
+  v_pkg_duration_minutes integer;
+  v_pkg_price_php integer;
   v_now timestamptz;
   v_clean_name text;
   v_clean_notes text;
@@ -779,7 +804,7 @@ begin
 
   if p_package_id is not null then
     select sp.id, sp.name, sp.duration_minutes, sp.price_php
-    into v_pkg
+    into v_pkg_id, v_pkg_name, v_pkg_duration_minutes, v_pkg_price_php
     from public.space_packages sp
     where sp.id = p_package_id
       and sp.space_id = v_space.id;
@@ -815,10 +840,10 @@ begin
     v_unit.label,
     v_clean_name,
     v_clean_notes,
-    case when p_package_id is not null then v_pkg.id else null end,
-    case when p_package_id is not null then v_pkg.name else null end,
-    case when p_package_id is not null then v_pkg.duration_minutes else null end,
-    case when p_package_id is not null then v_pkg.price_php else 0 end,
+    v_pkg_id,
+    v_pkg_name,
+    v_pkg_duration_minutes,
+    coalesce(v_pkg_price_php, 0),
     case
       when p_package_id is not null then coalesce(v_space.overtime_rate_php, 50)
       when coalesce(v_space.allows_open_time, false) then coalesce(v_space.open_time_rate_php, v_space.overtime_rate_php, 50)
@@ -840,9 +865,9 @@ begin
     'unit_label', v_unit.label,
     'customer_name', v_clean_name,
     'checked_in_at', v_now,
-    'package_name', case when p_package_id is not null then v_pkg.name else null end,
-    'package_duration_minutes', case when p_package_id is not null then v_pkg.duration_minutes else null end,
-    'package_price_php', case when p_package_id is not null then v_pkg.price_php else 0 end,
+    'package_name', v_pkg_name,
+    'package_duration_minutes', v_pkg_duration_minutes,
+    'package_price_php', coalesce(v_pkg_price_php, 0),
     'overtime_rate_php', case
       when p_package_id is not null then coalesce(v_space.overtime_rate_php, 50)
       when coalesce(v_space.allows_open_time, false) then coalesce(v_space.open_time_rate_php, v_space.overtime_rate_php, 50)

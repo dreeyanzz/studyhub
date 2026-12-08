@@ -1,156 +1,246 @@
+-- Rate packages, Open-time and walk-in sessions (#504): `public.space_packages`,
+-- `public.walk_in_sessions`, `hold_unit`'s `p_package_id`, `check_in_walk_in` and
+-- `host_occupied_sessions`.
+--
+-- Seed accounts and Spaces (supabase/seed.sql):
+--   admin   a0000000-0000-4000-8000-000000000001
+--   host    b0000000-0000-4000-8000-000000000001  Kapihan Study Hall (e...01, verified),
+--                                                 Kapihan Night Desk (e...02, pending)
+--   host2   b0000000-0000-4000-8000-000000000002  Sulok (e...03, verified, open 24 hours)
+--   seeker  c0000000-0000-4000-8000-000000000001
+-- Units: Kapihan S7 f...07, S8 f...08 (walk-ins); Sulok U3 f...19 (holds; 24 hours, so
+-- the test passes at any time of day).
+
 begin;
+create extension if not exists pgtap with schema extensions;
+select plan(20);
 
-select plan(10);
+-- ---------------------------------------------------------------------------
+-- Packages: the owning Host writes, everyone reads a Verified Space's
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub": "b0000000-0000-4000-8000-000000000001", "role": "authenticated"}';
 
--- Test accounts from seed.sql:
--- host@example.test owns Kapihan Study Hall (verified) and Kapihan Night Desk (pending)
--- seeker@example.test is a Seeker
--- admin@example.test is an Administrator
-
--- 1. Owning Host can insert a package for their own Space
-select tests.authenticate_as('host@example.test');
-
-with host_space as (
-  select id from public.spaces where status = 'verified' limit 1
-)
-insert into public.space_packages (space_id, category, name, duration_minutes, price_php, subtitle, position)
-select id, 'Standard Desk', 'Half Day', 240, 180, '4-hour access, anytime', 0
-from host_space;
-
-select is(
-  (select count(*)::integer from public.space_packages where name = 'Half Day'),
-  1,
-  'owning Host can insert a package for their Space'
+select lives_ok(
+  $$
+    insert into public.space_packages
+      (id, space_id, category, name, duration_minutes, price_php, subtitle, position)
+    values
+      ('18000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000001',
+       'Standard Desk', 'Half Day', 240, 180, '4-hour access, anytime', 0),
+      ('18000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000002',
+       'Standard Desk', 'Pending Pkg', 60, 50, null, 0)
+  $$,
+  'the owning Host adds packages to their Verified and Pending Spaces'
 );
 
--- 2. Seeker can read packages of a Verified Space
-select tests.authenticate_as('seeker@example.test');
-
-select is(
-  (select count(*)::integer from public.space_packages where name = 'Half Day'),
-  1,
-  'Seeker can read packages of a Verified Space'
+select lives_ok(
+  $$
+    update public.spaces
+    set overtime_rate_php = 70
+    where id = 'e0000000-0000-4000-8000-000000000001'
+  $$,
+  'the owning Host may set their Space''s overtime rate (column grant)'
 );
 
--- 3. Negative RLS: Seeker cannot insert a package
+set local request.jwt.claims =
+  '{"sub": "b0000000-0000-4000-8000-000000000002", "role": "authenticated"}';
+
 select throws_ok(
   $$
     insert into public.space_packages (space_id, category, name, duration_minutes, price_php)
-    select id, 'Standard Desk', 'Illegal', 60, 50 from public.spaces where status = 'verified' limit 1
+    values ('e0000000-0000-4000-8000-000000000001', 'Standard Desk', 'Stolen', 60, 1)
   $$,
   '42501',
   null,
-  'Seeker cannot insert space_packages'
+  'another Host cannot add a package to someone else''s Space'
 );
 
--- 4. Negative RLS: Seeker gets 0 rows for Pending Space packages
-select tests.authenticate_as('host@example.test');
-insert into public.space_packages (space_id, category, name, duration_minutes, price_php)
-select id, 'Standard Desk', 'Pending Pkg', 60, 50 from public.spaces where status = 'pending' limit 1;
+update public.space_packages set price_php = 1
+where id = '18000000-0000-4000-8000-000000000001';
 
-select tests.authenticate_as('seeker@example.test');
+set local role postgres;
 select is(
-  (select count(*)::integer from public.space_packages where name = 'Pending Pkg'),
-  0,
-  'Seeker sees 0 packages for a Pending Space'
+  (select price_php from public.space_packages
+   where id = '18000000-0000-4000-8000-000000000001'),
+  180,
+  'another Host''s update to a package changes nothing'
 );
 
--- 5. Negative RLS: Seeker gets 0 rows from host_occupied_sessions
-select is(
-  (
-    select count(*)::integer
-    from public.host_occupied_sessions(
-      (select id from public.spaces where status = 'verified' limit 1)
-    )
-  ),
-  0,
-  'non-owner gets 0 rows from host_occupied_sessions'
-);
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub": "c0000000-0000-4000-8000-000000000001", "role": "authenticated"}';
 
--- 6. Admin can read Pending Space packages
-select tests.authenticate_as('admin@example.test');
 select is(
-  (select count(*)::integer from public.space_packages where name = 'Pending Pkg'),
+  (select count(*)::integer from public.space_packages
+   where id = '18000000-0000-4000-8000-000000000001'),
   1,
-  'Administrator can read Pending Space packages for inspection'
+  'a Seeker reads the packages of a Verified Space'
 );
 
--- 7. Owning Host can check in a walk-in customer on an available unit and see it in host_occupied_sessions
-select tests.authenticate_as('host@example.test');
-do $$
-declare
-  v_unit_id uuid;
-  v_pkg_id uuid;
-  v_res jsonb;
-begin
-  select u.id into v_unit_id
-  from public.units u
-  join public.spaces s on s.id = u.space_id
-  where s.status = 'verified' and u.host_state = 'available'
-  limit 1;
-
-  select id into v_pkg_id from public.space_packages where name = 'Half Day' limit 1;
-
-  v_res := public.check_in_walk_in(v_unit_id, 'Juan Dela Cruz', v_pkg_id, 'Student ID');
-  if (v_res->>'customer_name') != 'Juan Dela Cruz' then
-    raise exception 'unexpected walk-in customer name';
-  end if;
-end $$;
-
 select is(
-  (
-    select count(*)::integer
-    from public.host_occupied_sessions(
-      (select id from public.spaces where status = 'verified' limit 1)
-    )
-    where source = 'walk_in' and customer_name = 'Juan Dela Cruz'
-  ),
-  1,
-  'owning Host sees active walk-in session in host_occupied_sessions'
-);
-
--- 8. Negative RLS: Seeker sees 0 rows in walk_in_sessions and cannot check in a walk-in
-select tests.authenticate_as('seeker@example.test');
-select is(
-  (select count(*)::integer from public.walk_in_sessions),
+  (select count(*)::integer from public.space_packages
+   where id = '18000000-0000-4000-8000-000000000002'),
   0,
-  'Seeker sees 0 rows in walk_in_sessions'
+  'a Seeker sees no packages of a Pending Space'
+);
+
+select throws_ok(
+  $$
+    insert into public.space_packages (space_id, category, name, duration_minutes, price_php)
+    values ('e0000000-0000-4000-8000-000000000001', 'Standard Desk', 'Illegal', 60, 50)
+  $$,
+  '42501',
+  null,
+  'a Seeker cannot add a package'
+);
+
+select is(
+  (select count(*)::integer
+   from public.host_occupied_sessions('e0000000-0000-4000-8000-000000000001')),
+  0,
+  'a Seeker gets no rows from host_occupied_sessions'
+);
+
+set local request.jwt.claims =
+  '{"sub": "a0000000-0000-4000-8000-000000000001", "role": "authenticated"}';
+
+select is(
+  (select count(*)::integer from public.space_packages
+   where id = '18000000-0000-4000-8000-000000000002'),
+  1,
+  'an Administrator reads a Pending Space''s packages for inspection'
+);
+
+-- ---------------------------------------------------------------------------
+-- Walk-in sessions (Kapihan has a package and, so far, no Open-time)
+-- ---------------------------------------------------------------------------
+set local request.jwt.claims =
+  '{"sub": "b0000000-0000-4000-8000-000000000001", "role": "authenticated"}';
+
+select is(
+  public.check_in_walk_in(
+    'f0000000-0000-4000-8000-000000000007', 'Juan Dela Cruz',
+    '18000000-0000-4000-8000-000000000001', 'Student ID'
+  ) ->> 'package_name',
+  'Half Day',
+  'the owning Host checks a walk-in into S7 on a package'
+);
+
+select is(
+  (select count(*)::integer
+   from public.host_occupied_sessions('e0000000-0000-4000-8000-000000000001')
+   where source = 'walk_in' and customer_name = 'Juan Dela Cruz'),
+  1,
+  'the owning Host sees the walk-in in host_occupied_sessions'
 );
 
 select throws_ok(
   $$
     select public.check_in_walk_in(
-      (select id from public.units limit 1),
-      'Unauthorized Visitor',
-      null,
-      null
-    )
-  $$,
-  '42501',
-  null,
-  'Seeker cannot call check_in_walk_in'
-);
-
--- 10. Opt-in Open-time guard: Host cannot check in with null package when packages exist and allows_open_time = false
-select tests.authenticate_as('host@example.test');
-select throws_ok(
-  $$
-    select public.check_in_walk_in(
-      (
-        select u.id
-        from public.units u
-        join public.spaces s on s.id = u.space_id
-        where s.status = 'verified' and u.host_state = 'available'
-        limit 1
-      ),
-      'Walk-In Without Package',
-      null,
-      null
+      'f0000000-0000-4000-8000-000000000008', 'Walk-In Without Package', null, null
     )
   $$,
   'P0001',
   'invalid_package',
-  'check_in_walk_in rejects null package when Space has packages and allows_open_time is false'
+  'a walk-in needs a package when the Space has packages and no Open-time'
+);
+
+select throws_ok(
+  $$
+    insert into public.walk_in_sessions
+      (space_id, unit_id, unit_label, customer_name, status, checked_in_at)
+    values ('e0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000008',
+            'S8', 'Direct insert', 'active', now())
+  $$,
+  '42501',
+  null,
+  'even the owning Host cannot write walk_in_sessions directly'
+);
+
+update public.spaces
+set allows_open_time = true, open_time_rate_php = 60
+where id = 'e0000000-0000-4000-8000-000000000001';
+
+select is(
+  (public.check_in_walk_in(
+    'f0000000-0000-4000-8000-000000000008', 'Open-time Guest', null, null
+  ) ->> 'overtime_rate_php')::integer,
+  60,
+  'with Open-time on, a walk-in without a package checks in at the Open-time rate'
+);
+
+set local request.jwt.claims =
+  '{"sub": "b0000000-0000-4000-8000-000000000002", "role": "authenticated"}';
+
+select is(
+  (select count(*)::integer from public.walk_in_sessions),
+  0,
+  'another Host sees no walk-in sessions of someone else''s Space'
+);
+
+set local request.jwt.claims =
+  '{"sub": "c0000000-0000-4000-8000-000000000001", "role": "authenticated"}';
+
+select is(
+  (select count(*)::integer from public.walk_in_sessions),
+  0,
+  'a Seeker sees no walk-in sessions'
+);
+
+select throws_ok(
+  $$
+    select public.check_in_walk_in(
+      'f0000000-0000-4000-8000-000000000008', 'Unauthorized Visitor', null, null
+    )
+  $$,
+  '42501',
+  null,
+  'a Seeker cannot check a walk-in in'
+);
+
+-- ---------------------------------------------------------------------------
+-- Holds on a Space with packages (Sulok, 24 hours)
+-- ---------------------------------------------------------------------------
+set local request.jwt.claims =
+  '{"sub": "b0000000-0000-4000-8000-000000000002", "role": "authenticated"}';
+
+insert into public.space_packages
+  (id, space_id, category, name, duration_minutes, price_php, position)
+values
+  ('18000000-0000-4000-8000-000000000003', 'e0000000-0000-4000-8000-000000000003',
+   'Standard Desk', 'Two Hours', 120, 90, 0);
+
+set local request.jwt.claims =
+  '{"sub": "c0000000-0000-4000-8000-000000000001", "role": "authenticated"}';
+
+select throws_ok(
+  $$ select * from public.hold_unit('f0000000-0000-4000-8000-000000000019', 30) $$,
+  'P0001',
+  'invalid_package',
+  'a hold needs a package when the Space has packages and no Open-time'
+);
+
+select is(
+  (select m.package_name
+   from public.hold_unit(
+     'f0000000-0000-4000-8000-000000000019', 30, '18000000-0000-4000-8000-000000000003'
+   ) h
+   cross join lateral public.my_reservation(h.reservation_id) m),
+  'Two Hours',
+  'a hold on a package copies the package onto the reservation (read by my_reservation)'
+);
+
+set local role postgres;
+select is(
+  (select p.fee_amount
+   from public.payments p
+   join public.reservations r on r.id = p.reservation_id
+   where r.unit_id = 'f0000000-0000-4000-8000-000000000019'
+     and r.status = 'pending_payment'),
+  9000,
+  'the hold''s payment is the package price in centavos'
 );
 
 select * from finish();

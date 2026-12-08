@@ -119,8 +119,8 @@ export async function checkInWalkInAction(
   const { data, error } = await supabase.rpc('check_in_walk_in', {
     p_unit_id: unitId,
     p_customer_name: customerName,
-    p_package_id: packageId ?? null,
-    p_notes: notes ?? null,
+    p_package_id: packageId ?? undefined,
+    p_notes: notes ?? undefined,
   })
 
   if (error) {

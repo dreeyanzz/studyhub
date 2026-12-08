@@ -235,6 +235,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "reservations_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "space_packages"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "reservations_seeker_id_fkey"
             columns: ["seeker_id"]
             isOneToOne: false
@@ -768,6 +775,88 @@ export type Database = {
           },
         ]
       }
+      walk_in_sessions: {
+        Row: {
+          checked_in_at: string
+          checked_out_at: string | null
+          created_at: string
+          customer_name: string
+          id: string
+          notes: string | null
+          overtime_fee_php: number
+          overtime_minutes: number
+          overtime_rate_php: number
+          package_duration_minutes: number | null
+          package_id: string | null
+          package_name: string | null
+          package_price_php: number
+          space_id: string
+          status: string
+          unit_id: string
+          unit_label: string
+        }
+        Insert: {
+          checked_in_at?: string
+          checked_out_at?: string | null
+          created_at?: string
+          customer_name: string
+          id?: string
+          notes?: string | null
+          overtime_fee_php?: number
+          overtime_minutes?: number
+          overtime_rate_php?: number
+          package_duration_minutes?: number | null
+          package_id?: string | null
+          package_name?: string | null
+          package_price_php?: number
+          space_id: string
+          status?: string
+          unit_id: string
+          unit_label: string
+        }
+        Update: {
+          checked_in_at?: string
+          checked_out_at?: string | null
+          created_at?: string
+          customer_name?: string
+          id?: string
+          notes?: string | null
+          overtime_fee_php?: number
+          overtime_minutes?: number
+          overtime_rate_php?: number
+          package_duration_minutes?: number | null
+          package_id?: string | null
+          package_name?: string | null
+          package_price_php?: number
+          space_id?: string
+          status?: string
+          unit_id?: string
+          unit_label?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "walk_in_sessions_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "space_packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "walk_in_sessions_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "walk_in_sessions_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       zones: {
         Row: {
           created_at: string
@@ -880,7 +969,17 @@ export type Database = {
         Returns: undefined
       }
       check_in: { Args: { p_space_id: string; p_token: string }; Returns: Json }
+      check_in_walk_in: {
+        Args: {
+          p_customer_name: string
+          p_notes?: string
+          p_package_id?: string
+          p_unit_id: string
+        }
+        Returns: Json
+      }
       check_out: { Args: { p_reservation_id: string }; Returns: Json }
+      check_out_walk_in: { Args: { p_session_id: string }; Returns: Json }
       complete_oauth_role: {
         Args: {
           p_full_name: string
@@ -930,7 +1029,7 @@ export type Database = {
       }
       hold_unit: {
         Args: {
-          p_package_id?: string | null
+          p_package_id?: string
           p_unit_id: string
           p_wait_window_minutes: number
         }
@@ -945,30 +1044,17 @@ export type Database = {
         Args: { p_space_id: string }
         Returns: {
           checked_in_at: string
-          customer_name: string | null
-          notes: string | null
+          customer_name: string
+          notes: string
           overtime_rate_php: number
-          package_duration_minutes: number | null
-          package_name: string | null
-          package_price_php: number | null
-          reservation_id: string | null
+          package_duration_minutes: number
+          package_name: string
+          package_price_php: number
+          reservation_id: string
           session_id: string
           source: string
           unit_id: string
         }[]
-      }
-      check_in_walk_in: {
-        Args: {
-          p_customer_name: string
-          p_notes?: string | null
-          p_package_id?: string | null
-          p_unit_id: string
-        }
-        Returns: Json
-      }
-      check_out_walk_in: {
-        Args: { p_session_id: string }
-        Returns: Json
       }
       moderate_review: {
         Args: {
