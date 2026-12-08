@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
+  ChevronDown,
+  ChevronsLeft,
+  ChevronsRight,
   CreditCard,
   LayoutDashboard,
   LogOut,
   MapPin,
   MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
   Shield,
   ShieldCheck,
 } from 'lucide-react'
@@ -21,7 +22,6 @@ import {
   NotificationBell,
   type PortalNotificationItem,
 } from '@/components/notifications/notification-bell'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -71,7 +71,7 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
   return (
     <aside
       className={cn(
-        'sticky top-0 z-30 hidden h-screen shrink-0 flex-col justify-between overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,padding] duration-200 ease-in-out motion-reduce:transition-none lg:flex',
+        'wq-ad-sidebar sticky top-0 z-30 hidden h-screen shrink-0 flex-col justify-between overflow-y-auto border-r border-white/10 bg-[#102b20] text-[#f8f9f3] transition-[width,padding] duration-200 ease-in-out motion-reduce:transition-none lg:flex',
         isCollapsed ? 'w-20 p-3' : 'w-72 p-5',
       )}
     >
@@ -79,7 +79,7 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
         {/* Brand & Identity + Persistent Collapse Toggle (keeps focus on toggle) */}
         <div
           className={cn(
-            'flex items-center border-b border-sidebar-border pb-4',
+            'flex items-center border-b border-white/10 pb-4',
             isCollapsed ? 'flex-col gap-2.5' : 'justify-between gap-2',
           )}
         >
@@ -88,47 +88,45 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
             aria-label={isCollapsed ? 'Worq Administrator home' : undefined}
             title={isCollapsed ? 'Worq Administrator home' : undefined}
             className={cn(
-              'flex min-h-12 min-w-12 items-center rounded-xl transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none',
+              'flex min-h-[48px] min-w-[48px] items-center rounded-[10px] transition-colors hover:bg-white/8',
               isCollapsed ? 'justify-center p-1' : 'gap-2.5 px-1.5 py-1',
             )}
           >
             <div
               aria-hidden="true"
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-background shadow-2xs"
+              className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-white/15 bg-[#f8f9f3]"
             >
-              <WorqMark className="size-8" />
+              <WorqMark className="size-6.5" />
             </div>
             {!isCollapsed && (
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5 font-heading text-xl font-bold tracking-[-0.03em] text-white">
+              <div className="min-w-0 space-y-0.5">
+                <div className="font-heading text-[19px] leading-none font-semibold tracking-[-0.02em] text-[#f8f9f3]">
                   Worq
-                  <Badge
-                    variant="secondary"
-                    className="rounded-full bg-brass px-2.5 py-0.5 text-[10px] font-bold text-brass-foreground uppercase"
-                  >
-                    Administrator
-                  </Badge>
                 </div>
-                <p className="text-xs text-white/70">Administrator Console</p>
+                <p className="truncate text-[11px] leading-tight font-medium text-[#e7cb83]/90">
+                  Administrator Console
+                </p>
               </div>
             )}
           </Link>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             onClick={() => setIsCollapsed((prev) => !prev)}
-            className="min-h-[48px] min-w-[48px] shrink-0 rounded-xl border border-white/15 bg-white/8 text-white shadow-2xs transition-all duration-200 hover:border-brass/60 hover:bg-white/15 hover:text-white active:scale-95"
+            className="group min-h-[48px] min-w-[48px] shrink-0 rounded-full p-0 text-[#f8f9f3]/55 hover:bg-transparent hover:text-[#e7cb83]"
             title={isCollapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
             aria-label={
               isCollapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'
             }
           >
-            {isCollapsed ? (
-              <PanelLeftOpen className="size-4.5" aria-hidden="true" />
-            ) : (
-              <PanelLeftClose className="size-4" aria-hidden="true" />
-            )}
+            <span className="flex size-7 items-center justify-center rounded-full transition-colors duration-150 group-hover:bg-white/10">
+              {isCollapsed ? (
+                <ChevronsRight className="size-4" aria-hidden="true" />
+              ) : (
+                <ChevronsLeft className="size-4" aria-hidden="true" />
+              )}
+            </span>
           </Button>
         </div>
 
@@ -138,17 +136,18 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
             <NotificationBell items={notifications} portalKey="admin" align="left" />
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/12 bg-white/6 px-3 py-1.5">
-            <span className="text-xs font-medium text-white/80">
-              Alerts &amp; Updates
-            </span>
-            <NotificationBell items={notifications} portalKey="admin" align="left" />
-          </div>
+          <NotificationBell
+            items={notifications}
+            portalKey="admin"
+            align="left"
+            layout="row"
+            rowLabel="Alerts & Updates"
+          />
         )}
         {/* Navigation Sections */}
-        <nav aria-label="Administrator navigation" className="space-y-1.5">
+        <nav aria-label="Administrator navigation" className="space-y-1">
           {!isCollapsed && (
-            <p className="mb-2 px-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-brass uppercase">
+            <p className="mb-2 px-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#e7cb83] uppercase">
               Management Portals
             </p>
           )}
@@ -157,13 +156,13 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
           <Link
             href="/admin"
             className={cn(
-              'flex items-center rounded-xl transition-all duration-200',
+              'flex items-center rounded-[10px] transition-colors duration-150',
               isCollapsed
                 ? 'size-12 justify-center'
-                : 'min-h-[48px] justify-between px-3 py-2.5 text-xs font-semibold',
+                : 'min-h-[48px] justify-between px-3 py-2.5 text-[13px] font-medium',
               isDashboard
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-xs'
-                : 'text-white/85 hover:bg-sidebar-accent hover:text-white',
+                ? 'bg-[#e7cb83] font-semibold text-[#173c2d]'
+                : 'text-[#f8f9f3]/82 hover:bg-white/8 hover:text-[#f8f9f3]',
             )}
             title={isCollapsed ? 'Dashboard' : undefined}
             aria-label={isCollapsed ? 'Dashboard' : undefined}
@@ -182,13 +181,13 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
           <Link
             href="/admin/verification"
             className={cn(
-              'flex items-center rounded-xl transition-all duration-200',
+              'flex items-center rounded-[10px] transition-colors duration-150',
               isCollapsed
                 ? 'size-12 justify-center'
-                : 'min-h-[48px] justify-between px-3 py-2.5 text-xs font-semibold',
+                : 'min-h-[48px] justify-between px-3 py-2.5 text-[13px] font-medium',
               isVerification
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-xs'
-                : 'text-white/85 hover:bg-sidebar-accent hover:text-white',
+                ? 'bg-[#e7cb83] font-semibold text-[#173c2d]'
+                : 'text-[#f8f9f3]/82 hover:bg-white/8 hover:text-[#f8f9f3]',
             )}
             title={
               isCollapsed ? `Space Verification (${pendingCount} pending)` : undefined
@@ -209,8 +208,8 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
                   className={cn(
                     'absolute -top-1.5 -right-2 flex min-h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 font-mono text-[11px] leading-none font-bold shadow-2xs',
                     isVerification
-                      ? 'bg-sidebar text-brass ring-2 ring-brass'
-                      : 'bg-brass text-brass-foreground',
+                      ? 'bg-[#102b20] text-[#e7cb83] ring-2 ring-[#e7cb83]'
+                      : 'bg-[#e7cb83] text-[#173c2d]',
                   )}
                 >
                   {pendingCount}
@@ -222,8 +221,8 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
                 className={cn(
                   'rounded-full px-2 py-0.5 font-mono text-xs font-bold tabular-nums',
                   isVerification
-                    ? 'bg-sidebar-primary-foreground/15 text-sidebar-primary-foreground'
-                    : 'bg-white/12 text-white',
+                    ? 'bg-[#173c2d]/15 text-[#173c2d]'
+                    : 'bg-white/12 text-[#f8f9f3]',
                 )}
               >
                 {pendingCount}
@@ -235,13 +234,13 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
           <Link
             href="/admin/moderation"
             className={cn(
-              'flex items-center rounded-xl transition-all duration-200',
+              'flex items-center rounded-[10px] transition-colors duration-150',
               isCollapsed
                 ? 'size-12 justify-center'
-                : 'min-h-[48px] justify-between px-3 py-2.5 text-xs font-semibold',
+                : 'min-h-[48px] justify-between px-3 py-2.5 text-[13px] font-medium',
               isModeration
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-xs'
-                : 'text-white/85 hover:bg-sidebar-accent hover:text-white',
+                ? 'bg-[#e7cb83] font-semibold text-[#173c2d]'
+                : 'text-[#f8f9f3]/82 hover:bg-white/8 hover:text-[#f8f9f3]',
             )}
             title={isCollapsed ? 'Review Moderation' : undefined}
             aria-label={isCollapsed ? 'Review Moderation' : undefined}
@@ -260,13 +259,13 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
           <Link
             href="/admin/payments"
             className={cn(
-              'flex items-center rounded-xl transition-all duration-200',
+              'flex items-center rounded-[10px] transition-colors duration-150',
               isCollapsed
                 ? 'size-12 justify-center'
-                : 'min-h-[48px] justify-between px-3 py-2.5 text-xs font-semibold',
+                : 'min-h-[48px] justify-between px-3 py-2.5 text-[13px] font-medium',
               isPayments
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-xs'
-                : 'text-white/85 hover:bg-sidebar-accent hover:text-white',
+                ? 'bg-[#e7cb83] font-semibold text-[#173c2d]'
+                : 'text-[#f8f9f3]/82 hover:bg-white/8 hover:text-[#f8f9f3]',
             )}
             title={isCollapsed ? 'Payments & Refunds' : undefined}
             aria-label={isCollapsed ? 'Payments & Refunds' : undefined}
@@ -282,59 +281,73 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
           </Link>
         </nav>
 
-        {/* Verification Checklist (Shown when expanded on /admin/verification) */}
+        {/* Verification Checklist (Collapsible on /admin/verification so sidebar never overflows) */}
         {!isCollapsed && isVerification && (
-          <div className="space-y-3 rounded-2xl border border-white/12 bg-white/5 p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white">
-              <Shield className="size-4 text-brass" aria-hidden="true" />
-              <span>Verification Standards</span>
-            </div>
-            <p className="text-xs text-white/75">
-              Verification criteria before public map publish:
-            </p>
+          <details className="group rounded-[12px] border border-white/10 bg-white/5">
+            <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold text-[#f8f9f3] [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-2">
+                <Shield className="size-4 shrink-0 text-[#e7cb83]" aria-hidden="true" />
+                <span>Verification Standards</span>
+              </span>
+              <ChevronDown
+                className="size-4 shrink-0 text-[#f8f9f3]/65 transition-transform duration-150 group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="space-y-2.5 border-t border-white/10 px-3 pt-2.5 pb-3">
+              <p className="text-[11px] leading-relaxed text-[#f8f9f3]/72">
+                Criteria before public map publish:
+              </p>
 
-            <ul className="space-y-2.5 text-xs text-white/90">
-              <li className="flex items-start gap-2.5">
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brass/20 font-mono text-[11px] font-bold text-brass">
-                  1
-                </span>
-                <div>
-                  <strong className="font-semibold text-white">Campus vicinity:</strong>
-                  <p className="text-xs font-normal text-white/75">
-                    Physical location accessible near recognized student hubs.
-                  </p>
-                </div>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brass/20 font-mono text-[11px] font-bold text-brass">
-                  2
-                </span>
-                <div>
-                  <strong className="font-semibold text-white">Operating hours:</strong>
-                  <p className="text-xs font-normal text-white/75">
-                    Valid daily schedule &amp; operating times.
-                  </p>
-                </div>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brass/20 font-mono text-[11px] font-bold text-brass">
-                  3
-                </span>
-                <div>
-                  <strong className="font-semibold text-white">Space profile:</strong>
-                  <p className="text-xs font-normal text-white/75">
-                    Legitimate Space name, address, and host details.
-                  </p>
-                </div>
-              </li>
-            </ul>
-          </div>
+              <ul className="space-y-2 text-[11px] text-[#f8f9f3]/90">
+                <li className="flex items-start gap-2">
+                  <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-[#e7cb83]/18 font-mono text-[10px] font-bold text-[#e7cb83]">
+                    1
+                  </span>
+                  <div>
+                    <strong className="font-semibold text-[#f8f9f3]">
+                      Campus vicinity:
+                    </strong>{' '}
+                    <span className="text-[#f8f9f3]/72">
+                      Accessible near recognized student hubs.
+                    </span>
+                  </div>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-[#e7cb83]/18 font-mono text-[10px] font-bold text-[#e7cb83]">
+                    2
+                  </span>
+                  <div>
+                    <strong className="font-semibold text-[#f8f9f3]">
+                      Operating hours:
+                    </strong>{' '}
+                    <span className="text-[#f8f9f3]/72">
+                      Valid daily schedule &amp; times.
+                    </span>
+                  </div>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-[#e7cb83]/18 font-mono text-[10px] font-bold text-[#e7cb83]">
+                    3
+                  </span>
+                  <div>
+                    <strong className="font-semibold text-[#f8f9f3]">
+                      Space profile:
+                    </strong>{' '}
+                    <span className="text-[#f8f9f3]/72">
+                      Legitimate name, address, and Host details.
+                    </span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </details>
         )}
 
         {/* Shortcuts */}
         <div className="space-y-1 pt-1">
           {!isCollapsed && (
-            <p className="mb-1 px-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-brass uppercase">
+            <p className="mb-1.5 px-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#e7cb83] uppercase">
               Shortcuts
             </p>
           )}
@@ -342,10 +355,10 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
             href="/admin/map"
             aria-current={isMap ? 'page' : undefined}
             className={cn(
-              'flex items-center rounded-xl text-xs font-semibold transition',
+              'flex items-center rounded-[10px] text-[13px] font-medium transition-colors duration-150',
               isMap
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-xs'
-                : 'text-white/85 hover:bg-sidebar-accent hover:text-white',
+                ? 'bg-[#e7cb83] font-semibold text-[#173c2d]'
+                : 'text-[#f8f9f3]/82 hover:bg-white/8 hover:text-[#f8f9f3]',
               isCollapsed
                 ? 'size-12 justify-center'
                 : 'min-h-[48px] justify-between px-3 py-2',
@@ -353,11 +366,11 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
             title="View Discovery Map"
             aria-label="View Discovery Map"
           >
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-2.5">
               <MapPin
                 className={cn(
-                  isMap ? 'text-sidebar-primary-foreground' : 'text-brass',
-                  isCollapsed ? 'size-5' : 'size-3.5',
+                  isMap ? 'text-[#173c2d]' : 'text-[#e7cb83]',
+                  isCollapsed ? 'size-5' : 'size-4',
                 )}
                 aria-hidden="true"
               />
@@ -368,11 +381,11 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
       </div>
 
       {/* Log Out Footer */}
-      <div className="border-t border-sidebar-border pt-3">
+      <div className="border-t border-white/10 pt-3">
         <LogoutButton
           variant="outline"
           className={cn(
-            'rounded-xl border-white/20 bg-white/6 text-xs font-semibold text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]',
+            'rounded-[10px] border-white/16 bg-white/5 text-xs font-semibold text-[#f8f9f3] hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]',
             isCollapsed
               ? 'size-12 justify-center p-0'
               : 'min-h-[48px] w-full justify-center gap-2',

@@ -48,10 +48,10 @@ const TIMESTAMP_LABELS = {
 } as const
 
 const STATUS_BADGE_CLASS = {
-  pending: 'border-amber-300/80 bg-amber-100/90 text-amber-950',
-  verified: 'border-emerald-300/80 bg-emerald-100/90 text-emerald-950',
-  rejected: 'border-destructive/30 bg-destructive/10 text-destructive',
-  taken_down: 'border-destructive/30 bg-destructive/10 text-destructive',
+  pending: 'wq-ad-badge-pending',
+  verified: 'wq-ad-badge-ok',
+  rejected: 'wq-ad-badge-err',
+  taken_down: 'wq-ad-badge-err',
 } as const
 
 /**
@@ -121,7 +121,7 @@ export function SpaceInspectionDialog({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.9 }}
-              className="relative z-10 flex h-dvh w-full max-w-3xl flex-col border-l border-border/90 bg-card text-foreground shadow-2xl"
+              className="relative z-10 flex h-dvh w-full max-w-3xl flex-col border-l border-[rgba(23,60,45,0.16)] bg-[#ffffff] text-[#173c2d] shadow-2xl"
             >
               <SpaceInspectionDossier
                 key={space.id}
@@ -216,7 +216,7 @@ function SpaceInspectionDossier({
   return (
     <>
       {/* Sticky Drawer Header */}
-      <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border/80 bg-gradient-to-r from-surface-subtle/95 via-card to-card px-5 py-4 sm:px-7 sm:py-5">
+      <header className="flex shrink-0 items-start justify-between gap-4 border-b border-[rgba(23,60,45,0.12)] bg-[#f8f9f3] px-5 py-4 sm:px-7 sm:py-5">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge
@@ -242,7 +242,7 @@ function SpaceInspectionDossier({
 
           <h2
             id={titleId}
-            className="font-heading text-2xl font-bold tracking-tight wrap-anywhere text-foreground"
+            className="font-heading text-2xl font-semibold tracking-[-0.02em] wrap-anywhere text-[#173c2d]"
           >
             {space.name}
           </h2>
@@ -381,32 +381,32 @@ function SpaceInspectionDossier({
 
         {/* Key Metadata Grid */}
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/55 p-3.5 shadow-2xs">
-            <dt className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-emerald-950/75 uppercase">
-              <User className="size-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+          <div className="rounded-[14px] border border-[#215c3f]/20 bg-[#eff4e8] p-3.5">
+            <dt className="flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-wider text-[#3c4d41] uppercase">
+              <User className="size-3.5 shrink-0 text-[#215c3f]" aria-hidden="true" />
               <span>Host</span>
             </dt>
-            <dd className="mt-1 text-sm font-semibold wrap-anywhere text-foreground">
+            <dd className="mt-1 text-sm font-semibold wrap-anywhere text-[#173c2d]">
               {hostDisplay}
             </dd>
           </div>
 
-          <div className="rounded-2xl border border-amber-200/80 bg-amber-50/55 p-3.5 shadow-2xs">
-            <dt className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-amber-950/75 uppercase">
-              <Clock className="size-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+          <div className="rounded-[14px] border border-[#b79248]/30 bg-[#faf3de]/80 p-3.5">
+            <dt className="flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-wider text-[#45360b]/80 uppercase">
+              <Clock className="size-3.5 shrink-0 text-[#b79248]" aria-hidden="true" />
               <span>Daily hours</span>
             </dt>
-            <dd className="mt-1 text-sm font-semibold wrap-anywhere text-foreground">
+            <dd className="mt-1 text-sm font-semibold wrap-anywhere text-[#173c2d]">
               {formatOpeningHours(space.opens_at, space.closes_at)}
             </dd>
           </div>
 
-          <div className="rounded-2xl border border-border/80 bg-surface-subtle/75 p-3.5 shadow-2xs">
-            <dt className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-              <Calendar className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <div className="rounded-[14px] border border-[rgba(23,60,45,0.13)] bg-[#f8f9f3] p-3.5">
+            <dt className="flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-wider text-[#3c4d41] uppercase">
+              <Calendar className="size-3.5 shrink-0 text-[#215c3f]" aria-hidden="true" />
               <span>{TIMESTAMP_LABELS[space.status]}</span>
             </dt>
-            <dd className="mt-1 text-sm font-semibold wrap-anywhere text-foreground">
+            <dd className="mt-1 text-sm font-semibold wrap-anywhere text-[#173c2d]">
               <time dateTime={space.status_changed_at}>
                 {formatDateTime(space.status_changed_at)}
               </time>
@@ -469,7 +469,7 @@ function SpaceInspectionDossier({
       </div>
 
       {/* Sticky Footer with Sole Decision Controls */}
-      <footer className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border/80 bg-muted/25 px-5 py-4 sm:px-6">
+      <footer className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-[rgba(23,60,45,0.12)] bg-[#f8f9f3] px-5 py-4 sm:px-6">
         {space.status === 'pending' ? (
           <>
             <Button
@@ -478,7 +478,7 @@ function SpaceInspectionDossier({
               disabled={stale || isApproving}
               onClick={() => void handleReject()}
               data-testid={`drawer-reject-${space.id}`}
-              className="h-auto min-h-12 w-full min-w-12 gap-2 rounded-full border-destructive/40 bg-destructive/5 px-6 py-2.5 text-sm font-semibold whitespace-normal text-destructive hover:border-destructive hover:bg-destructive/15 hover:text-destructive sm:w-auto"
+              className="h-auto min-h-[48px] w-full min-w-[48px] gap-2 rounded-[10px] border-[rgba(173,41,41,0.42)] bg-[#fdf3f2] px-5 py-2.5 text-sm font-semibold whitespace-normal text-[#7a1a12] hover:border-[#ad2929] hover:bg-[#fae4e2] hover:text-[#7a1a12] sm:w-auto"
             >
               <XCircle className="size-4 shrink-0" aria-hidden="true" />
               <span>Reject</span>
@@ -491,7 +491,7 @@ function SpaceInspectionDossier({
               aria-busy={isApproving || undefined}
               onClick={() => void handleApprove()}
               data-testid={`drawer-approve-${space.id}`}
-              className="h-auto min-h-12 w-full min-w-12 gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold whitespace-normal text-primary-foreground shadow-sm hover:bg-primary/90 sm:w-auto"
+              className="h-auto min-h-[48px] w-full min-w-[48px] gap-2 rounded-[10px] bg-[#215c3f] px-5 py-2.5 text-sm font-semibold whitespace-normal text-[#f8f9f3] shadow-none hover:bg-[#184730] sm:w-auto"
             >
               <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
               <span>{isApproving ? 'Approving...' : 'Approve'}</span>
@@ -507,7 +507,7 @@ function SpaceInspectionDossier({
             disabled={stale}
             onClick={() => void handleSecondaryAction('take_down')}
             data-testid={`drawer-take-down-${space.id}`}
-            className="h-auto min-h-12 w-full min-w-12 gap-2 rounded-full border-destructive/40 bg-destructive/5 px-6 py-2.5 text-sm font-semibold whitespace-normal text-destructive hover:border-destructive hover:bg-destructive/15 hover:text-destructive sm:w-auto"
+            className="h-auto min-h-[48px] w-full min-w-[48px] gap-2 rounded-[10px] border-[rgba(173,41,41,0.42)] bg-[#fdf3f2] px-5 py-2.5 text-sm font-semibold whitespace-normal text-[#7a1a12] hover:border-[#ad2929] hover:bg-[#fae4e2] hover:text-[#7a1a12] sm:w-auto"
           >
             <EyeOff className="size-4 shrink-0" aria-hidden="true" />
             <span>Take down</span>
@@ -522,7 +522,7 @@ function SpaceInspectionDossier({
             disabled={stale}
             onClick={() => void handleSecondaryAction('undo')}
             data-testid={`drawer-undo-${space.id}`}
-            className="h-auto min-h-12 w-full min-w-12 gap-2 rounded-full border-border bg-card px-6 py-2.5 text-sm font-semibold whitespace-normal text-foreground hover:bg-muted sm:w-auto"
+            className="h-auto min-h-[48px] w-full min-w-[48px] gap-2 rounded-[10px] border-[rgba(23,60,45,0.2)] bg-[#ffffff] px-5 py-2.5 text-sm font-semibold whitespace-normal text-[#173c2d] hover:bg-[#eff4e8] sm:w-auto"
           >
             <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
             <span>Undo</span>
@@ -537,7 +537,7 @@ function SpaceInspectionDossier({
             disabled={stale}
             onClick={() => void handleSecondaryAction('put_back')}
             data-testid={`drawer-put-back-${space.id}`}
-            className="h-auto min-h-12 w-full min-w-12 gap-2 rounded-full border-border bg-card px-6 py-2.5 text-sm font-semibold whitespace-normal text-foreground hover:bg-muted sm:w-auto"
+            className="h-auto min-h-[48px] w-full min-w-[48px] gap-2 rounded-[10px] border-[rgba(23,60,45,0.2)] bg-[#ffffff] px-5 py-2.5 text-sm font-semibold whitespace-normal text-[#173c2d] hover:bg-[#eff4e8] sm:w-auto"
           >
             <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
             <span>Put back</span>

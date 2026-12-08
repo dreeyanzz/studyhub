@@ -1,3 +1,5 @@
+import './admin.css'
+
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
@@ -47,10 +49,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const pendingCount = count ?? 0
 
   return (
-    <div className="flex min-h-screen bg-background bg-[radial-gradient(ellipse_65%_32%_at_15%_0%,rgba(167,212,155,0.2),transparent_65%),radial-gradient(ellipse_55%_30%_at_85%_0%,rgba(231,203,131,0.16),transparent_65%)] text-foreground antialiased">
+    <div className="wq-ad-shell flex min-h-screen antialiased">
       <a
         href="#main-content"
-        className="sr-only z-50 inline-flex min-h-12 min-w-12 items-center rounded-lg bg-primary px-4 font-medium text-primary-foreground outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="sr-only z-50 inline-flex min-h-[48px] min-w-[48px] items-center rounded-[10px] bg-[#215c3f] px-5 font-medium text-[#f8f9f3] outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:ring-3 focus-visible:ring-[#215c3f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f8f9f3]"
       >
         Skip to main content
       </a>
@@ -60,9 +62,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <main
           id="main-content"
           tabIndex={-1}
-          className="w-full flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-8"
+          className="wq-ad-main w-full flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-10 lg:py-9"
         >
-          {children}
+          <div className="wq-ad-wrap">{children}</div>
         </main>
       </div>
     </div>

@@ -92,8 +92,29 @@ describe('buildAdminPlatformAnalytics', () => {
         },
       ],
       3,
+      [
+        { host_state: 'available' },
+        { host_state: 'available' },
+        { host_state: 'reserved' },
+        { host_state: 'occupied' },
+      ],
+      [
+        {
+          id: 'ev-1',
+          space_id: 'sp-1',
+          from_status: 'pending',
+          to_status: 'verified',
+          old_name: 'Old Hall',
+          new_name: 'Kapihan Study Hall',
+          created_at: '2026-11-28T04:00:00.000Z',
+          spaces: { name: 'Kapihan Study Hall' },
+          profiles: { full_name: 'Admin Tester' },
+        },
+      ],
+      '2026-11-28T05:00:00.000Z',
     )
 
+    expect(analytics.generatedAt).toBe('2026-11-28T05:00:00.000Z')
     expect(analytics.users).toMatchObject({
       total: 5,
       seekers: 3,
@@ -112,7 +133,16 @@ describe('buildAdminPlatformAnalytics', () => {
       pending: 1,
       rejected: 1,
       takenDown: 1,
+      verificationRatePct: 40,
       priceTiers: { free: 0, budget: 1, standard: 1, premium: 0 },
+    })
+
+    expect(analytics.inventory).toMatchObject({
+      totalUnits: 4,
+      availableUnits: 2,
+      reservedUnits: 1,
+      occupiedUnits: 1,
+      utilizationPct: 50,
     })
 
     expect(analytics.payments).toMatchObject({
@@ -133,7 +163,21 @@ describe('buildAdminPlatformAnalytics', () => {
       hiddenReviews: 1,
       removedReviews: 1,
       averageRating: 4.5,
+      categoryAverages: {
+        quietness: 4.5,
+        wifiReliability: 4.5,
+        cleanliness: 4.5,
+        comfort: 4.5,
+      },
       openReports: 3,
+    })
+
+    expect(analytics.recentEvents).toHaveLength(1)
+    expect(analytics.recentEvents[0]).toMatchObject({
+      spaceName: 'Kapihan Study Hall',
+      fromStatus: 'pending',
+      toStatus: 'verified',
+      actorName: 'Admin Tester',
     })
   })
 })

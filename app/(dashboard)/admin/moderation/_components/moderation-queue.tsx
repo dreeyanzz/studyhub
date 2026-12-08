@@ -287,26 +287,18 @@ export function ModerationQueue({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
+      <div className="wq-ad-header">
         <div className="space-y-1.5">
-          <p className="inline-block rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-foreground">
-            Administration · Moderation
-          </p>
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="font-heading text-3xl font-bold tracking-[-0.03em] text-foreground outline-none sm:text-4xl"
-          >
+          <p className="wq-ad-eyebrow">Administration · Moderation</p>
+          <h1 ref={headingRef} tabIndex={-1} className="wq-ad-title outline-none">
             Review Moderation
           </h1>
-          <p className="text-sm text-muted-foreground sm:text-base">
-            Review reports and manage hidden reviews.
-          </p>
+          <p className="wq-ad-sub">Review reports and manage hidden reviews.</p>
         </div>
         <Badge
           variant="secondary"
           data-testid="moderation-count"
-          className="rounded-full border border-border bg-card px-4 py-1.5 font-mono text-xs font-semibold text-foreground tabular-nums shadow-2xs"
+          className="rounded-full border border-[rgba(23,60,45,0.15)] bg-[#ffffff] px-4 py-1.5 font-mono text-xs font-semibold text-[#173c2d] tabular-nums shadow-none"
         >
           {queueCountLabel(items.length, hasMore, list)}
         </Badge>
@@ -334,13 +326,13 @@ export function ModerationQueue({
       />
 
       {/* Moderation Guidance Banner */}
-      <div className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-2xs">
-        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs">
+      <div className="flex items-center gap-3 rounded-[14px] border border-[#215c3f]/20 bg-[#eff4e8] px-4 py-3">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-[#215c3f] text-[#f8f9f3]">
           <ShieldCheck className="size-4" aria-hidden="true" />
         </div>
-        <div className="text-sm leading-relaxed text-foreground">
-          <strong className="font-bold text-foreground">Moderation Guide:</strong> Hide or
-          Restore a review, Remove it for good, or Dismiss its reports.
+        <div className="text-sm leading-snug text-[#173c2d]">
+          <strong className="font-semibold text-[#173c2d]">Moderation Guide:</strong> Hide
+          or Restore a review, Remove it for good, or Dismiss its reports.
         </div>
       </div>
 
@@ -374,15 +366,15 @@ export function ModerationQueue({
       {items.length === 0 ? (
         <Card
           data-testid="moderation-empty-state"
-          className="flex min-w-0 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-border/80 bg-surface-subtle/75 p-10 text-center shadow-card"
+          className="flex min-w-0 flex-col items-center justify-center rounded-[20px] border border-dashed border-[rgba(23,60,45,0.22)] bg-[#ffffff] p-10 text-center shadow-none"
         >
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-border/80 bg-card text-primary shadow-2xs">
+          <div className="mb-4 flex size-14 items-center justify-center rounded-[14px] bg-[#eff4e8] text-[#215c3f]">
             <Inbox className="size-7" aria-hidden="true" />
           </div>
-          <h2 className="max-w-full font-heading text-xl font-semibold wrap-anywhere text-foreground">
+          <h2 className="max-w-full font-heading text-xl font-semibold wrap-anywhere text-[#173c2d]">
             {EMPTY_HEADINGS[list]}
           </h2>
-          <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-muted-foreground sm:max-w-md">
+          <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-[#3c4d41] sm:max-w-md">
             {EMPTY_BODIES[list]}
           </p>
         </Card>
@@ -417,25 +409,23 @@ export function ModerationQueue({
               <Card
                 key={item.reviewId}
                 data-testid={`moderation-review-${item.reviewId}`}
-                className="group relative min-w-0 overflow-hidden rounded-3xl border border-border/90 bg-card shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card-hover"
+                className={cn(
+                  'group relative min-w-0 overflow-hidden rounded-[20px] border border-l-[3px] border-[rgba(23,60,45,0.13)] bg-[#ffffff] shadow-[0_1px_2px_rgba(23,60,45,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(23,60,45,0.26)] hover:shadow-[0_10px_26px_-14px_rgba(23,60,45,0.16)] motion-reduce:transition-none',
+                  list === 'reported'
+                    ? 'border-l-[#b79248] hover:border-l-[#b79248]'
+                    : list === 'hidden'
+                      ? 'border-l-[#839185] hover:border-l-[#839185]'
+                      : 'border-l-[#ad2929] hover:border-l-[#ad2929]',
+                )}
               >
-                <CardHeader
-                  className={cn(
-                    'min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-b border-border/70 px-6 py-4',
-                    list === 'reported'
-                      ? 'bg-gradient-to-r from-amber-50/80 via-surface-subtle/60 to-card'
-                      : list === 'hidden'
-                        ? 'bg-gradient-to-r from-amber-100/50 via-surface-subtle/60 to-card'
-                        : 'bg-gradient-to-r from-rose-50/80 via-surface-subtle/60 to-card',
-                  )}
-                >
+                <CardHeader className="min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-b border-[rgba(23,60,45,0.1)] bg-[#f8f9f3]/70 px-6 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
-                      <h2 className="text-base font-semibold wrap-anywhere text-foreground">
+                      <h2 className="font-heading text-lg font-semibold wrap-anywhere text-[#173c2d]">
                         {item.spaceStatus === 'verified' ? (
                           <Link
                             href={`/spaces/${item.spaceId}`}
-                            className="inline-flex min-h-12 min-w-12 items-center text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                            className="inline-flex min-h-[48px] min-w-[48px] items-center text-[#215c3f] underline-offset-4 hover:underline"
                           >
                             {item.spaceName}
                           </Link>
@@ -443,9 +433,9 @@ export function ModerationQueue({
                           <span>{item.spaceName}</span>
                         )}
                       </h2>
-                      <p className="text-sm wrap-anywhere text-muted-foreground">
+                      <p className="text-sm wrap-anywhere text-[#3c4d41]">
                         Reviewer:{' '}
-                        <span className="font-medium text-foreground">
+                        <span className="font-medium text-[#173c2d]">
                           {item.authorFullName}
                         </span>
                       </p>
@@ -455,23 +445,23 @@ export function ModerationQueue({
                       {list === 'reported' && (
                         <span
                           data-testid={`open-report-count-${item.reviewId}`}
-                          className="inline-flex h-auto min-h-6 max-w-full items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold whitespace-normal text-amber-950"
+                          className="wq-ad-badge-pending inline-flex h-auto min-h-6 max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-normal"
                         >
                           <Flag className="size-3 shrink-0" aria-hidden="true" />
                           <span>{openReportsLabel}</span>
                         </span>
                       )}
                       {item.status === 'hidden' && (
-                        <span className="inline-flex h-auto min-h-6 max-w-full items-center rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold whitespace-normal text-amber-950">
+                        <span className="wq-ad-badge-muted inline-flex h-auto min-h-6 max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-normal">
                           Hidden
                         </span>
                       )}
                       {item.status === 'removed' && (
-                        <span className="inline-flex h-auto min-h-6 max-w-full items-center rounded-full border border-destructive/30 bg-destructive/10 px-2.5 py-0.5 text-xs font-semibold whitespace-normal text-destructive">
+                        <span className="wq-ad-badge-err inline-flex h-auto min-h-6 max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-normal">
                           Removed
                         </span>
                       )}
-                      <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground tabular-nums shadow-2xs">
+                      <span className="inline-flex items-center rounded-full bg-[#215c3f] px-3 py-1 font-mono text-xs font-semibold text-[#f8f9f3] tabular-nums">
                         Overall {formatReviewScore(item.overall)} / 5
                       </span>
                     </div>
@@ -511,10 +501,10 @@ export function ModerationQueue({
                     {REVIEW_RATING_CATEGORIES.map((category) => (
                       <div
                         key={category.key}
-                        className="min-w-0 rounded-md border border-border/60 bg-muted/30 px-2.5 py-1.5 break-words"
+                        className="min-w-0 rounded-[12px] border border-[rgba(23,60,45,0.1)] bg-[#f8f9f3] px-3 py-2 break-words"
                       >
-                        <dt className="text-muted-foreground">{category.label}</dt>
-                        <dd className="font-semibold text-foreground">
+                        <dt className="text-[#3c4d41]">{category.label}</dt>
+                        <dd className="font-mono font-semibold text-[#173c2d] tabular-nums">
                           {item[category.key]} / 5
                         </dd>
                       </div>
@@ -525,14 +515,12 @@ export function ModerationQueue({
                   {item.comment ? (
                     <p
                       data-testid={`review-comment-${item.reviewId}`}
-                      className="rounded-lg border border-border/60 bg-muted/20 p-3 text-sm wrap-anywhere whitespace-pre-wrap text-foreground"
+                      className="rounded-[12px] border border-[rgba(23,60,45,0.1)] bg-[#f8f9f3]/70 p-3.5 text-sm wrap-anywhere whitespace-pre-wrap text-[#173c2d]"
                     >
                       {item.comment}
                     </p>
                   ) : (
-                    <p className="text-sm text-muted-foreground italic">
-                      No written comment.
-                    </p>
+                    <p className="text-sm text-[#3c4d41] italic">No written comment.</p>
                   )}
 
                   {/* Reports section */}
@@ -644,7 +632,7 @@ export function ModerationQueue({
                 </CardContent>
 
                 {list !== 'removed' && (
-                  <CardFooter className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-border/40 bg-muted/15 px-6 py-4">
+                  <CardFooter className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-[rgba(23,60,45,0.1)] bg-[#f8f9f3]/70 px-6 py-4">
                     {list === 'reported' && (
                       <>
                         <Button
@@ -654,31 +642,31 @@ export function ModerationQueue({
                           aria-busy={isCardBusy}
                           data-testid={`moderation-dismiss-${item.reviewId}`}
                           onClick={() => openDialog(item, 'dismiss')}
-                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-xl py-2 whitespace-normal"
+                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-full border-[rgba(23,60,45,0.2)] bg-[#ffffff] px-5 py-2 text-xs font-semibold whitespace-normal text-[#173c2d] shadow-none hover:border-[#215c3f] hover:bg-[#eff4e8]"
                         >
                           Dismiss reports
                           <ReviewIdentity item={item} />
                         </Button>
                         <Button
                           type="button"
-                          variant="secondary"
+                          variant="outline"
                           disabled={isPending}
                           aria-busy={isCardBusy}
                           data-testid={`moderation-hide-${item.reviewId}`}
                           onClick={() => openDialog(item, 'hide')}
-                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-xl py-2 whitespace-normal"
+                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-full border-[#b79248]/45 bg-[#faf3de] px-5 py-2 text-xs font-semibold whitespace-normal text-[#45360b] shadow-none hover:border-[#b79248] hover:bg-[#f7ecc9]"
                         >
                           Hide
                           <ReviewIdentity item={item} />
                         </Button>
                         <Button
                           type="button"
-                          variant="destructive"
+                          variant="outline"
                           disabled={isPending}
                           aria-busy={isCardBusy}
                           data-testid={`moderation-remove-${item.reviewId}`}
                           onClick={() => openDialog(item, 'remove')}
-                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-xl py-2 whitespace-normal"
+                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-full border-[rgba(173,41,41,0.42)] bg-[#fdf3f2] px-5 py-2 text-xs font-semibold whitespace-normal text-[#7a1a12] shadow-none hover:border-[#ad2929] hover:bg-[#fae4e2]"
                         >
                           Remove
                           <ReviewIdentity item={item} />
@@ -695,19 +683,19 @@ export function ModerationQueue({
                           aria-busy={isCardBusy}
                           data-testid={`moderation-restore-${item.reviewId}`}
                           onClick={() => openDialog(item, 'restore')}
-                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-xl py-2 whitespace-normal"
+                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-full border-[rgba(23,60,45,0.2)] bg-[#ffffff] px-5 py-2 text-xs font-semibold whitespace-normal text-[#173c2d] shadow-none hover:border-[#215c3f] hover:bg-[#eff4e8]"
                         >
                           Restore
                           <ReviewIdentity item={item} />
                         </Button>
                         <Button
                           type="button"
-                          variant="destructive"
+                          variant="outline"
                           disabled={isPending}
                           aria-busy={isCardBusy}
                           data-testid={`moderation-remove-${item.reviewId}`}
                           onClick={() => openDialog(item, 'remove')}
-                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-xl py-2 whitespace-normal"
+                          className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-full border-[rgba(173,41,41,0.42)] bg-[#fdf3f2] px-5 py-2 text-xs font-semibold whitespace-normal text-[#7a1a12] shadow-none hover:border-[#ad2929] hover:bg-[#fae4e2]"
                         >
                           Remove
                           <ReviewIdentity item={item} />

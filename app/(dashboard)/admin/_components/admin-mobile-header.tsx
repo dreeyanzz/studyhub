@@ -17,7 +17,6 @@ import {
   NotificationBell,
   type PortalNotificationItem,
 } from '@/components/notifications/notification-bell'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 interface AdminMobileHeaderProps {
@@ -42,31 +41,25 @@ export function AdminMobileHeader({
   const isPayments = pathname.startsWith('/admin/payments')
 
   return (
-    <header className="sticky top-0 z-20 border-b border-sidebar-border bg-sidebar px-4 py-3 text-sidebar-foreground shadow-xs lg:hidden">
+    <header className="wq-ad-mobile sticky top-0 z-20 border-b border-white/10 bg-[#102b20] px-4 py-3 text-[#f8f9f3] lg:hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin"
-          className="flex min-h-[48px] max-w-full min-w-[48px] items-center gap-2.5 rounded-xl px-1 py-1 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
+          className="flex min-h-[48px] max-w-full min-w-[48px] items-center gap-2.5 rounded-[10px] px-1 py-1 transition-colors hover:bg-white/8"
         >
           <div
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10"
+            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-white/15 bg-[#f8f9f3]"
           >
-            <WorqMark className="size-7" />
+            <WorqMark className="size-6.5" />
           </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <p className="truncate font-heading text-lg font-bold tracking-[-0.03em] text-white">
-                Worq
-              </p>
-              <Badge
-                variant="secondary"
-                className="max-w-full rounded-full bg-brass px-2 py-0.5 text-[10px] font-bold whitespace-normal text-brass-foreground uppercase"
-              >
-                Administrator
-              </Badge>
-            </div>
-            <p className="truncate text-xs text-white/75">Administrator Console</p>
+          <div className="min-w-0 space-y-0.5">
+            <p className="truncate font-heading text-lg leading-none font-semibold tracking-[-0.02em] text-[#f8f9f3]">
+              Worq
+            </p>
+            <p className="truncate text-[11px] leading-tight font-medium text-[#e7cb83]/90">
+              Administrator Console
+            </p>
           </div>
         </Link>
 
@@ -76,15 +69,15 @@ export function AdminMobileHeader({
             href="/admin/map"
             aria-label="View Discovery Map"
             title="View Discovery Map"
-            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/8 px-3.5 text-xs font-semibold text-white transition hover:border-brass/60 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-brass focus-visible:outline-none"
+            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-[10px] border border-white/16 bg-white/6 px-3.5 text-xs font-semibold text-[#f8f9f3] transition hover:border-[#e7cb83]/60 hover:bg-white/12"
           >
-            <MapPin className="size-3.5 text-brass" aria-hidden="true" />
+            <MapPin className="size-3.5 text-[#e7cb83]" aria-hidden="true" />
             <span className="hidden sm:inline">Map</span>
           </Link>
 
           <LogoutButton
             variant="outline"
-            className="min-h-[48px] min-w-[48px] gap-1.5 rounded-full border-white/20 bg-white/8 px-4 text-xs font-semibold text-white hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]"
+            className="min-h-[48px] min-w-[48px] gap-1.5 rounded-[10px] border-white/16 bg-white/6 px-4 text-xs font-semibold text-[#f8f9f3] hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]"
           >
             <LogOut className="size-3.5" aria-hidden="true" />
             <span>Log out</span>
@@ -100,10 +93,10 @@ export function AdminMobileHeader({
         <Link
           href="/admin"
           className={cn(
-            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-xs font-semibold whitespace-normal transition',
             isDashboard
-              ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
-              : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',
+              ? 'bg-[#e7cb83] text-[#173c2d]'
+              : 'border border-white/14 bg-white/6 text-[#f8f9f3]/85 hover:bg-white/12 hover:text-[#f8f9f3]',
           )}
           aria-current={isDashboard ? 'page' : undefined}
         >
@@ -114,10 +107,10 @@ export function AdminMobileHeader({
         <Link
           href="/admin/verification"
           className={cn(
-            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-xs font-semibold whitespace-normal transition',
             isVerification
-              ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
-              : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',
+              ? 'bg-[#e7cb83] text-[#173c2d]'
+              : 'border border-white/14 bg-white/6 text-[#f8f9f3]/85 hover:bg-white/12 hover:text-[#f8f9f3]',
           )}
           aria-current={isVerification ? 'page' : undefined}
         >
@@ -128,10 +121,10 @@ export function AdminMobileHeader({
         <Link
           href="/admin/moderation"
           className={cn(
-            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-xs font-semibold whitespace-normal transition',
             isModeration
-              ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
-              : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',
+              ? 'bg-[#e7cb83] text-[#173c2d]'
+              : 'border border-white/14 bg-white/6 text-[#f8f9f3]/85 hover:bg-white/12 hover:text-[#f8f9f3]',
           )}
           aria-current={isModeration ? 'page' : undefined}
         >
@@ -142,10 +135,10 @@ export function AdminMobileHeader({
         <Link
           href="/admin/payments"
           className={cn(
-            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-normal transition',
+            'flex min-h-[48px] max-w-full min-w-[48px] items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-xs font-semibold whitespace-normal transition',
             isPayments
-              ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-2xs'
-              : 'border border-white/15 bg-white/6 text-white/85 hover:bg-sidebar-accent hover:text-white',
+              ? 'bg-[#e7cb83] text-[#173c2d]'
+              : 'border border-white/14 bg-white/6 text-[#f8f9f3]/85 hover:bg-white/12 hover:text-[#f8f9f3]',
           )}
           aria-current={isPayments ? 'page' : undefined}
         >

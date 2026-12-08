@@ -1,6 +1,6 @@
 'use client'
 
-import { Building2, MapPin, PanelRightOpen, RefreshCw, User } from 'lucide-react'
+import { ArrowRight, Building2, MapPin, RefreshCw, User } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -24,21 +24,21 @@ interface VerificationCardProps {
 }
 
 const STATUS_BADGE_CLASS = {
-  pending: 'border-amber-300/80 bg-amber-100/90 text-amber-950',
-  verified: 'border-emerald-300/80 bg-emerald-100/90 text-emerald-950',
-  rejected: 'border-destructive/30 bg-destructive/10 text-destructive',
-  taken_down: 'border-destructive/30 bg-destructive/10 text-destructive',
+  pending: 'wq-ad-badge-pending',
+  verified: 'wq-ad-badge-ok',
+  rejected: 'wq-ad-badge-err',
+  taken_down: 'wq-ad-badge-err',
 } as const
 
 const STATUS_CARD_CLASS = {
   pending:
-    'border-amber-300/75 bg-gradient-to-br from-amber-50/60 via-card to-surface-subtle/60 hover:border-amber-400',
+    'border-[rgba(23,60,45,0.13)] border-l-[3px] border-l-[#b79248] bg-[#ffffff] hover:border-[rgba(23,60,45,0.26)] hover:border-l-[#b79248]',
   verified:
-    'border-emerald-300/75 bg-gradient-to-br from-emerald-50/55 via-card to-surface-subtle/60 hover:border-emerald-400',
+    'border-[rgba(23,60,45,0.13)] border-l-[3px] border-l-[#215c3f] bg-[#ffffff] hover:border-[rgba(23,60,45,0.26)] hover:border-l-[#215c3f]',
   rejected:
-    'border-rose-300/70 bg-gradient-to-br from-rose-50/50 via-card to-surface-subtle/60 hover:border-rose-400',
+    'border-[rgba(23,60,45,0.13)] border-l-[3px] border-l-[#ad2929] bg-[#ffffff] hover:border-[rgba(23,60,45,0.26)] hover:border-l-[#ad2929]',
   taken_down:
-    'border-rose-300/70 bg-gradient-to-br from-rose-50/50 via-card to-surface-subtle/60 hover:border-rose-400',
+    'border-[rgba(23,60,45,0.13)] border-l-[3px] border-l-[#ad2929] bg-[#ffffff] hover:border-[rgba(23,60,45,0.26)] hover:border-l-[#ad2929]',
 } as const
 
 /**
@@ -60,14 +60,14 @@ export function VerificationCard({
     <Card
       data-testid={`verification-card-${space.id}`}
       className={cn(
-        'group relative overflow-hidden rounded-3xl border p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-6',
+        'group relative overflow-hidden rounded-[20px] border p-5 shadow-[0_1px_2px_rgba(23,60,45,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-14px_rgba(23,60,45,0.16)] motion-reduce:transition-none sm:p-6',
         STATUS_CARD_CLASS[space.status],
       )}
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         {/* Left: Cover Photo / Monogram + Essential Identity */}
         <div className="flex min-w-0 flex-1 items-start gap-4">
-          <div className="relative size-18 shrink-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-br from-surface-subtle via-card to-secondary/70 shadow-sm ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-[1.03]">
+          <div className="relative size-18 shrink-0 overflow-hidden rounded-[14px] border border-[rgba(23,60,45,0.13)] bg-[#eff4e8] transition-transform duration-300 group-hover:scale-[1.02]">
             {coverPhoto ? (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -81,7 +81,7 @@ export function VerificationCard({
             ) : (
               <div
                 aria-hidden="true"
-                className="flex size-full items-center justify-center bg-gradient-to-br from-sidebar via-primary to-forest-deep font-heading text-2xl font-bold text-brass"
+                className="flex size-full items-center justify-center bg-[#102b20] font-heading text-2xl font-semibold text-[#e7cb83]"
               >
                 {space.name.charAt(0).toUpperCase()}
               </div>
@@ -90,8 +90,11 @@ export function VerificationCard({
 
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
-                <Building2 className="size-3 shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#215c3f]/20 bg-[#eff4e8] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#173c2d]">
+                <Building2
+                  className="size-3 shrink-0 text-[#215c3f]"
+                  aria-hidden="true"
+                />
                 <span>Space listing</span>
               </span>
               <Badge
@@ -106,7 +109,7 @@ export function VerificationCard({
               {space.origin === 'edited' ? (
                 <Badge
                   variant="outline"
-                  className="h-auto max-w-full rounded-full border-border bg-surface-subtle px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal"
+                  className="wq-ad-badge-muted h-auto max-w-full rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal"
                 >
                   Edited
                 </Badge>
@@ -114,24 +117,24 @@ export function VerificationCard({
               {space.origin === 'resubmitted' ? (
                 <Badge
                   variant="outline"
-                  className="h-auto max-w-full rounded-full border-border bg-surface-subtle px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal"
+                  className="wq-ad-badge-muted h-auto max-w-full rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-normal"
                 >
                   Resubmitted
                 </Badge>
               ) : null}
             </div>
 
-            <h2 className="font-heading text-xl font-bold tracking-tight wrap-anywhere text-foreground sm:text-2xl">
+            <h2 className="font-heading text-xl font-semibold tracking-tight wrap-anywhere text-[#173c2d] sm:text-2xl">
               {space.name}
             </h2>
 
-            <div className="inline-flex max-w-full flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border border-border/75 bg-surface-subtle/85 px-3.5 py-2 text-xs font-medium text-muted-foreground">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[12px] border border-[rgba(23,60,45,0.1)] bg-[#f8f9f3] px-3.5 py-2 text-xs font-medium text-[#3c4d41]">
               <span className="inline-flex min-w-0 items-center gap-1.5 wrap-anywhere">
-                <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                <span className="text-foreground/90">{space.address}</span>
+                <MapPin className="size-3.5 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                <span className="text-[#173c2d]">{space.address}</span>
               </span>
-              <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold wrap-anywhere text-foreground">
-                <User className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold wrap-anywhere text-[#173c2d]">
+                <User className="size-3.5 shrink-0 text-[#215c3f]" aria-hidden="true" />
                 <span>Host: {hostDisplay}</span>
               </span>
             </div>
@@ -142,13 +145,16 @@ export function VerificationCard({
         <div className="flex shrink-0 items-center justify-end">
           <Button
             type="button"
-            variant="default"
+            variant="outline"
             onClick={() => onInspect(space)}
             data-testid={`inspect-space-${space.id}`}
-            className="h-auto min-h-12 w-full min-w-12 gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold whitespace-normal text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md sm:w-auto"
+            className="group/inspect h-auto min-h-[48px] w-full min-w-[48px] gap-1.5 rounded-full border-[rgba(23,60,45,0.2)] bg-[#f8f9f3] px-5 py-2 text-xs font-semibold whitespace-normal text-[#173c2d] shadow-none transition-all duration-150 hover:border-[#215c3f] hover:bg-[#215c3f] hover:text-[#f8f9f3] sm:w-auto"
           >
-            <PanelRightOpen className="size-4 shrink-0" aria-hidden="true" />
             <span>Inspect</span>
+            <ArrowRight
+              className="size-3.5 shrink-0 transition-transform duration-150 group-hover/inspect:translate-x-0.5"
+              aria-hidden="true"
+            />
             <span className="sr-only"> {space.name}</span>
           </Button>
         </div>

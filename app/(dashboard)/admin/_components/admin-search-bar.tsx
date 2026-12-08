@@ -328,7 +328,7 @@ export function AdminSearchBar({
 
   return (
     <div ref={containerRef} className={cn('relative min-w-0 space-y-2.5', className)}>
-      <div className="rounded-3xl border border-border/80 bg-card/95 p-2.5 shadow-card transition-all focus-within:border-primary/50 focus-within:ring-3 focus-within:ring-ring/15">
+      <div className="rounded-[20px] border border-[rgba(23,60,45,0.13)] bg-[#ffffff] p-2.5 shadow-[0_1px_2px_rgba(23,60,45,0.04)] transition-all focus-within:border-[#215c3f]/50">
         {/* Top Row: Smart Search Input + Connected Omnibox Dropdown */}
         <label htmlFor={inputId} className="sr-only">
           {label}
@@ -384,12 +384,12 @@ export function AdminSearchBar({
               aria-label={label}
               data-testid={`${testId}-input`}
               className={cn(
-                'min-h-12 w-full min-w-0 bg-surface-subtle/70 pr-14 pl-11 text-sm shadow-none transition-all [&::-webkit-search-cancel-button]:hidden',
-                'placeholder:text-muted-foreground/80',
-                'hover:bg-surface-subtle focus-visible:bg-card focus-visible:ring-0',
+                'min-h-12 w-full min-w-0 bg-[#f8f9f3] pr-14 pl-11 text-sm text-[#173c2d] shadow-none transition-all [&::-webkit-search-cancel-button]:hidden',
+                'placeholder:text-[#3c4d41]/70',
+                'hover:bg-[#eff4e8]/75 focus-visible:bg-[#ffffff] focus-visible:ring-0',
                 showDropdown
-                  ? 'rounded-t-2xl rounded-b-none border border-b-0 border-primary/35 bg-card'
-                  : 'rounded-2xl border-transparent focus-visible:border-primary/40',
+                  ? 'rounded-t-[14px] rounded-b-none border border-b-0 border-[#215c3f]/35 bg-[#ffffff]'
+                  : 'rounded-[12px] border-transparent focus-visible:border-[#215c3f]/40',
               )}
             />
             {value.length > 0 && (
@@ -479,15 +479,15 @@ export function AdminSearchBar({
               data-testid={`${testId}-dropdown`}
               className="absolute top-full right-0 left-0 z-50 overflow-hidden rounded-t-none rounded-b-2xl border border-primary/35 border-t-border/70 bg-card shadow-[0_24px_60px_-12px_rgba(23,60,45,0.28)]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-sidebar px-4 py-2.5 text-[11px] font-semibold text-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(23,60,45,0.12)] bg-[#102b20] px-4 py-2.5 text-[11px] font-semibold text-[#f8f9f3]">
                 <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="size-3.5 text-brass" aria-hidden="true" />
+                  <Sparkles className="size-3.5 text-[#e7cb83]" aria-hidden="true" />
                   <span>
                     Smart Search · {suggestions.length}{' '}
                     {suggestions.length === 1 ? 'match' : 'matches'}
                   </span>
                 </span>
-                <span className="hidden text-white/75 sm:inline">
+                <span className="hidden text-[#f8f9f3]/75 sm:inline">
                   Hover or use ↑↓ arrows for nested preview
                 </span>
               </div>
@@ -655,7 +655,7 @@ export function AdminSearchBar({
         {tabs && tabs.length > 0 ? (
           <nav
             aria-label={tabsLabel}
-            className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 px-1 pt-2"
+            className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(23,60,45,0.1)] px-1 pt-2"
           >
             {tabs.map((tab) => (
               <Link
@@ -664,10 +664,10 @@ export function AdminSearchBar({
                 aria-current={tab.active ? 'page' : undefined}
                 data-testid={tab.testId}
                 className={cn(
-                  'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none',
+                  'inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-[10px] px-4 py-1.5 text-xs font-semibold transition-colors',
                   tab.active
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'bg-surface-subtle/80 text-muted-foreground hover:bg-muted hover:text-foreground',
+                    ? 'bg-[#215c3f] text-[#f8f9f3]'
+                    : 'bg-[#eff4e8] text-[#3c4d41] hover:bg-[#e5eddc] hover:text-[#173c2d]',
                 )}
               >
                 {tab.label}
@@ -716,15 +716,15 @@ export function AdminSearchEmptyState({
   return (
     <Card
       data-testid={testId}
-      className="flex min-w-0 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-border/80 bg-surface-subtle/75 p-6 text-center shadow-card sm:p-10"
+      className="flex min-w-0 flex-col items-center justify-center rounded-[20px] border border-dashed border-[rgba(23,60,45,0.22)] bg-[#ffffff] p-6 text-center shadow-none sm:p-10"
     >
-      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-border/80 bg-card text-primary shadow-2xs">
+      <div className="mb-4 flex size-14 items-center justify-center rounded-[14px] bg-[#eff4e8] text-[#215c3f]">
         <SearchX className="size-7" aria-hidden="true" />
       </div>
-      <h2 className="max-w-full font-heading text-xl font-semibold wrap-anywhere text-foreground">
+      <h2 className="max-w-full font-heading text-xl font-semibold wrap-anywhere text-[#173c2d]">
         {title}
       </h2>
-      <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-muted-foreground sm:max-w-md">
+      <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-[#3c4d41] sm:max-w-md">
         {loaded
           ? `None of the first ${loaded.count} ${loaded.noun} loaded matched “${query.trim()}”.`
           : `No results matched “${query.trim()}”.`}{' '}
@@ -736,7 +736,7 @@ export function AdminSearchEmptyState({
           variant="outline"
           onClick={onReset}
           data-testid={`${testId}-reset`}
-          className="h-auto min-h-12 max-w-full min-w-12 rounded-full px-6 py-2 font-semibold whitespace-normal"
+          className="h-auto min-h-12 max-w-full min-w-12 rounded-[10px] border-[rgba(23,60,45,0.2)] px-6 py-2 font-semibold whitespace-normal text-[#173c2d] hover:bg-[#eff4e8]"
         >
           Clear search
         </Button>
