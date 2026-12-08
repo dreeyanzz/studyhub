@@ -174,7 +174,7 @@ async function createSpace(host: Page, name: string) {
 
 function hostCard(host: Page, name: string) {
   return host.locator('[data-slot="card"]').filter({
-    has: host.getByRole('heading', { level: 3, name }),
+    has: host.getByRole('heading', { level: 2, name }),
   })
 }
 
@@ -362,8 +362,9 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     await page.goto('/host/spaces')
     await expect(hostCard(page, name).getByText('Pending verification')).toBeVisible()
-    // The whole card is one link, named by the Space's heading.
-    await hostCard(page, name).getByRole('link', { name }).click()
+    // The card's main link is named by the Space's heading; the settings links under it
+    // name the Space too, so take the first.
+    await hostCard(page, name).getByRole('link', { name }).first().click()
     await page
       .getByRole('navigation', { name: 'Space sections' })
       .getByRole('link', { name: 'Seat map' })

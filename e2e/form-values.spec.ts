@@ -156,12 +156,13 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     // Switch to the Pending tab and open the new Pending Space's edit form directly.
     await page.getByRole('button', { name: /^Pending \(/ }).click()
     const spaceCard = page.locator('[data-slot="card"]').filter({
-      has: page.getByRole('heading', { level: 3, name }),
+      has: page.getByRole('heading', { level: 2, name }),
     })
     await expect(spaceCard).toBeVisible({ timeout: 20_000 })
 
-    // A Pending Space's card is one link, named by its heading, that opens the edit form.
-    await spaceCard.getByRole('link', { name }).click()
+    // A Pending Space's card opens the edit form from its main link, named by its heading;
+    // the settings links under it name the Space too, so take the first.
+    await spaceCard.getByRole('link', { name }).first().click()
     await expect(page).toHaveURL(/\/edit$/)
     const otherTab = await context.newPage()
     await otherTab.goto(page.url().replace(/\/edit$/, '/delete'))

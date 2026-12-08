@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 
 import { getHostOccupiedSessions, getSpacePackages } from '@/lib/data/packages'
 import { getSeatMap } from '@/lib/data/seat-map'
+import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
@@ -61,8 +62,9 @@ export default async function OccupancyPage({
     notFound()
   }
 
-  const [zones, occupiedSessions, packagesOverview] = await Promise.all([
+  const [zones, coverUrl, occupiedSessions, packagesOverview] = await Promise.all([
     getSeatMap(supabase, space.id),
+    getSpaceCoverUrl(supabase, space.id),
     getHostOccupiedSessions(supabase, space.id).catch(() => ({})),
     getSpacePackages(supabase, space.id).catch(() => ({
       overtimeRatePhp: 50,
@@ -80,7 +82,8 @@ export default async function OccupancyPage({
       aria-labelledby="occupancy-page-title"
     >
       <div className="wrap wq-op-hero__wrap">
-        <OccupancyHeader space={space} zones={zones} />
+        <OccupancyHeader space={space} zones={zones} coverUrl={coverUrl} />
+        <h2 className="sr-only">Live occupancy console</h2>
         <OccupancyView
           space={space}
           initialZones={zones}

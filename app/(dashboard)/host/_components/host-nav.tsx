@@ -133,16 +133,36 @@ export function HostMobileMenu() {
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null)
   const menuOpen = menuOpenPath === pathname
   const toggleRef = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!menuOpen) return
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    requestAnimationFrame(() => {
+      drawerRef.current?.querySelector<HTMLElement>('a[href], button')?.focus()
+    })
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMenuOpenPath(null)
         toggleRef.current?.focus()
+        return
+      }
+      if (event.key === 'Tab' && drawerRef.current) {
+        const focusables = drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (!first || !last) return
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
       }
     }
 
@@ -203,57 +223,62 @@ export function HostMobileMenu() {
               aria-hidden="true"
               className="fixed inset-x-0 top-[72px] bottom-0 z-40 bg-[#173c2d]/25 lg:hidden"
             />
-            <motion.nav
+            <motion.div
+              ref={drawerRef}
               key="host-drawer-panel"
               id="wq-host-drawer"
+              role="dialog"
+              aria-modal="true"
               aria-label="Host mobile navigation"
               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
               transition={shouldReduceMotion ? { duration: 0 } : HOST_DRAWER_SPRING}
-              className="fixed inset-x-0 top-[72px] z-50 max-h-[calc(100svh-72px)] overflow-y-auto border-b border-[#173c2d]/12 bg-[#f8f9f3] px-6 py-4 text-[#173c2d] shadow-lg sm:px-12 lg:hidden"
+              className="fixed inset-x-0 top-[72px] z-50 max-h-[calc(100svh-72px)] overflow-y-auto border-b border-[#173c2d]/12 bg-[#f8f9f3] px-3 py-4 text-[#173c2d] shadow-lg sm:px-8 lg:hidden"
             >
-              <ul className="divide-y divide-[#173c2d]/10">
-                {HOST_NAV_ITEMS.map((item) => {
-                  const Icon = item.icon
-                  const current = item.getCurrent(pathname)
-                  const active = Boolean(current)
-                  return (
-                    <li key={item.id}>
-                      <Link
-                        href={item.href}
-                        aria-current={current}
-                        onClick={() => {
-                          item.onNavigate?.()
-                          setMenuOpenPath(null)
-                        }}
-                        className={cn(
-                          'flex min-h-14 w-full items-center justify-between gap-3 py-2 text-[18px] font-medium text-[#173c2d] transition-colors hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
-                          active && 'font-semibold text-[#215c3f]',
-                        )}
-                      >
-                        <span className="inline-flex items-center gap-3">
-                          <Icon
-                            aria-hidden="true"
-                            className={cn(
-                              'size-5 shrink-0',
-                              active ? 'text-[#215c3f]' : 'text-[#536356]',
-                            )}
-                          />
-                          <span>{item.label}</span>
-                        </span>
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="size-2 rounded-full bg-[#215c3f]"
-                          />
-                        )}
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            </motion.nav>
+              <nav aria-label="Host mobile navigation">
+                <ul className="divide-y divide-[#173c2d]/10">
+                  {HOST_NAV_ITEMS.map((item) => {
+                    const Icon = item.icon
+                    const current = item.getCurrent(pathname)
+                    const active = Boolean(current)
+                    return (
+                      <li key={item.id}>
+                        <Link
+                          href={item.href}
+                          aria-current={current}
+                          onClick={() => {
+                            item.onNavigate?.()
+                            setMenuOpenPath(null)
+                          }}
+                          className={cn(
+                            'flex min-h-14 w-full items-center justify-between gap-3 py-2 text-[18px] font-medium text-[#173c2d] transition-colors hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
+                            active && 'font-semibold text-[#215c3f]',
+                          )}
+                        >
+                          <span className="inline-flex items-center gap-3">
+                            <Icon
+                              aria-hidden="true"
+                              className={cn(
+                                'size-5 shrink-0',
+                                active ? 'text-[#215c3f]' : 'text-[#536356]',
+                              )}
+                            />
+                            <span>{item.label}</span>
+                          </span>
+                          {active && (
+                            <span
+                              aria-hidden="true"
+                              className="size-2 rounded-full bg-[#215c3f]"
+                            />
+                          )}
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </nav>
+            </motion.div>
           </>
         )}
       </AnimatePresence>

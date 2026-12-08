@@ -135,7 +135,7 @@ export function SeatMapListView({
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}
         </p>
-        <div className="wq-hs-panel border-dashed p-8 text-center">
+        <div className="wq-hs-panel border-dashed p-6 text-center sm:p-8">
           <p className="text-[15px] text-[#3c4d41]">
             No zones yet. Start with one, like &ldquo;Quiet desks&rdquo;.
           </p>
@@ -201,7 +201,7 @@ export function SeatMapListView({
             <section
               key={zone.id}
               aria-labelledby={`zone-heading-${zone.id}`}
-              className="wq-hs-panel space-y-4 p-5 text-[#173c2d]"
+              className="wq-hs-panel space-y-4 p-4 text-[#173c2d] sm:p-5"
             >
               {/* Zone Header and actions */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#173c2d]/13 pb-3.5">

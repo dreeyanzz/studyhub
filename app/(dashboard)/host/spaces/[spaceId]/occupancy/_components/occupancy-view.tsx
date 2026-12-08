@@ -466,7 +466,7 @@ export function OccupancyView({
                   }}
                 />
               ) : (
-                <div className="wq-hs-panel p-6 text-center text-[15px] text-[#3c4d41]">
+                <div className="wq-hs-panel p-4 text-center text-[15px] text-[#3c4d41] sm:p-6">
                   Select a unit to set its occupancy.
                 </div>
               )}
@@ -497,6 +497,55 @@ export function OccupancyView({
           </motion.div>
         )}
       </WorkspaceWindow>
+
+      {viewMode === 'seat_map' && selectedUnit ? (
+        <div
+          data-ui="occupancy-mobile-bar"
+          className="sticky bottom-3 z-20 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#173c2d]/18 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur-xs sm:px-4 sm:py-3 lg:hidden"
+        >
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-heading text-[15px] font-semibold wrap-anywhere text-[#173c2d]">
+                Unit {selectedUnit.label}
+              </p>
+              {selectedUnit.reservationId ? (
+                <span className="inline-flex items-center rounded-full border border-[#4c7499]/35 bg-[#edf4f9] px-2.5 py-0.5 text-[12px] font-semibold text-[#234361]">
+                  Seeker hold
+                </span>
+              ) : null}
+            </div>
+            <p className="text-[12px] text-[#3c4d41] capitalize">
+              {selectedUnit.seatState.replace('_', ' ')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isPending || selectedUnit.seatState === 'available'}
+              onClick={() => handleStateTap(selectedUnit, 'available')}
+              className="inline-flex min-h-12 items-center rounded-[10px] border border-[#215c3f]/30 bg-[#eff4e8] px-3 text-[13px] font-semibold text-[#173c2d] disabled:opacity-50"
+            >
+              Available
+            </button>
+            <button
+              type="button"
+              disabled={isPending || selectedUnit.seatState === 'reserved'}
+              onClick={() => handleStateTap(selectedUnit, 'reserved')}
+              className="inline-flex min-h-12 items-center rounded-[10px] border border-[#4c7499]/35 bg-[#edf4f9] px-3 text-[13px] font-semibold text-[#234361] disabled:opacity-50"
+            >
+              Reserved
+            </button>
+            <button
+              type="button"
+              disabled={isPending || selectedUnit.seatState === 'occupied'}
+              onClick={() => handleStateTap(selectedUnit, 'occupied')}
+              className="inline-flex min-h-12 items-center rounded-[10px] bg-[#215c3f] px-3 text-[13px] font-semibold text-white disabled:opacity-50"
+            >
+              Occupied
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {pendingOverride ? (
         <OverrideWarningDialog

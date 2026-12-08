@@ -154,20 +154,25 @@ export function HostAnalyticsPanel({
       // The trigger's own click toggles the panel; don't close it here first.
       if (inspectTriggerRef.current?.contains(target)) return
       if (inspectRef.current && !inspectRef.current.contains(target)) {
-        setInspectMenu(null)
+        closeInspector()
       }
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        setInspectMenu(null)
-        inspectTriggerRef.current?.focus({ preventScroll: true })
-        inspectTriggerRef.current = null
+        closeInspector()
       }
     }
-    const handleScroll = () => setInspectMenu(null)
-    // Opened from a button (keyboard or touch): move focus into the panel.
-    if (inspectTriggerRef.current) inspectCloseRef.current?.focus({ preventScroll: true })
+    // The panel is fixed where it opened, so a scroll would leave it floating away from
+    // its chart: close it instead (setInspectMenu, so focus is not pulled back mid-scroll).
+    // Scrolling the panel's own content (it scrolls on short screens) keeps it open.
+    const handleScroll = (event: Event) => {
+      if (event.target instanceof Node && inspectRef.current?.contains(event.target))
+        return
+      setInspectMenu(null)
+    }
+    // Move focus into the panel regardless of whether opened via button or right-click.
+    inspectCloseRef.current?.focus({ preventScroll: true })
     document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
     window.addEventListener('scroll', handleScroll, true)
@@ -445,7 +450,7 @@ export function HostAnalyticsPanel({
         'Proportional ring showing how all mapped units in your portfolio are currently distributed across live states.',
       formula: `${analytics.occupiedUnits} occupied + ${heldTotal} held + ${analytics.availableUnits} available = ${analytics.totalUnits}`,
       bullets: [
-        `Deep pine (Occupied): ${analytics.occupiedUnits} units (${occupiedPct}%) — checked in or host-marked`,
+        `Slate sage (Occupied): ${analytics.occupiedUnits} units (${occupiedPct}%) — checked in or host-marked`,
         `Lamp brass (Reserved / held): ${heldTotal} units (${heldPct}%) — paid hold or checkout`,
         `Emerald (Available): ${analytics.availableUnits} units (${availablePct}%) — open to book now`,
       ],
@@ -597,9 +602,9 @@ export function HostAnalyticsPanel({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                  <h2 className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
                     Occupancy by Space
-                  </p>
+                  </h2>
                   <InspectTrigger
                     label="Occupancy by Space"
                     expanded={inspectMenu?.key === 'occupancy-by-space'}
@@ -608,7 +613,7 @@ export function HostAnalyticsPanel({
                     <Info aria-hidden="true" className="size-4 shrink-0 text-[#215c3f]" />
                   </InspectTrigger>
                 </div>
-                <p className="translate-y-1 text-[14px] text-[#3c4d41] opacity-0 transition-all duration-200 ease-out group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:translate-y-0">
+                <p className="text-[14px] text-[#3c4d41]">
                   {activeCoord
                     ? `${activeCoord.fullName}: ${activeCoord.utilization}% (${activeCoord.occupiedAndHeld} of ${activeCoord.total} units engaged)`
                     : 'Select or hover a point to inspect unit usage.'}
@@ -628,7 +633,9 @@ export function HostAnalyticsPanel({
               <div className="w-full">
                 <svg
                   viewBox={`0 0 ${chartW} ${chartH}`}
-                  role="img"
+                  // A group, not an img: an img hides its children, and each Space's point
+                  // below is a button (axe nested-interactive).
+                  role="group"
                   aria-label="Line chart of live occupancy percentage across your Spaces"
                   onMouseLeave={() => setHoveredSpaceId(null)}
                   className="h-auto max-h-48 w-full sm:max-h-52"
@@ -774,13 +781,26 @@ export function HostAnalyticsPanel({
                                 y={padT + plotH + 31}
                                 textAnchor="middle"
                                 className={cn(
-                                  'font-heading text-[11px] font-semibold tracking-[-0.02em]',
+                                  'font-heading text-[12px] font-semibold tracking-[-0.02em]',
                                   isActive ? 'fill-[#f8f9f3]' : 'fill-[#173c2d]',
                                 )}
                               >
                                 {pt.initials}
                               </text>
                             )}
+                            <text
+                              x={pt.x}
+                              y={chartH - 4}
+                              textAnchor="middle"
+                              className={cn(
+                                'font-mono text-[12px]',
+                                isActive
+                                  ? 'fill-[#173c2d] font-semibold'
+                                  : 'fill-[#3c4d41]',
+                              )}
+                            >
+                              {pt.label}
+                            </text>
                           </g>
                         ) : (
                           <text
@@ -804,9 +824,19 @@ export function HostAnalyticsPanel({
                           width={bandWidth}
                           height={plotH + padB + 4}
                           fill="transparent"
-                          className="cursor-pointer"
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Select ${pt.fullName} (${pt.utilization}% occupied)`}
+                          className="cursor-pointer focus:outline-none focus-visible:stroke-[#215c3f] focus-visible:stroke-2"
                           onMouseEnter={() => setHoveredSpaceId(pt.id)}
+                          onFocus={() => setHoveredSpaceId(pt.id)}
                           onClick={() => setSelectedSpaceId(pt.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault()
+                              setSelectedSpaceId(pt.id)
+                            }
+                          }}
                         >
                           <title>{pt.fullName}</title>
                         </rect>
@@ -825,13 +855,13 @@ export function HostAnalyticsPanel({
           {/* Unit State Mix Ring */}
           <article
             onContextMenu={(e) => openInspector('unit-state-mix', e)}
-            className="group card wq-hs-panel wq-hs-chart-side flex cursor-context-menu flex-col justify-between gap-3 p-4 sm:p-5"
+            className="group card wq-hs-panel wq-hs-chart-side flex cursor-context-menu flex-col gap-4 p-4 sm:p-5"
           >
             <div className="space-y-0.5">
               <div className="flex items-center gap-2">
-                <p className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
+                <h2 className="font-heading text-[20px] leading-snug font-semibold tracking-[-0.02em] text-[#173c2d]">
                   Unit state mix
-                </p>
+                </h2>
                 <InspectTrigger
                   label="Unit state mix"
                   expanded={inspectMenu?.key === 'unit-state-mix'}
@@ -840,17 +870,49 @@ export function HostAnalyticsPanel({
                   <Info aria-hidden="true" className="size-4 shrink-0 text-[#215c3f]" />
                 </InspectTrigger>
               </div>
-              <p className="translate-y-1 text-[14px] text-[#3c4d41] opacity-0 transition-all duration-200 ease-out group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:translate-y-0">
+              <p className="text-[14px] text-[#3c4d41]">
                 Live split across all {analytics.totalUnits} mapped units.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
+            {/* Compact horizontal stacked bar on phones (< 640px) */}
+            <div
+              className="flex h-3 w-full overflow-hidden rounded-full bg-[#e5eddc] sm:hidden"
+              role="img"
+              aria-label={`Unit state mix: ${analytics.occupiedUnits} occupied, ${heldTotal} reserved or pending, ${analytics.availableUnits} available`}
+            >
+              {analytics.occupiedUnits > 0 ? (
+                <div
+                  className="h-full bg-[#8a978c]"
+                  style={{
+                    width: `${(analytics.occupiedUnits / Math.max(analytics.totalUnits, 1)) * 100}%`,
+                  }}
+                />
+              ) : null}
+              {heldTotal > 0 ? (
+                <div
+                  className="h-full bg-[#b79248]"
+                  style={{
+                    width: `${(heldTotal / Math.max(analytics.totalUnits, 1)) * 100}%`,
+                  }}
+                />
+              ) : null}
+              {analytics.availableUnits > 0 ? (
+                <div
+                  className="h-full bg-[#215c3f]"
+                  style={{
+                    width: `${(analytics.availableUnits / Math.max(analytics.totalUnits, 1)) * 100}%`,
+                  }}
+                />
+              ) : null}
+            </div>
+
+            <div className="my-auto flex flex-col items-center justify-center gap-4 sm:flex-row sm:items-center sm:gap-6">
               <svg
                 viewBox="0 0 112 112"
                 role="img"
                 aria-label={`Unit state mix: ${analytics.overallUtilizationPercent}% used — ${analytics.occupiedUnits} occupied, ${heldTotal} reserved or pending payment, ${analytics.availableUnits} available`}
-                className="size-28 shrink-0 lg:size-32"
+                className="hidden size-28 shrink-0 sm:block lg:size-32"
               >
                 <g transform="rotate(-90 56 56)">
                   <circle
@@ -916,7 +978,7 @@ export function HostAnalyticsPanel({
                 </text>
               </svg>
 
-              <ul className="min-w-0 flex-1 space-y-2 text-[14px]">
+              <ul className="w-full min-w-0 flex-1 space-y-2 text-[14px] sm:max-w-[260px]">
                 <li className="flex items-center justify-between gap-2 font-medium text-[#173c2d]">
                   <span className="flex items-center gap-2">
                     <span
@@ -967,7 +1029,25 @@ export function HostAnalyticsPanel({
                 key={inspectMenu.key}
                 ref={inspectRef}
                 role="dialog"
+                aria-modal="true"
                 aria-label={`${activeInspect.title} explanation`}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Tab' || !inspectRef.current) return
+                  const focusables = inspectRef.current.querySelectorAll<HTMLElement>(
+                    'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                  )
+                  if (focusables.length === 0) return
+                  const first = focusables[0]
+                  const last = focusables[focusables.length - 1]
+                  if (!first || !last) return
+                  if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault()
+                    last.focus()
+                  } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault()
+                    first.focus()
+                  }
+                }}
                 initial={
                   shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }
                 }
@@ -981,11 +1061,11 @@ export function HostAnalyticsPanel({
                   left: inspectMenu.x,
                   width: 'min(360px, calc(100vw - 24px))',
                 }}
-                className="fixed z-[70] overflow-hidden rounded-[16px] border border-[#173c2d]/18 bg-white text-[#173c2d] shadow-hero"
+                className="fixed z-[70] max-h-[calc(100svh-24px)] overflow-y-auto rounded-[16px] border border-[#173c2d]/18 bg-white text-[#173c2d] shadow-hero"
               >
                 <div className="flex items-start justify-between gap-3 border-b border-[#173c2d]/12 bg-[#f8f9f3] px-4 py-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 font-mono text-[11px] font-medium tracking-[0.04em] text-[#3c4d41] uppercase">
+                    <p className="flex items-center gap-1.5 font-mono text-[12px] font-medium tracking-[0.04em] text-[#3c4d41] uppercase">
                       <Info aria-hidden="true" className="size-3.5 text-[#215c3f]" />
                       {activeInspect.kicker}
                     </p>
@@ -1001,7 +1081,7 @@ export function HostAnalyticsPanel({
                     type="button"
                     aria-label="Close metric explanation"
                     onClick={closeInspector}
-                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-[#173c2d]/14 bg-white text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+                    className="inline-flex size-12 shrink-0 items-center justify-center rounded-[10px] border border-[#173c2d]/14 bg-white text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
                   >
                     <X aria-hidden="true" className="size-4" />
                   </button>

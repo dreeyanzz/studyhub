@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  useTransition,
-} from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import {
   AnimatePresence,
   LayoutGroup,
@@ -15,7 +8,10 @@ import {
   motion,
   useReducedMotion,
 } from 'framer-motion'
+import Link from 'next/link'
 import { Camera, Keyboard } from 'lucide-react'
+
+import { formatManilaTime } from '@/lib/reservations/format'
 
 import {
   HOST_INDICATOR_SPRING,
@@ -43,17 +39,15 @@ type CheckInTab = 'scanner' | 'manual'
 interface CheckInShellProps {
   spaceId: string
   spaceName: string
-  /** Fixed station values shown under the Arrival verification card (the page draws them). */
-  specifications?: ReactNode
 }
 
 /**
  * Interactive Host Check-in portal shell managing capability-detected Camera Scanner
  * vs Manual Entry tabs, Server Action submission, and C1–C7 banners (STORY-10 design §3, STORY-17).
  * Laid out as Luke's #496 check-in: the scanner in a window frame on the left; the answer banner,
- * the Arrival verification card and the station specifications on the right.
+ * the Arrival verification card and the check-ins made from this screen on the right.
  */
-export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShellProps) {
+export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
   const shouldReduceMotion = useReducedMotion()
   const supportsScanner = useSyncExternalStore(
     noopSubscribe,
@@ -62,6 +56,9 @@ export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShel
   )
   const [selectedTab, setSelectedTab] = useState<CheckInTab | null>(null)
   const [result, setResult] = useState<CheckInResult | null>(null)
+  const [recentCheckIns, setRecentCheckIns] = useState<
+    Array<{ id: string; unitLabel: string; checkedInAt: string }>
+  >([])
   // Counts answers, so the banner announces the same answer twice in a row too.
   const [answerCount, setAnswerCount] = useState(0)
   const [formResetKey, setFormResetKey] = useState(0)
@@ -86,6 +83,18 @@ export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShel
       setAnswerCount((prev) => prev + 1)
       if (outcome.outcome === 'success') {
         setFormResetKey((prev) => prev + 1)
+        // Manila time whatever the device's zone (D-048).
+        const timeLabel = formatManilaTime(new Date())
+        setRecentCheckIns((prev) =>
+          [
+            {
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              unitLabel: outcome.unitLabel,
+              checkedInAt: timeLabel,
+            },
+            ...prev,
+          ].slice(0, 6),
+        )
       }
       if (source === 'manual') setManualAnswerCount((prev) => prev + 1)
     })
@@ -190,17 +199,6 @@ export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShel
                   isPending={isPending}
                   onUseManual={() => setSelectedTab('manual')}
                 />
-                <div className="border-t border-[#173c2d]/13 pt-4">
-                  <p className="mb-3 font-mono text-[13px] font-medium text-[#3c4d41]">
-                    Or type the booking token manually
-                  </p>
-                  <ManualEntryForm
-                    key={`fallback-${formResetKey}`}
-                    inputRef={tokenInputRef}
-                    onSubmitToken={(rawToken) => handleSubmitToken(rawToken, 'manual')}
-                    isPending={isPending}
-                  />
-                </div>
               </motion.div>
             ) : (
               // A tab panel only where there are tabs: without a QR reader, manual entry
@@ -236,7 +234,7 @@ export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShel
           {!result ? (
             <section
               aria-labelledby="arrival-verification-heading"
-              className="wq-hs-panel grid gap-3 p-5"
+              className="wq-hs-panel grid gap-3 p-4 sm:p-5"
             >
               <h2
                 id="arrival-verification-heading"
@@ -265,7 +263,42 @@ export function CheckInShell({ spaceId, spaceName, specifications }: CheckInShel
             </section>
           ) : null}
 
-          {specifications}
+          {recentCheckIns.length > 0 ? (
+            <section
+              aria-labelledby="recent-checkins-heading"
+              className="wq-hs-panel grid gap-2.5 p-4 sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2
+                  id="recent-checkins-heading"
+                  className="font-heading text-[16px] font-semibold text-[#173c2d]"
+                >
+                  Checked in from this screen
+                </h2>
+                <Link
+                  href={`/host/spaces/${spaceId}/occupancy`}
+                  className="inline-flex min-h-12 items-center px-1 text-[13px] font-semibold text-[#215c3f] underline underline-offset-4 hover:text-[#184730]"
+                >
+                  Occupancy
+                </Link>
+              </div>
+              <ul className="divide-y divide-[#173c2d]/10 text-[14px]">
+                {recentCheckIns.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <span className="font-medium text-[#173c2d]">
+                      Unit {entry.unitLabel}
+                    </span>
+                    <span className="font-mono text-[12px] text-[#3c4d41] tabular-nums">
+                      {entry.checkedInAt}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </div>
       </div>
     </MotionConfig>
