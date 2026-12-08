@@ -1,21 +1,24 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import {
-  ArrowUpRight,
   Camera,
   CheckCircle2,
+  ChevronRight,
   Circle,
   Clock,
   ExternalLink,
   LayoutGrid,
+  ListChecks,
   Pencil,
   QrCode,
+  Search,
   Tag,
   Trash2,
   Users,
+  X,
 } from 'lucide-react'
 
 import { SpaceAvatar } from '@/components/space/space-avatar'
@@ -23,11 +26,7 @@ import type { HostSpaceMetrics } from '@/lib/data/host-analytics'
 import { formatDateTime, formatOpeningHours } from '@/lib/space/format'
 import type { Database } from '@/lib/supabase/database.types'
 
-import {
-  HOST_INDICATOR_SPRING,
-  HOST_INTERACTIVE_SPRING,
-  HOST_SPRING,
-} from './host-motion'
+import { HOST_INDICATOR_SPRING, HOST_SPRING } from './host-motion'
 import { ResubmitSpaceButton } from './resubmit-space-button'
 import { statusBadges } from './space-status'
 
@@ -83,6 +82,21 @@ export function statusReasonLabel(
 /** Only a Rejected or Taken down Space can be resubmitted (V8, N11). */
 export function canResubmit(status: SpaceStatus): boolean {
   return status === 'rejected' || status === 'taken_down'
+}
+
+/** Filters a Host's Spaces case-insensitively by name, address, or description. */
+export function filterSpacesByQuery(
+  spaces: readonly SpaceListItem[],
+  query: string,
+): SpaceListItem[] {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) return [...spaces]
+  return spaces.filter((space) => {
+    const haystack = [space.name, space.address, space.description ?? '']
+      .join(' ')
+      .toLowerCase()
+    return haystack.includes(normalized)
+  })
 }
 
 function toneForStatus(status: SpaceStatus): 'verified' | 'pending' | 'attention' {
@@ -290,7 +304,7 @@ function CompactSpaceCard({
   metrics?: HostSpaceMetrics
   showStatusBadge: boolean
 }) {
-  const shouldReduceMotion = useReducedMotion()
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const status = statusBadges[space.status]
   const reasonLabel = statusReasonLabel(space.status, space.status_reason)
   const isVerified = space.status === 'verified'
@@ -316,15 +330,10 @@ function CompactSpaceCard({
       : `${space.name}: ${completedCount ?? 0} of 3 setup steps complete`
 
   return (
-    <motion.article
-      data-slot="card"
-      whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-      transition={HOST_INTERACTIVE_SPRING}
-      className="card wq-hs-space-card"
-    >
+    <motion.article data-slot="card" className="card wq-hs-space-card">
       <Link
         href={primaryHref}
-        className="group wq-hs-space-card__link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+        className="group wq-hs-space-card__link focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#215c3f]"
       >
         {/* Left: Space Identity */}
         <div className="wq-hs-space-card__identity">
@@ -336,9 +345,9 @@ function CompactSpaceCard({
           />
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-heading text-[18px] leading-snug font-semibold tracking-[-0.02em] wrap-anywhere text-[#173c2d] transition-colors group-hover:text-[#215c3f]">
+              <h2 className="font-heading text-[18px] leading-snug font-semibold tracking-[-0.02em] wrap-anywhere text-[#173c2d] transition-colors group-hover:text-[#215c3f]">
                 {space.name}
-              </h3>
+              </h2>
               {showStatusBadge ? (
                 <span className="wq-hs-status" data-tone={statusTone}>
                   <span aria-hidden="true" className="wq-hs-status-dot" />
@@ -375,7 +384,7 @@ function CompactSpaceCard({
             className="h-2 w-full"
             preserveAspectRatio="none"
           >
-            <rect x="0" y="1" width="220" height="6" rx="3" fill="#e5eddc" />
+            <rect x="0" y="1" width="220" height="6" rx="3" fill="#dce6d1" />
             {barFillW > 0 && (
               <rect
                 x="0"
@@ -392,24 +401,169 @@ function CompactSpaceCard({
         {/* Right: Single Open Cue */}
         <span
           aria-hidden="true"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#173c2d]/14 bg-white text-[#215c3f] transition-all group-hover:border-[#215c3f] group-hover:bg-[#215c3f] group-hover:text-[#f8f9f3]"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#173c2d]/16 bg-[#f8f9f3] text-[#215c3f] transition-all group-hover:border-[#215c3f] group-hover:bg-[#215c3f] group-hover:text-[#f8f9f3]"
         >
-          <ArrowUpRight className="size-4.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <ChevronRight className="size-4.5 transition-transform group-hover:translate-x-0.5" />
         </span>
       </Link>
 
+      {/* Primary Action + Direct 1-Line Settings Strip + Details Toggle */}
+      <div className="flex flex-col gap-2.5 border-t border-[#173c2d]/12 px-3 py-3 sm:px-[18px]">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          {isVerified ? (
+            <>
+              <Link
+                href={`/host/spaces/${space.id}/occupancy`}
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[9px] border border-[#215c3f] bg-[#215c3f] px-3 text-[13px] font-semibold whitespace-nowrap text-[#f8f9f3] transition-colors hover:bg-[#184730] sm:px-3.5"
+              >
+                <Users aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>Occupancy</span>
+                <span className="sr-only"> for {space.name}</span>
+              </Link>
+              <Link
+                href={`/host/spaces/${space.id}/check-in`}
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[9px] border border-[#173c2d]/18 bg-[#f8f9f3] px-3 text-[13px] font-semibold whitespace-nowrap text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] sm:px-3.5"
+              >
+                <QrCode aria-hidden="true" className="size-3.5 shrink-0 text-[#215c3f]" />
+                <span>Check-in desk</span>
+                <span className="sr-only"> for {space.name}</span>
+              </Link>
+            </>
+          ) : (
+            <Link
+              href={`/host/spaces/${space.id}/edit`}
+              className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[9px] border border-[#173c2d]/18 bg-[#f8f9f3] px-3 text-[13px] font-semibold whitespace-nowrap text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] sm:px-3.5"
+            >
+              <Pencil aria-hidden="true" className="size-3.5 shrink-0 text-[#215c3f]" />
+              <span>Edit details</span>
+              <span className="sr-only"> for {space.name}</span>
+            </Link>
+          )}
+
+          {/* Direct 1-Line Settings Strip for fast 1-click access */}
+          <div
+            role="group"
+            aria-label={`Space settings for ${space.name}`}
+            className="wq-hs-space-card__links col-span-2 sm:col-span-1 sm:ml-2"
+          >
+            {isVerified ? (
+              <Link href={`/host/spaces/${space.id}/edit`} className="wq-hs-action-link">
+                <Pencil className="size-3.5 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                Edit<span className="sr-only"> {space.name}</span>
+              </Link>
+            ) : null}
+            <Link
+              href={`/host/spaces/${space.id}/seat-map`}
+              className="wq-hs-action-link"
+            >
+              <LayoutGrid
+                className="size-3.5 shrink-0 text-[#215c3f]"
+                aria-hidden="true"
+              />
+              Seat map<span className="sr-only"> for {space.name}</span>
+            </Link>
+            <Link href={`/host/spaces/${space.id}/photos`} className="wq-hs-action-link">
+              <Camera className="size-3.5 shrink-0 text-[#215c3f]" aria-hidden="true" />
+              Photos<span className="sr-only"> for {space.name}</span>
+            </Link>
+            <Link href={`/host/spaces/${space.id}/tags`} className="wq-hs-action-link">
+              <Tag className="size-3.5 shrink-0 text-[#215c3f]" aria-hidden="true" />
+              Tags<span className="sr-only"> for {space.name}</span>
+            </Link>
+            <Link
+              href={`/host/spaces/${space.id}/delete`}
+              className="wq-hs-action-link wq-hs-action-link--danger"
+            >
+              <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
+              Delete<span className="sr-only"> {space.name}</span>
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((prev) => !prev)}
+            className="col-span-2 inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[9px] border border-[#173c2d]/18 bg-white px-3.5 text-[13px] font-semibold whitespace-nowrap text-[#215c3f] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] sm:col-span-1 sm:ml-auto"
+          >
+            <ListChecks aria-hidden="true" className="size-3.5 shrink-0" />
+            <span>{detailsOpen ? 'Hide details' : 'Details & checklist'}</span>
+            <span className="sr-only"> for {space.name}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Inline Missing-Step Chips for Non-Verified Spaces */}
+      {!isVerified && setup && (!setup.hasUnits || !setup.hasPhotos || !setup.hasTags) ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#173c2d]/8 bg-[#faf3de]/45 px-3 py-2 text-[13px] sm:px-[18px]">
+          <span className="font-medium whitespace-nowrap text-[#45360b]">
+            Next setup steps:
+          </span>
+          {!setup.hasUnits ? (
+            <Link
+              href={`/host/spaces/${space.id}/seat-map`}
+              className="inline-flex min-h-11 items-center rounded-full border border-[#b79248]/45 bg-white px-3.5 font-semibold whitespace-nowrap text-[#45360b] hover:border-[#215c3f] hover:text-[#215c3f]"
+            >
+              Add seat map →
+            </Link>
+          ) : null}
+          {!setup.hasPhotos ? (
+            <Link
+              href={`/host/spaces/${space.id}/photos`}
+              className="inline-flex min-h-11 items-center rounded-full border border-[#b79248]/45 bg-white px-3.5 font-semibold whitespace-nowrap text-[#45360b] hover:border-[#215c3f] hover:text-[#215c3f]"
+            >
+              Add photos →
+            </Link>
+          ) : null}
+          {!setup.hasTags ? (
+            <Link
+              href={`/host/spaces/${space.id}/tags`}
+              className="inline-flex min-h-11 items-center rounded-full border border-[#b79248]/45 bg-white px-3.5 font-semibold whitespace-nowrap text-[#45360b] hover:border-[#215c3f] hover:text-[#215c3f]"
+            >
+              Add tags →
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+
+      {detailsOpen ? (
+        <div className="space-y-4 border-t border-[#173c2d]/12 bg-[#f8f9f3]/75 px-3 py-4 sm:px-[18px]">
+          <SpaceDetailsBody space={space} setup={setup} metrics={metrics} embedded />
+        </div>
+      ) : null}
+
       {/* Full-Width Reason + Resubmit Row (only on Rejected / Taken down / Resubmitted) */}
       {(reasonLabel || canResubmit(space.status)) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#173c2d]/10 px-[18px] py-3">
+        <div className="flex flex-col gap-3 border-t border-[#173c2d]/10 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-[18px]">
           {reasonLabel ? (
-            <div className="min-w-0 flex-1 rounded-[12px] border border-[#ad2929]/35 bg-[#fdf3f2] px-3.5 py-2.5 text-[14px]">
-              <p className="font-semibold text-[#7a1a12]">{reasonLabel}</p>
-              <p className="mt-0.5 wrap-anywhere text-[#173c2d]">{space.status_reason}</p>
+            <div
+              className={
+                space.status === 'pending'
+                  ? 'min-w-0 flex-1 rounded-[12px] border border-[#b79248]/40 bg-[#faf3de]/70 px-3.5 py-2.5 text-[14px]'
+                  : 'min-w-0 flex-1 rounded-[12px] border border-[#ad2929]/35 bg-[#fdf3f2] px-3.5 py-2.5 text-[14px]'
+              }
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p
+                  className={
+                    space.status === 'pending'
+                      ? 'font-semibold text-[#45360b]'
+                      : 'font-semibold text-[#7a1a12]'
+                  }
+                >
+                  {reasonLabel}
+                </p>
+                {space.status === 'pending' ? (
+                  <span className="text-[12px] font-medium text-[#45360b]">
+                    In queue for Administrator review
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-0.5 break-words text-[#173c2d]">{space.status_reason}</p>
             </div>
           ) : null}
 
           {canResubmit(space.status) ? (
-            <div className="shrink-0">
+            <div className="shrink-0 self-start sm:self-center">
               <ResubmitSpaceButton spaceId={space.id} spaceName={space.name} />
             </div>
           ) : null}
@@ -426,10 +580,12 @@ export function SpaceDetailsBody({
   space,
   setup,
   metrics,
+  embedded = false,
 }: {
   space: SpaceListItem
   setup?: SpaceSetupStatus
   metrics?: HostSpaceMetrics
+  embedded?: boolean
 }) {
   const reasonLabel = statusReasonLabel(space.status, space.status_reason)
   const isVerified = space.status === 'verified'
@@ -440,8 +596,10 @@ export function SpaceDetailsBody({
 
   return (
     <>
-      <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
-        {reasonLabel ? (
+      <div
+        className={embedded ? 'space-y-4' : 'flex-1 space-y-5 overflow-y-auto px-5 py-5'}
+      >
+        {!embedded && reasonLabel ? (
           <div className="rounded-[14px] border border-[#ad2929]/35 bg-[#fdf3f2] px-4 py-3">
             <p className="text-[14px] font-semibold text-[#7a1a12]">{reasonLabel}</p>
             <p className="mt-0.5 text-[15px] wrap-anywhere whitespace-pre-line text-[#173c2d]">
@@ -527,111 +685,126 @@ export function SpaceDetailsBody({
         ) : null}
       </div>
 
-      {/* Action Footer — Mirrors Live Operations vs. Space Settings grouping */}
-      <div className="flex flex-col items-stretch gap-3.5 border-t border-[#173c2d]/12 bg-[#f8f9f3] px-5 py-4">
-        {canResubmit(space.status) ? (
-          <ResubmitSpaceButton spaceId={space.id} spaceName={space.name} />
-        ) : null}
+      {/* Action Footer — Hidden when embedded inline since the card already renders primary actions + settings strip */}
+      {!embedded ? (
+        <div className="flex flex-col items-stretch gap-3.5 border-t border-[#173c2d]/12 bg-[#f8f9f3] px-5 py-4">
+          {canResubmit(space.status) ? (
+            <ResubmitSpaceButton spaceId={space.id} spaceName={space.name} />
+          ) : null}
 
-        <div role="group" aria-label="Live Operations" className="space-y-2">
-          <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
-            Live Operations
-          </p>
-          {isVerified ? (
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={`/host/spaces/${space.id}/seat-map`}
-                className="wq-hs-btn wq-hs-btn--outline"
-              >
-                <LayoutGrid
-                  className="size-4 shrink-0 text-[#215c3f]"
-                  aria-hidden="true"
-                />
-                Seat map<span className="sr-only"> for {space.name}</span>
-              </Link>
-              <Link
-                href={`/host/spaces/${space.id}/occupancy`}
-                className="wq-hs-btn wq-hs-btn--primary flex-1"
-              >
-                <Users className="size-4 shrink-0" aria-hidden="true" />
-                Occupancy<span className="sr-only"> for {space.name}</span>
-              </Link>
-              <Link
-                href={`/host/spaces/${space.id}/check-in`}
-                className="wq-hs-btn wq-hs-btn--outline flex-1"
-              >
-                <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-                Check-in desk<span className="sr-only"> for {space.name}</span>
-              </Link>
-              <Link href={`/spaces/${space.id}`} className="wq-hs-btn wq-hs-btn--outline">
-                <ExternalLink
-                  className="size-4 shrink-0 text-[#215c3f]"
-                  aria-hidden="true"
-                />
-                View public Space<span className="sr-only"> for {space.name}</span>
-              </Link>
-            </div>
-          ) : (
+          <div role="group" aria-label="Live Operations" className="space-y-2">
+            <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
+              Live Operations
+            </p>
+            {isVerified ? (
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href={`/host/spaces/${space.id}/seat-map`}
+                  className="wq-hs-btn wq-hs-btn--outline"
+                >
+                  <LayoutGrid
+                    className="size-4 shrink-0 text-[#215c3f]"
+                    aria-hidden="true"
+                  />
+                  Seat map<span className="sr-only"> for {space.name}</span>
+                </Link>
+                <Link
+                  href={`/host/spaces/${space.id}/occupancy`}
+                  className="wq-hs-btn wq-hs-btn--primary flex-1"
+                >
+                  <Users className="size-4 shrink-0" aria-hidden="true" />
+                  Occupancy<span className="sr-only"> for {space.name}</span>
+                </Link>
+                <Link
+                  href={`/host/spaces/${space.id}/check-in`}
+                  className="wq-hs-btn wq-hs-btn--outline flex-1"
+                >
+                  <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                  Check-in desk<span className="sr-only"> for {space.name}</span>
+                </Link>
+                <Link
+                  href={`/spaces/${space.id}`}
+                  className="wq-hs-btn wq-hs-btn--outline"
+                >
+                  <ExternalLink
+                    className="size-4 shrink-0 text-[#215c3f]"
+                    aria-hidden="true"
+                  />
+                  View public Space<span className="sr-only"> for {space.name}</span>
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <Link
+                  href={`/host/spaces/${space.id}/seat-map`}
+                  className="wq-hs-action-link"
+                >
+                  <LayoutGrid
+                    className="size-4 shrink-0 text-[#215c3f]"
+                    aria-hidden="true"
+                  />
+                  Seat map<span className="sr-only"> for {space.name}</span>
+                </Link>
+                <Link
+                  href={`/host/spaces/${space.id}/occupancy`}
+                  className="wq-hs-action-link"
+                >
+                  <Users className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                  Occupancy<span className="sr-only"> for {space.name}</span>
+                </Link>
+                <Link
+                  href={`/host/spaces/${space.id}/check-in`}
+                  className="wq-hs-action-link"
+                >
+                  <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                  Check-in desk<span className="sr-only"> for {space.name}</span>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Space Settings"
+            className="space-y-1.5 border-t border-[#173c2d]/12 pt-3"
+          >
+            <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
+              Space Settings
+            </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Link
-                href={`/host/spaces/${space.id}/seat-map`}
-                className="wq-hs-action-link"
-              >
-                <LayoutGrid
-                  className="size-4 shrink-0 text-[#215c3f]"
-                  aria-hidden="true"
-                />
-                Seat map<span className="sr-only"> for {space.name}</span>
+              <Link href={`/host/spaces/${space.id}/edit`} className="wq-hs-action-link">
+                <Pencil className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                Edit details<span className="sr-only"> for {space.name}</span>
               </Link>
               <Link
-                href={`/host/spaces/${space.id}/occupancy`}
+                href={`/host/spaces/${space.id}/photos`}
                 className="wq-hs-action-link"
               >
-                <Users className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-                Occupancy<span className="sr-only"> for {space.name}</span>
+                <Camera className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                Photos<span className="sr-only"> for {space.name}</span>
+              </Link>
+              <Link href={`/host/spaces/${space.id}/tags`} className="wq-hs-action-link">
+                <Tag className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+                Tags<span className="sr-only"> for {space.name}</span>
               </Link>
               <Link
-                href={`/host/spaces/${space.id}/check-in`}
-                className="wq-hs-action-link"
+                href={`/host/spaces/${space.id}/delete`}
+                className="wq-hs-action-link wq-hs-action-link--danger sm:ml-auto"
               >
-                <QrCode className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-                Check-in desk<span className="sr-only"> for {space.name}</span>
+                <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                Delete<span className="sr-only"> {space.name}</span>
               </Link>
             </div>
-          )}
-        </div>
-
-        <div
-          role="group"
-          aria-label="Space Settings"
-          className="space-y-1.5 border-t border-[#173c2d]/12 pt-3"
-        >
-          <p className="font-mono text-[13px] font-medium text-[#3c4d41]">
-            Space Settings
-          </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Link href={`/host/spaces/${space.id}/edit`} className="wq-hs-action-link">
-              <Pencil className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-              Edit details<span className="sr-only"> for {space.name}</span>
-            </Link>
-            <Link href={`/host/spaces/${space.id}/photos`} className="wq-hs-action-link">
-              <Camera className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-              Photos<span className="sr-only"> for {space.name}</span>
-            </Link>
-            <Link href={`/host/spaces/${space.id}/tags`} className="wq-hs-action-link">
-              <Tag className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
-              Tags<span className="sr-only"> for {space.name}</span>
-            </Link>
-            <Link
-              href={`/host/spaces/${space.id}/delete`}
-              className="wq-hs-action-link wq-hs-action-link--danger sm:ml-auto"
-            >
-              <Trash2 className="size-4 shrink-0" aria-hidden="true" />
-              Delete<span className="sr-only"> {space.name}</span>
-            </Link>
           </div>
         </div>
-      </div>
+      ) : isVerified ? (
+        <div>
+          <Link href={`/spaces/${space.id}`} className="wq-hs-action-link">
+            <ExternalLink className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+            View public Space<span className="sr-only"> for {space.name}</span>
+          </Link>
+        </div>
+      ) : null}
     </>
   )
 }
@@ -647,19 +820,16 @@ export function SpaceList({
   setupBySpaceId,
   analyticsBySpaceId,
   avatarUrlBySpaceId,
+  emptyAction,
 }: {
   spaces: SpaceListItem[]
   canCreate: boolean
   setupBySpaceId?: Record<string, SpaceSetupStatus>
   analyticsBySpaceId?: Record<string, HostSpaceMetrics>
   avatarUrlBySpaceId?: Record<string, string | null>
+  emptyAction?: ReactNode
 }) {
   const shouldReduceMotion = useReducedMotion()
-  const verifiedSpaces = spaces.filter((s) => s.status === 'verified')
-  const pendingSpaces = spaces.filter((s) => s.status === 'pending')
-  const attentionSpaces = spaces.filter(
-    (s) => s.status === 'rejected' || s.status === 'taken_down',
-  )
 
   // Opens on All so the Space a notice just named (created, resubmitted or back to
   // Pending) and any Space that needs action are on screen without a click
@@ -667,13 +837,14 @@ export function SpaceList({
   const [activeTab, setActiveTab] = useState<
     'all' | 'verified' | 'pending' | 'attention'
   >('all')
+  const [searchQuery, setSearchQuery] = useState('')
 
   if (spaces.length === 0 && !canCreate) {
     return (
       <div className="wq-hs-panel p-6">
-        <h3 className="font-heading text-[20px] font-semibold text-[#173c2d]">
+        <h2 className="font-heading text-[20px] font-semibold text-[#173c2d]">
           You have no Spaces
-        </h3>
+        </h2>
         <p className="mt-1 text-[15px] text-[#3c4d41]">
           Spaces belong to the Hosts who create them.
         </p>
@@ -701,17 +872,25 @@ export function SpaceList({
           <p className="mt-1.5 max-w-[40ch] text-[15px] leading-relaxed text-[#3c4d41]">
             Use Add a Space to set up your seat map, photos, and tags.
           </p>
+          {emptyAction ? <div className="mt-5">{emptyAction}</div> : null}
         </div>
       </MotionConfig>
     )
   }
+
+  const matchingSpaces = filterSpacesByQuery(spaces, searchQuery)
+  const verifiedSpaces = matchingSpaces.filter((s) => s.status === 'verified')
+  const pendingSpaces = matchingSpaces.filter((s) => s.status === 'pending')
+  const attentionSpaces = matchingSpaces.filter(
+    (s) => s.status === 'rejected' || s.status === 'taken_down',
+  )
 
   const tabs: ReadonlyArray<{
     key: 'all' | 'verified' | 'pending' | 'attention'
     label: string
     items: SpaceListItem[]
   }> = [
-    { key: 'all', label: `All (${spaces.length})`, items: spaces },
+    { key: 'all', label: `All (${matchingSpaces.length})`, items: matchingSpaces },
     {
       key: 'verified',
       label: `Verified (${verifiedSpaces.length})`,
@@ -725,55 +904,99 @@ export function SpaceList({
     },
   ]
 
-  const visibleSpaces = tabs.find((t) => t.key === activeTab)?.items ?? spaces
+  const visibleSpaces = tabs.find((t) => t.key === activeTab)?.items ?? matchingSpaces
+  const trimmedQuery = searchQuery.trim()
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="space-y-4" data-ui="host-spaces-portfolio">
-        <div
-          role="group"
-          aria-label="Filter your Spaces by status"
-          className="wq-hs-tabs"
-        >
-          {tabs.map((tab) => {
-            const active = activeTab === tab.key
-            return (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative w-full lg:order-2 lg:max-w-xs">
+            <label htmlFor="host-spaces-search" className="sr-only">
+              Search your Spaces
+            </label>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#3c4d41]"
+            />
+            <input
+              id="host-spaces-search"
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search by name or address…"
+              className="h-12 w-full rounded-[12px] border border-[#173c2d]/22 bg-white pr-12 pl-10 text-[16px] text-[#173c2d] placeholder:text-[#4a5c4f] focus-visible:border-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:text-[14px]"
+            />
+            {searchQuery ? (
               <button
-                key={tab.key}
                 type="button"
-                data-active={active}
-                aria-pressed={active}
-                onClick={() => setActiveTab(tab.key)}
-                className="wq-hs-tab"
+                aria-label="Clear Space search"
+                onClick={() => setSearchQuery('')}
+                className="absolute top-1/2 right-1 inline-grid size-11 -translate-y-1/2 place-items-center rounded-[8px] text-[#3c4d41] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
               >
-                {active && (
-                  <motion.span
-                    layoutId="host-spaces-tab-bg"
-                    aria-hidden="true"
-                    transition={
-                      shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
-                    }
-                    className="wq-hs-tab__bg"
-                  />
-                )}
-                <span className="relative z-10 tabular-nums">{tab.label}</span>
+                <X aria-hidden="true" className="size-4" />
               </button>
-            )
-          })}
+            ) : null}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter your Spaces by status"
+            className="wq-hs-tabs lg:order-1"
+          >
+            {tabs.map((tab) => {
+              const active = activeTab === tab.key
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  data-active={active}
+                  aria-pressed={active}
+                  onClick={() => setActiveTab(tab.key)}
+                  className="wq-hs-tab"
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="host-spaces-tab-bg"
+                      aria-hidden="true"
+                      transition={
+                        shouldReduceMotion ? { duration: 0 } : HOST_INDICATOR_SPRING
+                      }
+                      className="wq-hs-tab__bg"
+                    />
+                  )}
+                  <span className="relative z-10 tabular-nums">{tab.label}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         <AnimatePresence mode="wait" initial={false}>
           {visibleSpaces.length === 0 ? (
-            <motion.p
-              key={`empty-${activeTab}`}
+            <motion.div
+              key={`empty-${activeTab}-${trimmedQuery}`}
               initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
               transition={shouldReduceMotion ? { duration: 0 } : HOST_SPRING}
-              className="rounded-[14px] border border-dashed border-[#173c2d]/22 bg-[#f8f9f3] px-4 py-8 text-center text-[15px] text-[#3c4d41]"
+              className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-[#173c2d]/22 bg-[#f8f9f3] px-4 py-8 text-center text-[15px] text-[#3c4d41]"
             >
-              No Spaces in this status right now.
-            </motion.p>
+              <p>
+                {trimmedQuery
+                  ? `No Spaces match “${trimmedQuery}”.`
+                  : 'No Spaces in this status right now.'}
+              </p>
+              {trimmedQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="wq-hs-btn wq-hs-btn--outline"
+                >
+                  Clear search
+                </button>
+              ) : null}
+            </motion.div>
           ) : (
             <motion.div
               key={activeTab}

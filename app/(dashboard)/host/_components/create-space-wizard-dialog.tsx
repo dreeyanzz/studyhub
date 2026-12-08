@@ -160,10 +160,27 @@ const SEATING_PRESET_OPTIONS: {
 ]
 
 const textareaClassName =
-  'min-h-24 w-full min-w-0 rounded-xl border border-input/90 bg-card px-3.5 py-2.5 text-base shadow-2xs transition-colors outline-none placeholder:text-muted-foreground hover:border-primary/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:text-sm'
+  'min-h-24 w-full min-w-0 rounded-[12px] border border-[#173c2d]/20 bg-white px-3.5 py-2.5 text-base text-[#173c2d] shadow-2xs transition-colors outline-none placeholder:text-[#3c4d41]/70 hover:border-[#215c3f]/55 focus-visible:border-[#215c3f] focus-visible:ring-3 focus-visible:ring-[#215c3f]/25 md:text-sm'
 
 const selectClassName =
-  'h-12 w-full min-w-0 rounded-xl border border-input/90 bg-card px-3.5 py-2 text-base shadow-2xs transition-colors outline-none hover:border-primary/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:text-sm'
+  'h-12 w-full min-w-0 rounded-[12px] border border-[#173c2d]/20 bg-white px-3.5 py-2 text-base text-[#173c2d] shadow-2xs transition-colors outline-none hover:border-[#215c3f]/55 focus-visible:border-[#215c3f] focus-visible:ring-3 focus-visible:ring-[#215c3f]/25 md:text-sm'
+
+const WIZARD_DRAFT_KEY = 'worq.host.create-space-draft.v1'
+
+function formatSchedulePreview(opensAt: string, closesAt: string): string {
+  if (!opensAt || !closesAt) return 'Set opening and closing times.'
+  if (opensAt === closesAt) return 'Open 24 hours daily'
+  const [oh = 0, om = 0] = opensAt.split(':').map(Number)
+  const [ch = 0, cm = 0] = closesAt.split(':').map(Number)
+  const openMin = oh * 60 + om
+  const closeMin = ch * 60 + cm
+  const overnight = closeMin < openMin
+  const diffMin = overnight ? 1440 - openMin + closeMin : closeMin - openMin
+  const hrs = Math.round((diffMin / 60) * 10) / 10
+  return overnight
+    ? `Overnight ${opensAt} – ${closesAt} (${hrs} hrs)`
+    : `Open ${opensAt} – ${closesAt} (${hrs} hrs)`
+}
 
 /**
  * Floating 5-Step Host Create Space Wizard (`Dialog`) launched directly from
@@ -181,13 +198,19 @@ export function CreateSpaceWizardDialog({
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<number>(1)
   const [stepDirection, setStepDirection] = useState<1 | -1>(1)
+  const stepBodyRef = useRef<HTMLDivElement>(null)
+  const keepEditingRef = useRef<HTMLButtonElement>(null)
 
   function navigateToStep(nextStep: number) {
     setStepDirection(nextStep >= step ? 1 : -1)
     setStep(nextStep)
+    requestAnimationFrame(() => {
+      stepBodyRef.current?.scrollTo({ top: 0, behavior: 'auto' })
+    })
   }
 
   // Step 1: Space Basics & Metro Cebu Pin
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
   const [description, setDescription] = useState('')
@@ -279,14 +302,143 @@ export function CreateSpaceWizardDialog({
     setSubmitError(null)
     setSubmitProgress(null)
     setIsSubmitting(false)
+    setConfirmDiscard(false)
+    try {
+      sessionStorage.removeItem(WIZARD_DRAFT_KEY)
+    } catch {
+      // Ignore storage errors in private browsing
+    }
+  }
+
+  const isDirty = Boolean(
+    name.trim() ||
+    address.trim() ||
+    description.trim() ||
+    latitude.trim() ||
+    longitude.trim() ||
+    units.length > 0 ||
+    photos.length > 0 ||
+    selectedCuratedIds.size > 0 ||
+    customTagNames.length > 0 ||
+    zones.length > 1 ||
+    zones[0]?.name !== 'Main Study Hall',
+  )
+
+  useEffect(() => {
+    if (!isDirty) return
+    try {
+      sessionStorage.setItem(
+        WIZARD_DRAFT_KEY,
+        JSON.stringify({
+          step,
+          name,
+          address,
+          description,
+          latitude,
+          longitude,
+          opensAt,
+          closesAt,
+          maxWaitWindowMinutes,
+          priceTier,
+          zones,
+          activeZoneId,
+          units,
+          selectedCuratedIds: Array.from(selectedCuratedIds),
+          customTagNames,
+        }),
+      )
+    } catch {
+      // Ignore storage quota or private browsing errors
+    }
+  }, [
+    isDirty,
+    step,
+    name,
+    address,
+    description,
+    latitude,
+    longitude,
+    opensAt,
+    closesAt,
+    maxWaitWindowMinutes,
+    priceTier,
+    zones,
+    activeZoneId,
+    units,
+    selectedCuratedIds,
+    customTagNames,
+  ])
+
+  function restoreDraftIfPresent() {
+    if (isDirty) return
+    try {
+      const raw = sessionStorage.getItem(WIZARD_DRAFT_KEY)
+      if (!raw) return
+      const draft = JSON.parse(raw) as Record<string, unknown>
+      if (typeof draft.name === 'string') setName(draft.name)
+      if (typeof draft.address === 'string') setAddress(draft.address)
+      if (typeof draft.description === 'string') setDescription(draft.description)
+      if (typeof draft.latitude === 'string') setLatitude(draft.latitude)
+      if (typeof draft.longitude === 'string') setLongitude(draft.longitude)
+      if (typeof draft.opensAt === 'string') setOpensAt(draft.opensAt)
+      if (typeof draft.closesAt === 'string') setClosesAt(draft.closesAt)
+      if (typeof draft.maxWaitWindowMinutes === 'string') {
+        setMaxWaitWindowMinutes(draft.maxWaitWindowMinutes)
+      }
+      if (
+        draft.priceTier === 'free' ||
+        draft.priceTier === 'budget' ||
+        draft.priceTier === 'standard' ||
+        draft.priceTier === 'premium'
+      ) {
+        setPriceTier(draft.priceTier)
+      }
+      if (Array.isArray(draft.zones) && draft.zones.length > 0) {
+        setZones(draft.zones as WizardStagedZone[])
+      }
+      if (typeof draft.activeZoneId === 'string') setActiveZoneId(draft.activeZoneId)
+      if (Array.isArray(draft.units)) setUnits(draft.units as WizardStagedUnit[])
+      if (Array.isArray(draft.selectedCuratedIds)) {
+        setSelectedCuratedIds(
+          new Set(
+            draft.selectedCuratedIds.filter((v): v is string => typeof v === 'string'),
+          ),
+        )
+      }
+      if (Array.isArray(draft.customTagNames)) {
+        setCustomTagNames(
+          draft.customTagNames.filter((v): v is string => typeof v === 'string'),
+        )
+      }
+      if (typeof draft.step === 'number' && draft.step >= 1 && draft.step <= 5) {
+        if (draft.step >= 4) {
+          setStep(4)
+          setPhotoError('Draft restored. Please re-select your Space photos to finish.')
+        } else {
+          setStep(draft.step)
+        }
+      }
+    } catch {
+      // Ignore malformed draft
+    }
   }
 
   function handleOpenChange(nextOpen: boolean) {
     if (isSubmitting) return
-    setOpen(nextOpen)
     if (!nextOpen) {
+      if (isDirty && !confirmDiscard) {
+        setConfirmDiscard(true)
+        requestAnimationFrame(() => keepEditingRef.current?.focus())
+        return
+      }
+      setConfirmDiscard(false)
+      setOpen(false)
       resetWizard()
+      return
     }
+    setConfirmDiscard(false)
+    restoreDraftIfPresent()
+    setOpen(true)
   }
 
   // Build SeatMapZone[] representation for shared <SeatMapGrid /> preview
@@ -409,10 +561,22 @@ export function CreateSpaceWizardDialog({
     return true
   }
 
+  function focusFirstInvalid() {
+    requestAnimationFrame(() => {
+      stepBodyRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    })
+  }
+
   function goToNextStep() {
     setSubmitError(null)
-    if (step === 1 && !validateStep1()) return
-    if (step === 2 && !validateStep2()) return
+    if (step === 1 && !validateStep1()) {
+      focusFirstInvalid()
+      return
+    }
+    if (step === 2 && !validateStep2()) {
+      focusFirstInvalid()
+      return
+    }
     if (step === 3 && !validateStep3()) return
     if (step === 4 && !validateStep4()) return
     navigateToStep(Math.min(5, step + 1))
@@ -757,7 +921,7 @@ export function CreateSpaceWizardDialog({
 
         <DialogContent
           showCloseButton={false}
-          className="flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-[20px] border border-[#173c2d]/16 bg-[#f8f9f3] p-0 text-[#173c2d] shadow-hero sm:max-w-4xl"
+          className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-[20px] border border-[#173c2d]/16 bg-[#f8f9f3] p-0 text-[#173c2d] shadow-hero sm:max-w-4xl"
         >
           <DialogTitle className="sr-only">
             Create and verify a new Study Space
@@ -767,7 +931,7 @@ export function CreateSpaceWizardDialog({
           </DialogDescription>
 
           {/* Light Worq Sticky Top Bar */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#173c2d]/12 bg-[#f8f9f3] px-5 py-3.5 text-[#173c2d]">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#173c2d]/12 bg-[#f8f9f3] px-4 py-3 text-[#173c2d] sm:px-5 sm:py-3.5">
             <div className="flex items-center gap-3">
               <DialogClose
                 render={
@@ -782,14 +946,14 @@ export function CreateSpaceWizardDialog({
                   aria-hidden="true"
                   className="size-4 shrink-0 text-[#215c3f]"
                 />
-                <span>Back to dashboard</span>
+                <span>Cancel</span>
               </DialogClose>
-              <div className="hidden sm:block">
-                <p className="font-heading text-[18px] leading-snug font-semibold text-[#173c2d]">
+              <div className="min-w-0">
+                <p className="font-heading text-[16px] leading-snug font-semibold text-[#173c2d] sm:text-[18px]">
                   Add a Space
                 </p>
-                <p className="text-[13px] text-[#3c4d41]">
-                  Step {step} of {STEPS.length} · Seat map, photos, and tags required
+                <p className="text-xs text-[#3c4d41] sm:text-[13px]">
+                  Seat map, photos, and tags required
                 </p>
               </div>
             </div>
@@ -832,7 +996,7 @@ export function CreateSpaceWizardDialog({
 
             <ol
               aria-label="Step indicators"
-              className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px]"
+              className="mt-3 flex flex-nowrap items-start justify-between gap-1 text-[12px] sm:items-center sm:gap-2 sm:text-[13px]"
             >
               {STEPS.map((item) => {
                 const active = step === item.id
@@ -841,10 +1005,15 @@ export function CreateSpaceWizardDialog({
                   (item.id === 2 && detailsReady && step > 2) ||
                   (item.id === 3 && seatMapReady && step > 3) ||
                   (item.id === 4 && photosReady && step > 4) ||
-                  (item.id === 5 && tagsReady && step > 5)
+                  (item.id === 5 && tagsReady && isSubmitting)
                 const canJump = !isSubmitting && item.id <= step
+                const mobileLabel =
+                  item.id === 5 ? 'Review' : item.id === 3 ? 'Map' : item.short
                 return (
-                  <li key={item.id} className="flex items-center gap-1.5">
+                  <li
+                    key={item.id}
+                    className="flex flex-col items-center justify-center gap-1 text-center sm:flex-row sm:gap-1.5 sm:text-left"
+                  >
                     <span
                       aria-hidden="true"
                       className={cn(
@@ -861,16 +1030,21 @@ export function CreateSpaceWizardDialog({
                     {canJump ? (
                       <button
                         type="button"
+                        aria-current={active ? 'step' : undefined}
                         onClick={() => navigateToStep(item.id)}
                         className={cn(
-                          'min-h-8 rounded-[6px] px-1 font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
+                          'min-h-11 rounded-[6px] px-1 font-medium whitespace-nowrap underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:px-1.5',
                           active ? 'font-semibold text-[#215c3f]' : 'text-[#173c2d]',
                         )}
                       >
-                        {item.short}
+                        <span className="sm:hidden">{mobileLabel}</span>
+                        <span className="hidden sm:inline">{item.short}</span>
                       </button>
                     ) : (
-                      <span className="font-medium text-[#3c4d41]">{item.short}</span>
+                      <span className="font-medium whitespace-nowrap text-[#3c4d41]">
+                        <span className="sm:hidden">{mobileLabel}</span>
+                        <span className="hidden sm:inline">{item.short}</span>
+                      </span>
                     )}
                   </li>
                 )
@@ -879,7 +1053,10 @@ export function CreateSpaceWizardDialog({
           </div>
 
           {/* Step Body Scroll Area */}
-          <div className="min-h-0 flex-1 overflow-y-auto bg-[#f8f9f3] p-5 sm:p-6">
+          <div
+            ref={stepBodyRef}
+            className="min-h-0 flex-1 overflow-y-auto bg-[#f8f9f3] p-5 sm:p-6"
+          >
             {submitError && (
               <Alert
                 variant="destructive"
@@ -910,12 +1087,12 @@ export function CreateSpaceWizardDialog({
               >
                 {/* STEP 1: BASICS & MAP LOCATION */}
                 {step === 1 && (
-                  <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
+                  <div className="wq-hs-panel mx-auto max-w-2xl space-y-5 p-6">
                     <div className="space-y-1 border-b border-border/70 pb-4">
-                      <h2 className="font-heading text-2xl font-bold text-foreground">
-                        1. Space Details &amp; Map Location
+                      <h2 className="font-heading text-2xl font-bold text-[#173c2d]">
+                        Space Details &amp; Map Location
                       </h2>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-[#3c4d41]">
                         How your Space appears on the map.
                       </p>
                     </div>
@@ -926,14 +1103,23 @@ export function CreateSpaceWizardDialog({
                       </Label>
                       <Input
                         id="wizard-name"
+                        required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         maxLength={100}
                         placeholder="e.g. Kapihan Commons — IT Park"
+                        className="rounded-[12px] border-[#173c2d]/20 bg-white"
                         aria-invalid={Boolean(stepErrors.name)}
+                        aria-describedby={
+                          stepErrors.name ? 'wizard-name-error' : undefined
+                        }
                       />
                       {stepErrors.name && (
-                        <p className="text-xs font-medium text-destructive">
+                        <p
+                          id="wizard-name-error"
+                          role="alert"
+                          className="text-xs font-medium text-destructive"
+                        >
                           {stepErrors.name}
                         </p>
                       )}
@@ -945,14 +1131,23 @@ export function CreateSpaceWizardDialog({
                       </Label>
                       <Input
                         id="wizard-address"
+                        required
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         maxLength={200}
                         placeholder="e.g. 2F Skyrise 2, Cebu IT Park, Lahug, Cebu City"
+                        className="rounded-[12px] border-[#173c2d]/20 bg-white"
                         aria-invalid={Boolean(stepErrors.address)}
+                        aria-describedby={
+                          stepErrors.address ? 'wizard-address-error' : undefined
+                        }
                       />
                       {stepErrors.address && (
-                        <p className="text-xs font-medium text-destructive">
+                        <p
+                          id="wizard-address-error"
+                          role="alert"
+                          className="text-xs font-medium text-destructive"
+                        >
                           {stepErrors.address}
                         </p>
                       )}
@@ -969,10 +1164,18 @@ export function CreateSpaceWizardDialog({
                         rows={3}
                         maxLength={2000}
                         placeholder="Quiet acoustic zones, dedicated sockets at every desk, and house brew."
+                        aria-invalid={Boolean(stepErrors.description)}
+                        aria-describedby={
+                          stepErrors.description ? 'wizard-description-error' : undefined
+                        }
                         className={textareaClassName}
                       />
                       {stepErrors.description && (
-                        <p className="text-xs font-medium text-destructive">
+                        <p
+                          id="wizard-description-error"
+                          role="alert"
+                          className="text-xs font-medium text-destructive"
+                        >
                           {stepErrors.description}
                         </p>
                       )}
@@ -998,12 +1201,12 @@ export function CreateSpaceWizardDialog({
 
                 {/* STEP 2: SCHEDULE, WAIT WINDOW & PRICE TIER */}
                 {step === 2 && (
-                  <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
+                  <div className="wq-hs-panel mx-auto max-w-2xl space-y-5 p-6">
                     <div className="space-y-1 border-b border-border/70 pb-4">
-                      <h2 className="font-heading text-2xl font-bold text-foreground">
-                        2. Operating Hours, Wait Limit &amp; Price Tier
+                      <h2 className="font-heading text-2xl font-bold text-[#173c2d]">
+                        Operating Hours, Wait Limit &amp; Price Tier
                       </h2>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-[#3c4d41]">
                         Your hours and how long you hold a seat.
                       </p>
                     </div>
@@ -1016,12 +1219,21 @@ export function CreateSpaceWizardDialog({
                         <Input
                           id="wizard-opensAt"
                           type="time"
+                          required
                           value={opensAt}
                           onChange={(e) => setOpensAt(e.target.value)}
+                          className="rounded-[12px] border-[#173c2d]/20 bg-white"
                           aria-invalid={Boolean(stepErrors.opensAt)}
+                          aria-describedby={
+                            stepErrors.opensAt ? 'wizard-opensAt-error' : undefined
+                          }
                         />
                         {stepErrors.opensAt && (
-                          <p className="text-xs font-medium text-destructive">
+                          <p
+                            id="wizard-opensAt-error"
+                            role="alert"
+                            className="text-xs font-medium text-destructive"
+                          >
                             {stepErrors.opensAt}
                           </p>
                         )}
@@ -1034,15 +1246,27 @@ export function CreateSpaceWizardDialog({
                         <Input
                           id="wizard-closesAt"
                           type="time"
+                          required
                           value={closesAt}
                           onChange={(e) => setClosesAt(e.target.value)}
+                          className="rounded-[12px] border-[#173c2d]/20 bg-white"
                           aria-invalid={Boolean(stepErrors.closesAt)}
+                          aria-describedby={
+                            stepErrors.closesAt
+                              ? 'wizard-closesAt-hint wizard-closesAt-error'
+                              : 'wizard-closesAt-hint'
+                          }
                         />
-                        <p className="text-xs text-muted-foreground">
-                          Use the same opening &amp; closing time for 24-hour operations.
+                        <p id="wizard-closesAt-hint" className="text-xs text-[#3c4d41]">
+                          {formatSchedulePreview(opensAt, closesAt)} · Match both for
+                          24-hour operations.
                         </p>
                         {stepErrors.closesAt && (
-                          <p className="text-xs font-medium text-destructive">
+                          <p
+                            id="wizard-closesAt-error"
+                            role="alert"
+                            className="text-xs font-medium text-destructive"
+                          >
                             {stepErrors.closesAt}
                           </p>
                         )}
@@ -1108,8 +1332,8 @@ export function CreateSpaceWizardDialog({
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-border/80 bg-card p-5 shadow-card">
                       <div className="space-y-1">
-                        <h2 className="font-heading text-2xl font-bold text-foreground">
-                          3. Build Your Seat Map
+                        <h2 className="font-heading text-2xl font-bold text-[#173c2d]">
+                          Build Your Seat Map
                         </h2>
                         <p className="text-sm text-muted-foreground">
                           Pick a unit type, then tap a cell to place it. Tap it again to
@@ -1137,7 +1361,7 @@ export function CreateSpaceWizardDialog({
                       <div className="space-y-4">
                         {/* Zone Manager */}
                         <div className="space-y-3 rounded-3xl border border-border/80 bg-card p-4 shadow-card">
-                          <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
+                          <p className="font-mono text-xs font-semibold tracking-[0.12em] text-primary uppercase">
                             Zones
                           </p>
                           <div className="flex flex-wrap gap-1.5">
@@ -1145,7 +1369,7 @@ export function CreateSpaceWizardDialog({
                               <div
                                 key={zone.tempId}
                                 className={cn(
-                                  'inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold',
+                                  'inline-flex items-center gap-1 rounded-xl border px-2 py-0.5 text-xs font-semibold',
                                   activeZoneId === zone.tempId
                                     ? 'border-primary bg-primary text-primary-foreground'
                                     : 'border-border bg-surface-subtle text-foreground',
@@ -1154,7 +1378,7 @@ export function CreateSpaceWizardDialog({
                                 <button
                                   type="button"
                                   onClick={() => setActiveZoneId(zone.tempId)}
-                                  className="min-h-8 px-1 outline-none focus-visible:underline"
+                                  className="min-h-11 px-1.5 outline-none focus-visible:underline"
                                 >
                                   {zone.name}
                                 </button>
@@ -1163,9 +1387,9 @@ export function CreateSpaceWizardDialog({
                                     type="button"
                                     aria-label={`Remove zone ${zone.name}`}
                                     onClick={() => handleRemoveZone(zone.tempId)}
-                                    className="rounded-md p-0.5 hover:bg-black/15"
+                                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md hover:bg-black/15"
                                   >
-                                    <X aria-hidden="true" className="size-3" />
+                                    <X aria-hidden="true" className="size-3.5" />
                                   </button>
                                 )}
                               </div>
@@ -1196,7 +1420,7 @@ export function CreateSpaceWizardDialog({
 
                         {/* Unit Placement Toolbar */}
                         <div className="space-y-3 rounded-3xl border border-border/80 bg-card p-4 shadow-card">
-                          <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-primary uppercase">
+                          <p className="font-mono text-xs font-semibold tracking-[0.12em] text-primary uppercase">
                             Seating &amp; Room Type
                           </p>
                           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1207,6 +1431,7 @@ export function CreateSpaceWizardDialog({
                                 <button
                                   key={opt.id}
                                   type="button"
+                                  aria-pressed={active}
                                   onClick={() => {
                                     setSeatingPreset(opt.id)
                                     setPlacingType(opt.unitType)
@@ -1281,7 +1506,7 @@ export function CreateSpaceWizardDialog({
                                   />
                                 </div>
                               </div>
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 How many columns this room spans.
                               </p>
                             </div>
@@ -1327,13 +1552,13 @@ export function CreateSpaceWizardDialog({
 
                 {/* STEP 4: MANDATORY SPACE PHOTOS (1-5) */}
                 {step === 4 && (
-                  <div className="mx-auto max-w-3xl space-y-5 rounded-3xl border border-border/80 bg-card p-6 shadow-card">
+                  <div className="wq-hs-panel mx-auto max-w-3xl space-y-5 p-6">
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-4">
                       <div className="space-y-1">
-                        <h2 className="font-heading text-2xl font-bold text-foreground">
-                          4. Upload Space Photos
+                        <h2 className="font-heading text-2xl font-bold text-[#173c2d]">
+                          Upload Space Photos
                         </h2>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-[#3c4d41]">
                           Add 1 to 5 photos (JPEG, PNG or WebP, up to 5 MB each).
                         </p>
                       </div>
@@ -1403,7 +1628,7 @@ export function CreateSpaceWizardDialog({
                                 className="h-full w-full object-cover"
                               />
                               {index === 0 && (
-                                <span className="absolute top-2 left-2 rounded-full bg-brass px-2.5 py-0.5 text-[10px] font-bold text-brass-foreground uppercase shadow-xs">
+                                <span className="absolute top-2 left-2 rounded-full bg-brass px-2.5 py-0.5 text-xs font-bold text-brass-foreground uppercase shadow-xs">
                                   Cover photo
                                 </span>
                               )}
@@ -1413,7 +1638,7 @@ export function CreateSpaceWizardDialog({
                                 <p className="truncate text-xs font-semibold text-foreground">
                                   {photo.file.name}
                                 </p>
-                                <p className="font-mono text-[10px] text-muted-foreground">
+                                <p className="font-mono text-xs text-muted-foreground">
                                   {(photo.file.size / 1024).toFixed(0)} KB
                                 </p>
                               </div>
@@ -1422,7 +1647,7 @@ export function CreateSpaceWizardDialog({
                                 variant="outline"
                                 onClick={() => handleRemovePhoto(photo.id)}
                                 aria-label={`Remove ${photo.file.name}`}
-                                className="h-auto min-h-10 min-w-10 shrink-0 rounded-lg px-2.5 text-destructive hover:border-destructive/50"
+                                className="h-auto min-h-11 min-w-11 shrink-0 rounded-lg px-2.5 text-destructive hover:border-destructive/50"
                               >
                                 <Trash2 aria-hidden="true" className="size-4" />
                               </Button>
@@ -1441,11 +1666,8 @@ export function CreateSpaceWizardDialog({
                     <div className="rounded-3xl border border-primary/25 bg-card p-5 shadow-card">
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
                         <div>
-                          <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-                            Verification Gate
-                          </p>
-                          <h2 className="font-heading text-2xl font-bold text-foreground">
-                            5. Amenity Tags &amp; Verification Submission
+                          <h2 className="font-heading text-2xl font-bold text-[#173c2d]">
+                            Amenity Tags &amp; Verification Submission
                           </h2>
                         </div>
                         <Badge
@@ -1515,7 +1737,7 @@ export function CreateSpaceWizardDialog({
                               <p className="text-xs font-bold wrap-anywhere text-foreground">
                                 {check.label}
                               </p>
-                              <p className="truncate text-[11px] text-muted-foreground">
+                              <p className="truncate text-xs text-muted-foreground">
                                 {check.hint}
                               </p>
                             </div>
@@ -1554,7 +1776,7 @@ export function CreateSpaceWizardDialog({
                               if (group.length === 0) return null
                               return (
                                 <div key={cat.id} className="space-y-2">
-                                  <p className="font-mono text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                                  <p className="font-mono text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
                                     {cat.heading}
                                   </p>
                                   <div className="flex flex-wrap gap-2">
@@ -1564,17 +1786,17 @@ export function CreateSpaceWizardDialog({
                                         <label
                                           key={tag.id}
                                           className={cn(
-                                            'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors',
+                                            'relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#215c3f]',
                                             checked
-                                              ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
-                                              : 'border-border bg-surface-subtle/60 text-foreground hover:border-primary/45',
+                                              ? 'border-[#215c3f] bg-[#215c3f] text-white shadow-2xs'
+                                              : 'border-[#173c2d]/16 bg-[#f8f9f3] text-[#173c2d] hover:border-[#215c3f]/60',
                                           )}
                                         >
                                           <input
                                             type="checkbox"
                                             checked={checked}
                                             onChange={() => toggleCuratedTag(tag.id)}
-                                            className="sr-only"
+                                            className="sr-only top-0 left-0"
                                           />
                                           <span>{tag.label}</span>
                                         </label>
@@ -1634,9 +1856,9 @@ export function CreateSpaceWizardDialog({
                                   type="button"
                                   aria-label={`Remove tag ${tag}`}
                                   onClick={() => handleRemoveCustomTag(tag)}
-                                  className="rounded-full p-0.5 hover:bg-black/10"
+                                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-black/10"
                                 >
-                                  <X aria-hidden="true" className="size-3" />
+                                  <X aria-hidden="true" className="size-3.5" />
                                 </button>
                               </span>
                             ))}
@@ -1651,7 +1873,39 @@ export function CreateSpaceWizardDialog({
           </div>
 
           {/* Sticky Wizard Footer */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#173c2d]/12 bg-white px-5 py-3.5">
+          {confirmDiscard ? (
+            <div
+              role="alert"
+              className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#ad2929]/30 bg-[#fdf3f2] px-5 py-3 text-[14px] text-[#7a1a12]"
+            >
+              <span className="font-medium">
+                You have unsaved Space setup. Discard this draft?
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  ref={keepEditingRef}
+                  type="button"
+                  onClick={() => setConfirmDiscard(false)}
+                  className="wq-hs-btn wq-hs-btn--outline min-h-11 px-4 text-[13px]"
+                >
+                  Keep editing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDiscard(false)
+                    setOpen(false)
+                    resetWizard()
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[#ad2929] px-4 text-[13px] font-semibold text-white hover:bg-[#8f1f1f]"
+                >
+                  Discard draft
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#173c2d]/12 bg-white px-4 py-3 sm:px-5 sm:py-3.5">
             <div>
               {step > 1 ? (
                 <button

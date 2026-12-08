@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
 import { getSeatMap } from '@/lib/data/seat-map'
+import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
@@ -60,7 +61,10 @@ export default async function OccupancyPage({
     notFound()
   }
 
-  const zones = await getSeatMap(supabase, space.id)
+  const [zones, coverUrl] = await Promise.all([
+    getSeatMap(supabase, space.id),
+    getSpaceCoverUrl(supabase, space.id),
+  ])
 
   return (
     <section
@@ -70,7 +74,8 @@ export default async function OccupancyPage({
       aria-labelledby="occupancy-page-title"
     >
       <div className="wrap wq-op-hero__wrap">
-        <OccupancyHeader space={space} zones={zones} />
+        <OccupancyHeader space={space} zones={zones} coverUrl={coverUrl} />
+        <h2 className="sr-only">Live occupancy console</h2>
         <OccupancyView space={space} initialZones={zones} />
       </div>
     </section>

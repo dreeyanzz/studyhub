@@ -130,6 +130,7 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
         <SpaceWorkspaceHeader
           spaceId={space.id}
           spaceName={space.name}
+          coverUrl={photos[0]?.url ?? null}
           crumb="Space Photos"
           current="photos"
           titleId="photos-page-title"
@@ -155,7 +156,7 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
           }
         />
 
-        <div className="grid gap-10">
+        <div className="grid gap-6 sm:gap-10">
           <div id="space-avatar-zone">
             <SpaceAvatarCard
               spaceId={space.id}

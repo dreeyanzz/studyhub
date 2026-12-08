@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next'
 import { redirect } from 'next/navigation'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { getCuratedTagsCatalog, getHostPortalAnalytics } from '@/lib/data/host-analytics'
 import { getSpaceAvatarPublicUrl, isMissingAvatarColumnError } from '@/lib/space/avatar'
 import { createClient } from '@/lib/supabase/server'
 
 import { CreateSpaceWizardDialog } from '../_components/create-space-wizard-dialog'
+import { HostNoticeBanner } from '../_components/host-notice-banner'
 import { SpaceList, type SpaceSetupStatus } from '../_components/space-list'
 
 export const metadata: Metadata = {
@@ -144,16 +145,7 @@ export default async function HostSpacesPage({
       aria-labelledby="your-spaces-heading"
     >
       <div className="wrap wq-hs-section__wrap">
-        {notice ? (
-          <Alert
-            role="status"
-            className="rounded-[14px] border border-[#215c3f]/28 bg-[#e3efd6] px-4 py-3 text-[#173c2d] shadow-none"
-          >
-            <AlertTitle className="text-[15px] font-semibold text-[#173c2d]">
-              {notice}
-            </AlertTitle>
-          </Alert>
-        ) : null}
+        {notice ? <HostNoticeBanner key={notice} notice={notice} /> : null}
 
         <div className="wq-hs-section-head">
           <h1 id="your-spaces-heading" className="wq-hs-section-title">
@@ -193,6 +185,15 @@ export default async function HostSpacesPage({
             setupBySpaceId={setupBySpaceId}
             analyticsBySpaceId={analytics.bySpaceId}
             avatarUrlBySpaceId={avatarUrlBySpaceId}
+            emptyAction={
+              canCreate ? (
+                <CreateSpaceWizardDialog
+                  curatedTags={curatedTags}
+                  triggerLabel="Add a Space"
+                  triggerVariant="default"
+                />
+              ) : null
+            }
           />
         )}
       </div>

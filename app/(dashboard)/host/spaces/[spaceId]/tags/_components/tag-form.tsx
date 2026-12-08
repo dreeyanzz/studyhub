@@ -69,6 +69,7 @@ export function TagForm({
 }: TagFormProps) {
   const shouldReduceMotion = useReducedMotion()
   const [dirty, setDirty] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const [state, formAction, pending] = useActionState<SpaceTagsState, FormData>(
     saveSpaceTagsAction,
     {},
@@ -78,6 +79,7 @@ export function TagForm({
     setLastState(state)
     if (state.success) {
       setDirty(false)
+      setConfirmLeave(false)
     }
   }
   const [curated, setCurated] = useState(() => new Set(initialCuratedTagIds))
@@ -415,9 +417,39 @@ export function TagForm({
                 : 'Tag updates apply immediately on your public Space profile.'}
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
-                Discard changes
-              </Link>
+              {dirty && confirmLeave ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[#ad2929]/30 bg-[#fdf3f2] px-3 py-1.5 text-[13px] text-[#7a1a12]"
+                >
+                  <span className="font-medium">Discard unsaved tags?</span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmLeave(false)}
+                    className="wq-hs-btn wq-hs-btn--outline min-h-11 px-3 text-[13px]"
+                  >
+                    Keep editing
+                  </button>
+                  <Link
+                    href="/host/spaces"
+                    className="inline-flex min-h-11 items-center rounded-[10px] bg-[#ad2929] px-3 text-[13px] font-semibold text-white hover:bg-[#8f1f1f]"
+                  >
+                    Leave without saving
+                  </Link>
+                </div>
+              ) : dirty ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmLeave(true)}
+                  className="wq-hs-btn wq-hs-btn--outline"
+                >
+                  Discard changes
+                </button>
+              ) : (
+                <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
+                  Discard changes
+                </Link>
+              )}
               <button
                 type="submit"
                 disabled={pending}
