@@ -62,16 +62,12 @@ export default async function AdminPaymentsPage({
   if (!records) {
     return (
       <div className="space-y-6">
-        <div className="space-y-1.5 border-b border-border/80 pb-5">
-          <p className="inline-block rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-foreground">
-            Administration · Ledger
-          </p>
-          <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] text-foreground sm:text-4xl">
-            Payment Records
-          </h1>
-          <p className="text-sm text-muted-foreground sm:text-base">
-            Review fees and issue refunds.
-          </p>
+        <div className="wq-ad-header">
+          <div className="space-y-1.5">
+            <p className="wq-ad-eyebrow">Administration · Ledger</p>
+            <h1 className="wq-ad-title">Payment Records</h1>
+            <p className="wq-ad-sub">Review fees and issue refunds.</p>
+          </div>
         </div>
 
         <nav aria-label="Payment filters" className="flex flex-wrap gap-2">
@@ -83,10 +79,10 @@ export default async function AdminPaymentsPage({
                 href={`/admin/payments?status=${tab.value}`}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border px-5 py-2 text-sm font-semibold whitespace-normal transition-colors focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
+                  'inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-[10px] border px-4 py-2 text-sm font-semibold whitespace-normal transition-colors',
                   active
-                    ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                    : 'border-border/80 bg-card text-foreground hover:border-primary/45 hover:bg-surface-subtle',
+                    ? 'border-[#215c3f] bg-[#215c3f] text-[#f8f9f3]'
+                    : 'border-[rgba(23,60,45,0.15)] bg-[#ffffff] text-[#173c2d] hover:bg-[#eff4e8]',
                 )}
               >
                 {tab.label}

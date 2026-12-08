@@ -296,21 +296,15 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
       <RealtimeSpaceNotice spaces={watched} deciding={deciding} onStale={markStale} />
 
       {/* Title Bar */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
+      <div className="wq-ad-header">
         <div className="space-y-1.5">
-          <p className="inline-block rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-foreground">
-            Administration · Queue
-          </p>
-          <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] wrap-anywhere text-foreground sm:text-4xl">
-            Space Verification
-          </h1>
-          <p className="text-sm text-muted-foreground sm:text-base">
-            Review Pending Spaces and manage Verified ones.
-          </p>
+          <p className="wq-ad-eyebrow">Administration · Queue</p>
+          <h1 className="wq-ad-title wrap-anywhere">Space Verification</h1>
+          <p className="wq-ad-sub">Review Pending Spaces and manage Verified ones.</p>
         </div>
         <Badge
           variant="secondary"
-          className="rounded-full border border-border bg-card px-4 py-1.5 font-mono text-xs font-semibold text-foreground tabular-nums shadow-2xs"
+          className="rounded-full border border-[rgba(23,60,45,0.15)] bg-[#ffffff] px-4 py-1.5 font-mono text-xs font-semibold text-[#173c2d] tabular-nums shadow-none"
         >
           {spaces.length} {current.count}
         </Badge>
@@ -386,14 +380,14 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
       {spaces.length === 0 ? (
         // p-6 below sm, and words may wrap: at 360 px and 200% text, p-12 left the
         // heading too little room and "No rejected spaces" overflowed the card (D-031).
-        <Card className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border/80 bg-card/60 p-6 text-center shadow-xs sm:p-12">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground shadow-xs">
-            <Inbox className="size-7 text-primary" aria-hidden="true" />
+        <Card className="flex flex-col items-center justify-center rounded-[20px] border border-dashed border-[rgba(23,60,45,0.22)] bg-[#ffffff] p-6 text-center shadow-none sm:p-12">
+          <div className="mb-4 flex size-14 items-center justify-center rounded-[14px] bg-[#eff4e8] text-[#215c3f]">
+            <Inbox className="size-7 text-[#215c3f]" aria-hidden="true" />
           </div>
-          <h2 className="max-w-full font-heading text-xl font-bold wrap-anywhere text-foreground">
+          <h2 className="max-w-full font-heading text-xl font-semibold wrap-anywhere text-[#173c2d]">
             {EMPTY[tab].title}
           </h2>
-          <p className="mt-1.5 max-w-full text-sm font-medium wrap-anywhere text-muted-foreground sm:max-w-md">
+          <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-[#3c4d41] sm:max-w-md">
             {EMPTY[tab].body}
           </p>
         </Card>

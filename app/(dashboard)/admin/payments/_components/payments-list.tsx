@@ -52,10 +52,10 @@ export function paymentsCountLabel(
 }
 
 const STATUS_BADGE_STYLES = {
-  pending: 'border-border bg-muted text-foreground',
-  paid: 'border-emerald-300 bg-emerald-100 text-emerald-950',
-  forfeited: 'border-amber-300 bg-amber-100 text-amber-950',
-  refunded: 'border-blue-300 bg-blue-100 text-blue-950',
+  pending: 'wq-ad-badge-muted',
+  paid: 'wq-ad-badge-ok',
+  forfeited: 'wq-ad-badge-pending',
+  refunded: 'wq-ad-badge-info',
 } as const
 
 const MAX_ITEMS_SHOWN = 100
@@ -175,22 +175,16 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
+      <div className="wq-ad-header">
         <div className="space-y-1.5">
-          <p className="inline-block rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-foreground">
-            Administration · Ledger
-          </p>
-          <h1 className="font-heading text-3xl font-bold tracking-[-0.03em] text-foreground sm:text-4xl">
-            Payment Records
-          </h1>
-          <p className="text-sm text-muted-foreground sm:text-base">
-            Review fees and issue refunds.
-          </p>
+          <p className="wq-ad-eyebrow">Administration · Ledger</p>
+          <h1 className="wq-ad-title">Payment Records</h1>
+          <p className="wq-ad-sub">Review fees and issue refunds.</p>
         </div>
         <Badge
           variant="secondary"
           data-testid="payments-count"
-          className="rounded-full border border-border bg-card px-4 py-1.5 font-mono text-xs font-semibold text-foreground tabular-nums shadow-2xs"
+          className="rounded-full border border-[rgba(23,60,45,0.15)] bg-[#ffffff] px-4 py-1.5 font-mono text-xs font-semibold text-[#173c2d] tabular-nums shadow-none"
         >
           {paymentsCountLabel(items.length, hasMore, filter)}
         </Badge>
@@ -218,13 +212,13 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
       />
 
       {/* Refund Eligibility Guide */}
-      <div className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-2xs">
-        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs">
+      <div className="flex items-center gap-3 rounded-[14px] border border-[#215c3f]/20 bg-[#eff4e8] px-4 py-3">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-[#215c3f] text-[#f8f9f3]">
           <CreditCard className="size-4" aria-hidden="true" />
         </div>
-        <div className="text-sm leading-relaxed text-foreground">
-          <strong className="font-bold text-foreground">Refund Guide:</strong> Holds that
-          ended without a check-in can be refunded. Use{' '}
+        <div className="text-sm leading-snug text-[#173c2d]">
+          <strong className="font-semibold text-[#173c2d]">Refund Guide:</strong> Holds
+          that ended without a check-in can be refunded. Use{' '}
           <strong className="font-semibold">Refundable</strong> to find them.
         </div>
       </div>
@@ -246,15 +240,15 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
       {items.length === 0 ? (
         <Card
           data-testid="payments-empty-state"
-          className="flex min-w-0 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-border/80 bg-surface-subtle/75 p-10 text-center shadow-card"
+          className="flex min-w-0 flex-col items-center justify-center rounded-[20px] border border-dashed border-[rgba(23,60,45,0.22)] bg-[#ffffff] p-10 text-center shadow-none"
         >
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-border/80 bg-card text-primary shadow-2xs">
+          <div className="mb-4 flex size-14 items-center justify-center rounded-[14px] bg-[#eff4e8] text-[#215c3f]">
             <Inbox className="size-7" aria-hidden="true" />
           </div>
-          <h2 className="max-w-full font-heading text-xl font-semibold wrap-anywhere text-foreground">
+          <h2 className="max-w-full font-heading text-xl font-semibold wrap-anywhere text-[#173c2d]">
             No payments match this filter.
           </h2>
-          <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-muted-foreground sm:max-w-md">
+          <p className="mt-1.5 max-w-full text-sm wrap-anywhere text-[#3c4d41] sm:max-w-md">
             Payments will appear here.
           </p>
         </Card>
@@ -278,28 +272,26 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
               <Card
                 key={item.paymentId}
                 data-testid={`payment-record-${item.paymentId}`}
-                className="group relative min-w-0 overflow-hidden rounded-3xl border border-border/90 bg-card shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card-hover"
+                className={cn(
+                  'group relative min-w-0 overflow-hidden rounded-[20px] border border-l-[3px] border-[rgba(23,60,45,0.13)] bg-[#ffffff] shadow-[0_1px_2px_rgba(23,60,45,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(23,60,45,0.26)] hover:shadow-[0_10px_26px_-14px_rgba(23,60,45,0.16)] motion-reduce:transition-none',
+                  item.paymentStatus === 'paid'
+                    ? 'border-l-[#215c3f] hover:border-l-[#215c3f]'
+                    : item.paymentStatus === 'forfeited'
+                      ? 'border-l-[#b79248] hover:border-l-[#b79248]'
+                      : item.paymentStatus === 'refunded'
+                        ? 'border-l-[#4c7499] hover:border-l-[#4c7499]'
+                        : 'border-l-[#839185] hover:border-l-[#839185]',
+                )}
               >
-                <CardHeader
-                  className={cn(
-                    'min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-b border-border/70 px-6 py-4',
-                    item.paymentStatus === 'paid'
-                      ? 'bg-gradient-to-r from-emerald-50/80 via-surface-subtle/60 to-card'
-                      : item.paymentStatus === 'forfeited'
-                        ? 'bg-gradient-to-r from-amber-50/80 via-surface-subtle/60 to-card'
-                        : item.paymentStatus === 'refunded'
-                          ? 'bg-gradient-to-r from-sky-50/80 via-surface-subtle/60 to-card'
-                          : 'bg-surface-subtle/60',
-                  )}
-                >
+                <CardHeader className="min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-b border-[rgba(23,60,45,0.1)] bg-[#f8f9f3]/70 px-6 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
-                      <h2 className="font-heading text-lg font-semibold wrap-anywhere text-foreground">
+                      <h2 className="font-heading text-lg font-semibold wrap-anywhere text-[#173c2d]">
                         {item.spaceName} · {item.unitLabel}
                       </h2>
-                      <p className="text-sm wrap-anywhere text-muted-foreground">
+                      <p className="text-sm wrap-anywhere text-[#3c4d41]">
                         Seeker:{' '}
-                        <span className="font-medium text-foreground">
+                        <span className="font-medium text-[#173c2d]">
                           {item.seekerFullName}
                         </span>
                       </p>
@@ -309,13 +301,13 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
                       <span
                         data-testid={`payment-status-${item.paymentId}`}
                         className={cn(
-                          'inline-flex h-auto min-h-6 max-w-full items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-normal',
+                          'inline-flex h-auto min-h-6 max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-normal',
                           STATUS_BADGE_STYLES[item.paymentStatus],
                         )}
                       >
                         {paymentLabel}
                       </span>
-                      <span className="inline-flex items-center rounded-full bg-primary px-3.5 py-1 font-heading text-sm font-bold text-primary-foreground tabular-nums shadow-2xs">
+                      <span className="inline-flex items-center rounded-full bg-[#215c3f] px-3.5 py-1 font-mono text-sm font-semibold text-[#f8f9f3] tabular-nums">
                         {formatPeso(item.feeAmount)}
                       </span>
                     </div>
@@ -345,7 +337,7 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
                   {item.paymentStatus === 'refunded' && (
                     <div
                       data-testid={`payment-refund-details-${item.paymentId}`}
-                      className="min-w-0 space-y-1.5 rounded-lg border border-border/70 bg-muted/20 p-3"
+                      className="min-w-0 space-y-1.5 rounded-[12px] border border-[rgba(23,60,45,0.12)] bg-[#f8f9f3] p-3.5"
                     >
                       <p className="font-semibold text-foreground">Refund details</p>
                       <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
@@ -387,13 +379,13 @@ export function PaymentsList({ items, filter, shown, hasMore }: PaymentsListProp
                 </CardContent>
 
                 {item.refundable && (
-                  <CardFooter className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-border/40 bg-muted/15 px-6 py-4">
+                  <CardFooter className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-[rgba(23,60,45,0.1)] bg-[#f8f9f3]/70 px-6 py-4">
                     <Button
                       type="button"
-                      variant="default"
+                      variant="outline"
                       data-testid={`payment-refund-trigger-${item.paymentId}`}
                       onClick={() => setSelectedPayment(item)}
-                      className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-xl py-2 whitespace-normal"
+                      className="h-auto min-h-12 max-w-full min-w-12 shrink rounded-full border-[rgba(23,60,45,0.2)] bg-[#ffffff] px-5 py-2 text-xs font-semibold whitespace-normal text-[#173c2d] shadow-none transition-colors hover:border-[#215c3f] hover:bg-[#215c3f] hover:text-[#f8f9f3]"
                     >
                       Refund
                       <span className="sr-only">

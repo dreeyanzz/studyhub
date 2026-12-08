@@ -1,0 +1,313 @@
+/*
+  Scoped styles for the Administrator portal shell and routes
+  (STORY-14, STORY-15, STORY-17, STORY-20, D-031, D-099, D-100).
+
+  Matches the Worq taste-skill kit (#f8f9f3 ground, #ffffff paper, #e5eddc soft sage,
+  #173c2d deep pine ink, #3c4d41 muted ink, #215c3f emerald action, #faf3de lamp brass,
+  #edf4f9 cool slate, #fdf3f2 terracotta attention — zero violet/purple) without
+  modifying public/assets/ or leaking styles into other portals.
+*/
+
+html:has(.wq-ad-shell) {
+  scroll-behavior: auto;
+}
+
+.wq-ad-shell {
+  --wq-ground: #f8f9f3;
+  --wq-paper: #ffffff;
+  --wq-sage: #e5eddc;
+  --wq-sage-soft: #eff4e8;
+  --wq-ink: #173c2d;
+  --wq-muted: #3c4d41;
+  --wq-emerald: #215c3f;
+  --wq-emerald-hover: #184730;
+  --wq-pine-deep: #102b20;
+  --wq-pine-surface: #143628;
+  --wq-brass: #e7cb83;
+  --wq-brass-hover: #d9b968;
+  --wq-line: rgba(23, 60, 45, 0.13);
+  --wq-line-strong: rgba(23, 60, 45, 0.24);
+
+  /* Semantic verification, moderation & payment states — zero violet/purple (D-100, D-031) */
+  --wq-ok-bg: #e3efd6;
+  --wq-ok-edge: #215c3f;
+  --wq-ok-ink: #173c2d;
+
+  --wq-pp-bg: #faf3de;
+  --wq-pp-surface: #f7ecc9;
+  --wq-pp-edge: #b79248;
+  --wq-pp-ink: #45360b;
+
+  --wq-rs-bg: #edf4f9;
+  --wq-rs-surface: #dfe9f3;
+  --wq-rs-edge: #4c7499;
+  --wq-rs-ink: #1b3753;
+
+  --wq-err-bg: #fdf3f2;
+  --wq-err-edge: rgba(173, 41, 41, 0.42);
+  --wq-err-ink: #7a1a12;
+
+  --wq-ended-bg: #eff2eb;
+  --wq-ended-edge: #839185;
+  --wq-ended-ink: #3c4d41;
+
+  --wq-r-sm: 8px;
+  --wq-r-btn: 10px;
+  --wq-r-md: 14px;
+  --wq-r-lg: 20px;
+  --wq-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background-color: var(--wq-ground);
+  color: var(--wq-ink);
+  font-family:
+    var(--font-inter),
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+/* High-contrast focus rings across light main surfaces and deep pine sidebar */
+.wq-ad-main :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--wq-emerald) !important;
+  outline-offset: 2px !important;
+}
+
+.wq-ad-sidebar :is(a, button, [tabindex]):focus-visible,
+.wq-ad-mobile :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--wq-brass) !important;
+  outline-offset: 2px !important;
+}
+
+.wq-ad-main :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-top: 96px;
+}
+
+/* Main workspace container */
+.wq-ad-main {
+  background-color: var(--wq-ground);
+  color: var(--wq-ink);
+  font-family:
+    var(--font-inter),
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+.wq-ad-wrap {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+/* Worq editorial page header — matches Host/Seeker Outfit + Inter + Fira Code scale */
+.wq-ad-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--wq-line);
+}
+
+.wq-ad-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-fira-code), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wq-emerald);
+}
+
+.wq-ad-title {
+  margin: 0;
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--wq-ink);
+  overflow-wrap: anywhere;
+}
+
+.wq-ad-sub {
+  margin: 0;
+  max-width: 60ch;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--wq-muted);
+}
+
+/* Consistent Outfit heading hierarchy inside Admin workspace */
+.wq-ad-main h1,
+.wq-ad-main h2,
+.wq-ad-main h3 {
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Crisp Worq paper card */
+.wq-ad-card {
+  border-radius: var(--wq-r-lg);
+  border: 1px solid var(--wq-line);
+  background-color: var(--wq-paper);
+  box-shadow: 0 1px 2px rgba(23, 60, 45, 0.04);
+  transition:
+    border-color 180ms var(--wq-ease),
+    box-shadow 180ms var(--wq-ease),
+    transform 180ms var(--wq-ease);
+}
+
+.wq-ad-card--interactive:hover {
+  border-color: var(--wq-line-strong);
+  box-shadow: 0 10px 26px -14px rgba(23, 60, 45, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wq-ad-card {
+    transition: none;
+  }
+}
+
+/* Semantic badges */
+.wq-ad-badge-ok {
+  border: 1px solid rgba(33, 92, 63, 0.35);
+  background-color: var(--wq-ok-bg);
+  color: var(--wq-ok-ink);
+}
+
+.wq-ad-badge-pending {
+  border: 1px solid rgba(183, 146, 72, 0.45);
+  background-color: var(--wq-pp-bg);
+  color: var(--wq-pp-ink);
+}
+
+.wq-ad-badge-info {
+  border: 1px solid rgba(76, 116, 153, 0.4);
+  background-color: var(--wq-rs-bg);
+  color: var(--wq-rs-ink);
+}
+
+.wq-ad-badge-err {
+  border: 1px solid var(--wq-err-edge);
+  background-color: var(--wq-err-bg);
+  color: var(--wq-err-ink);
+}
+
+.wq-ad-badge-muted {
+  border: 1px solid rgba(131, 145, 133, 0.4);
+  background-color: var(--wq-ended-bg);
+  color: var(--wq-ended-ink);
+}
+
+/* Sleek, subtle Worq scrollbars across Admin (sidebar, main viewport, tables & drawers) */
+html:has(.wq-ad-shell)::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html:has(.wq-ad-shell)::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html:has(.wq-ad-shell)::-webkit-scrollbar-track {
+  background: #f8f9f3;
+}
+
+html:has(.wq-ad-shell)::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgba(23, 60, 45, 0.16);
+}
+
+html:has(.wq-ad-shell)::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(23, 60, 45, 0.34);
+}
+
+.wq-ad-sidebar {
+  scrollbar-gutter: stable;
+}
+
+.wq-ad-sidebar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.wq-ad-sidebar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.wq-ad-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wq-ad-sidebar::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgba(231, 203, 131, 0.12);
+  transition: background-color 150ms ease;
+}
+
+.wq-ad-sidebar:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(231, 203, 131, 0.3);
+}
+
+.wq-ad-sidebar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(231, 203, 131, 0.5);
+}
+
+/* Subtle light scrollbars inside Admin tables, dropdowns, and drawers */
+.wq-ad-shell
+  :is(.overflow-y-auto, .overflow-x-auto):not(.wq-ad-sidebar)::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.wq-ad-shell
+  :is(.overflow-y-auto, .overflow-x-auto):not(.wq-ad-sidebar)::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.wq-ad-shell
+  :is(.overflow-y-auto, .overflow-x-auto):not(.wq-ad-sidebar)::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wq-ad-shell
+  :is(.overflow-y-auto, .overflow-x-auto):not(.wq-ad-sidebar)::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgba(23, 60, 45, 0.14);
+}
+
+.wq-ad-shell
+  :is(.overflow-y-auto, .overflow-x-auto):not(
+    .wq-ad-sidebar
+  )::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(23, 60, 45, 0.32);
+}
+
+/* Firefox fallback (kept separate so Chromium uses the arrow-free ::-webkit-scrollbar rules) */
+@supports not selector(::-webkit-scrollbar) {
+  html:has(.wq-ad-shell) {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(23, 60, 45, 0.2) #f8f9f3;
+  }
+
+  .wq-ad-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(231, 203, 131, 0.2) transparent;
+  }
+
+  .wq-ad-shell :is(.overflow-y-auto, .overflow-x-auto):not(.wq-ad-sidebar) {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(23, 60, 45, 0.18) transparent;
+  }
+}
