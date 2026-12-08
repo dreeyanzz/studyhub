@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 
+import { PrimeTopBarViewer } from '@/components/nav/prime-top-bar-viewer'
 import { SeekerTopBar } from '@/components/nav/seeker-top-bar'
 import { getSeekerNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/server'
@@ -33,17 +34,28 @@ export async function SeekerHeader() {
       : null
   const notifications = await getSeekerNotifications(supabase)
 
+  const topBarProfile = {
+    full_name: profile.full_name,
+    phone_number: profile.phone_number,
+    avatar_url: avatarUrl,
+  }
+  const email = user.email ?? null
+
   return (
-    <SeekerTopBar
-      position="sticky"
-      skipHref="#main-content"
-      profile={{
-        full_name: profile.full_name,
-        phone_number: profile.phone_number,
-        avatar_url: avatarUrl,
-      }}
-      email={user.email ?? null}
-      notifications={notifications}
-    />
+    <>
+      <SeekerTopBar
+        position="sticky"
+        skipHref="#main-content"
+        profile={topBarProfile}
+        email={email}
+        notifications={notifications}
+      />
+      {/* Lets /spaces open with this bar, not the visitor's bar (PrimeTopBarViewer). */}
+      {profile.role === 'seeker' && (
+        <PrimeTopBarViewer
+          viewer={{ status: 'seeker', profile: topBarProfile, email, notifications }}
+        />
+      )}
+    </>
   )
 }
