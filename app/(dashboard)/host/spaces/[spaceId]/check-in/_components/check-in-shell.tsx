@@ -115,6 +115,10 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
     setLastSuccessMeta(null)
   }
 
+  function handleClearManual() {
+    setResult((prev) => (prev && prev.outcome !== 'success' ? null : prev))
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <div data-ui="checkin-station" className="wq-ws-split w-full">
@@ -153,6 +157,7 @@ export function CheckInShell({ spaceId, spaceName }: CheckInShellProps) {
               key={`manual-${formResetKey}`}
               inputRef={tokenInputRef}
               onSubmitToken={(rawToken) => handleSubmitToken(rawToken, 'manual')}
+              onClear={handleClearManual}
               isPending={isPending}
             />
           </section>

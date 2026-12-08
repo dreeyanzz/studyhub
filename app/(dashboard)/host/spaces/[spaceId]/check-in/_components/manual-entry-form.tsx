@@ -26,6 +26,7 @@ export function formatManualTokenInput(raw: string): string {
 
 interface ManualEntryFormProps {
   onSubmitToken: (rawToken: string) => void
+  onClear?: () => void
   isPending: boolean
   /** Lets the shell put focus back in the field after an answer. */
   inputRef?: React.RefObject<HTMLInputElement | null>
@@ -36,6 +37,7 @@ interface ManualEntryFormProps {
  */
 export function ManualEntryForm({
   onSubmitToken,
+  onClear,
   isPending,
   inputRef: sharedRef,
 }: ManualEntryFormProps) {
@@ -54,6 +56,7 @@ export function ManualEntryForm({
 
   function handleClear() {
     setValue('')
+    onClear?.()
     inputRef.current?.focus()
   }
 
