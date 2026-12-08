@@ -156,6 +156,7 @@ export function OccupancyList({
               <p className="font-mono text-[13px] text-[#3c4d41]">
                 Host-updated · <RelativeTime date={unit.hostUpdatedAt} />
               </p>
+              <OccupancyPills unit={unit} isPending={isPending} onStateTap={onStateTap} />
               <div className="flex flex-wrap items-center gap-2">
                 {unit.seatState === 'available' &&
                 !unit.reservationId &&
@@ -164,6 +165,7 @@ export function OccupancyList({
                     type="button"
                     disabled={isPending}
                     onClick={() => onWalkInCheckIn(unit)}
+                    aria-label={`Check in a walk-in at ${unit.label}`}
                     className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-[#102b20] px-3.5 text-xs font-semibold text-[#e7cb83] hover:bg-[#173c2d] disabled:opacity-60"
                   >
                     <UserPlus className="size-3.5" aria-hidden="true" />
@@ -177,6 +179,7 @@ export function OccupancyList({
                     type="button"
                     disabled={isPending}
                     onClick={() => onWalkInCheckOut(unit, occupiedSessions[unit.id]!)}
+                    aria-label={`Check out the walk-in at ${unit.label}`}
                     className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-[#102b20] px-3.5 text-xs font-semibold text-[#e7cb83] hover:bg-[#173c2d] disabled:opacity-60"
                   >
                     <LogOut className="size-3.5" aria-hidden="true" />
@@ -184,7 +187,6 @@ export function OccupancyList({
                   </button>
                 ) : null}
               </div>
-              <OccupancyPills unit={unit} isPending={isPending} onStateTap={onStateTap} />
             </li>
           )
         })}
@@ -253,6 +255,11 @@ export function OccupancyList({
                   </td>
                   <td>
                     <div className="flex flex-wrap items-center gap-2">
+                      <OccupancyPills
+                        unit={unit}
+                        isPending={isPending}
+                        onStateTap={onStateTap}
+                      />
                       {unit.seatState === 'available' &&
                       !unit.reservationId &&
                       onWalkInCheckIn ? (
@@ -260,6 +267,7 @@ export function OccupancyList({
                           type="button"
                           disabled={isPending}
                           onClick={() => onWalkInCheckIn(unit)}
+                          aria-label={`Check in a walk-in at ${unit.label}`}
                           className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-[#102b20] px-3 text-xs font-semibold text-[#e7cb83] hover:bg-[#173c2d] disabled:opacity-60"
                         >
                           <UserPlus className="size-3.5" aria-hidden="true" />
@@ -275,17 +283,13 @@ export function OccupancyList({
                           onClick={() =>
                             onWalkInCheckOut(unit, occupiedSessions[unit.id]!)
                           }
+                          aria-label={`Check out the walk-in at ${unit.label}`}
                           className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-[#102b20] px-3 text-xs font-semibold text-[#e7cb83] hover:bg-[#173c2d] disabled:opacity-60"
                         >
                           <LogOut className="size-3.5" aria-hidden="true" />
                           Check Out
                         </button>
                       ) : null}
-                      <OccupancyPills
-                        unit={unit}
-                        isPending={isPending}
-                        onStateTap={onStateTap}
-                      />
                     </div>
                   </td>
                 </tr>

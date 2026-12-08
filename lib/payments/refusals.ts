@@ -24,6 +24,7 @@ export const HOLD_REFUSAL_REASONS = [
   'wait_window_past_closing',
   'seeker_has_hold',
   'unit_not_found',
+  'invalid_package',
   'not_seeker',
   'error',
 ] as const
@@ -71,6 +72,8 @@ export function holdRefusalMessage(
         : "You're already holding a unit. You can hold one unit at a time."
     case 'unit_not_found':
       return 'We could not find that unit. It may have been removed.'
+    case 'invalid_package':
+      return 'That rate package is no longer offered. Pick one of the packages shown now.'
     case 'not_seeker':
       return ONLY_SEEKERS
     default:
