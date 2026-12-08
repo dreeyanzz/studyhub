@@ -187,6 +187,23 @@ export interface RecentReview {
 
 export const RECENT_REVIEWS_LIMIT = 3
 
+/** Recent reviews show at most this many characters of a comment; the Space profile has the rest. */
+export const RECENT_REVIEW_COMMENT_MAX = 120
+
+/**
+ * Cuts a comment to `max` characters at the last word break, ending in "…". Done in text,
+ * not with a CSS line clamp, so the comment wraps at 200% text instead of being clipped.
+ */
+export function shortenComment(
+  comment: string,
+  max: number = RECENT_REVIEW_COMMENT_MAX,
+): string {
+  if (comment.length <= max) return comment
+  const cut = comment.slice(0, max)
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
+}
+
 /** The newest visible reviews across the Host's Spaces, newest first. */
 export function buildRecentReviews(
   rows: ReviewRowInput[],
@@ -207,7 +224,7 @@ export function buildRecentReviews(
           4
         ).toFixed(1),
       ),
-      comment: row.comment?.trim() ? row.comment.trim() : null,
+      comment: row.comment?.trim() ? shortenComment(row.comment.trim()) : null,
       createdAt: row.createdAt,
     }))
 }

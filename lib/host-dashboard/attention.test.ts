@@ -4,6 +4,8 @@ import {
   buildAttentionItems,
   buildRecentReviews,
   formatAgo,
+  RECENT_REVIEW_COMMENT_MAX,
+  shortenComment,
   type AttentionSpaceInput,
   type AttentionUnitInput,
 } from './attention'
@@ -233,6 +235,29 @@ describe('buildRecentReviews', () => {
       names,
     )
     expect(reviews).toEqual([expect.objectContaining({ id: 'a', comment: null })])
+  })
+  it('shortens comments in buildRecentReviews', () => {
+    const long = 'word '.repeat(60).trim()
+    const [review] = buildRecentReviews([row('a', minutesAgo(1), 'sp1', long)], names)
+    expect(review!.comment!.length).toBeLessThanOrEqual(RECENT_REVIEW_COMMENT_MAX + 1)
+    expect(review!.comment!.endsWith('…')).toBe(true)
+  })
+})
+
+describe('shortenComment', () => {
+  it('keeps a comment that fits', () => {
+    expect(shortenComment('Quiet and bright.', 20)).toBe('Quiet and bright.')
+    expect(shortenComment('x'.repeat(20), 20)).toBe('x'.repeat(20))
+  })
+
+  it('cuts a long comment at the last word break and adds an ellipsis', () => {
+    expect(shortenComment('Quiet corner with steady Wi-Fi', 20)).toBe(
+      'Quiet corner with…',
+    )
+  })
+
+  it('cuts inside a word when there is no word break', () => {
+    expect(shortenComment('x'.repeat(30), 20)).toBe(`${'x'.repeat(20)}…`)
   })
 })
 

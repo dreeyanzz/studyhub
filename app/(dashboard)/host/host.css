@@ -864,13 +864,9 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
   color: #536356;
 }
 
+/* buildRecentReviews already shortens the comment, so it wraps at 200% text instead of clipping */
 .wq-hs-reviews__comment {
-  display: -webkit-box;
   margin: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   font-size: 15px;
   line-height: 1.45;
   color: #173c2d;
