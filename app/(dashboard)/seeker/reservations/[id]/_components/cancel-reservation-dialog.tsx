@@ -12,9 +12,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   PROGRESSIVE_STAGES,
   useProgressiveActionLabel,
@@ -70,21 +69,32 @@ export function CancelReservationDialog({
         setOpen(next)
       }}
     >
-      <AlertDialogTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            data-testid="cancel-reservation-trigger"
-            className={cn(
-              'h-auto min-h-12 max-w-full shrink rounded-xl border-[rgba(173,41,41,0.48)] bg-[#fdf3f2] px-5 py-2 text-center font-semibold whitespace-normal text-[#7a1a12] shadow-none transition-colors hover:border-[#9b241c] hover:bg-[#fae4e2] hover:text-[#7a1a12]',
-              className,
-            )}
-          />
-        }
+      <a
+        href={`/seeker/reservations/${reservationId}?cancel=1`}
+        data-testid="cancel-reservation-trigger"
+        onClick={(event) => {
+          // Progressive enhancement (STORY-09 design §3): with JavaScript, open
+          // the confirmation dialog; without JavaScript, follow the ?cancel=1 link.
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0
+          ) {
+            return
+          }
+          event.preventDefault()
+          setOpen(true)
+        }}
+        className={cn(
+          buttonVariants({ variant: 'outline' }),
+          'h-auto min-h-12 max-w-full shrink rounded-xl border-[rgba(173,41,41,0.48)] bg-[#fdf3f2] px-5 py-2 text-center font-semibold whitespace-normal text-[#7a1a12] shadow-none transition-colors hover:border-[#9b241c] hover:bg-[#fae4e2] hover:text-[#7a1a12]',
+          className,
+        )}
       >
-        {isPaid ? 'Cancel Reservation' : 'Cancel hold'}
-      </AlertDialogTrigger>
+        {isPaid ? 'Cancel reservation' : 'Cancel hold'}
+      </a>
 
       <AlertDialogContent className="gap-0 overflow-hidden rounded-[20px] border border-[#173c2d]/16 bg-white p-0 text-[#173c2d] shadow-hero sm:max-w-[460px]">
         <div className="flex items-start gap-4 border-b border-[#173c2d]/12 bg-[#f8f9f3] px-6 py-5">

@@ -10,7 +10,7 @@ import { SpaceAvatar } from '@/components/space/space-avatar'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { ProgressiveSubmitButton } from '@/components/ui/progressive-action-status'
-import { PROGRESSIVE_STAGES } from '@/hooks/use-progressive-action'
+import { PROGRESSIVE_STAGES } from '@/lib/progress/stages'
 import { formatToken } from '@/lib/check-in/normalize'
 import type { MyReservation } from '@/lib/data/reservations'
 import { formatManilaTime, formatPeso } from '@/lib/reservations/format'
@@ -365,7 +365,7 @@ export function ReservedView({
               />
               <div className="min-w-0">
                 <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#215c3f] uppercase">
-                  Secured Space
+                  Secured space
                 </p>
                 <p
                   data-testid="reserved-space-highlight"

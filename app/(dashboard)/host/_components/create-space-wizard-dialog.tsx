@@ -258,10 +258,15 @@ export function CreateSpaceWizardDialog({
   const [rateError, setRateError] = useState<string | null>(null)
   const [rateFieldErrors, setRateFieldErrors] = useState<Record<string, string>>({})
 
-  // [H1] Two-way Address <-> Map Pin sync state
-  const [addressDetectedFromPin, setAddressDetectedFromPin] = useState(false)
+  // [H1] Explicit Address <-> Map Pin sync state
   const [geoSyncNote, setGeoSyncNote] = useState<string | null>(null)
-  const skipNextForwardGeocodeRef = useRef(true)
+  const [geocodingAddress, setGeocodingAddress] = useState(false)
+  const [suggestedPin, setSuggestedPin] = useState<{
+    label: string
+    latitude: number
+    longitude: number
+  } | null>(null)
+  const [suggestedAddress, setSuggestedAddress] = useState<string | null>(null)
 
   // [H2] Vertical & horizontal seat map extension state
   const [wizardExtraRows, setWizardExtraRows] = useState(1)
@@ -310,42 +315,44 @@ export function CreateSpaceWizardDialog({
     PROGRESSIVE_STAGES.hostCreateSpace,
   )
 
-  // [H1] Forward geocode: typing an address locates and drops the pin on the Leaflet map
-  useEffect(() => {
+  // [H1] Explicit forward geocode: runs only when the Host clicks "Find on map"
+  // (respects Nominatim usage policy; district fallback is offered as a suggestion).
+  async function handleWizardFindOnMap() {
     const raw = address.trim()
-    if (skipNextForwardGeocodeRef.current) {
-      skipNextForwardGeocodeRef.current = false
-      return
+    if (raw.length < 3 || geocodingAddress) return
+    setGeocodingAddress(true)
+    setSuggestedPin(null)
+    setGeoSyncNote(null)
+    try {
+      const match = await geocodeCebuAddress(raw)
+      if (!match) {
+        setGeoSyncNote(
+          'No exact match found in Metro Cebu — click the map to place your pin.',
+        )
+        return
+      }
+      if (match.source === 'nominatim') {
+        setLatitude(match.latitude.toFixed(6))
+        setLongitude(match.longitude.toFixed(6))
+        setGeoSyncNote(`Pin matched to ${match.matchedLabel}`)
+      } else {
+        setSuggestedPin({
+          label: match.matchedLabel,
+          latitude: match.latitude,
+          longitude: match.longitude,
+        })
+      }
+    } finally {
+      setGeocodingAddress(false)
     }
-    if (raw.length < 4) {
-      return
-    }
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      const match = await geocodeCebuAddress(raw, controller.signal)
-      if (!match || controller.signal.aborted) return
-      setLatitude(match.latitude.toFixed(6))
-      setLongitude(match.longitude.toFixed(6))
-      setGeoSyncNote(
-        match.source === 'nominatim'
-          ? `Pin matched to ${match.matchedLabel}`
-          : `Pin placed near ${match.matchedLabel} — drag pin to fine-tune`,
-      )
-    }, 650)
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [address])
+  }
 
-  // [H1] Reverse geocode: dropping/dragging the pin fills street/district address
+  // [H1] Reverse geocode: dropping/dragging the pin offers a suggested address
+  // without overwriting floor/unit details the Host already typed.
   async function handleWizardPinPicked(coords: { latitude: number; longitude: number }) {
     try {
       const result = await reverseGeocodeCebuPin(coords.latitude, coords.longitude)
-      skipNextForwardGeocodeRef.current = true
-      setAddress(result.address)
-      setAddressDetectedFromPin(true)
-      setGeoSyncNote('Address detected from pin — add floor/unit if needed.')
+      setSuggestedAddress(result.address)
     } catch {
       // Ignore aborts
     }
@@ -1583,54 +1590,67 @@ export function CreateSpaceWizardDialog({
                               </div>
 
                               <div className="space-y-1.5">
-                                <div className="flex items-center justify-between gap-2">
-                                  <Label
-                                    htmlFor="wizard-address"
-                                    className="text-xs font-semibold"
+                                <Label
+                                  htmlFor="wizard-address"
+                                  className="text-xs font-semibold"
+                                >
+                                  Address <span className="text-[#7a1a12]">*</span>
+                                </Label>
+                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                  <Input
+                                    id="wizard-address"
+                                    required
+                                    value={address}
+                                    onChange={(e) => {
+                                      setSuggestedPin(null)
+                                      setAddress(e.target.value)
+                                      if (
+                                        missingJumpTarget?.fieldId === 'wizard-address'
+                                      ) {
+                                        setMissingJumpTarget(null)
+                                      }
+                                    }}
+                                    maxLength={200}
+                                    placeholder="e.g. 2F Skyrise 2, Cebu IT Park, Lahug"
+                                    className={cn(
+                                      'min-h-12 flex-1 rounded-[12px] border-[#173c2d]/20 bg-white',
+                                      missingJumpTarget?.fieldId === 'wizard-address' &&
+                                        'border-[#ad2929] ring-2 ring-[#ad2929]/30',
+                                    )}
+                                    aria-invalid={Boolean(
+                                      stepErrors.address ||
+                                      missingJumpTarget?.fieldId === 'wizard-address',
+                                    )}
+                                    aria-describedby={
+                                      stepErrors.address
+                                        ? 'wizard-address-error'
+                                        : undefined
+                                    }
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      isSubmitting ||
+                                      geocodingAddress ||
+                                      address.trim().length < 3
+                                    }
+                                    onClick={() => void handleWizardFindOnMap()}
+                                    className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-[12px] border border-[#173c2d]/22 bg-[#f8f9f3] px-3.5 text-xs font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] disabled:cursor-not-allowed disabled:opacity-50"
                                   >
-                                    Address <span className="text-[#7a1a12]">*</span>
-                                  </Label>
-                                  {addressDetectedFromPin && (
-                                    <span
-                                      data-testid="wizard-detected-from-pin"
-                                      className="inline-flex items-center gap-1 rounded-full border border-[#215c3f]/30 bg-[#eff4e8] px-2 py-0.5 text-[10px] font-semibold text-[#173c2d]"
-                                    >
-                                      <MapPin
-                                        className="size-3 text-[#215c3f]"
+                                    {geocodingAddress ? (
+                                      <Loader2
+                                        className="size-3.5 motion-safe:animate-spin"
                                         aria-hidden="true"
                                       />
-                                      Detected from pin
-                                    </span>
-                                  )}
+                                    ) : (
+                                      <MapPin
+                                        className="size-3.5 text-[#215c3f]"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                    Find on map
+                                  </button>
                                 </div>
-                                <Input
-                                  id="wizard-address"
-                                  required
-                                  value={address}
-                                  onChange={(e) => {
-                                    setAddressDetectedFromPin(false)
-                                    setAddress(e.target.value)
-                                    if (missingJumpTarget?.fieldId === 'wizard-address') {
-                                      setMissingJumpTarget(null)
-                                    }
-                                  }}
-                                  maxLength={200}
-                                  placeholder="e.g. 2F Skyrise 2, Cebu IT Park, Lahug"
-                                  className={cn(
-                                    'min-h-12 rounded-[12px] border-[#173c2d]/20 bg-white',
-                                    missingJumpTarget?.fieldId === 'wizard-address' &&
-                                      'border-[#ad2929] ring-2 ring-[#ad2929]/30',
-                                  )}
-                                  aria-invalid={Boolean(
-                                    stepErrors.address ||
-                                    missingJumpTarget?.fieldId === 'wizard-address',
-                                  )}
-                                  aria-describedby={
-                                    stepErrors.address
-                                      ? 'wizard-address-error'
-                                      : undefined
-                                  }
-                                />
                                 {geoSyncNote && (
                                   <p
                                     aria-live="polite"
@@ -1638,6 +1658,74 @@ export function CreateSpaceWizardDialog({
                                   >
                                     {geoSyncNote}
                                   </p>
+                                )}
+                                {suggestedPin && (
+                                  <div
+                                    aria-live="polite"
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#215c3f]/25 bg-[#eff4e8] px-3 py-2 text-[11px] text-[#173c2d]"
+                                  >
+                                    <span>
+                                      Closest district:{' '}
+                                      <strong>{suggestedPin.label}</strong>
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setLatitude(suggestedPin.latitude.toFixed(6))
+                                          setLongitude(suggestedPin.longitude.toFixed(6))
+                                          setGeoSyncNote(
+                                            `Pin placed near ${suggestedPin.label} — drag pin to fine-tune.`,
+                                          )
+                                          setSuggestedPin(null)
+                                        }}
+                                        className="rounded-md bg-[#215c3f] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#173c2d]"
+                                      >
+                                        Move pin here
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setSuggestedPin(null)}
+                                        className="text-[11px] font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
+                                      >
+                                        Dismiss
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                                {suggestedAddress && (
+                                  <div
+                                    data-testid="wizard-detected-from-pin"
+                                    aria-live="polite"
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#215c3f]/25 bg-[#eff4e8] px-3 py-2 text-[11px] text-[#173c2d]"
+                                  >
+                                    <span>
+                                      Detected from pin:{' '}
+                                      <strong>{suggestedAddress}</strong>
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setAddress(suggestedAddress)
+                                          setSuggestedAddress(null)
+                                          setGeoSyncNote(
+                                            'Address updated from pin — add floor/unit if needed.',
+                                          )
+                                        }}
+                                        className="rounded-md bg-[#215c3f] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#173c2d]"
+                                      >
+                                        Use this address
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setSuggestedAddress(null)}
+                                        className="text-[11px] font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
+                                      >
+                                        Dismiss
+                                      </button>
+                                    </div>
+                                  </div>
                                 )}
                                 {stepErrors.address && (
                                   <p
@@ -1699,11 +1787,9 @@ export function CreateSpaceWizardDialog({
                                         setLatitude(district.latitude.toFixed(6))
                                         setLongitude(district.longitude.toFixed(6))
                                         if (!address.trim()) {
-                                          skipNextForwardGeocodeRef.current = true
-                                          setAddress(
+                                          setSuggestedAddress(
                                             `${district.label}, ${district.city}`,
                                           )
-                                          setAddressDetectedFromPin(true)
                                         }
                                         setGeoSyncNote(
                                           `Jumped to ${district.label} — click or drag pin to fine-tune.`,

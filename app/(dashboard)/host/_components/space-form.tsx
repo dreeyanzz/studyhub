@@ -113,52 +113,58 @@ export function SpaceForm(props: SpaceFormProps) {
   // for exactly the one submit it lets through.
   const [warningOpen, setWarningOpen] = useState(false)
   const warningConfirmed = useRef(false)
-  const [addressDetectedFromPin, setAddressDetectedFromPin] = useState(false)
   const [geoSyncNote, setGeoSyncNote] = useState<string | null>(null)
-  const skipNextForwardGeocodeRef = useRef(true)
+  const [geocodingAddress, setGeocodingAddress] = useState(false)
+  const [suggestedPin, setSuggestedPin] = useState<{
+    label: string
+    latitude: number
+    longitude: number
+  } | null>(null)
+  const [suggestedAddress, setSuggestedAddress] = useState<string | null>(null)
   const progressLabel = useProgressiveActionLabel(pending, PROGRESSIVE_STAGES.hostSave)
 
-  // [H1] Forward geocode: typing an address locates and drops the pin (debounced, Metro Cebu scoped)
-  useEffect(() => {
+  // [H1] Explicit forward geocode: runs only when the Host taps "Find on map"
+  // (respects Nominatim usage policy; district fallback is offered as a suggestion,
+  // never silently overwriting a hand-placed pin).
+  async function handleFindOnMap() {
     const raw = (values.address ?? '').trim()
-    if (skipNextForwardGeocodeRef.current) {
-      skipNextForwardGeocodeRef.current = false
-      return
+    if (raw.length < 3 || geocodingAddress) return
+    setGeocodingAddress(true)
+    setSuggestedPin(null)
+    setGeoSyncNote(null)
+    try {
+      const match = await geocodeCebuAddress(raw)
+      if (!match) {
+        setGeoSyncNote(
+          'No exact match found in Metro Cebu — click the map below to place your pin.',
+        )
+        return
+      }
+      if (match.source === 'nominatim') {
+        setValues((current) => ({
+          ...current,
+          latitude: match.latitude.toFixed(6),
+          longitude: match.longitude.toFixed(6),
+        }))
+        setGeoSyncNote(`Pin matched to ${match.matchedLabel}`)
+      } else {
+        setSuggestedPin({
+          label: match.matchedLabel,
+          latitude: match.latitude,
+          longitude: match.longitude,
+        })
+      }
+    } finally {
+      setGeocodingAddress(false)
     }
-    if (raw.length < 4) {
-      return
-    }
+  }
 
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      const match = await geocodeCebuAddress(raw, controller.signal)
-      if (!match || controller.signal.aborted) return
-      setValues((current) => ({
-        ...current,
-        latitude: match.latitude.toFixed(6),
-        longitude: match.longitude.toFixed(6),
-      }))
-      setGeoSyncNote(
-        match.source === 'nominatim'
-          ? `Pin matched to ${match.matchedLabel}`
-          : `Pin placed near ${match.matchedLabel} — drag pin to fine-tune`,
-      )
-    }, 650)
-
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [values.address])
-
-  // [H1] Reverse geocode: dropping or dragging the pin fills in street/district address
+  // [H1] Reverse geocode: dropping or dragging the pin offers a suggested address
+  // without overwriting floor/unit text the Host already typed.
   async function handlePinPicked(coords: { latitude: number; longitude: number }) {
     try {
       const result = await reverseGeocodeCebuPin(coords.latitude, coords.longitude)
-      skipNextForwardGeocodeRef.current = true
-      setValues((current) => ({ ...current, address: result.address }))
-      setAddressDetectedFromPin(true)
-      setGeoSyncNote('Address updated from map pin — add floor/unit if needed.')
+      setSuggestedAddress(result.address)
     } catch {
       // Ignore aborts
     }
@@ -170,7 +176,7 @@ export function SpaceForm(props: SpaceFormProps) {
       value: values[field] ?? '',
       onChange: (event: { target: { value: string } }) => {
         if (field === 'address') {
-          setAddressDetectedFromPin(false)
+          setSuggestedPin(null)
         }
         setValues((current) => ({ ...current, [field]: event.target.value }))
       },
@@ -305,32 +311,111 @@ export function SpaceForm(props: SpaceFormProps) {
 
               <SpaceFormField name="address" label="Address" errors={errors.address}>
                 {(control) => (
-                  <Input
-                    {...control}
-                    {...bind('address')}
-                    type="text"
-                    autoComplete="street-address"
-                    required
-                    maxLength={200}
-                    className="wq-st-input shadow-none"
-                  />
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Input
+                      {...control}
+                      {...bind('address')}
+                      type="text"
+                      autoComplete="street-address"
+                      required
+                      maxLength={200}
+                      className="wq-st-input flex-1 shadow-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={
+                        pending ||
+                        geocodingAddress ||
+                        (values.address ?? '').trim().length < 3
+                      }
+                      onClick={() => void handleFindOnMap()}
+                      className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-[12px] border border-[#173c2d]/22 bg-[#f8f9f3] px-3.5 text-xs font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {geocodingAddress ? (
+                        <Loader2
+                          className="size-3.5 motion-safe:animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <MapPin className="size-3.5 text-[#215c3f]" aria-hidden="true" />
+                      )}
+                      Find on map
+                    </button>
+                  </div>
                 )}
               </SpaceFormField>
-              {(addressDetectedFromPin || geoSyncNote) && (
-                <div
-                  aria-live="polite"
-                  className="-mt-1 flex flex-wrap items-center gap-2 text-xs text-[#215c3f]"
-                >
-                  {addressDetectedFromPin && (
-                    <span
-                      data-testid="detected-from-pin-cue"
-                      className="inline-flex items-center gap-1 rounded-full border border-[#215c3f]/30 bg-[#eff4e8] px-2.5 py-0.5 font-semibold text-[#173c2d]"
-                    >
-                      <MapPin className="size-3 text-[#215c3f]" aria-hidden="true" />
-                      Detected from pin
-                    </span>
+              {(geoSyncNote || suggestedPin || suggestedAddress) && (
+                <div aria-live="polite" className="-mt-1 space-y-1.5 text-xs">
+                  {geoSyncNote && <p className="text-[#215c3f]">{geoSyncNote}</p>}
+                  {suggestedPin && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#215c3f]/25 bg-[#eff4e8] px-3 py-2 text-[#173c2d]">
+                      <span>
+                        No exact street match — closest district:{' '}
+                        <strong>{suggestedPin.label}</strong>
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setValues((current) => ({
+                              ...current,
+                              latitude: suggestedPin.latitude.toFixed(6),
+                              longitude: suggestedPin.longitude.toFixed(6),
+                            }))
+                            setGeoSyncNote(
+                              `Pin placed near ${suggestedPin.label} — drag pin to fine-tune.`,
+                            )
+                            setSuggestedPin(null)
+                          }}
+                          className="rounded-md bg-[#215c3f] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#173c2d]"
+                        >
+                          Move pin here
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSuggestedPin(null)}
+                          className="text-xs font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
                   )}
-                  {geoSyncNote && <span>{geoSyncNote}</span>}
+                  {suggestedAddress && (
+                    <div
+                      data-testid="detected-from-pin-cue"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#215c3f]/25 bg-[#eff4e8] px-3 py-2 text-[#173c2d]"
+                    >
+                      <span>
+                        Detected from pin: <strong>{suggestedAddress}</strong>
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setValues((current) => ({
+                              ...current,
+                              address: suggestedAddress,
+                            }))
+                            setSuggestedAddress(null)
+                            setGeoSyncNote(
+                              'Address updated from pin — add floor/unit if needed.',
+                            )
+                          }}
+                          className="rounded-md bg-[#215c3f] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#173c2d]"
+                        >
+                          Use this address
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSuggestedAddress(null)}
+                          className="text-xs font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

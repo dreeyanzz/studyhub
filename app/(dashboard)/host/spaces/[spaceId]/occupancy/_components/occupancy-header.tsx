@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { ArrowLeft, QrCode } from 'lucide-react'
 
-import type { Database } from '@/lib/supabase/database.types'
 import type { SeatMapZone } from '@/lib/seat-map/grid'
 
 import { SpaceWorkspaceHeader } from '../../_components/space-workspace-header'
@@ -11,7 +10,6 @@ interface OccupancyHeaderProps {
   space: {
     id: string
     name: string
-    status?: Database['public']['Enums']['space_status']
   }
   zones: SeatMapZone[]
   /** The Space's first gallery photo for the header banner (getSpaceCoverUrl). */
@@ -46,7 +44,6 @@ export function OccupancyHeader({ space, zones, coverUrl }: OccupancyHeaderProps
     <SpaceWorkspaceHeader
       spaceId={space.id}
       spaceName={space.name}
-      spaceStatus={space.status}
       coverUrl={coverUrl}
       crumb="Occupancy"
       current="occupancy"

@@ -161,17 +161,18 @@ describe('ReservedView', () => {
     expect(html).toContain('Check in by 4:42 PM.')
     expect(html).toContain('Get directions')
     expect(raw).toContain('https://www.google.com/maps/search/?api=1&amp;query=')
-    expect(html).toContain('Cancel Reservation')
+    expect(html).toContain('Cancel reservation')
     expect(raw).toContain('data-testid="reserved-space-highlight"')
     expect(raw).toContain('data-testid="unified-qr-wait-card"')
   })
 
-  it('shows the prominent "Cancel Reservation" confirmation dialog trigger ([S4])', () => {
+  it('links "Cancel reservation" to the ?cancel=1 step (works without JavaScript) and opens the dialog when JS runs ([S4])', () => {
     const html = renderToStaticMarkup(
       <ReservedView reservation={reserved} confirmingCancel={false} />,
     )
+    expect(html).toContain(`href="/seeker/reservations/${reserved.id}?cancel=1"`)
     expect(html).toContain('data-testid="cancel-reservation-trigger"')
-    expect(html).toContain('Cancel Reservation')
+    expect(html).toContain('Cancel reservation')
   })
 
   it('asks before forfeiting the fee (R8)', () => {

@@ -78,19 +78,6 @@ export async function checkInAction(
     redirect(`/login?returnUrl=${encodeURIComponent(checkInPath)}`)
   }
 
-  // [H5] Enforce Verified status for Check-in desk scans
-  if (typeof supabase.from === 'function') {
-    const { data: spaceRow } = await supabase
-      .from('spaces')
-      .select('status')
-      .eq('id', space.data)
-      .eq('host_id', user.id)
-      .maybeSingle()
-    if (spaceRow && spaceRow.status !== 'verified') {
-      return { outcome: 'forbidden' }
-    }
-  }
-
   const { data, error } = await supabase.rpc('check_in', {
     p_token: token.data,
     p_space_id: space.data,

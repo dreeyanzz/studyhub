@@ -447,7 +447,7 @@ function SpaceInspectionDossier({
               <div className="flex items-center gap-2">
                 <LayoutGrid className="size-4 text-[#215c3f]" aria-hidden="true" />
                 <h3 className="font-heading text-sm font-semibold text-[#173c2d]">
-                  Seat Map Layout
+                  Seat map layout
                 </h3>
               </div>
               <span className="font-mono text-[11px] font-medium text-[#3c4d41]">

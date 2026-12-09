@@ -6,7 +6,7 @@ import {
   overtimeRateSchema,
   spacePackageInputSchema,
 } from '@/lib/validation/packages'
-import { GRID_COLS, MAX_GRID_ROWS, unitsOverlap } from '@/lib/seat-map/grid'
+import { MAX_GRID_COLS, MAX_GRID_ROWS, unitsOverlap } from '@/lib/seat-map/grid'
 import {
   colSpanSchema,
   gridColSchema,
@@ -37,11 +37,11 @@ export const wizardUnitSchema = z
     colSpan: colSpanSchema.default(1),
   })
   .superRefine((unit, ctx) => {
-    if (unit.col + unit.colSpan > GRID_COLS) {
+    if (unit.col + unit.colSpan > MAX_GRID_COLS) {
       ctx.addIssue({
         code: 'custom',
         path: ['colSpan'],
-        message: `Unit exceeds ${GRID_COLS}-column row limit`,
+        message: `Unit exceeds ${MAX_GRID_COLS}-column row limit`,
       })
     }
     if (unit.row >= MAX_GRID_ROWS) {

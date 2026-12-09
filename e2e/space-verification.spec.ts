@@ -53,7 +53,7 @@ async function createWizardSpace(
     }
     await page.getByRole('button', { name: 'Add a Space' }).click()
     const wizard = page.getByRole('dialog', {
-      name: 'Create and verify a new Study Space',
+      name: 'Add a Space Studio',
     })
     await wizard.getByLabel('Space name').fill(name)
     await wizard.getByLabel('Address').fill(address)
@@ -63,7 +63,7 @@ async function createWizardSpace(
     await wizard.getByLabel('Closing time').fill(closesAt)
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
-    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
+    await wizard.getByRole('button', { name: 'Load study Space presets' }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
@@ -76,7 +76,7 @@ async function createWizardSpace(
 
     await wizard.getByLabel('Add custom tag').fill('Verification check')
     await wizard.getByRole('button', { name: 'Add tag' }).click()
-    await wizard.getByRole('button', { name: 'Submit Space for Verification' }).click()
+    await wizard.getByRole('button', { name: 'Submit for Verification' }).click()
 
     await expect(
       page

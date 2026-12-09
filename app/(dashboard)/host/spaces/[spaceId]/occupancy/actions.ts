@@ -51,24 +51,6 @@ export async function setUnitStateAction(
   } = await supabase.auth.getUser()
   if (!user) redirect(`/login?returnUrl=${encodeURIComponent(occupancyPath)}`)
 
-  // [H5] Enforce Verified status for live seat-state toggles before hitting RPC
-  if (typeof supabase.from === 'function') {
-    const { data: spaceRow } = await supabase
-      .from('spaces')
-      .select('status')
-      .eq('id', space.data)
-      .eq('host_id', user.id)
-      .maybeSingle()
-    if (spaceRow && spaceRow.status !== 'verified') {
-      return {
-        success: false,
-        error:
-          'Live occupancy controls unlock once an Administrator verifies this Space.',
-        canRefresh: false,
-      }
-    }
-  }
-
   const { unitId, state, expectedReservationId, expectedReservationStatus } = parsed.data
   const { error } = await supabase.rpc('set_unit_state', {
     p_unit_id: unitId,
@@ -133,23 +115,6 @@ export async function checkInWalkInAction(
   } = await supabase.auth.getUser()
   if (!user) redirect(`/login?returnUrl=${encodeURIComponent(occupancyPath)}`)
 
-  // [H5] Enforce Verified status for walk-in check-ins
-  if (typeof supabase.from === 'function') {
-    const { data: spaceRow } = await supabase
-      .from('spaces')
-      .select('status')
-      .eq('id', space.data)
-      .eq('host_id', user.id)
-      .maybeSingle()
-    if (spaceRow && spaceRow.status !== 'verified') {
-      return {
-        success: false,
-        error: 'Walk-in check-in unlocks once an Administrator verifies this Space.',
-        canRefresh: false,
-      }
-    }
-  }
-
   const { unitId, customerName, packageId, notes } = parsed.data
   const { data, error } = await supabase.rpc('check_in_walk_in', {
     p_unit_id: unitId,
@@ -160,13 +125,6 @@ export async function checkInWalkInAction(
 
   if (error) {
     const hint = error.code === 'P0001' ? error.hint : undefined
-    if (hint === 'space_not_verified') {
-      return {
-        success: false,
-        error: 'Walk-in check-in unlocks once an Administrator verifies this Space.',
-        canRefresh: false,
-      }
-    }
     if (hint === 'unit_not_available') {
       return {
         success: false,

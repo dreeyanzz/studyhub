@@ -172,9 +172,9 @@ interface VerificationQueryRow {
 }
 
 /**
- * One of `/admin/verification`'s four lists (STORY-20 design §3, screen 1; amended D-084):
- * newest `status_changed_at` first across all lists (including Pending so the most
- * recently submitted or edited Space appears at the top), each Space with its Host's
+ * One of `/admin/verification`'s four lists (STORY-20 design §3, screen 1; D-084):
+ * oldest `status_changed_at` first for Pending so Spaces that have waited longest
+ * appear at the top, newest first for the other tabs, each Space with its Host's
  * name, its reason, its list of changes and, when Pending, how it got there. Runs as the
  * signed-in Administrator, so RLS decides what it reads (N13, N14).
  */
@@ -182,13 +182,14 @@ export async function getVerificationSpaces(
   supabase: SupabaseClient<Database>,
   tab: VerificationQueueTab,
 ): Promise<VerificationSpacesResult> {
+  const oldestFirst = tab === 'pending'
   let rowsData: VerificationQueryRow[] | null = null
 
   const primary = await supabase
     .from('spaces')
     .select(SPACE_COLUMNS)
     .eq('status', tab)
-    .order('status_changed_at', { ascending: false })
+    .order('status_changed_at', { ascending: oldestFirst })
     .order('id', { ascending: true })
 
   if (primary.error && isMissingPackagesSchemaError(primary.error)) {
@@ -196,7 +197,7 @@ export async function getVerificationSpaces(
       .from('spaces')
       .select(SPACE_COLUMNS_BASE)
       .eq('status', tab)
-      .order('status_changed_at', { ascending: false })
+      .order('status_changed_at', { ascending: oldestFirst })
       .order('id', { ascending: true })
     if (fallback.error || !fallback.data) return { ok: false }
     rowsData = fallback.data as unknown as VerificationQueryRow[]
@@ -207,17 +208,13 @@ export async function getVerificationSpaces(
 
   if (!rowsData) return { ok: false }
 
-  const canLoadSeatMap = typeof supabase.rpc === 'function'
-
   const spaces = await Promise.all(
     rowsData.map(async (space): Promise<VerificationSpace> => {
       const rows = (space.space_events ?? []) as EventRow[]
       const events = toSpaceEvents(rows)
       const [photos, seatMapZones] = await Promise.all([
         loadPhotos(supabase, space.id),
-        canLoadSeatMap
-          ? getSeatMap(supabase, space.id).catch(() => [])
-          : Promise.resolve([]),
+        getSeatMap(supabase, space.id).catch(() => []),
       ])
       return {
         id: space.id,
