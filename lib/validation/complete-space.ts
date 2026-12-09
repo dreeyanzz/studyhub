@@ -1,5 +1,11 @@
 import { z } from 'zod'
 
+import { DEFAULT_OVERTIME_RATE_PHP } from '@/lib/packages/overtime'
+import {
+  openTimeRateSchema,
+  overtimeRateSchema,
+  spacePackageInputSchema,
+} from '@/lib/validation/packages'
 import { GRID_COLS, MAX_GRID_ROWS, unitsOverlap } from '@/lib/seat-map/grid'
 import {
   colSpanSchema,
@@ -86,6 +92,13 @@ export const completeSpaceWizardSchema = z
       .array(photoFileMetadataSchema)
       .min(1, 'Upload at least 1 photo of your Space before submitting')
       .max(5, 'Upload up to 5 photos while creating your Space'),
+    overtimeRatePhp: overtimeRateSchema.default(DEFAULT_OVERTIME_RATE_PHP),
+    allowsOpenTime: z.boolean().default(false),
+    openTimeRatePhp: openTimeRateSchema.nullable().optional().default(null),
+    packages: z
+      .array(spacePackageInputSchema)
+      .max(20, 'You can configure up to 20 rate packages per Space')
+      .default([]),
   })
   .superRefine((data, ctx) => {
     const zoneIds = new Set(data.zones.map((z) => z.tempId))
@@ -136,6 +149,17 @@ export const completeSpaceWizardSchema = z
         code: 'custom',
         path: ['curatedTagIds'],
         message: 'Select at least 1 curated amenity tag or add a custom tag',
+      })
+    }
+
+    if (
+      data.allowsOpenTime &&
+      (data.openTimeRatePhp === null || data.openTimeRatePhp === undefined)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['openTimeRatePhp'],
+        message: 'Set an hourly rate (₱ / hr) when Open-time seating is enabled',
       })
     }
   })

@@ -362,7 +362,18 @@ export async function prepareCompleteSpaceAction(
     return { success: false, formError: 'Only Host accounts can create Spaces.' }
   }
 
-  const { space, zones, units, curatedTagIds, customTagNames, files } = parsed.data
+  const {
+    space,
+    zones,
+    units,
+    curatedTagIds,
+    customTagNames,
+    files,
+    overtimeRatePhp,
+    allowsOpenTime,
+    openTimeRatePhp,
+    packages,
+  } = parsed.data
 
   // Validate curated tags exist before creating rows.
   const uniqueCuratedIds = [...new Set(curatedTagIds)]
@@ -382,7 +393,12 @@ export async function prepareCompleteSpaceAction(
   // 1. Insert the Space row (starts as pending verification by DB default).
   const { data: createdSpace, error: spaceError } = await supabase
     .from('spaces')
-    .insert(spaceColumns(space))
+    .insert({
+      ...spaceColumns(space),
+      overtime_rate_php: overtimeRatePhp,
+      allows_open_time: allowsOpenTime,
+      open_time_rate_php: allowsOpenTime ? (openTimeRatePhp ?? overtimeRatePhp) : null,
+    })
     .select('id')
     .single()
 
@@ -475,6 +491,29 @@ export async function prepareCompleteSpaceAction(
           success: false,
           formError:
             'Could not save custom tags. Please ensure names are unique and try again.',
+        }
+      }
+    }
+
+    // 4b. Attach custom rate packages configured in Step 3.
+    if (packages.length > 0) {
+      const { error: packagesInsertError } = await supabase.from('space_packages').insert(
+        packages.map((pkg, idx) => ({
+          space_id: spaceId,
+          category: pkg.category,
+          name: pkg.name,
+          duration_minutes: pkg.duration_minutes,
+          price_php: pkg.price_php,
+          subtitle: pkg.subtitle ?? null,
+          position: idx,
+        })),
+      )
+      if (packagesInsertError) {
+        await cleanupSpaceFolderAndRow(supabase, spaceId, user.id)
+        return {
+          success: false,
+          formError:
+            'Could not save your rate packages. Please review Step 3 and try again.',
         }
       }
     }

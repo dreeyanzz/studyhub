@@ -7,14 +7,18 @@ import {
   Clock,
   DoorClosed,
   Hourglass,
+  LogOut,
   PersonStanding,
   User,
+  UserPlus,
 } from 'lucide-react'
 
 import {
   HOST_INTERACTIVE_SPRING,
   HOST_SPRING,
 } from '@/app/(dashboard)/host/_components/host-motion'
+import { StayDurationTracker } from '@/components/packages/stay-duration-tracker'
+import type { HostOccupiedSession } from '@/lib/data/packages'
 import { tapOutcome } from '@/lib/occupancy/override'
 import type { SeatMapUnit, SeatState, UnitType } from '@/lib/seat-map/grid'
 import type { UnitState } from '@/lib/validation/occupancy'
@@ -116,8 +120,11 @@ export function UnitStateBadges({ unit }: { unit: SeatMapUnit }) {
 
 export interface UnitControlCardProps {
   unit: SeatMapUnit
+  occupiedSession?: HostOccupiedSession
   isPending?: boolean
   onStateTap: (unit: SeatMapUnit, targetState: UnitState) => void | Promise<void>
+  onWalkInCheckIn?: (unit: SeatMapUnit) => void
+  onWalkInCheckOut?: (unit: SeatMapUnit, session: HostOccupiedSession) => void
   className?: string
 }
 
@@ -130,8 +137,11 @@ export interface UnitControlCardProps {
  */
 export function UnitControlCard({
   unit,
+  occupiedSession,
   isPending = false,
   onStateTap,
+  onWalkInCheckIn,
+  onWalkInCheckOut,
   className,
 }: UnitControlCardProps) {
   const shouldReduceMotion = useReducedMotion()
@@ -172,6 +182,61 @@ export function UnitControlCard({
         <UnitStateBadges unit={unit} />
       </div>
 
+      {unit.seatState === 'occupied' && occupiedSession ? (
+        <div className="space-y-2.5">
+          {occupiedSession.source === 'walk_in' ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#b79248]/45 bg-[#faf3de] px-3 py-2 text-xs text-[#45360b]">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <User className="size-3.5 shrink-0 text-[#85641f]" aria-hidden="true" />
+                <span>Walk-in · {occupiedSession.customerName || 'Guest'}</span>
+              </span>
+              {occupiedSession.notes ? (
+                <span className="truncate text-[11px] text-[#45360b]/80">
+                  {occupiedSession.notes}
+                </span>
+              ) : null}
+            </div>
+          ) : occupiedSession.customerName ? (
+            <p className="text-xs font-medium text-[#3c4d41]">
+              Seeker:{' '}
+              <strong className="text-[#173c2d]">{occupiedSession.customerName}</strong>
+            </p>
+          ) : null}
+
+          <StayDurationTracker
+            variant="host"
+            checkedInAt={occupiedSession.checkedInAt}
+            packageName={occupiedSession.packageName}
+            packageDurationMinutes={occupiedSession.packageDurationMinutes}
+            overtimeRatePhp={occupiedSession.overtimeRatePhp}
+          />
+
+          {occupiedSession.source === 'walk_in' && onWalkInCheckOut ? (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => onWalkInCheckOut(unit, occupiedSession)}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#102b20] px-4 text-sm font-semibold text-[#e7cb83] shadow-xs transition-colors hover:bg-[#173c2d] disabled:opacity-60"
+            >
+              <LogOut className="size-4 shrink-0" aria-hidden="true" />
+              <span>Check Out Walk-In</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {unit.seatState === 'available' && !unit.reservationId && onWalkInCheckIn ? (
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => onWalkInCheckIn(unit)}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#102b20] px-4 text-sm font-semibold text-[#e7cb83] shadow-xs transition-colors hover:bg-[#173c2d] disabled:opacity-60"
+        >
+          <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+          <span>Check In Walk-In</span>
+        </button>
+      ) : null}
+
       <dl className="grid gap-2 text-[14px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <dt className="text-[#3c4d41]">Freshness</dt>
@@ -183,7 +248,11 @@ export function UnitControlCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <dt className="text-[#3c4d41]">Control source</dt>
           <dd className="font-mono text-[13px] font-medium text-[#173c2d]">
-            {unit.reservationId ? 'Active Seeker hold' : 'Host-set state'}
+            {occupiedSession?.source === 'walk_in'
+              ? 'Walk-in desk session'
+              : unit.reservationId
+                ? 'Active Seeker hold'
+                : 'Host-set state'}
           </dd>
         </div>
       </dl>

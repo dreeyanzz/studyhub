@@ -1,9 +1,11 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { Armchair } from 'lucide-react'
+import { Armchair, LogOut, UserPlus } from 'lucide-react'
 
 import { HOST_INTERACTIVE_SPRING } from '@/app/(dashboard)/host/_components/host-motion'
+import { StayDurationTracker } from '@/components/packages/stay-duration-tracker'
+import type { HostOccupiedSession } from '@/lib/data/packages'
 import { tapOutcome } from '@/lib/occupancy/override'
 import type { SeatMapUnit, SeatMapZone } from '@/lib/seat-map/grid'
 import type { UnitState } from '@/lib/validation/occupancy'
@@ -15,8 +17,11 @@ import { ACTIONS, TYPE_CONFIG, UnitStateBadges } from './unit-control-card'
 
 export interface OccupancyListProps {
   zones: SeatMapZone[]
+  occupiedSessions?: Record<string, HostOccupiedSession>
   isPending?: boolean
   onStateTap: (unit: SeatMapUnit, targetState: UnitState) => void | Promise<void>
+  onWalkInCheckIn?: (unit: SeatMapUnit) => void
+  onWalkInCheckOut?: (unit: SeatMapUnit, session: HostOccupiedSession) => void
 }
 
 type PillsProps = Pick<OccupancyListProps, 'isPending' | 'onStateTap'> & {
@@ -76,8 +81,11 @@ function OccupancyPills({ unit, isPending = false, onStateTap }: PillsProps) {
  */
 export function OccupancyList({
   zones,
+  occupiedSessions = {},
   isPending = false,
   onStateTap,
+  onWalkInCheckIn,
+  onWalkInCheckOut,
 }: OccupancyListProps) {
   const rows = zones.flatMap((zone) =>
     zone.units.map((unit) => {
@@ -127,10 +135,58 @@ export function OccupancyList({
                 </p>
               </div>
               <UnitStateBadges unit={unit} />
+              {unit.seatState === 'occupied' && occupiedSessions[unit.id] ? (
+                <div className="space-y-2">
+                  {occupiedSessions[unit.id]!.source === 'walk_in' ? (
+                    <span className="inline-flex items-center rounded-md border border-[#b79248]/45 bg-[#faf3de] px-2.5 py-1 text-xs font-semibold text-[#45360b]">
+                      Walk-in · {occupiedSessions[unit.id]!.customerName || 'Guest'}
+                    </span>
+                  ) : null}
+                  <StayDurationTracker
+                    variant="host"
+                    checkedInAt={occupiedSessions[unit.id]!.checkedInAt}
+                    packageName={occupiedSessions[unit.id]!.packageName}
+                    packageDurationMinutes={
+                      occupiedSessions[unit.id]!.packageDurationMinutes
+                    }
+                    overtimeRatePhp={occupiedSessions[unit.id]!.overtimeRatePhp}
+                  />
+                </div>
+              ) : null}
               <p className="font-mono text-[13px] text-[#3c4d41]">
                 Host-updated · <RelativeTime date={unit.hostUpdatedAt} />
               </p>
               <OccupancyPills unit={unit} isPending={isPending} onStateTap={onStateTap} />
+              <div className="flex flex-wrap items-center gap-2">
+                {unit.seatState === 'available' &&
+                !unit.reservationId &&
+                onWalkInCheckIn ? (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => onWalkInCheckIn(unit)}
+                    aria-label={`Check in a walk-in at ${unit.label}`}
+                    className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-[#102b20] px-3.5 text-xs font-semibold text-[#e7cb83] hover:bg-[#173c2d] disabled:opacity-60"
+                  >
+                    <UserPlus className="size-3.5" aria-hidden="true" />
+                    Walk-In Check-In
+                  </button>
+                ) : null}
+                {unit.seatState === 'occupied' &&
+                occupiedSessions[unit.id]?.source === 'walk_in' &&
+                onWalkInCheckOut ? (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => onWalkInCheckOut(unit, occupiedSessions[unit.id]!)}
+                    aria-label={`Check out the walk-in at ${unit.label}`}
+                    className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-[#102b20] px-3.5 text-xs font-semibold text-[#e7cb83] hover:bg-[#173c2d] disabled:opacity-60"
+                  >
+                    <LogOut className="size-3.5" aria-hidden="true" />
+                    Check Out Walk-In
+                  </button>
+                ) : null}
+              </div>
             </li>
           )
         })}
@@ -171,17 +227,70 @@ export function OccupancyList({
                     </div>
                   </td>
                   <td>
-                    <UnitStateBadges unit={unit} />
+                    <div className="space-y-2">
+                      <UnitStateBadges unit={unit} />
+                      {unit.seatState === 'occupied' && occupiedSessions[unit.id] ? (
+                        <div className="space-y-1.5">
+                          {occupiedSessions[unit.id]!.source === 'walk_in' ? (
+                            <span className="inline-flex items-center rounded-md border border-[#b79248]/45 bg-[#faf3de] px-2 py-0.5 text-[11px] font-semibold text-[#45360b]">
+                              Walk-in ·{' '}
+                              {occupiedSessions[unit.id]!.customerName || 'Guest'}
+                            </span>
+                          ) : null}
+                          <StayDurationTracker
+                            variant="host"
+                            checkedInAt={occupiedSessions[unit.id]!.checkedInAt}
+                            packageName={occupiedSessions[unit.id]!.packageName}
+                            packageDurationMinutes={
+                              occupiedSessions[unit.id]!.packageDurationMinutes
+                            }
+                            overtimeRatePhp={occupiedSessions[unit.id]!.overtimeRatePhp}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
                   </td>
                   <td className="font-mono text-[13px] text-[#3c4d41]">
                     <RelativeTime date={unit.hostUpdatedAt} />
                   </td>
                   <td>
-                    <OccupancyPills
-                      unit={unit}
-                      isPending={isPending}
-                      onStateTap={onStateTap}
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <OccupancyPills
+                        unit={unit}
+                        isPending={isPending}
+                        onStateTap={onStateTap}
+                      />
+                      {unit.seatState === 'available' &&
+                      !unit.reservationId &&
+                      onWalkInCheckIn ? (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => onWalkInCheckIn(unit)}
+                          aria-label={`Check in a walk-in at ${unit.label}`}
+                          className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-[#102b20] px-3 text-xs font-semibold text-[#e7cb83] hover:bg-[#173c2d] disabled:opacity-60"
+                        >
+                          <UserPlus className="size-3.5" aria-hidden="true" />
+                          Walk-In
+                        </button>
+                      ) : null}
+                      {unit.seatState === 'occupied' &&
+                      occupiedSessions[unit.id]?.source === 'walk_in' &&
+                      onWalkInCheckOut ? (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() =>
+                            onWalkInCheckOut(unit, occupiedSessions[unit.id]!)
+                          }
+                          aria-label={`Check out the walk-in at ${unit.label}`}
+                          className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-[#102b20] px-3 text-xs font-semibold text-[#e7cb83] hover:bg-[#173c2d] disabled:opacity-60"
+                        >
+                          <LogOut className="size-3.5" aria-hidden="true" />
+                          Check Out
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               )

@@ -141,6 +141,9 @@ async function createSpace(host: Page, name: string) {
     await wizard.getByLabel('Closing time').fill('00:00')
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
+    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
@@ -309,6 +312,9 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     await wizard.getByLabel('Opening time').fill('08:00')
     await wizard.getByLabel('Closing time').fill('20:00')
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()

@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { cache, type CSSProperties } from 'react'
 
+import { SpaceRateCard } from '@/components/packages/space-rate-card'
+import { getSpacePackages } from '@/lib/data/packages'
 import { getHoldTerms, getHoldViewer } from '@/lib/data/reservations'
 import {
   getMyReviewableVisit,
@@ -194,6 +196,7 @@ export default async function SpaceProfilePage({
     myReviews,
     reviewableVisit,
     viewerShortName,
+    packagesOverview,
   ] = await Promise.all([
     getSeatMap(supabase, space.id),
     supabase.storage.from('space-photos').list(space.id, {
@@ -229,6 +232,12 @@ export default async function SpaceProfilePage({
         ? getMyShortName(supabase, authUser)
         : Promise.resolve('Worq Seeker')
       : getMyShortName(supabase),
+    getSpacePackages(supabase, space.id).catch(() => ({
+      overtimeRatePhp: 50,
+      allowsOpenTime: false,
+      openTimeRatePhp: null,
+      packages: [],
+    })),
   ])
   const reviewSummary: SpaceReviewSummary | null =
     reviewSummaries === null
@@ -292,6 +301,10 @@ export default async function SpaceProfilePage({
           spaceName: viewer.currentHold.spaceName,
         }
       : null,
+    packages: packagesOverview.packages,
+    overtimeRatePhp: packagesOverview.overtimeRatePhp,
+    allowsOpenTime: packagesOverview.allowsOpenTime,
+    openTimeRatePhp: packagesOverview.openTimeRatePhp,
   }
 
   // STORY-16's Hold again (design §3 Screen 3, D-077): the history links here with
@@ -362,6 +375,18 @@ export default async function SpaceProfilePage({
           ) : null
         }
       />
+
+      {/* Host Rates & Packages + Overtime Policy (booking basis for Seekers) */}
+      <div role="region" className="py-8 sm:py-10" aria-label="Space rates and packages">
+        <div className="wrap">
+          <SpaceRateCard
+            packages={packagesOverview.packages}
+            overtimeRatePhp={packagesOverview.overtimeRatePhp}
+            allowsOpenTime={packagesOverview.allowsOpenTime}
+            openTimeRatePhp={packagesOverview.openTimeRatePhp}
+          />
+        </div>
+      </div>
 
       {/* The seat map is the profile's working surface (TSK-11.5, STORY-09 hold, D-051). */}
       <section

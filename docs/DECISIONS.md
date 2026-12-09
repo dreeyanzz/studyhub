@@ -57,6 +57,8 @@ Their lengths are decided in STORY-09's design.
 
 ## D-005 · Prepaid reservation fee, sandbox only
 
+**Amended by D-102:** a hold on a Host's rate package pays that package's price in place of the reservation fee.
+
 **Gateway chosen by D-070**, which picks Stripe. It superseded D-056, which picked PayMongo.
 
 **Decision:**
@@ -313,6 +315,8 @@ one PR rather than leaving a submission half-restyled.
 **Rejected:** A full codebase, repository, and course document rename (Option B), which would disrupt team git remotes, break external links, and create needless grading friction.
 
 ## D-027 · Sprint 1 profiles and spaces stay minimal
+
+**`hourly_rate` rejection revisited by D-102:** Hosts may now set an Open-time hourly rate and an overtime rate, collected at the front desk.
 
 **Last bullet amended by D-079:** a Host's edit to a Verified Space's name or location sends it back to Pending.
 
@@ -677,6 +681,8 @@ Maria maintains the board; Adrian is Project Manager.
 
 ## D-049 · What a hold covers and costs
 
+**Amended by D-102:** a hold on a paid rate package pays the package price, not the fee.
+
 **Decision:**
 
 - A hold covers one unit, and a whole room is one unit: one Seeker, one hold and one fee. A room's capacity is shown, not enforced (FR-2.1; §8 of the Sprint 2 plan left this open).
@@ -984,6 +990,8 @@ Amends D-017 and D-036, which rejected this.
 
 ## D-067 · A hold's payment window, fee and wait windows
 
+**Amended by D-102:** the ₱50 fee is now what a hold pays only when it has no paid package.
+
 **Decision:**
 
 - The payment window is 10 minutes, and the reservation fee is ₱50.00, kept as 5000 centavos. Each is one value in `private.reservation_settings`, and a hold copies the fee onto its payment (D-049).
@@ -1027,6 +1035,8 @@ Supersedes D-006's "Both exist at space level and unit level". The rest of D-006
 **Revisit if:** Hosts or Seekers ask to tag or filter single seats, for example by an outlet at the seat, after the course.
 
 ## D-070 · The sandbox gateway is Stripe
+
+**Amended by D-102:** the Checkout Session's one line item is the copied payment amount, which is a package's price when the hold has one.
 
 **Supersedes D-056**, which picked PayMongo.
 
@@ -1557,3 +1567,36 @@ Supersedes D-006's "Both exist at space level and unit level". The rest of D-006
 **Rejected:** Keeping the flow's open profiles and authenticating only at the hold (the merged behaviour until now; it hands the visitor a sign-in wall after they have already picked a unit); gating `/spaces` entirely (a visitor could not see whether Worq covers their area before making an account).
 
 **Revisit if:** Maria (D-042) or user testing finds signed-out visitors leaving at the sign-in prompt, or the course's Final phase reviewers expect public Space profiles.
+
+## D-102 · Hosts sell rate packages, and a hold on one pays its price
+
+**Amends D-005, D-049, D-067 and D-070, and revisits D-027's rejected `hourly_rate`.**
+
+**Decision:**
+
+- A Host may list rate packages for a Space: a category, a name, a duration and a price in pesos (`public.space_packages`). They are optional, and set in the Create Space wizard's Rate Menu step or later on `/host/spaces/<id>/packages`. Changing them doesn't send a Verified Space back to Pending.
+- A Space also has an overtime rate (`spaces.overtime_rate_php`, ₱50 an hour by default) and may opt into Open-time (`allows_open_time`, off by default) with its own hourly rate (`open_time_rate_php`).
+- When a Space has packages and no Open-time, every hold and walk-in picks one (`hold_unit` and `check_in_walk_in` refuse with `invalid_package`). A Space with no packages works as before.
+- A hold on a package copies its name, duration, price and the overtime rate onto the reservation, so a later edit never changes a booking. Its payment is the package price in centavos, in place of the ₱50 reservation fee. A ₱0 package, an Open-time hold, or a Space with no packages still pays the ₱50 fee.
+- Time past a package's duration is overtime: 5 minutes' grace, then each started hour at the overtime rate. Open-time is each started hour at its rate, one hour minimum. `check_out` and `check_out_walk_in` work out these balances. The Host collects them at the front desk; nothing extra goes through Stripe.
+
+**Why:** Adrian accepted #504 in review on 9 December 2026 ("Fix it on his branch"). Study hubs in Metro Cebu sell passes (two hours, half day, whole day), and a flat ₱50 fee told Seekers nothing about what a visit costs. Charging the package online means the Seeker has paid for their pass when they arrive. Balances that depend on when a Seeker leaves can't be charged ahead of time, so they stay with the Host.
+
+**Rejected:** Keeping the flat fee and showing packages only as information (the Seeker still pays twice, and the price they see isn't the one they're charged); charging overtime through Stripe at check-out (a second checkout for every overstay, and the Seeker may already have left); Open-time on by default (a Host who sells passes would find Seekers holding with no package).
+
+**Accepted risk:** A no-show, or a Seeker's cancel after paying, forfeits the whole package price, not ₱50 (D-005, D-050: the rules are unchanged, only the amount grows). Overtime and Open-time balances are only shown, never recorded as paid.
+
+**Revisit if:** Maria (D-042) or testers find the package picker or the front-desk balance unclear, or Worq leaves sandbox mode (D-005).
+
+## D-103 · A walk-in is a session of its own, not a reservation
+
+**Decision:**
+
+- A Host checks a walk-in customer into an Available unit from the occupancy page: a customer name, an optional note, and a package (or Open-time, when the Space allows it). This writes `public.walk_in_sessions` and sets the unit's Host-set state to Occupied.
+- Only `check_in_walk_in`, `check_out_walk_in` and `host_occupied_sessions`, all `security definer`, write or list sessions, and each checks that the caller owns the Space. No role may insert or update the table directly. Its select policy shows a session only to the Space's Host and to Administrators.
+- Checking a walk-in out shows the time spent and any overtime or Open-time balance (D-102), ends the session, and makes the unit Available again.
+- A unit with an active hold, or an active walk-in, can't take another walk-in (`unit_not_available`).
+
+**Why:** A walk-in has no Seeker account, no payment and no booking token, so a reservation row would need all three to be optional and would weaken their checks (D-047). STORY-12's override already marks a unit Occupied, but it records no one and no start time, so the Host couldn't see how long a walk-in had stayed. Adrian accepted this with #504 on 9 December 2026.
+
+**Rejected:** Reusing `reservations` with a null Seeker (every reservation rule would need a walk-in exception); recording only the override, as STORY-12 does (no name, no start time, no balance).
