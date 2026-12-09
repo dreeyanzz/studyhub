@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -145,5 +146,61 @@ test.describe('discovery page accessibility (TSK-08.6)', () => {
 
     await expect(page.getByTestId('seeker-search-no-results')).toBeHidden()
     await expect(page.getByTestId('space-card-list')).toBeFocused()
+  })
+
+  // STORY-17's smart search panel is portaled to the end of <body>, so the route sweep
+  // (e2e/accessibility.spec.ts) only ever scans it closed. Open it here, check it with axe,
+  // and walk it by keyboard: ↓ into the rows, → into the preview, ← back, Enter to pick.
+  for (const width of WIDTHS) {
+    test(`the smart search panel works by keyboard and passes axe at ${width} px`, async ({
+      page,
+    }) => {
+      await openDiscovery(page, width)
+      const search = page.getByTestId('discovery-search-input')
+      const panel = page.getByTestId('discovery-smart-search-panel')
+      await search.fill('Kapihan')
+      await expect(panel).toBeVisible()
+
+      const axe = await new AxeBuilder({ page })
+        .include('[data-testid="discovery-smart-search-panel"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze()
+      expect(axe.violations.map((v) => v.id)).toEqual([])
+
+      const firstRow = page.getByTestId('discovery-smart-search-option-0')
+      await search.press('ArrowDown')
+      await expect(firstRow).toBeFocused()
+      await expect(page.getByTestId('discovery-smart-search-preview')).toBeVisible()
+
+      if (width >= 768) {
+        // Beside the list, the preview is a separate panel: → enters it, ← comes back.
+        await page.keyboard.press('ArrowRight')
+        await expect(page.getByTestId('discovery-smart-search-preview')).toContainText(
+          await page.evaluate(() => document.activeElement?.textContent ?? ''),
+        )
+        await page.keyboard.press('ArrowLeft')
+        await expect(firstRow).toBeFocused()
+      }
+
+      await page.keyboard.press('ArrowUp')
+      await expect(search).toBeFocused()
+
+      await search.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      await expect(search).toHaveValue('Kapihan Study Hall')
+      await expect(panel).toBeHidden()
+    })
+  }
+
+  test('Escape in the smart search panel closes it and returns focus to the input', async ({
+    page,
+  }) => {
+    await openDiscovery(page, 1024)
+    const search = page.getByTestId('discovery-search-input')
+    await search.fill('Kapihan')
+    await search.press('ArrowDown')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('discovery-smart-search-panel')).toBeHidden()
+    await expect(search).toBeFocused()
   })
 })

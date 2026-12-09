@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import {
@@ -21,8 +21,20 @@ import {
   X,
 } from 'lucide-react'
 
+import {
+  SmartSearchPanel,
+  clearSearchHistory,
+  readSearchHistory,
+  removeSearchHistoryTerm,
+  saveSearchHistoryTerm,
+} from '@/components/search/smart-search-panel'
+import {
+  buildHostSpaceSuggestions,
+  getHostSpaceSearchFields,
+} from '@/lib/search/space-suggestions'
 import { SpaceAvatar } from '@/components/space/space-avatar'
 import type { HostSpaceMetrics } from '@/lib/data/host-analytics'
+import { scoreSmartMatch } from '@/lib/search/smart-match'
 import { formatDateTime, formatOpeningHours } from '@/lib/space/format'
 import type { Database } from '@/lib/supabase/database.types'
 
@@ -84,19 +96,24 @@ export function canResubmit(status: SpaceStatus): boolean {
   return status === 'rejected' || status === 'taken_down'
 }
 
-/** Filters a Host's Spaces case-insensitively by name, address, or description. */
+/**
+ * Smartly filters and ranks a Host's Spaces across name, address, description,
+ * verification status, operating hours, and Manila dates (STORY-17).
+ */
 export function filterSpacesByQuery(
   spaces: readonly SpaceListItem[],
   query: string,
 ): SpaceListItem[] {
-  const normalized = query.trim().toLowerCase()
+  const normalized = query.trim()
   if (!normalized) return [...spaces]
-  return spaces.filter((space) => {
-    const haystack = [space.name, space.address, space.description ?? '']
-      .join(' ')
-      .toLowerCase()
-    return haystack.includes(normalized)
-  })
+  return spaces
+    .map((space) => ({
+      space,
+      score: scoreSmartMatch(normalized, getHostSpaceSearchFields(space)),
+    }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((entry) => entry.space)
 }
 
 function toneForStatus(status: SpaceStatus): 'verified' | 'pending' | 'attention' {
@@ -838,6 +855,33 @@ export function SpaceList({
     'all' | 'verified' | 'pending' | 'attention'
   >('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(-1)
+  const [searchHistory, setSearchHistory] = useState<string[]>([])
+  const searchAnchorRef = useRef<HTMLDivElement>(null)
+  const hostHistoryKey = 'worq:host-spaces-search-history'
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      setSearchHistory(readSearchHistory(hostHistoryKey))
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [])
+
+  const smartResults = useMemo(
+    () =>
+      buildHostSpaceSuggestions(spaces, searchQuery, {
+        setupBySpaceId,
+        analyticsBySpaceId,
+        canCreate,
+        onSelectSpace: (space) => {
+          setSearchQuery(space.name)
+          setActiveTab('all')
+          setSearchHistory(saveSearchHistoryTerm(hostHistoryKey, space.name))
+        },
+      }),
+    [spaces, searchQuery, setupBySpaceId, analyticsBySpaceId, canCreate],
+  )
 
   if (spaces.length === 0 && !canCreate) {
     return (
@@ -905,37 +949,101 @@ export function SpaceList({
 
   const visibleSpaces = tabs.find((t) => t.key === activeTab)?.items ?? matchingSpaces
   const trimmedQuery = searchQuery.trim()
+  // ↓ / ↑ open the panel; once it is open, SmartSearchPanel moves focus into its rows,
+  // where Enter picks one. Enter in the input keeps the typed filter.
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      setDropdownOpen(true)
+    } else if (event.key === 'Enter') {
+      if (trimmedQuery) {
+        setSearchHistory(saveSearchHistoryTerm(hostHistoryKey, trimmedQuery))
+        setDropdownOpen(false)
+        setActiveIndex(-1)
+      }
+    } else if (event.key === 'Escape') {
+      setDropdownOpen(false)
+      setActiveIndex(-1)
+    }
+  }
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="space-y-4" data-ui="host-spaces-portfolio">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full lg:order-2 lg:max-w-xs">
+          <div
+            ref={searchAnchorRef}
+            className="relative w-full lg:order-2 lg:max-w-sm"
+            data-testid="host-smart-search-wrap"
+          >
             <label htmlFor="host-spaces-search" className="sr-only">
               Search your Spaces
             </label>
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#3c4d41]"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#215c3f]"
             />
             <input
               id="host-spaces-search"
               type="search"
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search by name or address…"
-              className="h-12 w-full rounded-[12px] border border-[#173c2d]/22 bg-white pr-12 pl-10 text-[16px] text-[#173c2d] placeholder:text-[#4a5c4f] focus-visible:border-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:text-[14px]"
+              onFocus={() => setDropdownOpen(true)}
+              onChange={(event) => {
+                setSearchQuery(event.target.value)
+                setActiveIndex(-1)
+                setDropdownOpen(true)
+              }}
+              onKeyDown={handleSearchKeyDown}
+              autoComplete="off"
+              placeholder="Search Spaces, address, status…"
+              className="h-12 w-full rounded-[12px] border border-[#173c2d]/22 bg-white pr-12 pl-10 text-[16px] text-[#173c2d] shadow-2xs transition-colors placeholder:text-[#4a5c4f] focus-visible:border-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:text-[14px] [&::-webkit-search-cancel-button]:appearance-none"
             />
             {searchQuery ? (
               <button
                 type="button"
                 aria-label="Clear Space search"
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('')
+                  setActiveIndex(-1)
+                }}
                 className="absolute top-1/2 right-1 inline-grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-[#3c4d41] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
             ) : null}
+
+            <SmartSearchPanel
+              open={dropdownOpen && (trimmedQuery.length > 0 || searchHistory.length > 0)}
+              query={searchQuery}
+              anchorRef={searchAnchorRef}
+              suggestions={smartResults.items}
+              totalMatchCount={smartResults.totalMatches}
+              history={searchHistory}
+              onSelectHistory={(term) => {
+                setSearchQuery(term)
+                setActiveIndex(-1)
+                setDropdownOpen(true)
+              }}
+              onRemoveHistory={(term) =>
+                setSearchHistory(removeSearchHistoryTerm(hostHistoryKey, term))
+              }
+              onClearHistory={() => setSearchHistory(clearSearchHistory(hostHistoryKey))}
+              onSaveQuery={(term) =>
+                setSearchHistory(saveSearchHistoryTerm(hostHistoryKey, term))
+              }
+              onClearQuery={() => {
+                setSearchQuery('')
+                setActiveIndex(-1)
+              }}
+              onClose={() => {
+                setDropdownOpen(false)
+                setActiveIndex(-1)
+              }}
+              activeIndex={activeIndex}
+              onActiveIndexChange={setActiveIndex}
+              align="right"
+              emptyHint="Try a Space name, street, status (verified, pending), or hours."
+              testId="host-smart-search"
+            />
           </div>
 
           <div

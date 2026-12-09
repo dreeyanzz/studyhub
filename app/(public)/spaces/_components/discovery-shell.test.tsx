@@ -130,6 +130,20 @@ describe('DiscoveryShell component and filter helpers (STORY-08, FR-1.1, FR-1.2,
     expect(uscSearch[0]?.distance_km).toBe(0)
   })
 
+  it('text search matches name, address, description and tags, and needs every word (STORY-17)', () => {
+    const search = (q: string) =>
+      filterSpacesClientSide(mockSpaces, normalizeDiscoveryQuery({ q })).map((s) => s.id)
+
+    expect(search('Talamban Study')).toEqual(['space-1'])
+    expect(search('lahug')).toEqual(['space-2'])
+    expect(search('beanbags')).toEqual(['space-1'])
+    expect(search('air conditioning')).toEqual(['space-2'])
+    // A word that matches nothing rules the Space out, even after a matching name.
+    expect(search('Talamban zzzz')).toEqual([])
+    // Letters in order are for suggestions only, not for the list.
+    expect(search('tlb')).toEqual([])
+  })
+
   it('builds URL query string and resolves map center for campus or user coordinates', () => {
     const query = normalizeDiscoveryQuery({
       q: 'CIT-U',

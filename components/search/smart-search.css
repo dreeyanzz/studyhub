@@ -1,0 +1,57 @@
+/* Scoped layout primitives for 3-Stage Hover Pop-Out SmartSearchPanel
+   (immune to public/assets/core.css unlayered .grid and a rules). */
+
+.wq-smart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wq-smart-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.wq-smart-cta,
+.wq-smart-cta:visited,
+.wq-smart-cta:hover {
+  color: #f8f9f3;
+  text-decoration: none;
+}
+
+.wq-smart-row-link,
+.wq-smart-row-link:visited,
+.wq-smart-row-link:hover {
+  color: #173c2d;
+  text-decoration: none;
+}
+
+.wq-smart-quick-link,
+.wq-smart-quick-link:visited,
+.wq-smart-quick-link:hover {
+  color: #173c2d;
+  text-decoration: none;
+}
+
+.wq-smart-popout-enter {
+  animation: wqSmartPopIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes wqSmartPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wq-smart-popout-enter {
+    animation: none;
+  }
+}

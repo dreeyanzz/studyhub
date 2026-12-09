@@ -470,7 +470,7 @@ To enforce strict `AND` filtering across curated tags and avoid Supabase `.in()`
 3. Price tier is filtered directly: `spaces.price_tier in (:prices)`.
 4. Unit type joins `public.units` to match spaces with inventory of that type.
 5. Operating hours are evaluated dynamically using current Manila time (D-048).
-6. Campus search parses query strings against `CEBU_CAMPUSES` dictionary (`lib/geo/campuses.ts`). If recognized (e.g. "USC Talamban", "CIT-U"), search targets campus coordinates within a default radius; otherwise, falls back to text `ilike` match on name and address.
+6. Campus search parses query strings against `CEBU_CAMPUSES` dictionary (`lib/geo/campuses.ts`). If recognized (e.g. "USC Talamban", "CIT-U"), search targets campus coordinates within a default radius; otherwise, falls back to text `ilike` match on name and address. Today `/spaces` filters the Verified Spaces it loads in the browser (`filterSpacesClientSide`), and since STORY-17's #507 every word of the query must match the name, address, description, tags, price tier or opening hours (`matchesSmartQuery` in `lib/search/smart-match.ts`). `searchVerifiedSpaces`, which the Seeker dashboard calls, keeps the server's name and address `ilike`.
 
 ## 3. UI and files
 

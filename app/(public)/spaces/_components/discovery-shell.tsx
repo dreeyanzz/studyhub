@@ -15,7 +15,9 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { getSeekerSpaceSearchFields } from '@/lib/search/space-suggestions'
 import { createClient } from '@/lib/supabase/client'
+import { matchesSmartQuery } from '@/lib/search/smart-match'
 import { FilterDrawer } from './filter-drawer'
 import { FilterPanel, toggleFilterValue } from './filter-panel'
 import { SearchBar } from './search-bar'
@@ -226,10 +228,11 @@ export function filterSpacesClientSide(
     }
 
     if (textFilter) {
-      const needle = textFilter.toLowerCase()
-      const matchesName = space.name.toLowerCase().includes(needle)
-      const matchesAddress = space.address.toLowerCase().includes(needle)
-      if (!matchesName && !matchesAddress) continue
+      const matches = matchesSmartQuery(
+        textFilter,
+        getSeekerSpaceSearchFields(space, currentManilaMinutes),
+      )
+      if (!matches) continue
     }
 
     let distanceKm = space.distance_km
@@ -737,6 +740,11 @@ export function DiscoveryShell({
             query={query.q ?? ''}
             lat={query.lat}
             lng={query.lng}
+            spaces={spaces}
+            onSelectSpace={(space) => {
+              handleSearchChange(space.name)
+              handleSelectSpaceFromCard(space.id)
+            }}
             onSearchChange={handleSearchChange}
             onLocationSelect={handleLocationSelect}
             onClearLocation={handleClearLocation}

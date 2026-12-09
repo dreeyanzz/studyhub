@@ -1,26 +1,34 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import Link from 'next/link'
-import { ChevronRight, History, Search, SearchX, Sparkles, Trash2, X } from 'lucide-react'
+import { Search, SearchX, X } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
+import {
+  SmartSearchPanel,
+  clearSearchHistory,
+  readSearchHistory,
+  removeSearchHistoryTerm,
+  saveSearchHistoryTerm,
+  type SmartSearchSuggestion,
+} from '@/components/search/smart-search-panel'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import {
+  formatSearchableDates as sharedFormatSearchableDates,
+  matchesSmartQuery,
+  scoreSmartMatch,
+} from '@/lib/search/smart-match'
 import { cn } from '@/lib/utils'
-
-function normalizeSearchText(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function compactSearchText(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]/g, '')
-}
 
 /**
  * Formats ISO timestamps into searchable month/date strings (e.g. "November 2026 Nov 28")
@@ -29,122 +37,18 @@ function compactSearchText(text: string): string {
 export function formatSearchableDates(
   ...isos: ReadonlyArray<string | null | undefined>
 ): string {
-  const parts: string[] = []
-  for (const iso of isos) {
-    if (!iso) continue
-    const date = new Date(iso)
-    if (Number.isNaN(date.getTime())) continue
-    try {
-      const full = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Manila',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      }).format(date)
-      const short = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Manila',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }).format(date)
-      parts.push(full, short)
-    } catch {
-      parts.push(iso)
-    }
-  }
-  return parts.join(' ')
+  return sharedFormatSearchableDates(...isos)
 }
 
 /**
  * Smart case-insensitive & punctuation-agnostic match (#470, #471, #472).
- * Handles:
- * - Standard substring match
- * - Hyphen/punctuation-agnostic match ("Espacio-Presso" <-> "Espacio Presso")
- * - Multi-token match across fields
- * - Compound brand-prefix match ("Espacio-Presso" matches "Espacio")
  * Empty or whitespace-only queries match every record.
  */
 export function matchesSearchQuery(
   query: string,
   fields: ReadonlyArray<string | null | undefined>,
 ): boolean {
-  const rawNormalized = query.trim().toLowerCase()
-  if (!rawNormalized) return true
-
-  const validFields = fields.filter((f): f is string => Boolean(f))
-  if (validFields.length === 0) return false
-
-  // 1. Direct substring match
-  if (validFields.some((f) => f.toLowerCase().includes(rawNormalized))) {
-    return true
-  }
-
-  // 2. Normalized (punctuation/hyphen-agnostic) & compact match
-  const normQuery = normalizeSearchText(query)
-  const compactQuery = compactSearchText(query)
-  if (!normQuery) return true
-
-  const combinedNorm = normalizeSearchText(validFields.join(' '))
-  const combinedCompact = compactSearchText(validFields.join(' '))
-
-  if (combinedNorm.includes(normQuery) || combinedCompact.includes(compactQuery)) {
-    return true
-  }
-
-  // 3. Multi-token match across combined fields
-  const tokens = normQuery.split(' ').filter(Boolean)
-  if (tokens.length > 1 && tokens.every((token) => combinedNorm.includes(token))) {
-    return true
-  }
-
-  // 4. Compound query prefix match (e.g. "Espacio-Presso" matches title "Espacio")
-  if (tokens.length > 1) {
-    const primaryTitleNorm = normalizeSearchText(validFields[0] ?? '')
-    const firstToken = tokens[0] ?? ''
-    if (firstToken.length >= 4 && primaryTitleNorm.includes(firstToken)) {
-      return true
-    }
-  }
-
-  return false
-}
-
-/**
- * Highlights the first case-insensitive match of `query` inside `text` so users
- * can immediately see why a Smart Search result matched (#470, #471, #472).
- */
-function HighlightMatch({ text, query }: { text: string; query: string }) {
-  const q = query.trim()
-  if (!q) return <>{text}</>
-
-  const lowerText = text.toLowerCase()
-  const lowerQuery = q.toLowerCase()
-  let idx = lowerText.indexOf(lowerQuery)
-  let matchLen = q.length
-
-  if (idx === -1) {
-    const firstToken = normalizeSearchText(q).split(' ')[0] ?? ''
-    if (firstToken.length >= 1) {
-      idx = lowerText.indexOf(firstToken)
-      matchLen = firstToken.length
-    }
-  }
-
-  if (idx === -1) return <>{text}</>
-
-  const before = text.slice(0, idx)
-  const match = text.slice(idx, idx + matchLen)
-  const after = text.slice(idx + matchLen)
-
-  return (
-    <>
-      {before}
-      <mark className="rounded-xs bg-brass/40 px-0.5 font-bold text-foreground">
-        {match}
-      </mark>
-      {after}
-    </>
-  )
+  return matchesSmartQuery(query, fields, { brandPrefix: true })
 }
 
 export interface AdminSearchTab {
@@ -180,7 +84,7 @@ export interface AdminSearchBarProps {
   /** Integrated status/filter tabs rendered inside the unified command bar. */
   tabs?: ReadonlyArray<AdminSearchTab>
   tabsLabel?: string
-  /** Smart dropdown suggestions with nested hover preview details. */
+  /** Smart dropdown suggestions with 3-stage hover pop-out preview. */
   suggestions?: ReadonlyArray<AdminSearchSuggestion>
   /** Optional localStorage key for retaining recent searches per portal. */
   storageKey?: string
@@ -188,34 +92,36 @@ export interface AdminSearchBarProps {
   className?: string
 }
 
-const MAX_SEARCH_HISTORY = 20
-
-function readStoredHistory(key: string): string[] {
-  try {
-    const raw = window.localStorage.getItem(key)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter(
-      (item): item is string => typeof item === 'string' && item.trim().length > 0,
-    )
-  } catch {
-    return []
+function badgeToneForAdmin(badge?: string): SmartSearchSuggestion['badgeTone'] {
+  if (!badge) return 'neutral'
+  const lower = badge.toLowerCase()
+  if (
+    lower.includes('verified') ||
+    lower.includes('approved') ||
+    lower.includes('paid') ||
+    lower.includes('confirmed')
+  ) {
+    return 'emerald'
   }
-}
-
-function writeStoredHistory(key: string, items: string[]) {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(items))
-  } catch {
-    // Ignore storage quota or private-mode errors
+  if (lower.includes('pending') || lower.includes('flagged') || lower.includes('hold')) {
+    return 'brass'
   }
+  if (
+    lower.includes('rejected') ||
+    lower.includes('taken') ||
+    lower.includes('refunded') ||
+    lower.includes('removed') ||
+    lower.includes('cancelled')
+  ) {
+    return 'danger'
+  }
+  return 'neutral'
 }
 
 /**
- * Unified Smart Command Search Bar shared across Admin console portals.
- * Combines integrated status filter pills, punctuation-agnostic / month-aware fuzzy
- * search, and an interactive dropdown with a 2nd-level nested hover preview panel.
+ * Unified 3-Stage Hover Pop-Out Smart Command Search Bar shared across Admin console
+ * portals (Verification, Moderation, Payments). Combines integrated status filter pills,
+ * punctuation-agnostic / month-aware fuzzy search, and the shared 3-stage hover pop-out.
  */
 export function AdminSearchBar({
   value,
@@ -234,106 +140,96 @@ export function AdminSearchBar({
   className,
 }: AdminSearchBarProps) {
   const inputId = useId()
-  const containerRef = useRef<HTMLDivElement>(null)
+  const inputWrapRef = useRef<HTMLDivElement>(null)
   const resolvedStorageKey = storageKey ?? `worq:admin-search-history:${testId}`
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const [nestedExpandedId, setNestedExpandedId] = useState<string | null>(null)
+  const [activeIndex, setActiveIndex] = useState(-1)
   const [history, setHistory] = useState<string[]>([])
 
   useEffect(() => {
-    const frameId = requestAnimationFrame(() => {
-      setHistory(readStoredHistory(resolvedStorageKey))
+    const frameId = window.requestAnimationFrame(() => {
+      setHistory(readSearchHistory(resolvedStorageKey))
     })
-    return () => cancelAnimationFrame(frameId)
+    return () => window.cancelAnimationFrame(frameId)
   }, [resolvedStorageKey])
 
   const saveSearchTerm = useCallback(
     (term: string) => {
       const cleaned = term.trim()
       if (!cleaned) return
-      setHistory((prev) => {
-        const next = [
-          cleaned,
-          ...prev.filter((item) => item.toLowerCase() !== cleaned.toLowerCase()),
-        ].slice(0, MAX_SEARCH_HISTORY)
-        writeStoredHistory(resolvedStorageKey, next)
-        return next
-      })
+      setHistory(saveSearchHistoryTerm(resolvedStorageKey, cleaned))
     },
     [resolvedStorageKey],
   )
 
-  const removeHistoryItem = useCallback(
-    (term: string) => {
-      setHistory((prev) => {
-        const next = prev.filter((item) => item !== term)
-        writeStoredHistory(resolvedStorageKey, next)
-        return next
-      })
-    },
-    [resolvedStorageKey],
-  )
-
-  const clearHistory = useCallback(() => {
-    setHistory([])
-    writeStoredHistory(resolvedStorageKey, [])
-  }, [resolvedStorageKey])
-
-  // Retain completed searches automatically after a brief pause
+  // Retain meaningful completed searches automatically after a calm pause
   useEffect(() => {
     const trimmed = value.trim()
-    if (!trimmed) return
-    const timer = setTimeout(() => {
+    if (trimmed.length < 2) return
+    const timer = window.setTimeout(() => {
       saveSearchTerm(trimmed)
-    }, 900)
-    return () => clearTimeout(timer)
+    }, 1400)
+    return () => window.clearTimeout(timer)
   }, [value, saveSearchTerm])
 
   const hasQuery = value.trim().length > 0
   const noun = totalCount === 1 ? itemLabel.singular : itemLabel.plural
-  const visibleSuggestions = [...suggestions]
-    .sort((a, b) => {
-      const q = value.trim().toLowerCase()
-      if (!q) return 0
-      const score = (item: AdminSearchSuggestion) => {
-        const title = item.title.toLowerCase()
-        if (title.startsWith(q)) return 3
-        if (title.split(/\s+/).some((word) => word.startsWith(q))) return 2
-        if (title.includes(q)) return 1
-        return 0
-      }
-      return score(b) - score(a)
+  const categoryLabel =
+    itemLabel.singular.charAt(0).toUpperCase() + itemLabel.singular.slice(1)
+
+  const mappedSuggestions = useMemo<SmartSearchSuggestion[]>(() => {
+    const trimmed = value.trim()
+    const ranked = [...suggestions].sort((a, b) => {
+      if (!trimmed) return 0
+      const aScore = scoreSmartMatch(trimmed, [
+        a.title,
+        a.subtitle,
+        a.badge ?? '',
+        a.meta ?? '',
+      ])
+      const bScore = scoreSmartMatch(trimmed, [
+        b.title,
+        b.subtitle,
+        b.badge ?? '',
+        b.meta ?? '',
+      ])
+      return bScore - aScore
     })
-    .slice(0, 6)
-  const activeSuggestion =
-    visibleSuggestions.find((item) => item.id === hoveredId) ??
-    visibleSuggestions[0] ??
-    null
 
-  useEffect(() => {
-    function handleOutsideClick(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setDropdownOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleOutsideClick)
-    return () => document.removeEventListener('mousedown', handleOutsideClick)
-  }, [])
-
-  const showSuggestionsDropdown =
-    dropdownOpen && hasQuery && visibleSuggestions.length > 0
-  const showHistoryDropdown = dropdownOpen && !hasQuery && history.length > 0
-  const showDropdown = showSuggestionsDropdown || showHistoryDropdown
+    return ranked.slice(0, 6).map((item) => ({
+      id: item.id,
+      category: categoryLabel,
+      title: item.title,
+      subtitle: item.subtitle,
+      badge: item.badge,
+      badgeTone: badgeToneForAdmin(item.badge),
+      meta: item.meta,
+      details: item.details.map((d) => ({ label: d.label, value: d.value })),
+      nestedTitle:
+        item.related && item.related.length > 0 ? 'More context & timeline' : undefined,
+      nestedItems: item.related?.map((rel) => ({
+        id: rel.id,
+        label: rel.label,
+        value: rel.value,
+      })),
+      primaryAction: item.onSelect
+        ? {
+            label: 'Open full details',
+            onClick: item.onSelect,
+          }
+        : undefined,
+      onSelect: item.onSelect,
+    }))
+  }, [suggestions, value, categoryLabel])
 
   return (
-    <div ref={containerRef} className={cn('relative min-w-0 space-y-2.5', className)}>
+    <div className={cn('relative min-w-0 space-y-2.5', className)}>
       <div className="rounded-[20px] border border-[rgba(23,60,45,0.13)] bg-[#ffffff] p-2.5 shadow-[0_1px_2px_rgba(23,60,45,0.04)] transition-all focus-within:border-[#215c3f]/50">
-        {/* Top Row: Smart Search Input + Connected Omnibox Dropdown */}
+        {/* Top Row: Smart Search Input */}
         <label htmlFor={inputId} className="sr-only">
           {label}
         </label>
-        <div className="relative">
+        <div ref={inputWrapRef} className="relative">
           <div className="group relative flex min-w-0 items-center">
             <Search
               className="pointer-events-none absolute left-4 z-10 size-4 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary"
@@ -342,54 +238,37 @@ export function AdminSearchBar({
             <Input
               id={inputId}
               type="search"
-              role="searchbox"
               value={value}
               onFocus={() => setDropdownOpen(true)}
               onChange={(event) => {
                 onChange(event.target.value)
+                setActiveIndex(-1)
                 setDropdownOpen(true)
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') {
                   setDropdownOpen(false)
+                  setActiveIndex(-1)
                   return
                 }
-                if (!showDropdown || visibleSuggestions.length === 0) return
-                const currentIndex = visibleSuggestions.findIndex(
-                  (item) => item.id === activeSuggestion?.id,
-                )
-                if (event.key === 'ArrowDown') {
-                  event.preventDefault()
-                  const next =
-                    visibleSuggestions[(currentIndex + 1) % visibleSuggestions.length]
-                  if (next) setHoveredId(next.id)
-                } else if (event.key === 'ArrowUp') {
-                  event.preventDefault()
-                  const prev =
-                    visibleSuggestions[
-                      (currentIndex - 1 + visibleSuggestions.length) %
-                        visibleSuggestions.length
-                    ]
-                  if (prev) setHoveredId(prev.id)
-                } else if (event.key === 'Enter') {
+                // ↓ / ↑ open the panel; once it is open, SmartSearchPanel moves
+                // focus into its rows, where Enter opens one.
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  setDropdownOpen(true)
+                  return
+                }
+                if (event.key === 'Enter') {
                   saveSearchTerm(value)
-                  if (activeSuggestion?.onSelect) {
-                    event.preventDefault()
-                    activeSuggestion.onSelect()
-                    setDropdownOpen(false)
-                  }
                 }
               }}
+              autoComplete="off"
               placeholder={placeholder}
               aria-label={label}
               data-testid={`${testId}-input`}
               className={cn(
-                'min-h-12 w-full min-w-0 bg-[#f8f9f3] pr-14 pl-11 text-sm text-[#173c2d] shadow-none transition-all [&::-webkit-search-cancel-button]:hidden',
+                'min-h-12 w-full min-w-0 rounded-[12px] border-transparent bg-[#f8f9f3] pr-14 pl-11 text-sm text-[#173c2d] shadow-none transition-all [&::-webkit-search-cancel-button]:hidden',
                 'placeholder:text-[#3c4d41]/70',
-                'hover:bg-[#eff4e8]/75 focus-visible:bg-[#ffffff] focus-visible:ring-0',
-                showDropdown
-                  ? 'rounded-t-[14px] rounded-b-none border border-b-0 border-[#215c3f]/35 bg-[#ffffff]'
-                  : 'rounded-[12px] border-transparent focus-visible:border-[#215c3f]/40',
+                'hover:bg-[#eff4e8]/75 focus-visible:border-[#215c3f]/40 focus-visible:bg-[#ffffff] focus-visible:ring-0',
               )}
             />
             {value.length > 0 && (
@@ -400,6 +279,7 @@ export function AdminSearchBar({
                 onClick={() => {
                   onChange('')
                   setDropdownOpen(false)
+                  setActiveIndex(-1)
                 }}
                 aria-label="Clear search"
                 data-testid={`${testId}-clear`}
@@ -410,245 +290,39 @@ export function AdminSearchBar({
             )}
           </div>
 
-          {/* Connected Recent Searches History Dropdown (scrollable > 8 items) */}
-          {showHistoryDropdown ? (
-            <div
-              data-testid={`${testId}-history-dropdown`}
-              className="absolute top-full right-0 left-0 z-50 overflow-hidden rounded-t-none rounded-b-2xl border border-primary/35 border-t-border/70 bg-card shadow-[0_24px_60px_-12px_rgba(23,60,45,0.28)]"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-surface-subtle/85 px-4 py-2 text-[11px] font-semibold text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5 text-foreground">
-                  <History className="size-3.5 text-primary" aria-hidden="true" />
-                  <span>Recent searches ({history.length})</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={clearHistory}
-                  data-testid={`${testId}-history-clear-all`}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <Trash2 className="size-3" aria-hidden="true" />
-                  <span>Clear history</span>
-                </button>
-              </div>
-
-              <ul
-                aria-label="Recent searches"
-                className="max-h-[384px] divide-y divide-border/50 overflow-y-auto"
-              >
-                {history.map((term) => (
-                  <li
-                    key={term}
-                    className="flex items-center justify-between gap-2 px-2 py-1 hover:bg-surface-subtle/80"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChange(term)
-                        saveSearchTerm(term)
-                        setDropdownOpen(true)
-                      }}
-                      className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-medium text-foreground"
-                    >
-                      <History
-                        className="size-4 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <span className="truncate">{term}</span>
-                    </button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeHistoryItem(term)}
-                      aria-label={`Remove "${term}" from history`}
-                      data-testid={`${testId}-history-remove`}
-                      className="min-h-11 min-w-11 shrink-0 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {/* Connected Smart Matches Dropdown with Nested Hover Preview */}
-          {showSuggestionsDropdown ? (
-            <div
-              data-testid={`${testId}-dropdown`}
-              className="absolute top-full right-0 left-0 z-50 overflow-hidden rounded-t-none rounded-b-2xl border border-primary/35 border-t-border/70 bg-card shadow-[0_24px_60px_-12px_rgba(23,60,45,0.28)]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(23,60,45,0.12)] bg-[#102b20] px-4 py-2.5 text-[11px] font-semibold text-[#f8f9f3]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="size-3.5 text-[#e7cb83]" aria-hidden="true" />
-                  <span>
-                    Smart Search · {suggestions.length}{' '}
-                    {suggestions.length === 1 ? 'match' : 'matches'}
-                  </span>
-                </span>
-                <span className="hidden text-[#f8f9f3]/75 sm:inline">
-                  Hover or use ↑↓ arrows for nested preview
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-12">
-                {/* Level 1: Matching Items */}
-                <ul
-                  role="listbox"
-                  aria-label="Search suggestions"
-                  className="divide-y divide-border/50 md:col-span-6 md:border-r md:border-border/80"
-                >
-                  {visibleSuggestions.map((item) => {
-                    const isSelected = activeSuggestion?.id === item.id
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          onMouseEnter={() => {
-                            setHoveredId(item.id)
-                            setNestedExpandedId(null)
-                          }}
-                          onFocus={() => setHoveredId(item.id)}
-                          onClick={() => {
-                            saveSearchTerm(value)
-                            item.onSelect?.()
-                            setDropdownOpen(false)
-                          }}
-                          className={cn(
-                            'flex min-h-12 w-full items-center justify-between gap-3 border-l-4 px-4 py-3 text-left transition-colors',
-                            isSelected
-                              ? 'border-l-primary bg-primary/8 text-foreground'
-                              : 'border-l-transparent hover:bg-surface-subtle/80',
-                          )}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-foreground">
-                              <HighlightMatch text={item.title} query={value} />
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              <HighlightMatch text={item.subtitle} query={value} />
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 items-center gap-2">
-                            {item.badge ? (
-                              <Badge
-                                variant="outline"
-                                className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                              >
-                                {item.badge}
-                              </Badge>
-                            ) : null}
-                            <ChevronRight
-                              className={cn(
-                                'size-4 transition-transform',
-                                isSelected
-                                  ? 'translate-x-0.5 text-primary'
-                                  : 'text-muted-foreground/60',
-                              )}
-                              aria-hidden="true"
-                            />
-                          </div>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-
-                {/* Level 2 + Level 3: Nested Hover Preview Panel */}
-                {activeSuggestion ? (
-                  <div
-                    data-testid={`${testId}-nested-preview`}
-                    className="flex flex-col justify-between gap-4 bg-surface-subtle/45 p-4 md:col-span-6"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-bold tracking-wider text-primary uppercase">
-                            Quick Preview
-                          </p>
-                          <p className="font-heading text-base font-bold wrap-anywhere text-foreground">
-                            {activeSuggestion.title}
-                          </p>
-                        </div>
-                        {activeSuggestion.meta ? (
-                          <span className="shrink-0 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
-                            {activeSuggestion.meta}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {activeSuggestion.details.map((detail) => (
-                          <div
-                            key={detail.label}
-                            className="rounded-xl border border-border/70 bg-card px-3 py-2 shadow-2xs"
-                          >
-                            <dt className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                              {detail.label}
-                            </dt>
-                            <dd className="mt-0.5 text-xs font-semibold wrap-anywhere text-foreground">
-                              {detail.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-
-                      {/* Level 3: Nested Sub-dropdown on hover */}
-                      {activeSuggestion.related && activeSuggestion.related.length > 0 ? (
-                        <div
-                          onMouseEnter={() => setNestedExpandedId(activeSuggestion.id)}
-                          onMouseLeave={() => setNestedExpandedId(null)}
-                          className="relative rounded-xl border border-border/80 bg-card/90 p-2.5 shadow-2xs"
-                        >
-                          <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-                            <span>More context &amp; timeline</span>
-                            <ChevronRight
-                              className={cn(
-                                'size-3.5 text-primary transition-transform',
-                                nestedExpandedId === activeSuggestion.id && 'rotate-90',
-                              )}
-                              aria-hidden="true"
-                            />
-                          </div>
-                          {nestedExpandedId === activeSuggestion.id ? (
-                            <ul className="mt-2 space-y-1.5 border-t border-border/60 pt-2 text-xs">
-                              {activeSuggestion.related.map((rel) => (
-                                <li
-                                  key={rel.id}
-                                  className="flex items-baseline justify-between gap-2"
-                                >
-                                  <span className="text-muted-foreground">
-                                    {rel.label}
-                                  </span>
-                                  <span className="font-medium wrap-anywhere text-foreground">
-                                    {rel.value}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-
-                    {activeSuggestion.onSelect ? (
-                      <Button
-                        type="button"
-                        onClick={() => {
-                          activeSuggestion.onSelect?.()
-                          setDropdownOpen(false)
-                        }}
-                        className="min-h-12 w-full rounded-full font-semibold"
-                      >
-                        Open full details
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
+          <SmartSearchPanel
+            open={
+              dropdownOpen && (hasQuery ? suggestions.length > 0 : history.length > 0)
+            }
+            query={value}
+            anchorRef={inputWrapRef}
+            suggestions={mappedSuggestions}
+            totalMatchCount={suggestions.length}
+            history={history}
+            onSelectHistory={(term) => {
+              onChange(term)
+              saveSearchTerm(term)
+              setActiveIndex(-1)
+              setDropdownOpen(true)
+            }}
+            onRemoveHistory={(term) =>
+              setHistory(removeSearchHistoryTerm(resolvedStorageKey, term))
+            }
+            onClearHistory={() => setHistory(clearSearchHistory(resolvedStorageKey))}
+            onSaveQuery={saveSearchTerm}
+            onClearQuery={() => {
+              onChange('')
+              setActiveIndex(-1)
+            }}
+            onClose={() => {
+              setDropdownOpen(false)
+              setActiveIndex(-1)
+            }}
+            activeIndex={activeIndex}
+            onActiveIndexChange={setActiveIndex}
+            align="left"
+            testId={testId}
+          />
         </div>
 
         {/* Bottom Row: Integrated Status Filter Pills */}
