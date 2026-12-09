@@ -244,15 +244,18 @@ select is(
 );
 
 -- [H5] Non-Verified Space cannot run walk-in check-ins
-set local role authenticated;
-set local request.jwt.claims =
-  '{"sub": "b0000000-0000-4000-8000-000000000001", "role": "authenticated"}';
-
+-- Seed a unit on Kapihan Night Desk (e...02, pending) as postgres, then call
+-- check_in_walk_in as its owning Host (b...01).
+set local role postgres;
 insert into public.zones (id, space_id, name, position)
 values ('18000000-0000-4000-8000-000000000090', 'e0000000-0000-4000-8000-000000000002', 'Pending Zone', 0);
 
 insert into public.units (id, space_id, zone_id, unit_type, label, capacity, grid_row, grid_col, col_span)
 values ('18000000-0000-4000-8000-000000000091', 'e0000000-0000-4000-8000-000000000002', '18000000-0000-4000-8000-000000000090', 'seat', 'P1', null, 0, 0, 1);
+
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub": "b0000000-0000-4000-8000-000000000001", "role": "authenticated"}';
 
 select throws_ok(
   $$
