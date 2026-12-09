@@ -82,7 +82,7 @@ export default async function AdminDiscoveryMapPage({
       .from('spaces')
       .select('id, name, address, latitude, longitude, status')
       .eq('status', 'pending')
-      .order('status_changed_at', { ascending: true })
+      .order('status_changed_at', { ascending: false })
       .limit(12),
   ])
 

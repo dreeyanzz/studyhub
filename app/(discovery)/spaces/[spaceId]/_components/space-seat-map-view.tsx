@@ -20,7 +20,9 @@ import type { SpacePackage } from '@/lib/data/packages'
 import type { HoldTerms, ViewerRole } from '@/lib/data/reservations'
 import {
   GRID_COLS,
+  MAX_GRID_COLS,
   MAX_GRID_ROWS,
+  getZoneColCount,
   getZoneRowCount,
   type SeatMapUnit,
   type SeatMapZone,
@@ -171,6 +173,7 @@ function ZonePlan({
   const cellState = !hydrated || inView ? 'shown' : 'hidden'
 
   const rowCount = Math.min(MAX_GRID_ROWS, Math.max(1, getZoneRowCount(zone.units)))
+  const colCount = Math.min(MAX_GRID_COLS, getZoneColCount(zone.units))
   const covered = new Set<string>()
   const placed: Array<{ unit: SeatMapUnit; span: number }> = []
 
@@ -181,11 +184,11 @@ function ZonePlan({
       unit.row < 0 ||
       unit.row >= MAX_GRID_ROWS ||
       unit.col < 0 ||
-      unit.col >= GRID_COLS
+      unit.col >= MAX_GRID_COLS
     ) {
       continue
     }
-    const span = Math.max(1, Math.min(unit.colSpan || 1, GRID_COLS - unit.col))
+    const span = Math.max(1, Math.min(unit.colSpan || 1, colCount - unit.col))
     let collides = false
     for (let c = unit.col; c < unit.col + span; c++) {
       if (covered.has(`${unit.row},${c}`)) collides = true
@@ -211,38 +214,44 @@ function ZonePlan({
       {placed.length === 0 ? (
         <p className="muted">No units in this zone.</p>
       ) : (
-        <div
-          ref={planRef}
-          className="sp-plan"
-          role="group"
-          aria-label={`${zone.name} seat grid`}
-          style={{ gridTemplateRows: `repeat(${rowCount}, var(--sp-cell))` }}
-        >
-          {placed.map(({ unit, span }) => (
-            <motion.div
-              key={unit.id}
-              className="sp-plan__cell"
-              style={{
-                gridColumn: `${unit.col + 1} / span ${span}`,
-                gridRow: `${unit.row + 1}`,
-              }}
-              variants={CELL_VARIANTS}
-              custom={unit.row * GRID_COLS + unit.col}
-              initial={false}
-              animate={cellState}
-            >
-              {renderUnit(unit)}
-              {unit.id === selectedUnitId ? (
-                // One ring for the whole map: it glides from the last unit to the one just picked.
-                <motion.span
-                  layoutId="sp-selected-ring"
-                  className="sp-ring"
-                  aria-hidden="true"
-                  transition={RING_SPRING}
-                />
-              ) : null}
-            </motion.div>
-          ))}
+        <div className="w-full overflow-x-auto pb-1.5">
+          <div
+            ref={planRef}
+            className="sp-plan"
+            role="group"
+            aria-label={`${zone.name} seat grid`}
+            style={{
+              gridTemplateRows: `repeat(${rowCount}, var(--sp-cell))`,
+              gridTemplateColumns: `repeat(${colCount}, minmax(56px, 1fr))`,
+              minWidth: colCount > GRID_COLS ? `${colCount * 64}px` : undefined,
+            }}
+          >
+            {placed.map(({ unit, span }) => (
+              <motion.div
+                key={unit.id}
+                className="sp-plan__cell"
+                style={{
+                  gridColumn: `${unit.col + 1} / span ${span}`,
+                  gridRow: `${unit.row + 1}`,
+                }}
+                variants={CELL_VARIANTS}
+                custom={unit.row * colCount + unit.col}
+                initial={false}
+                animate={cellState}
+              >
+                {renderUnit(unit)}
+                {unit.id === selectedUnitId ? (
+                  // One ring for the whole map: it glides from the last unit to the one just picked.
+                  <motion.span
+                    layoutId="sp-selected-ring"
+                    className="sp-ring"
+                    aria-hidden="true"
+                    transition={RING_SPRING}
+                  />
+                ) : null}
+              </motion.div>
+            ))}
+          </div>
         </div>
       )}
     </section>

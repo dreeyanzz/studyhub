@@ -114,16 +114,15 @@ const QUESTIONS = [
 
 export default function Home() {
   return (
-    <main id="top" tabIndex={-1}>
+    <main id="top" tabIndex={-1} className="wq-landing-ambient">
       <section className="hero hero--split" data-enter aria-labelledby="hero-h">
         <div className="wrap">
           <div className="hero-text hero__grid wq-hero-centered grid">
             <div className="hero__text span-5">
               <h1 id="hero-h">Study seats for students and remote workers</h1>
               <p className="hero__lead">
-                Worq shows each Space’s Host-updated seat map. Pick an open seat or desk,
-                hold it for a ₱50 reservation fee and arrive within the wait window you
-                set.
+                Skip the café seat-hunt. See live Host-updated floor plans across Cebu,
+                pick your exact desk or quiet room, and hold your spot in seconds.
               </p>
               <div className="btn-row">
                 <Link className="btn btn--primary" href="/spaces">

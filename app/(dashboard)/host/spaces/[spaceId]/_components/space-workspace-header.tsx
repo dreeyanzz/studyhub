@@ -1,9 +1,12 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import type { Database } from '@/lib/supabase/database.types'
 import { cn } from '@/lib/utils'
 
 import { SpaceSubNav, type HostSpaceSection } from './space-sub-nav'
+
+type SpaceStatus = Database['public']['Enums']['space_status']
 
 interface SpaceWorkspaceHeaderProps {
   spaceId: string
@@ -29,6 +32,8 @@ interface SpaceWorkspaceHeaderProps {
    * banner keeps the deep pine ground.
    */
   coverUrl?: string | null
+  /** Optional Space status so SpaceSubNav shows "Locked until Verified" on live ops (H5). */
+  spaceStatus?: SpaceStatus
 }
 
 /**
@@ -53,6 +58,7 @@ export function SpaceWorkspaceHeader({
   actions,
   size = 'compact',
   coverUrl,
+  spaceStatus,
 }: SpaceWorkspaceHeaderProps) {
   return (
     <div className="wq-ws-head">
@@ -110,7 +116,7 @@ export function SpaceWorkspaceHeader({
         </div>
       </div>
 
-      <SpaceSubNav spaceId={spaceId} current={current} />
+      <SpaceSubNav spaceId={spaceId} current={current} spaceStatus={spaceStatus} />
     </div>
   )
 }

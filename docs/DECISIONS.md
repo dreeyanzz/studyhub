@@ -1274,7 +1274,7 @@ Supersedes D-006's "Both exist at space level and unit level". The rest of D-006
 - The Host can resubmit a Rejected or Taken down Space with no edit first and no limit. It returns to Pending, and the queue marks it "Resubmitted", with the last reason.
 - A Verified Space goes back to Pending (D-079) only when its name, address or map pin gets a different value. Adding a pin it didn't have counts.
 - The status changes only through `set_space_status` (Administrators), `resubmit_space` (the Space's Host) and a trigger for the edit. No role writes the column (D-053).
-- The queue lists Pending Spaces by how long they have waited, and `/admin` gets lists of Rejected and Taken down Spaces.
+- **Amended (2026-12-09, pending @dreeyanzz sign-off, STORY-17 [A1]):** All four `/admin/verification` lists — including **Pending** — order Spaces newest `status_changed_at` first so the most recently submitted, edited, or resubmitted Space appears at the top of the queue for immediate Administrator review. `/admin` keeps separate lists of Pending, Verified, Rejected, and Taken down Spaces.
 
 **Why:** Adrian decided on 22 November, while planning #340, that a Space pulled from public view should read differently from one never approved, to its Host and on `/admin`, and that an Administrator should be able to undo a mistaken rejection. The cost is one enum value, and fixing `hold_terms` and `unit_states`, which check for `pending` or `rejected` instead of "not Verified".
 

@@ -722,13 +722,13 @@ select throws_ok(
   'unit with whitespace-only label raises 23514'
 );
 
--- Case 21: Unit with grid_col + col_span > 6 (23514)
+-- Case 21: Unit with grid_col + col_span > 12 (23514, H2 horizontal extension)
 select throws_ok(
   $$insert into public.units (space_id, zone_id, unit_type, label, capacity, grid_row, grid_col, col_span)
-    values ('e0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000003', 'room', 'R-OutOfBounds', 4, 3, 5, 2)$$,
+    values ('e0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000003', 'room', 'R-OutOfBounds', 4, 3, 11, 2)$$,
   '23514',
   null,
-  'unit with grid_col + col_span > 6 raises 23514'
+  'unit with grid_col + col_span > 12 raises 23514'
 );
 
 -- Case 22: Unit referencing a zone belonging to a different Space, on a free cell (23503 foreign key violation)

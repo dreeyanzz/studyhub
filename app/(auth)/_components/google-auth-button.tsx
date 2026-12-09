@@ -3,6 +3,10 @@
 import { useActionState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import type { AuthSource, RegistrationRole } from '@/lib/validation/auth'
 
 import { signInWithGoogle } from '../actions'
@@ -20,6 +24,7 @@ export function GoogleAuthButton({
   defaultRole?: RegistrationRole
 }) {
   const [state, formAction, pending] = useActionState(signInWithGoogle, {})
+  const pendingLabel = useProgressiveActionLabel(pending, PROGRESSIVE_STAGES.authOAuth)
 
   return (
     <div className="wq-google">
@@ -35,6 +40,7 @@ export function GoogleAuthButton({
         <button
           type="submit"
           disabled={pending}
+          aria-busy={pending}
           className="btn btn--secondary wq-google__btn"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -46,10 +52,10 @@ export function GoogleAuthButton({
             width={20}
             height={20}
           />
-          <span>{pending ? 'Redirecting to Google…' : 'Continue with Google'}</span>
+          <span>{pendingLabel ?? 'Continue with Google'}</span>
         </button>
         <p role="status" aria-live="polite" className="sr-only">
-          {pending ? 'Redirecting to Google…' : (state.formError ?? '')}
+          {pendingLabel ?? state.formError ?? ''}
         </p>
       </form>
       <div className="wq-google__sep" aria-hidden="true">

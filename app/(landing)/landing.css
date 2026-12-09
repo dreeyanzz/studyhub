@@ -4,6 +4,48 @@
   scoped to a class only the landing page uses (wq-*, and the kit's app frame .app.ui).
 */
 
+/* ------------------------------------------------------------- Multi-tonal Worq ambient wash (/) */
+.wq-landing-ambient {
+  background-color: #faf9f4;
+}
+
+.wq-landing-ambient > section.hero {
+  background:
+    radial-gradient(58% 54% at 10% 10%, rgba(150, 188, 218, 0.3), transparent 68%),
+    radial-gradient(56% 52% at 90% 12%, rgba(231, 203, 131, 0.36), transparent 66%),
+    radial-gradient(50% 46% at 54% 88%, rgba(232, 168, 132, 0.22), transparent 70%),
+    linear-gradient(180deg, #faf9f4 0%, #f7f4ec 58%, #f8f9f4 100%);
+}
+
+.wq-landing-ambient > #spaces {
+  background:
+    radial-gradient(52% 46% at 88% 14%, rgba(150, 188, 218, 0.26), transparent 68%),
+    radial-gradient(48% 44% at 12% 84%, rgba(231, 203, 131, 0.26), transparent 70%),
+    linear-gradient(180deg, #f8f9f4 0%, #f6f8fa 55%, #faf8f2 100%);
+}
+
+.wq-landing-ambient > #filters {
+  background:
+    radial-gradient(52% 48% at 14% 16%, rgba(232, 168, 132, 0.24), transparent 68%),
+    radial-gradient(52% 46% at 88% 82%, rgba(167, 212, 155, 0.22), transparent 68%),
+    linear-gradient(180deg, #faf8f2 0%, #f8f6f0 100%);
+}
+
+.wq-landing-ambient > section.ground-surface {
+  background:
+    radial-gradient(54% 48% at 86% 16%, rgba(231, 203, 131, 0.26), transparent 65%),
+    radial-gradient(52% 46% at 12% 82%, rgba(150, 188, 218, 0.24), transparent 68%),
+    linear-gradient(135deg, #f4efe3 0%, #eff2ea 52%, #eaf1f5 100%);
+}
+
+.wq-landing-ambient > #faq {
+  background:
+    radial-gradient(50% 48% at 84% 16%, rgba(150, 188, 218, 0.24), transparent 68%),
+    radial-gradient(50% 46% at 14% 86%, rgba(231, 203, 131, 0.28), transparent 68%),
+    radial-gradient(42% 40% at 52% 52%, rgba(232, 168, 132, 0.14), transparent 70%),
+    linear-gradient(180deg, #faf9f4 0%, #f6f3eb 100%);
+}
+
 /* ------------------------------------------------------------- the Worq mark beside the name */
 .nav__logo .wq-logo {
   width: 28px;

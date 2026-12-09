@@ -130,14 +130,14 @@ describe('getVerificationSpaces (STORY-20, TSK-20.3)', () => {
     space_events: [event({ from_status: 'rejected', to_status: 'pending' })],
   }
 
-  it('reads Pending oldest first, with the Host, reason, origin and photos', async () => {
+  it('reads Pending newest first (amended D-084 [A1]), with the Host, reason, origin and photos', async () => {
     const { supabase, query } = client({ data: [row], error: null })
 
     const result = await getVerificationSpaces(supabase, 'pending')
 
     expect(query.eq).toHaveBeenCalledWith('status', 'pending')
     expect(query.order).toHaveBeenNthCalledWith(1, 'status_changed_at', {
-      ascending: true,
+      ascending: false,
     })
     expect((query.select.mock.calls as unknown as string[][])[0]?.[0]).toContain(
       'profiles!spaces_host_id_fkey',

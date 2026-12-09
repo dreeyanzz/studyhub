@@ -2,11 +2,16 @@
 
 import Link from 'next/link'
 import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react'
-import { AlertTriangle, Building2, Clock, MapPin, Save } from 'lucide-react'
+import { AlertTriangle, Building2, Clock, Loader2, MapPin, Save } from 'lucide-react'
 import { z } from 'zod'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
+import { geocodeCebuAddress, reverseGeocodeCebuPin } from '@/lib/geo/nominatim'
 import type { Database } from '@/lib/supabase/database.types'
 import { WAIT_WINDOW_OPTIONS } from '@/lib/validation/reservation'
 import type { PriceTier } from '@/lib/validation/search'
@@ -108,13 +113,67 @@ export function SpaceForm(props: SpaceFormProps) {
   // for exactly the one submit it lets through.
   const [warningOpen, setWarningOpen] = useState(false)
   const warningConfirmed = useRef(false)
+  const [addressDetectedFromPin, setAddressDetectedFromPin] = useState(false)
+  const [geoSyncNote, setGeoSyncNote] = useState<string | null>(null)
+  const skipNextForwardGeocodeRef = useRef(true)
+  const progressLabel = useProgressiveActionLabel(pending, PROGRESSIVE_STAGES.hostSave)
+
+  // [H1] Forward geocode: typing an address locates and drops the pin (debounced, Metro Cebu scoped)
+  useEffect(() => {
+    const raw = (values.address ?? '').trim()
+    if (skipNextForwardGeocodeRef.current) {
+      skipNextForwardGeocodeRef.current = false
+      return
+    }
+    if (raw.length < 4) {
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      const match = await geocodeCebuAddress(raw, controller.signal)
+      if (!match || controller.signal.aborted) return
+      setValues((current) => ({
+        ...current,
+        latitude: match.latitude.toFixed(6),
+        longitude: match.longitude.toFixed(6),
+      }))
+      setGeoSyncNote(
+        match.source === 'nominatim'
+          ? `Pin matched to ${match.matchedLabel}`
+          : `Pin placed near ${match.matchedLabel} — drag pin to fine-tune`,
+      )
+    }, 650)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [values.address])
+
+  // [H1] Reverse geocode: dropping or dragging the pin fills in street/district address
+  async function handlePinPicked(coords: { latitude: number; longitude: number }) {
+    try {
+      const result = await reverseGeocodeCebuPin(coords.latitude, coords.longitude)
+      skipNextForwardGeocodeRef.current = true
+      setValues((current) => ({ ...current, address: result.address }))
+      setAddressDetectedFromPin(true)
+      setGeoSyncNote('Address updated from map pin — add floor/unit if needed.')
+    } catch {
+      // Ignore aborts
+    }
+  }
 
   // The value and change handler that tie one field to `values`.
   function bind(field: SpaceField) {
     return {
       value: values[field] ?? '',
-      onChange: (event: { target: { value: string } }) =>
-        setValues((current) => ({ ...current, [field]: event.target.value })),
+      onChange: (event: { target: { value: string } }) => {
+        if (field === 'address') {
+          setAddressDetectedFromPin(false)
+        }
+        setValues((current) => ({ ...current, [field]: event.target.value }))
+      },
     }
   }
 
@@ -257,6 +316,23 @@ export function SpaceForm(props: SpaceFormProps) {
                   />
                 )}
               </SpaceFormField>
+              {(addressDetectedFromPin || geoSyncNote) && (
+                <div
+                  aria-live="polite"
+                  className="-mt-1 flex flex-wrap items-center gap-2 text-xs text-[#215c3f]"
+                >
+                  {addressDetectedFromPin && (
+                    <span
+                      data-testid="detected-from-pin-cue"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#215c3f]/30 bg-[#eff4e8] px-2.5 py-0.5 font-semibold text-[#173c2d]"
+                    >
+                      <MapPin className="size-3 text-[#215c3f]" aria-hidden="true" />
+                      Detected from pin
+                    </span>
+                  )}
+                  {geoSyncNote && <span>{geoSyncNote}</span>}
+                </div>
+              )}
 
               <SpaceFormField
                 name="description"
@@ -449,6 +525,7 @@ export function SpaceForm(props: SpaceFormProps) {
                 onChange={({ latitude, longitude }) =>
                   setValues((current) => ({ ...current, latitude, longitude }))
                 }
+                onPinPicked={(coords) => void handlePinPicked(coords)}
                 latitudeErrors={errors.latitude}
                 longitudeErrors={errors.longitude}
                 disabled={pending}
@@ -490,17 +567,19 @@ export function SpaceForm(props: SpaceFormProps) {
               ref={submitRef}
               type="submit"
               disabled={pending}
+              aria-busy={pending}
               className="wq-hs-btn wq-hs-btn--primary"
             >
-              <Save className="size-4 shrink-0" aria-hidden="true" />
-              <span>
-                {creating
-                  ? pending
-                    ? 'Creating Space…'
-                    : 'Create Space'
-                  : pending
-                    ? 'Saving changes…'
-                    : 'Save changes'}
+              {pending ? (
+                <Loader2
+                  className="size-4 shrink-0 motion-safe:animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Save className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              <span aria-live="polite">
+                {pending ? progressLabel : creating ? 'Create Space' : 'Save changes'}
               </span>
             </button>
           </div>

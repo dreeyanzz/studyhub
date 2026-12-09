@@ -231,18 +231,18 @@ describe('gridColSchema', () => {
     expect(gridColSchema.safeParse('3').success).toBe(true)
   })
 
-  it('rejects columns < 0 or > 5', () => {
+  it('rejects columns < 0 or > 11 (H2 horizontal extension)', () => {
     expect(gridColSchema.safeParse(-1).success).toBe(false)
-    expect(gridColSchema.safeParse(6).success).toBe(false)
-    expect(gridColSchema.safeParse('6').success).toBe(false)
+    expect(gridColSchema.safeParse(12).success).toBe(false)
+    expect(gridColSchema.safeParse('12').success).toBe(false)
   })
 
   it('words the range error from 1, as the page counts columns', () => {
-    expect(gridColSchema.safeParse(6).error?.issues[0]?.message).toBe(
-      'Column must be between 1 and 6',
+    expect(gridColSchema.safeParse(12).error?.issues[0]?.message).toBe(
+      'Column must be between 1 and 12',
     )
     expect(gridColSchema.safeParse(-1).error?.issues[0]?.message).toBe(
-      'Column must be between 1 and 6',
+      'Column must be between 1 and 12',
     )
   })
 })
@@ -287,14 +287,14 @@ describe('cellCoordinateSchema', () => {
     }
   })
 
-  it('rejects placement when col + colSpan > 6', () => {
-    // col 5 with colSpan 2 exceeds 6
-    const result = cellCoordinateSchema.safeParse({ row: 0, col: 5, colSpan: 2 })
+  it('rejects placement when col + colSpan > 12', () => {
+    // col 11 with colSpan 2 exceeds 12
+    const result = cellCoordinateSchema.safeParse({ row: 0, col: 11, colSpan: 2 })
     expect(result.success).toBe(false)
     if (!result.success) {
       const errors = z.flattenError(result.error)
       expect(errors.fieldErrors.colSpan).toContain(
-        'Unit must fit within the 6 grid columns',
+        'Unit must fit within the 12 grid columns',
       )
     }
   })
@@ -486,20 +486,20 @@ describe('unitSchema', () => {
     }
   })
 
-  it('rejects unit with col + colSpan > 6', () => {
+  it('rejects unit with col + colSpan > 12', () => {
     const roomOverflow = unitSchema.safeParse({
       unitType: 'room',
       label: 'Room A',
       capacity: 6,
       row: 0,
-      col: 4,
+      col: 10,
       colSpan: 3,
     })
     expect(roomOverflow.success).toBe(false)
     if (!roomOverflow.success) {
       const errors = z.flattenError(roomOverflow.error)
       expect(errors.fieldErrors.colSpan).toContain(
-        'Unit must fit within the 6 grid columns',
+        'Unit must fit within the 12 grid columns',
       )
     }
   })

@@ -87,7 +87,8 @@ describe('CurrentHoldCard (STORY-09 & STORY-10 design §3)', () => {
     expect(raw).toContain(`href="/spaces/${hold.spaceId}"`)
     expect(raw).toContain('https://www.google.com/maps/search/?api=1&amp;query=')
     expect(plain).toContain('Show this QR or say your code when you arrive.')
-    expect(raw).toContain(`href="/seeker/reservations/${hold.id}?cancel=1"`)
+    expect(raw).toContain('data-testid="cancel-reservation-trigger"')
+    expect(plain).toContain('Cancel Reservation')
   })
 
   it('shows an occupied visit with arrival time and Check Out confirmation flow', () => {

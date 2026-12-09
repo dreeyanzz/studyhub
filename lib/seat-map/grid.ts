@@ -7,6 +7,7 @@
 
 export const MAX_GRID_ROWS = 50
 export const GRID_COLS = 6
+export const MAX_GRID_COLS = 12
 export const MIN_CELL_WIDTH = 48
 
 export type UnitType = 'seat' | 'standing_desk' | 'room'
@@ -129,15 +130,17 @@ export function hasCollision(
 }
 
 /**
- * Finds the next available cell in the 6-column grid in row-major order.
+ * Finds the next available cell in the grid in row-major order.
  * Returns { row, col } (0-indexed) or null if no valid position exists within 50 rows.
  */
 export function findFirstAvailableCell(
   units?: Iterable<UnitGridPosition> | null,
   colSpan: number = 1,
   zoneId?: string,
+  cols: number = GRID_COLS,
 ): { row: number; col: number } | null {
-  if (!Number.isInteger(colSpan) || colSpan < 1 || colSpan > GRID_COLS) {
+  const safeCols = Math.max(GRID_COLS, Math.min(MAX_GRID_COLS, Math.floor(cols)))
+  if (!Number.isInteger(colSpan) || colSpan < 1 || colSpan > safeCols) {
     return null
   }
 
@@ -152,7 +155,7 @@ export function findFirstAvailableCell(
   })
 
   for (let row = 0; row < MAX_GRID_ROWS; row++) {
-    for (let col = 0; col <= GRID_COLS - colSpan; col++) {
+    for (let col = 0; col <= safeCols - colSpan; col++) {
       const candidate: UnitGridPosition = {
         row,
         col,
@@ -242,6 +245,34 @@ export function getZoneRowCount(
     }
   }
   return Math.max(1, maxRow + 1)
+}
+
+/**
+ * Counts the minimum columns needed to draw the zone (at least GRID_COLS = 6, or
+ * highest unit col + colSpan, capped at MAX_GRID_COLS = 12) for H2 horizontal extension.
+ */
+export function getZoneColCount(
+  units?: Iterable<{
+    col?: number
+    grid_col?: number
+    colSpan?: number
+    col_span?: number
+  }> | null,
+  minCols: number = GRID_COLS,
+): number {
+  const base = Math.max(GRID_COLS, Math.min(MAX_GRID_COLS, Math.floor(minCols)))
+  if (!units) return base
+  let maxEnd = base
+  for (const u of units) {
+    if (!u) continue
+    const c = u.col ?? u.grid_col
+    const span = u.colSpan ?? u.col_span ?? 1
+    if (typeof c === 'number' && Number.isFinite(c)) {
+      const end = c + Math.max(1, Number.isFinite(span) ? span : 1)
+      if (end > maxEnd) maxEnd = end
+    }
+  }
+  return Math.min(MAX_GRID_COLS, maxEnd)
 }
 
 /**

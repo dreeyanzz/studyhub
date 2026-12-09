@@ -185,8 +185,9 @@ description, hours and price tier aren't listed.
 
 **The queue** (STORY-15's page, which STORY-20 changes):
 
-- It lists Pending Spaces by how long they have waited, oldest first: from when each one
-  last became Pending, not from when it was created.
+- It lists Pending Spaces newest first (`status_changed_at desc`, amended D-084, pending
+  @dreeyanzz sign-off): from when each one last became Pending, so the most recently
+  submitted, edited, or resubmitted Space appears at the top of the queue.
 - It marks each by the move that made it Pending: no mark after V1, "Edited" after V6, and
   "Resubmitted", with the last reason, after V8.
 - Separate lists hold Rejected and Taken down Spaces, for Undo (V9) and Put back (V10).

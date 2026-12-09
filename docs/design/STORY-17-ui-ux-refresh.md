@@ -223,3 +223,12 @@ One PR per row, and every PR targets `main`. Rows 1 to 3 can run side by side: t
 - Status line changed to `implemented YYYY-MM-DD`.
 - Docs changed by this story.
 - Who verified each acceptance criterion.
+
+## Portal UX Overhaul Follow-up (`O1–O2`, `H1–H5`, `A1–A4`, `S1–S6`)
+
+Consolidated polish pass across all portals (Auth, Seeker, Host, Administrator, and Landing):
+
+- **Overall (`O1–O2`):** App-wide multi-stage progressive loading & action feedback (`hooks/use-progressive-action.ts`, `components/ui/progressive-action-status.tsx`, Worq-branded `loading.tsx` skeletons with `aria-busy`, `aria-live="polite"`, and reduced-motion support); unified vertical stacked Account & Log-Out menu across Host, Seeker, and Administrator (`min-h-12` rows, hairline divider, high-contrast Log out).
+- **Host Portal (`H1–H5`):** Two-way Address ↔ Leaflet Map Pin sync (`lib/geo/nominatim.ts` debounced Nominatim lookup scoped to Metro Cebu with district fallback + `"Detected from pin"` cue); vertical & horizontal Seat Map extension up to 50 rows × 12 columns (`public.units` `grid_col` 0..11, `col_bounds` ≤ 12, scrollable non-squished tiles across Builder, Wizard Step 4, Occupancy, and Seeker Profile); locked `"Your Spaces"` filter tab sizing; full-height Right Slide-Over `"Add a Space"` Studio Drawer (`h-dvh`, `max-w-5xl`, 2-pane Left Vertical Stepper Rail with `✔ Ready` / `! Missing` badges, 2-column Step 1, collapsible 1-line Rate Menu rows, Smart Auto-Jump Submit); and live-operations verification lock (`"Locked until Verified"` in `SpaceSubNav`, calm `PendingVerificationGate` on Occupancy & Check-in, Server Action guards, and `public.check_in_walk_in` enforcing `status = 'verified'`).
+- **Administrator Portal (`A1–A4`):** Pending verification queue ordered newest-first (amending D-084, pending @dreeyanzz sign-off); cleanly padded scrollable Seat Map preview inside `SpaceInspectionDialog`; calmer compact `SpaceRateCard`; and `"Go back"` (`min-h-12`) replacing `"Admin portal"`.
+- **Seeker Portal & Landing (`S1–S6`):** Accessible `<select>` hold-duration dropdown (`min-h-12`); highlighted Space name on payment confirmation & reserved views; unified remaining wait-window countdown + Booking QR card; prominent `"Cancel Reservation"` button with `"Cancel this reservation?"` confirmation dialog; Realtime + polling auto-reload/redirect when Host scans QR (`ReservedCheckInWatcher`); inviting landing hero lead copy with multi-tonal ambient gradient wash.

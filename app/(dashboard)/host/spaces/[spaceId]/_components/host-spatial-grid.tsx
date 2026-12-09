@@ -5,7 +5,9 @@ import { LayoutGroup, MotionConfig, motion, useReducedMotion } from 'framer-moti
 
 import {
   GRID_COLS,
+  MAX_GRID_COLS,
   MAX_GRID_ROWS,
+  getZoneColCount,
   getZoneRowCount,
   type SeatMapUnit,
   type SeatMapZone,
@@ -202,6 +204,8 @@ export function HostSnapGrid({
   renderZoneActions,
   selectedUnitId = null,
   extraRows = 0,
+  extraCols = 0,
+  minCols = GRID_COLS,
   showLegend = true,
   layoutGroupId = 'host-snap-grid',
   className,
@@ -212,12 +216,15 @@ export function HostSnapGrid({
   renderZoneActions?: (zone: SeatMapZone) => ReactNode
   selectedUnitId?: string | null
   extraRows?: number
+  extraCols?: number
+  minCols?: number
   showLegend?: boolean
   layoutGroupId?: string
   className?: string
 }) {
   const shouldReduceMotion = useReducedMotion()
   const spareRows = Number.isInteger(extraRows) && extraRows > 0 ? extraRows : 0
+  const spareCols = Number.isInteger(extraCols) && extraCols > 0 ? extraCols : 0
 
   return (
     <MotionConfig reducedMotion="user">
@@ -233,6 +240,10 @@ export function HostSnapGrid({
                 MAX_GRID_ROWS,
                 getZoneRowCount(zone.units) + spareRows,
               )
+              const colCount = Math.min(
+                MAX_GRID_COLS,
+                getZoneColCount(zone.units, minCols) + spareCols,
+              )
               const unitsByStart = new Map<string, SeatMapUnit>()
               const coveredCells = new Set<string>()
 
@@ -241,16 +252,13 @@ export function HostSnapGrid({
                   unit.row < 0 ||
                   unit.row >= MAX_GRID_ROWS ||
                   unit.col < 0 ||
-                  unit.col >= GRID_COLS ||
+                  unit.col >= MAX_GRID_COLS ||
                   !Number.isFinite(unit.row) ||
                   !Number.isFinite(unit.col)
                 ) {
                   continue
                 }
-                const span = Math.max(
-                  1,
-                  Math.min(unit.colSpan || 1, GRID_COLS - unit.col),
-                )
+                const span = Math.max(1, Math.min(unit.colSpan || 1, colCount - unit.col))
 
                 let collides = false
                 for (let c = unit.col; c < unit.col + span; c++) {
@@ -270,14 +278,14 @@ export function HostSnapGrid({
               const gridCells: ReactNode[] = []
 
               for (let r = 0; r < rowCount; r++) {
-                for (let c = 0; c < GRID_COLS; c++) {
+                for (let c = 0; c < colCount; c++) {
                   const cellKey = `${r},${c}`
 
                   if (unitsByStart.has(cellKey)) {
                     const unit = unitsByStart.get(cellKey)!
                     const span = Math.max(
                       1,
-                      Math.min(unit.colSpan || 1, GRID_COLS - unit.col),
+                      Math.min(unit.colSpan || 1, colCount - unit.col),
                     )
                     const isSelected = selectedUnitId === unit.id
 
@@ -363,12 +371,18 @@ export function HostSnapGrid({
                     </div>
                   )}
 
-                  <div
-                    className="wq-op-grid"
-                    role="region"
-                    aria-label={`${zone.name} seat grid`}
-                  >
-                    {gridCells}
+                  <div className="w-full overflow-x-auto pb-1.5">
+                    <div
+                      className="wq-op-grid"
+                      style={{
+                        gridTemplateColumns: `repeat(${colCount}, minmax(56px, 1fr))`,
+                        minWidth: colCount > GRID_COLS ? `${colCount * 64}px` : undefined,
+                      }}
+                      role="region"
+                      aria-label={`${zone.name} seat grid`}
+                    >
+                      {gridCells}
+                    </div>
                   </div>
                 </section>
               )

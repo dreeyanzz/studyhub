@@ -7,6 +7,7 @@ import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
+import { PendingVerificationGate } from '../_components/pending-verification-gate'
 import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
 import { CheckInShell } from './_components/check-in-shell'
 
@@ -50,7 +51,7 @@ export default async function HostCheckInPage({
 
   const { data: space } = await supabase
     .from('spaces')
-    .select('id, name')
+    .select('id, name, status')
     .eq('id', spaceId.data)
     .eq('host_id', user.id)
     .maybeSingle()
@@ -72,6 +73,7 @@ export default async function HostCheckInPage({
         <SpaceWorkspaceHeader
           spaceId={space.id}
           spaceName={space.name}
+          spaceStatus={space.status}
           coverUrl={coverUrl}
           crumb="Check-in desk"
           current="check-in"
@@ -98,7 +100,16 @@ export default async function HostCheckInPage({
           }
         />
 
-        <CheckInShell spaceId={space.id} spaceName={space.name} />
+        {space.status && space.status !== 'verified' ? (
+          <PendingVerificationGate
+            spaceId={space.id}
+            spaceName={space.name}
+            status={space.status}
+            featureLabel="Check-in desk"
+          />
+        ) : (
+          <CheckInShell spaceId={space.id} spaceName={space.name} />
+        )}
       </div>
     </section>
   )
