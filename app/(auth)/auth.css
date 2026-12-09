@@ -12,6 +12,8 @@
 
 .wq-auth-main {
   outline: none;
+  background-image: var(--wq-ambient-wash);
+  background-attachment: fixed;
 }
 
 /* ------------------------------------------------------------- Hero split layout */

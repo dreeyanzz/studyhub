@@ -140,6 +140,8 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
   min-height: 100svh;
   width: 100%;
   background-color: var(--wq-ground);
+  background-image: var(--wq-ambient-wash);
+  background-attachment: fixed;
   color: var(--wq-ink);
 }
 
@@ -166,7 +168,7 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
 .wq-hs-hero {
   position: relative;
   width: 100%;
-  background-color: var(--wq-ground);
+  background-color: transparent;
   border-bottom: 1px solid var(--wq-line);
   padding-top: calc(var(--wq-nav-h) + 32px);
   padding-bottom: 36px;

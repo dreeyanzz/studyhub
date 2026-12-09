@@ -3,8 +3,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 
 import {
+  HeroMediaMotion,
   HeroParallaxPhoto,
-  HeroStageMotion,
   LandingScrollProgress,
   ScrollReveal,
   ScrollShowcaseFrame,
@@ -132,19 +132,14 @@ export default function Home() {
         <div className="wq-lp-hero__veil" aria-hidden="true" />
         <div className="wrap">
           <div className="hero-text hero__grid wq-hero-centered grid">
-            <ScrollReveal className="hero__text span-5" y={18}>
-              <h1 id="hero-h" className="wq-lp-h1">
-                Your exact study desk,{' '}
-                <span className="wq-lp-h1__accent">held before you leave.</span>
-              </h1>
-
-              <p className="hero__lead wq-lp-lead">
+            <ScrollReveal className="hero__text span-5" y={16}>
+              <h1 id="hero-h">Study seats for students and remote workers</h1>
+              <p className="hero__lead">
                 Skip the café seat-hunt. See live Host-updated floor plans across Cebu,
                 pick your exact desk or quiet room, and hold your spot in seconds.
               </p>
-
               <div className="btn-row">
-                <Link className="btn btn--primary wq-lp-cta" href="/spaces">
+                <Link className="btn btn--primary" href="/spaces">
                   Find a seat{arrow}
                 </Link>
                 <a className="btn btn--secondary" href="#how-it-works">
@@ -153,20 +148,16 @@ export default function Home() {
               </div>
             </ScrollReveal>
 
-            <HeroStageMotion
-              className="hero__media span-6 wq-hero-media wq-lp-stage start-7"
-              floatTicket={
-                <>
-                  <div className="ly-float__row">
-                    <span className="ly-live">S7 on hold</span>
-                    <span>Pending Payment</span>
-                  </div>
-                  <div className="ly-float__title">Pay within 09:42 to keep it</div>
-                </>
-              }
-            >
+            <HeroMediaMotion className="hero__media span-6 wq-hero-media start-7">
               <SeatMapWindow />
-            </HeroStageMotion>
+              <div className="ly-float" aria-hidden="true">
+                <div className="ly-float__row">
+                  <span className="ly-live">S7 on hold</span>
+                  <span>Pending Payment</span>
+                </div>
+                <div className="ly-float__title">Pay within 09:42 to keep it</div>
+              </div>
+            </HeroMediaMotion>
           </div>
         </div>
       </section>
@@ -187,7 +178,7 @@ export default function Home() {
               </Link>
             </ScrollReveal>
           </div>
-          <ScrollShowcaseFrame>
+          <ScrollShowcaseFrame className="wq-lp-showcase">
             <SpacesAppFrame />
           </ScrollShowcaseFrame>
         </div>
@@ -285,18 +276,16 @@ export default function Home() {
                 <HoldReceipt />
               </div>
             </ScrollReveal>
-            <div className="faq wq-lp-faq span-6 start-7">
+            <div className="faq span-6 start-7">
               {QUESTIONS.map(([question, answer], idx) => (
-                <ScrollReveal key={question} delay={idx * 0.05} y={14}>
-                  <details className="faq__item wq-lp-faq__item" open={idx === 0}>
-                    <summary className="wq-lp-faq__q">
-                      <h3>{question}</h3>
-                      <span className="wq-lp-faq__chev" aria-hidden="true">
-                        +
-                      </span>
-                    </summary>
-                    <p className="wq-lp-faq__a">{answer}</p>
-                  </details>
+                <ScrollReveal
+                  key={question}
+                  className="faq__item"
+                  delay={idx * 0.04}
+                  y={12}
+                >
+                  <h3>{question}</h3>
+                  <p>{answer}</p>
                 </ScrollReveal>
               ))}
             </div>
@@ -319,16 +308,14 @@ function FilterCard({
   delay?: number
 }) {
   return (
-    <ScrollReveal className="span-6" delay={delay}>
-      <article className="card card--row card--open wq-lp-card">
-        <h3>{title}</h3>
-        <p>{body}</p>
-        <div className="panel">
-          <div className="stage stage--fade-b">
-            <div className="at-rise fit wq-fit">{panel}</div>
-          </div>
+    <ScrollReveal as="article" className="card card--row card--open span-6" delay={delay}>
+      <h3>{title}</h3>
+      <p>{body}</p>
+      <div className="panel">
+        <div className="stage stage--fade-b">
+          <div className="at-rise fit wq-fit">{panel}</div>
         </div>
-      </article>
+      </div>
     </ScrollReveal>
   )
 }

@@ -85,6 +85,8 @@ html:has(.wq-ad-shell) {
 /* Main workspace container */
 .wq-ad-main {
   background-color: var(--wq-ground);
+  background-image: var(--wq-ambient-wash);
+  background-attachment: fixed;
   color: var(--wq-ink);
   font-family:
     var(--font-inter),

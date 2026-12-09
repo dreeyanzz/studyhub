@@ -29,6 +29,13 @@
   flex: none;
 }
 
+.wq-discovery-page,
+.wq-discovery-page .ground-base {
+  background-color: transparent;
+  background-image: var(--wq-ambient-wash);
+  background-attachment: fixed;
+}
+
 /* ------------------------------------------------------------- Hero collage (dealt) */
 .wq-disc-hero .hero__proof {
   font-size: var(--t-small, 14px);
