@@ -57,7 +57,7 @@
 - **Host Check-In Portal (`/host/spaces/[spaceId]/check-in`):**
   - Server Component `page.tsx`: verifies Host ownership of `spaceId`, loads Space details.
   - Dual-mode check-in shell `check-in-shell.tsx`: camera viewfinder scanner and manual alphanumeric entry.
-  - Camera Viewfinder `camera-scanner.tsx`: HTML5 camera capture via `navigator.mediaDevices.getUserMedia`, read by the browser's `BarcodeDetector` API where it exists (Chrome on Android, and desktop Chrome and Edge on macOS and ChromeOS), torch toggle if supported, camera permission request handling, and clear fallback states. Safari, so every iPhone, and Firefox have no `BarcodeDetector`, so there the page opens on manual entry (§3, §7).
+  - Camera Viewfinder `camera-scanner.tsx`: HTML5 camera capture via `navigator.mediaDevices.getUserMedia`, read by the browser's `BarcodeDetector` API where it exists (Chrome on Android, and desktop Chrome and Edge on macOS and ChromeOS) and by the `jsQR` decoder everywhere else (Windows Chrome and Edge, Safari, Firefox; #506), front/rear camera switching, a QR image upload, camera permission request handling, and clear fallback states (§3, §7).
   - Manual Entry `manual-entry-form.tsx`: auto-normalizing input, 12-character Crockford base32 validation, and immediate submission.
   - Server Action `checkInAction(spaceId, token)` in `app/(dashboard)/host/spaces/[spaceId]/check-in/actions.ts` (D-010, D-060).
   - Result Banner `check-in-result-banner.tsx`: accessible alerts for C1 success, C2 lapsed window, C3 already used, C4 cancelled, C5 wrong space, C6 invalid token, and C7 forbidden.
@@ -330,8 +330,8 @@ export const checkOutSchema = z.object({
 - Reached from a "Check-in desk" link in the occupancy page header, and on each Space card in the Host portal, next to Seat map, Photos and Tags.
 - **Check-in Shell (`CheckInShell`):**
   - Mobile-optimized card layout with tabbed switcher:
-    - Tab 1: **Camera Scanner**, shown only where the browser has `BarcodeDetector`, and the default there.
-    - Tab 2: **Manual Entry** (text input with auto-formatting). Elsewhere, such as Safari on an iPhone or Firefox, it is the only tab, with the note "This browser can't scan QR codes. Type the code instead."
+    - Tab 1: **QR Camera**, the default in every browser (`BarcodeDetector`, or `jsQR` where it is missing; #506).
+    - Tab 2: **Booking Code** (text input with auto-formatting), also reached from "Type code" when the camera is unavailable.
 - **Camera Scanner (`CameraScanner`):**
   - Viewfinder with rounded visual scan frame and animated alignment reticle.
   - Camera permission status handling: "Allow camera access to scan booking QR codes" button if not granted.
@@ -491,7 +491,7 @@ pgTAP cases use the test names the [check-in flow](../flows/check-in.md#every-br
 | **Vitest**      | Server Actions (`actions.ts`)                                                     | Validates caller session, forwards validated arguments, and translates SQLSTATE hints into UI messages                                                                                                       |
 | **Manual**      | Full check-in & release journey on local stack                                    | Seeded Seeker holds and pays for unit → receives QR code on `/seeker` → Host scans/enters token at `/host/spaces/[spaceId]/check-in` → unit becomes Occupied → Seeker checks out → unit returns to Available |
 | **Manual**      | Wrong Space isolation                                                             | Host at Space B enters token for Space A → sees `wrong_space` alert → Space A reservation remains intact                                                                                                     |
-| **Manual**      | A browser without `BarcodeDetector` (Safari on an iPhone, or Firefox)             | The check-in page opens on manual entry, with the note from §3, and a typed token checks in                                                                                                                  |
+| **Manual**      | A browser without `BarcodeDetector` (Safari on an iPhone, Firefox, Windows Edge)  | The check-in page opens on QR Camera, `jsQR` reads the Seeker's code from the camera or an uploaded image, and the unit checks in (#506)                                                                     |
 
 ---
 
@@ -537,7 +537,7 @@ One pull request per row, and every pull request targets `main`.
   - _Rejected:_ If `check_in` raised an exception when encountering a lapsed wait window, PostgreSQL would abort the transaction and roll back the writes performed by `record_lapses()` (marking the hold `no_show` and payment `forfeited`). Returning a structured JSON response `{ outcome: 'wait_window_lapsed' }` allows the lapse mutations to commit while informing the Host.
 - **Heavy external QR scanning npm packages:**
   - _Rejected:_ Avoids adding heavy bundle dependencies like `html5-qrcode` or `@zxing/library` with canvas or polyfill bloat. Browsers that support the web-standard `BarcodeDetector` API scan natively, and lightweight SVG generation renders tokens cleanly without third-party runtime assets.
-  - _The cost:_ Safari, so every iPhone, and Firefox have no `BarcodeDetector`, so Hosts there type the code. If Hosts on iPhones must scan, a small decoder loaded only on the Camera tab (for example `jsQR`) is the alternative to revisit.
+  - _The cost:_ Safari, so every iPhone, Firefox and Windows Chrome and Edge have no `BarcodeDetector`, so Hosts there had to type the code. #506 took the alternative named here: the small `jsQR` decoder (Apache-2.0, no dependencies) reads camera frames and uploaded images where `BarcodeDetector` is missing.
 - **A second cancel action on the Seeker's card:**
   - _Rejected:_ STORY-09's hold page already cancels a reservation, naming the status the Seeker saw (D-050, N21). The card links to it.
 - **`check_out` finding the caller's visit without an id:**

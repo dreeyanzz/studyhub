@@ -2266,25 +2266,119 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
   }
 }
 
-/* ----------------------------------------------------- Camera Viewfinder */
+/* ----------------------------------------------------- Deep Pine Optical QR Scanner Stage */
+.wq-qr-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(231, 203, 131, 0.28);
+  background: radial-gradient(
+    120% 90% at 50% 0%,
+    rgba(33, 92, 63, 0.42) 0%,
+    rgba(16, 43, 32, 0.96) 62%,
+    #0c2118 100%
+  );
+  color: #f8f9f3;
+  box-shadow: 0 20px 44px -26px rgba(16, 43, 32, 0.65);
+}
+
 .wq-op-viewfinder {
   position: relative;
   margin-inline: auto;
   aspect-ratio: 1 / 1;
   width: 100%;
-  max-width: 300px;
+  max-width: 340px;
   overflow: hidden;
-  border-radius: var(--wq-r-md);
-  border: 1.5px solid var(--wq-emerald);
-  background: var(--wq-pine-deep);
+  border-radius: 14px;
+  border: 1.5px solid rgba(231, 203, 131, 0.35);
+  background: #0a1b14;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.wq-op-viewfinder[data-locked='true'] {
+  border-color: #e7cb83;
+  box-shadow: 0 0 0 4px rgba(231, 203, 131, 0.45);
 }
 
 .wq-op-viewfinder__reticle {
   pointer-events: none;
   position: absolute;
-  inset: 22px;
-  border-radius: var(--wq-r-sm);
-  border: 2px dashed rgba(248, 249, 243, 0.78);
+  inset: 24px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.wq-qr-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: #e7cb83;
+  border-style: solid;
+  border-width: 0;
+}
+
+.wq-qr-corner--tl {
+  top: 0;
+  left: 0;
+  border-top-width: 3px;
+  border-left-width: 3px;
+  border-top-left-radius: 8px;
+}
+
+.wq-qr-corner--tr {
+  top: 0;
+  right: 0;
+  border-top-width: 3px;
+  border-right-width: 3px;
+  border-top-right-radius: 8px;
+}
+
+.wq-qr-corner--bl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 3px;
+  border-left-width: 3px;
+  border-bottom-left-radius: 8px;
+}
+
+.wq-qr-corner--br {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 3px;
+  border-right-width: 3px;
+  border-bottom-right-radius: 8px;
+}
+
+.wq-op-viewfinder__beam {
+  position: absolute;
+  right: 10px;
+  left: 10px;
+  top: 10%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #e7cb83, transparent);
+  box-shadow: 0 0 12px rgba(231, 203, 131, 0.9);
+  animation: wq-qr-scan 2.4s ease-in-out infinite;
+}
+
+@keyframes wq-qr-scan {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(220px);
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wq-op-viewfinder__beam {
+    display: none;
+  }
 }
 
 /* ----------------------------------------------------- Dealt Moment: counter-rolls */
