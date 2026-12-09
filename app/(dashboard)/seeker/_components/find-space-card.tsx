@@ -184,7 +184,7 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
           anchorRef={capsuleRef}
           suggestions={smartResults.items}
           featuredSuggestions={featuredSpaces}
-          featuredHeading="Open Spaces right now · Quick preview"
+          featuredHeading="Open Spaces right now"
           totalMatchCount={smartResults.totalMatches}
           history={history}
           onSelectHistory={(term) => {

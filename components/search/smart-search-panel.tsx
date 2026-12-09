@@ -433,7 +433,7 @@ export function SmartSearchPanel({
             <div className="min-w-0">
               <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.12em] text-[#215c3f] uppercase">
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-[#e7cb83]" />
-                <span>Quick Preview</span>
+                <span>{suggestion.category ?? 'Details'}</span>
               </p>
               <p className="mt-0.5 font-heading text-[16px] leading-snug font-semibold wrap-anywhere text-[#173c2d]">
                 {suggestion.title}
@@ -501,18 +501,13 @@ export function SmartSearchPanel({
                   />
                   <span>{suggestion.nestedTitle ?? 'More details & context'}</span>
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-[#3c4d41]">
-                  <span className="hidden sm:inline">
-                    {isNestedOpen ? 'Expanded' : 'Hover'}
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className={cn(
-                      'size-3.5 text-[#215c3f] transition-transform',
-                      isNestedOpen && 'rotate-90',
-                    )}
-                  />
-                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className={cn(
+                    'size-3.5 shrink-0 text-[#215c3f] transition-transform',
+                    isNestedOpen && 'rotate-90',
+                  )}
+                />
               </button>
 
               {isNestedOpen ? (
@@ -646,11 +641,6 @@ export function SmartSearchPanel({
             <Sparkles className="size-3.5 shrink-0 text-[#e7cb83]" aria-hidden="true" />
             <span className="truncate">{headerLabel}</span>
           </span>
-          {showList ? (
-            <span className="hidden shrink-0 font-mono text-[10px] tracking-[0.06em] text-[#e7cb83]/90 sm:inline">
-              Hover for preview
-            </span>
-          ) : null}
         </div>
 
         {/* Scrollable Stage 1 Body */}

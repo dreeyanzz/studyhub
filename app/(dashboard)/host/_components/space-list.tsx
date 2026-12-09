@@ -1049,7 +1049,7 @@ export function SpaceList({
               anchorRef={searchAnchorRef}
               suggestions={smartResults.items}
               featuredSuggestions={featuredHostSpaces}
-              featuredHeading="Your Spaces · Quick preview"
+              featuredHeading="Your Spaces"
               totalMatchCount={smartResults.totalMatches}
               history={searchHistory}
               onSelectHistory={(term) => {

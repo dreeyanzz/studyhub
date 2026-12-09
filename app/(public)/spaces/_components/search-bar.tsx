@@ -321,7 +321,7 @@ export function SearchBar({
         anchorRef={comboRef}
         suggestions={smartResults.items}
         featuredSuggestions={featuredSpaces}
-        featuredHeading="Verified Spaces · Quick preview"
+        featuredHeading="Verified Spaces"
         totalMatchCount={smartResults.totalMatches}
         history={history}
         onSelectHistory={(term) => {
