@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import Link from 'next/link'
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
   Calendar,
@@ -82,71 +83,75 @@ export function SpaceInspectionDialog({
   const descriptionId = useId()
   const open = isOpen && Boolean(space)
 
-  useEffect(() => {
-    if (!open) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [open, onClose])
-
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence>
-        {open && space ? (
-          <div className="fixed inset-0 z-50 flex justify-end">
-            {/* Backdrop */}
-            <motion.div
-              key="inspection-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              onClick={onClose}
-              aria-hidden="true"
-              className="fixed inset-0 bg-foreground/40 backdrop-blur-[2px]"
-            />
-
-            {/* Right Slide-Over Panel */}
-            <motion.aside
-              key="inspection-drawer"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-              aria-describedby={descriptionId}
-              data-testid="space-inspection-drawer"
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.9 }}
-              className="relative z-10 flex h-dvh w-full max-w-3xl flex-col border-l border-[rgba(23,60,45,0.16)] bg-[#ffffff] text-[#173c2d] shadow-2xl"
-            >
-              <SpaceInspectionDossier
-                key={space.id}
-                space={space}
-                titleId={titleId}
-                descriptionId={descriptionId}
-                onClose={onClose}
-                onApprove={onApprove}
-                onReject={onReject}
-                onAction={onAction}
-                stale={stale}
-                onReload={onReload}
+      {/*
+        A Base UI modal Dialog (STORY-02 primitive, as #508 did for the Add a Space
+        drawer): it traps focus, makes the page behind inert, closes on Escape or an
+        outside press, locks page scroll and returns focus to the Inspect control.
+        Motion renders the backdrop and panel (Base UI's Motion pattern: a controlled
+        Root, AnimatePresence, and a keepMounted Portal).
+      */}
+      <DialogPrimitive.Root
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) onClose()
+        }}
+      >
+        <AnimatePresence>
+          {open && space ? (
+            <DialogPrimitive.Portal keepMounted>
+              <DialogPrimitive.Backdrop
+                render={
+                  <motion.div
+                    key="inspection-backdrop"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
+                  />
+                }
+                className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-[2px]"
               />
-            </motion.aside>
-          </div>
-        ) : null}
-      </AnimatePresence>
+
+              {/* Right Slide-Over Panel */}
+              <DialogPrimitive.Popup
+                aria-labelledby={titleId}
+                aria-describedby={descriptionId}
+                data-testid="space-inspection-drawer"
+                render={
+                  <motion.aside
+                    key="inspection-drawer"
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '100%' }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 380,
+                      damping: 36,
+                      mass: 0.9,
+                    }}
+                  />
+                }
+                className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-3xl flex-col border-l border-[rgba(23,60,45,0.16)] bg-[#ffffff] text-[#173c2d] shadow-2xl outline-none"
+              >
+                <SpaceInspectionDossier
+                  key={space.id}
+                  space={space}
+                  titleId={titleId}
+                  descriptionId={descriptionId}
+                  onClose={onClose}
+                  onApprove={onApprove}
+                  onReject={onReject}
+                  onAction={onAction}
+                  stale={stale}
+                  onReload={onReload}
+                />
+              </DialogPrimitive.Popup>
+            </DialogPrimitive.Portal>
+          ) : null}
+        </AnimatePresence>
+      </DialogPrimitive.Root>
     </MotionConfig>
   )
 }
