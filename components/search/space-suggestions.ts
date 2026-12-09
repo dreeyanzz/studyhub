@@ -166,7 +166,7 @@ export function buildSeekerSpaceSuggestions(
       score,
       suggestion: {
         id: `campus-${campus.id}`,
-        category: 'Campus hub',
+        category: 'Campus',
         title: campus.name,
         subtitle: `Search verified Spaces within ${campus.radiusKm} km`,
         badge: `${nearbySpaces.length} nearby`,

@@ -344,7 +344,7 @@ export function SearchBar({
         activeIndex={activeIndex}
         onActiveIndexChange={setActiveIndex}
         align="left"
-        emptyHint="Try a Space name (e.g. Hub), district (IT Park), campus (USC, CIT), or amenity (Wi-Fi, quiet, 24h)."
+        emptyHint="Try a Space name, district (IT Park), campus (USC, CIT), or amenity (Wi-Fi, quiet, 24h)."
         testId="discovery-smart-search"
       />
 

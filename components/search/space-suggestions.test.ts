@@ -91,11 +91,12 @@ describe('components/search/space-suggestions (STORY-17)', () => {
     expect(result.items[0]?.primaryAction?.href).toBe('/spaces/space-1')
   })
 
-  it('surfaces Cebu campus hubs and their nearby verified Spaces in Level 3 when typing "usc"', () => {
+  it('surfaces Cebu campuses and their nearby verified Spaces in Level 3 when typing "usc"', () => {
     const result = buildSeekerSpaceSuggestions(sampleSeekerSpaces, 'usc')
     const talamban = result.items.find((item) => item.id === 'campus-usc-tc')
 
     expect(talamban).toBeDefined()
+    expect(talamban?.category).toBe('Campus')
     expect(talamban?.badge).toBe('2 nearby')
     expect(talamban?.nestedItems?.[0]?.value).toBe('Kapihan Study Hub')
     expect(talamban?.nestedItems?.[0]?.href).toBe('/spaces/space-2')

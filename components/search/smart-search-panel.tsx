@@ -199,7 +199,7 @@ interface PanelGeometry {
   listLeft: number
   listWidth: number
   listMaxHeight: number
-  popoutSide: 'right' | 'left' | 'inline'
+  popoutSide: 'right' | 'left' | 'inside-right' | 'inline'
   popoutLeft: number
   popoutTop: number
   popoutWidth: number
@@ -303,22 +303,24 @@ export function SmartSearchPanel({
     const margin = 12
     const isDesktop = vpW >= 768
 
-    // Stage 1: Compact, sleek single-column width matching the search bar cleanly
-    const targetListW = isDesktop
-      ? Math.min(Math.max(box.width, 380), 540)
-      : vpW - margin * 2
+    // Stage 1: Match the search bar width 1:1 on desktop (minimum 360px for legibility)
+    // and stretch to full mobile width with balanced margins below 768px.
+    const targetListW = isDesktop ? Math.max(box.width, 360) : vpW - margin * 2
     const listWidth = Math.min(targetListW, vpW - margin * 2)
 
-    let listLeft = align === 'right' ? box.right - listWidth : box.left
+    let listLeft =
+      isDesktop && box.width < 360 && align === 'right' ? box.right - listWidth : box.left
     listLeft = Math.max(margin, Math.min(listLeft, vpW - listWidth - margin))
 
     const listTop = Math.max(margin, box.bottom + 8)
     const listMaxHeight = Math.max(240, vpH - listTop - 16)
 
-    // Stage 2: Floating Quick Preview pop-out positioned smartly beside Stage 1
+    // Stage 2: Floating Quick Preview pop-out positioned beside Stage 1 when space
+    // permits, or anchored cleanly inside the right edge on wide search bars (Option 1).
     let popoutSide: PanelGeometry['popoutSide'] = 'inline'
     let popoutLeft = listLeft
-    const popoutWidth = Math.min(POPOUT_WIDTH, vpW - margin * 2)
+    let popoutTop = listTop
+    let popoutWidth = Math.min(POPOUT_WIDTH, vpW - margin * 2)
 
     if (isDesktop) {
       const spaceRight = vpW - (listLeft + listWidth) - margin
@@ -342,10 +344,18 @@ export function SmartSearchPanel({
           popoutLeft = listLeft - POPOUT_GAP - popoutWidth
         }
       }
+
+      // Wide search bar (e.g. Admin full-width bar): anchor elevated floating card
+      // inside the right edge over trailing row whitespace with zero row reflow.
+      if (popoutSide === 'inline' && listWidth >= 600) {
+        popoutSide = 'inside-right'
+        popoutWidth = Math.min(390, Math.max(320, Math.floor(listWidth * 0.44)))
+        popoutLeft = listLeft + listWidth - popoutWidth - 10
+        popoutTop = listTop + 44
+      }
     }
 
-    const popoutTop = listTop
-    const popoutMaxHeight = Math.max(260, vpH - popoutTop - 16)
+    const popoutMaxHeight = Math.max(240, vpH - popoutTop - 16)
 
     setGeo({
       listTop,
@@ -366,12 +376,19 @@ export function SmartSearchPanel({
     const handleReposition = () => measureGeometry()
     window.addEventListener('resize', handleReposition, { passive: true })
     window.addEventListener('scroll', handleReposition, { passive: true, capture: true })
+    const anchorEl = anchorRef.current
+    const ro =
+      typeof ResizeObserver !== 'undefined' && anchorEl
+        ? new ResizeObserver(() => measureGeometry())
+        : null
+    if (ro && anchorEl) ro.observe(anchorEl)
     return () => {
       window.cancelAnimationFrame(frameId)
       window.removeEventListener('resize', handleReposition)
       window.removeEventListener('scroll', handleReposition, true)
+      ro?.disconnect()
     }
-  }, [open, measureGeometry, query, displayedSuggestions.length])
+  }, [open, anchorRef, measureGeometry, query, displayedSuggestions.length])
 
   // Close on outside click or Escape
   useEffect(() => {
@@ -492,7 +509,7 @@ export function SmartSearchPanel({
                     prev === suggestion.id ? null : suggestion.id,
                   )
                 }
-                className="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] font-semibold text-[#173c2d]"
+                className="flex min-h-12 w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] font-semibold text-[#173c2d]"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <span
@@ -567,7 +584,7 @@ export function SmartSearchPanel({
                             if (trimmedQuery) onSaveQuery?.(trimmedQuery)
                             onClose()
                           }}
-                          className="wq-smart-quick-link inline-flex min-h-8 items-center rounded-[8px] border border-[#173c2d]/16 bg-[#f8f9f3] px-2.5 text-[11.5px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f]/35 hover:bg-[#eef5ef]"
+                          className="wq-smart-quick-link inline-flex min-h-10 items-center rounded-[8px] border border-[#173c2d]/16 bg-[#f8f9f3] px-3 text-[11.5px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f]/35 hover:bg-[#eef5ef]"
                         >
                           {ql.label}
                         </Link>
@@ -589,7 +606,7 @@ export function SmartSearchPanel({
                 if (trimmedQuery) onSaveQuery?.(trimmedQuery)
                 onClose()
               }}
-              className="wq-smart-cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#102b20] px-4 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#173c2d]"
+              className="wq-smart-cta inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-[#102b20] px-4 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#173c2d]"
             >
               <span>{suggestion.primaryAction.label}</span>
               <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -602,7 +619,7 @@ export function SmartSearchPanel({
                 suggestion.primaryAction?.onClick?.()
                 onClose()
               }}
-              className="wq-smart-cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#102b20] px-4 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#173c2d]"
+              className="wq-smart-cta inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-[#102b20] px-4 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#173c2d]"
             >
               <span>{suggestion.primaryAction.label}</span>
               <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -712,7 +729,7 @@ export function SmartSearchPanel({
                     onClearQuery()
                     onClose()
                   }}
-                  className="mt-1 inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[#173c2d]/20 bg-[#f8f9f3] px-4 text-[13px] font-semibold text-[#173c2d] transition-colors hover:bg-[#eff4e8]"
+                  className="mt-1 inline-flex min-h-12 items-center justify-center rounded-[10px] border border-[#173c2d]/20 bg-[#f8f9f3] px-4 text-[13px] font-semibold text-[#173c2d] transition-colors hover:bg-[#eff4e8]"
                 >
                   Clear search
                 </button>
@@ -751,7 +768,14 @@ export function SmartSearchPanel({
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div
+                      className={cn(
+                        'flex shrink-0 items-center gap-1.5 transition-opacity',
+                        geo.popoutSide === 'inside-right' && activeSuggestion
+                          ? 'opacity-20'
+                          : 'opacity-100',
+                      )}
+                    >
                       {item.badge ? (
                         <span
                           className={cn(
@@ -826,7 +850,7 @@ export function SmartSearchPanel({
                           aria-expanded={isSelected}
                           onClick={() => setPreviewIndex(isSelected ? -1 : idx)}
                           className={cn(
-                            'inline-flex w-11 shrink-0 items-center justify-center border-l border-[#173c2d]/8 transition-colors',
+                            'inline-flex min-h-12 w-12 shrink-0 items-center justify-center border-l border-[#173c2d]/8 transition-colors',
                             isSelected
                               ? 'bg-[#102b20] text-[#e7cb83]'
                               : 'bg-[#f8f9f3] text-[#215c3f] hover:bg-[#eef5ef]',
@@ -854,8 +878,8 @@ export function SmartSearchPanel({
         </div>
       </div>
 
-      {/* Invisible sibling hover-bridge spanning the 10px gap so diagonal mouse moves never flicker */}
-      {activeSuggestion && geo.popoutSide !== 'inline' ? (
+      {/* Invisible sibling hover-bridge spanning the 10px gap for outside pop-outs */}
+      {activeSuggestion && (geo.popoutSide === 'left' || geo.popoutSide === 'right') ? (
         <div
           aria-hidden="true"
           onMouseEnter={cancelCloseTimer}
@@ -877,6 +901,7 @@ export function SmartSearchPanel({
         <div
           ref={popoutPanelRef}
           data-testid={`${testId}-preview`}
+          data-popout-side={geo.popoutSide}
           onMouseEnter={cancelCloseTimer}
           onMouseLeave={schedulePreviewDismiss}
           style={{
@@ -887,7 +912,12 @@ export function SmartSearchPanel({
             maxHeight: geo.popoutMaxHeight,
             zIndex: 1205,
           }}
-          className="wq-smart-popout-enter flex flex-col overflow-hidden rounded-[16px] border border-[#173c2d]/18 bg-[#f8f9f3] text-[#173c2d] shadow-[0_24px_54px_-14px_rgba(16,43,32,0.32)]"
+          className={cn(
+            'wq-smart-popout-enter flex flex-col overflow-hidden rounded-[16px] bg-[#f8f9f3] text-[#173c2d]',
+            geo.popoutSide === 'inside-right'
+              ? 'border border-[#173c2d]/22 shadow-[0_24px_54px_-12px_rgba(16,43,32,0.36),0_0_0_1px_rgba(231,203,131,0.35)]'
+              : 'border border-[#173c2d]/18 shadow-[0_24px_54px_-14px_rgba(16,43,32,0.32)]',
+          )}
         >
           {/* Subtle Deep Pine + Brass Accent Top Strip */}
           <div className="h-1 w-full shrink-0 bg-gradient-to-r from-[#102b20] via-[#215c3f] to-[#e7cb83]" />

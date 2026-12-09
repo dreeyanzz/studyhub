@@ -163,7 +163,7 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
                   setQuery('')
                   setActiveIndex(-1)
                 }}
-                className="inline-grid size-9 shrink-0 place-items-center rounded-[8px] text-[#3c4d41] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d]"
+                className="inline-grid min-h-12 min-w-12 shrink-0 place-items-center rounded-[8px] text-[#3c4d41] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d]"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
@@ -210,7 +210,7 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
           activeIndex={activeIndex}
           onActiveIndexChange={setActiveIndex}
           align="left"
-          emptyHint="Try a Space name (e.g. Hub), district (IT Park), campus (USC, CIT), or amenity (Wi-Fi, quiet, 24h)."
+          emptyHint="Try a Space name, district (IT Park), campus (USC, CIT), or amenity (Wi-Fi, quiet, 24h)."
           testId="seeker-smart-search"
         />
       </form>
