@@ -39,6 +39,11 @@ const MAX_HISTORY = 10
 const POPOUT_WIDTH = 360
 const POPOUT_GAP = 10
 const CLOSE_GRACE_MS = 260
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]'
+
+function focusablesIn(container: HTMLElement | null): HTMLElement[] {
+  return container ? Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)) : []
+}
 
 export function readSearchHistory(storageKey: string): string[] {
   if (typeof window === 'undefined') return []
@@ -206,6 +211,11 @@ export function SmartSearchPanel({
   const listPanelRef = useRef<HTMLDivElement>(null)
   const popoutPanelRef = useRef<HTMLDivElement>(null)
   const closeTimerRef = useRef<number | null>(null)
+  // The list's and preview's key handlers, kept current for the document listener.
+  const keyHandlersRef = useRef<{
+    list: (event: globalThis.KeyboardEvent) => void
+    popout: (event: globalThis.KeyboardEvent) => void
+  }>({ list: () => {}, popout: () => {} })
 
   const [geo, setGeo] = useState<PanelGeometry | null>(null)
   const [internalIndex, setInternalIndex] = useState(-1)
@@ -250,6 +260,8 @@ export function SmartSearchPanel({
   const schedulePreviewDismiss = useCallback(() => {
     cancelCloseTimer()
     closeTimerRef.current = window.setTimeout(() => {
+      // Keep the preview while keyboard focus is inside it.
+      if (popoutPanelRef.current?.contains(document.activeElement)) return
       if (onActiveIndexChange) {
         onActiveIndexChange(-1)
       } else {
@@ -359,32 +371,157 @@ export function SmartSearchPanel({
     }
   }, [open, anchorRef, measureGeometry, query, displayedSuggestions.length])
 
-  // Close on outside click or Escape
+  const isInsideSearch = useCallback(
+    (target: Node | null) =>
+      Boolean(
+        target &&
+        (anchorRef.current?.contains(target) ||
+          listPanelRef.current?.contains(target) ||
+          popoutPanelRef.current?.contains(target)),
+      ),
+    [anchorRef],
+  )
+
+  const focusSearchInput = useCallback(() => {
+    anchorRef.current?.querySelector<HTMLInputElement>('input')?.focus()
+  }, [anchorRef])
+
+  /** The rows' main controls (a result or a recent search), top to bottom. */
+  const rowControls = useCallback(
+    () =>
+      Array.from(
+        listPanelRef.current?.querySelectorAll<HTMLElement>('[data-smart-row]') ?? [],
+      ),
+    [],
+  )
+
+  // Close on outside click, on Escape, or when focus leaves the search.
   useEffect(() => {
     if (!open) return
     const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (
-        anchorRef.current?.contains(target) ||
-        listPanelRef.current?.contains(target) ||
-        popoutPanelRef.current?.contains(target)
-      ) {
-        return
-      }
+      if (isInsideSearch(event.target as Node)) return
       onClose()
     }
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
+      const target = event.target as Node
+      if (event.key !== 'Escape') {
+        if (listPanelRef.current?.contains(target)) keyHandlersRef.current.list(event)
+        else if (popoutPanelRef.current?.contains(target)) {
+          keyHandlersRef.current.popout(event)
+        }
+        return
       }
+      // Focus the input first: its onFocus may reopen the panel, and onClose wins.
+      if (isInsideSearch(document.activeElement)) focusSearchInput()
+      onClose()
+    }
+    const handleFocusIn = (event: FocusEvent) => {
+      if (!isInsideSearch(event.target as Node)) onClose()
     }
     document.addEventListener('mousedown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('focusin', handleFocusIn)
     return () => {
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('focusin', handleFocusIn)
     }
-  }, [open, anchorRef, onClose])
+  }, [open, isInsideSearch, focusSearchInput, onClose])
+
+  // ↓ / ↑ in the search input move focus to the first / last row (D-031, STORY-17
+  // keyboard-only audit). A native listener runs before the portal's own React
+  // handlers and before the input's onKeyDown, which only opens the panel.
+  useEffect(() => {
+    const anchor = anchorRef.current
+    if (!open || !anchor) return
+    const handleAnchorKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+      if (!(event.target instanceof HTMLInputElement)) return
+      const rows = rowControls()
+      const row = event.key === 'ArrowDown' ? rows[0] : rows[rows.length - 1]
+      if (!row) return
+      event.preventDefault()
+      row.focus()
+    }
+    anchor.addEventListener('keydown', handleAnchorKeyDown)
+    return () => anchor.removeEventListener('keydown', handleAnchorKeyDown)
+  }, [open, anchorRef, rowControls])
+
+  /** Keys inside the list: ↑↓ between rows, → into the preview, Tab never falls off the page. */
+  const handleListKeyDown = (event: globalThis.KeyboardEvent) => {
+    const rows = rowControls()
+    const active = document.activeElement as HTMLElement | null
+    const rowIndex = rows.findIndex((row) => row === active)
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const current =
+        rowIndex >= 0
+          ? rowIndex
+          : rows.findIndex((r) => r.closest('li')?.contains(active))
+      if (event.key === 'ArrowDown') {
+        rows[Math.min(current + 1, rows.length - 1)]?.focus()
+      } else if (current <= 0) {
+        focusSearchInput()
+      } else {
+        rows[current - 1]?.focus()
+      }
+      return
+    }
+
+    if (event.key === 'ArrowRight' && rowIndex >= 0 && popoutPanelRef.current) {
+      const first = focusablesIn(popoutPanelRef.current)[0]
+      if (first) {
+        event.preventDefault()
+        first.focus()
+      }
+      return
+    }
+
+    if (event.key === 'Tab') {
+      const items = focusablesIn(listPanelRef.current)
+      const atStart = items[0] === active
+      const atEnd = items[items.length - 1] === active
+      if (event.shiftKey && atStart) {
+        event.preventDefault()
+        focusSearchInput()
+      } else if (!event.shiftKey && atEnd && !popoutPanelRef.current) {
+        // The panel sits at the end of the page: hand focus back to the input.
+        event.preventDefault()
+        focusSearchInput()
+        onClose()
+      }
+    }
+  }
+
+  /** Keys inside the floating preview: ← or Tab past either end returns to its row. */
+  const handlePopoutKeyDown = (event: globalThis.KeyboardEvent) => {
+    const backToRow = () => {
+      const row = rowControls()[rawIndex]
+      if (row) row.focus()
+      else focusSearchInput()
+    }
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      backToRow()
+      return
+    }
+    if (event.key === 'Tab') {
+      const items = focusablesIn(popoutPanelRef.current)
+      const active = document.activeElement
+      if (
+        (event.shiftKey && items[0] === active) ||
+        (!event.shiftKey && items[items.length - 1] === active)
+      ) {
+        event.preventDefault()
+        backToRow()
+      }
+    }
+  }
+
+  useLayoutEffect(() => {
+    keyHandlersRef.current = { list: handleListKeyDown, popout: handlePopoutKeyDown }
+  })
 
   if (!open || typeof document === 'undefined' || !geo) return null
 
@@ -605,6 +742,8 @@ export function SmartSearchPanel({
       <div
         ref={listPanelRef}
         data-testid={`${testId}-panel`}
+        role="group"
+        aria-label="Search suggestions"
         onMouseEnter={cancelCloseTimer}
         onMouseLeave={() => {
           if (geo.popoutSide !== 'inline') {
@@ -629,13 +768,22 @@ export function SmartSearchPanel({
             ) : (
               <Sparkles className="size-3.5 shrink-0 text-[#e7cb83]" aria-hidden="true" />
             )}
-            <span className="truncate">{headerLabel}</span>
+            <span role="status" className="truncate">
+              {headerLabel}
+              {showList || showHistoryBar ? (
+                <span className="sr-only">
+                  {showList
+                    ? '. Press the down arrow to browse, and the right arrow for details.'
+                    : '. Press the down arrow to browse.'}
+                </span>
+              ) : null}
+            </span>
           </span>
           {showHistoryBar ? (
             <button
               type="button"
               onClick={onClearHistory}
-              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[8px] bg-white/10 px-2.5 text-[11px] font-semibold tracking-normal text-[#f8d7da] normal-case transition-colors hover:bg-white/18 hover:text-white"
+              className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-[8px] bg-white/10 px-2.5 text-[11px] font-semibold tracking-normal text-[#f8d7da] normal-case transition-colors hover:bg-white/18 hover:text-white"
             >
               <Trash2 className="size-3" aria-hidden="true" />
               <span>Clear all</span>
@@ -647,16 +795,16 @@ export function SmartSearchPanel({
         <div className="min-h-0 flex-1 overflow-y-auto">
           {showHistoryBar ? (
             <ul
-              role="listbox"
               aria-label="Recent searches"
               data-testid={`${testId}-history`}
               className="wq-smart-list divide-y divide-[#173c2d]/8"
             >
               {history.slice(0, 6).map((term) => (
-                <li key={term} role="option" aria-selected={false}>
+                <li key={term}>
                   <div className="flex items-stretch">
                     <button
                       type="button"
+                      data-smart-row=""
                       onClick={() => onSelectHistory(term)}
                       className="flex min-h-12 min-w-0 flex-1 items-center gap-3 border-l-[3px] border-l-transparent bg-[#ffffff] px-3.5 py-2 text-left text-[13.5px] font-medium text-[#173c2d] transition-colors hover:border-l-[#215c3f] hover:bg-[#f3f6ee] hover:font-semibold hover:text-[#102b20]"
                     >
@@ -710,7 +858,6 @@ export function SmartSearchPanel({
 
           {showList ? (
             <ul
-              role="listbox"
               aria-label="Smart search results"
               className="wq-smart-list divide-y divide-[#173c2d]/8"
             >
@@ -773,12 +920,13 @@ export function SmartSearchPanel({
                 )
 
                 return (
-                  <li key={item.id} role="option" aria-selected={isSelected}>
+                  <li key={item.id}>
                     <div className="flex items-stretch">
                       <div className="min-w-0 flex-1">
                         {!item.onSelect && item.href ? (
                           <Link
                             href={item.href}
+                            data-smart-row=""
                             data-testid={`${testId}-option-${idx}`}
                             onMouseEnter={() => setPreviewIndex(idx)}
                             onFocus={() => setPreviewIndex(idx)}
@@ -793,6 +941,7 @@ export function SmartSearchPanel({
                         ) : (
                           <button
                             type="button"
+                            data-smart-row=""
                             data-testid={`${testId}-option-${idx}`}
                             onMouseEnter={() => setPreviewIndex(idx)}
                             onFocus={() => setPreviewIndex(idx)}
@@ -873,6 +1022,8 @@ export function SmartSearchPanel({
           ref={popoutPanelRef}
           data-testid={`${testId}-preview`}
           data-popout-side={geo.popoutSide}
+          role="group"
+          aria-label={`Details for ${activeSuggestion.title}`}
           onMouseEnter={cancelCloseTimer}
           onMouseLeave={schedulePreviewDismiss}
           style={{

@@ -76,21 +76,10 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
     [spaces, query],
   )
 
-  const activeList = query.trim() ? smartResults.items : []
-
+  // ↓ / ↑ open the panel; once it is open, SmartSearchPanel moves focus into its rows.
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       setDropdownOpen(true)
-      if (activeList.length > 0) {
-        setActiveIndex((prev) => (prev < 0 ? 0 : (prev + 1) % activeList.length))
-      }
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setDropdownOpen(true)
-      if (activeList.length > 0) {
-        setActiveIndex((prev) => (prev <= 0 ? activeList.length - 1 : prev - 1))
-      }
     } else if (event.key === 'Escape') {
       setDropdownOpen(false)
       setActiveIndex(-1)

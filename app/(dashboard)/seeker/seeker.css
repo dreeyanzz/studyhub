@@ -488,9 +488,9 @@
   color: var(--wq-muted);
 }
 
-.wq-sk-search-input:focus,
 .wq-sk-search-input:focus-visible {
-  outline: none;
+  outline: 2px solid var(--wq-emerald);
+  outline-offset: 0;
 }
 
 .wq-sk-search-input::-webkit-search-cancel-button {

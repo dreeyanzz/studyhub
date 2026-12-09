@@ -949,31 +949,13 @@ export function SpaceList({
 
   const visibleSpaces = tabs.find((t) => t.key === activeTab)?.items ?? matchingSpaces
   const trimmedQuery = searchQuery.trim()
-  const activeOptionList = trimmedQuery ? smartResults.items : []
-
+  // ↓ / ↑ open the panel; once it is open, SmartSearchPanel moves focus into its rows,
+  // where Enter picks one. Enter in the input keeps the typed filter.
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       setDropdownOpen(true)
-      if (activeOptionList.length > 0) {
-        setActiveIndex((prev) => (prev < 0 ? 0 : (prev + 1) % activeOptionList.length))
-      }
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setDropdownOpen(true)
-      if (activeOptionList.length > 0) {
-        setActiveIndex((prev) => (prev <= 0 ? activeOptionList.length - 1 : prev - 1))
-      }
     } else if (event.key === 'Enter') {
-      if (dropdownOpen && activeIndex >= 0 && activeOptionList[activeIndex]) {
-        event.preventDefault()
-        if (trimmedQuery) {
-          setSearchHistory(saveSearchHistoryTerm(hostHistoryKey, trimmedQuery))
-        }
-        activeOptionList[activeIndex]?.onSelect?.()
-        setDropdownOpen(false)
-        setActiveIndex(-1)
-      } else if (trimmedQuery) {
+      if (trimmedQuery) {
         setSearchHistory(saveSearchHistoryTerm(hostHistoryKey, trimmedQuery))
         setDropdownOpen(false)
         setActiveIndex(-1)

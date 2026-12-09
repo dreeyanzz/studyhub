@@ -222,8 +222,6 @@ export function AdminSearchBar({
     }))
   }, [suggestions, value, categoryLabel])
 
-  const activeList = hasQuery ? mappedSuggestions : []
-
   return (
     <div className={cn('relative min-w-0 space-y-2.5', className)}>
       <div className="rounded-[20px] border border-[rgba(23,60,45,0.13)] bg-[#ffffff] p-2.5 shadow-[0_1px_2px_rgba(23,60,45,0.04)] transition-all focus-within:border-[#215c3f]/50">
@@ -240,7 +238,6 @@ export function AdminSearchBar({
             <Input
               id={inputId}
               type="search"
-              role="searchbox"
               value={value}
               onFocus={() => setDropdownOpen(true)}
               onChange={(event) => {
@@ -254,34 +251,14 @@ export function AdminSearchBar({
                   setActiveIndex(-1)
                   return
                 }
-                if (event.key === 'ArrowDown') {
-                  event.preventDefault()
+                // ↓ / ↑ open the panel; once it is open, SmartSearchPanel moves
+                // focus into its rows, where Enter opens one.
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                   setDropdownOpen(true)
-                  if (activeList.length > 0) {
-                    setActiveIndex((prev) =>
-                      prev < 0 ? 0 : (prev + 1) % activeList.length,
-                    )
-                  }
-                  return
-                }
-                if (event.key === 'ArrowUp') {
-                  event.preventDefault()
-                  setDropdownOpen(true)
-                  if (activeList.length > 0) {
-                    setActiveIndex((prev) =>
-                      prev <= 0 ? activeList.length - 1 : prev - 1,
-                    )
-                  }
                   return
                 }
                 if (event.key === 'Enter') {
                   saveSearchTerm(value)
-                  if (dropdownOpen && activeIndex >= 0 && activeList[activeIndex]) {
-                    event.preventDefault()
-                    activeList[activeIndex]?.onSelect?.()
-                    setDropdownOpen(false)
-                    setActiveIndex(-1)
-                  }
                 }
               }}
               autoComplete="off"

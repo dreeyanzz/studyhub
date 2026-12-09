@@ -100,8 +100,6 @@ export function SearchBar({
     [spaces, inputValue, onSelectSpace, onSearchChange],
   )
 
-  const activeList = inputValue.trim() ? smartResults.items : []
-
   const hasUserLocation = lat !== undefined && lng !== undefined
   const matchedCampus = inputValue.trim()
     ? resolveCampusCoordinates(inputValue)
@@ -120,20 +118,9 @@ export function SearchBar({
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
+    // ↓ / ↑ open the panel; once it is open, SmartSearchPanel moves focus into its rows.
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       setDropdownOpen(true)
-      if (activeList.length > 0) {
-        setActiveIndex((prev) => (prev < 0 ? 0 : (prev + 1) % activeList.length))
-      }
-      return
-    }
-    if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setDropdownOpen(true)
-      if (activeList.length > 0) {
-        setActiveIndex((prev) => (prev <= 0 ? activeList.length - 1 : prev - 1))
-      }
       return
     }
     if (e.key === 'Escape') {
