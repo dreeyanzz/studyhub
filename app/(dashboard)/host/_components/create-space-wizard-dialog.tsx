@@ -1107,7 +1107,7 @@ export function CreateSpaceWizardDialog({
 
         <DialogContent
           showCloseButton={false}
-          className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-[20px] border border-[#173c2d]/16 bg-[#f8f9f3] p-0 text-[#173c2d] shadow-hero sm:max-w-4xl"
+          className="wq-hs-dialog flex max-h-[90dvh] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-[20px] border border-[#173c2d]/16 bg-[#f8f9f3] p-0 text-[#173c2d] shadow-hero sm:max-w-4xl"
         >
           <DialogTitle className="sr-only">
             Create and verify a new Study Space
@@ -2772,7 +2772,7 @@ export function CreateSpaceWizardDialog({
             </div>
           ) : null}
 
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#173c2d]/12 bg-white px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="sticky bottom-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t-2 border-[#173c2d]/15 bg-[#ffffff] px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(23,60,45,0.16)] sm:px-5 sm:py-3.5">
             <div>
               {step > 1 ? (
                 <button

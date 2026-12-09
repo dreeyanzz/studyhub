@@ -203,6 +203,11 @@ async function approveSpace(admin: Page, name: string) {
   await openAdminInspection(admin, name)
   await admin.getByRole('button', { name: `Approve ${name}` }).click()
   await admin.getByRole('button', { name: 'Confirm approval' }).click()
+  const approvedDialog = admin.getByRole('dialog', {
+    name: 'Space approved',
+  })
+  await expect(approvedDialog).toBeVisible()
+  await approvedDialog.getByRole('button', { name: 'Done' }).click()
   await expect(admin.getByRole('status')).toContainText(`${name} has been approved.`)
 }
 
@@ -521,6 +526,11 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await openAdminInspection(admin, name)
     await admin.getByRole('button', { name: `Approve ${name}` }).click()
     await admin.getByRole('button', { name: 'Confirm approval' }).click()
+    const approvedDialog = admin.getByRole('dialog', {
+      name: 'Space approved',
+    })
+    await expect(approvedDialog).toBeVisible()
+    await approvedDialog.getByRole('button', { name: 'Done' }).click()
     await expect(admin.getByRole('status')).toContainText(`${name} has been approved.`)
 
     // The Host refreshes the list and sees Verified.
