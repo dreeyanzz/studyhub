@@ -3,6 +3,8 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { SpacePackage } from '@/lib/data/packages'
+import { getSeatMap } from '@/lib/data/seat-map'
+import type { SeatMapZone } from '@/lib/seat-map/grid'
 import type { Database } from '@/lib/supabase/database.types'
 import type { VerificationQueueTab } from '@/lib/validation/verification'
 
@@ -52,6 +54,8 @@ export interface VerificationSpace {
   allows_open_time?: boolean
   open_time_rate_php?: number | null
   packages?: SpacePackage[]
+  /** Optional seat map zones for Admin inspection (A2). */
+  seatMapZones?: SeatMapZone[]
   origin: PendingOrigin
   /** Newest first. */
   events: SpaceEventItem[]
@@ -168,8 +172,9 @@ interface VerificationQueryRow {
 }
 
 /**
- * One of `/admin/verification`'s four lists (STORY-20 design §3, screen 1): Pending oldest
- * `status_changed_at` first (D-084), the others newest first, each Space with its Host's
+ * One of `/admin/verification`'s four lists (STORY-20 design §3, screen 1; D-084):
+ * oldest `status_changed_at` first for Pending so Spaces that have waited longest
+ * appear at the top, newest first for the other tabs, each Space with its Host's
  * name, its reason, its list of changes and, when Pending, how it got there. Runs as the
  * signed-in Administrator, so RLS decides what it reads (N13, N14).
  */
@@ -177,13 +182,14 @@ export async function getVerificationSpaces(
   supabase: SupabaseClient<Database>,
   tab: VerificationQueueTab,
 ): Promise<VerificationSpacesResult> {
+  const oldestFirst = tab === 'pending'
   let rowsData: VerificationQueryRow[] | null = null
 
   const primary = await supabase
     .from('spaces')
     .select(SPACE_COLUMNS)
     .eq('status', tab)
-    .order('status_changed_at', { ascending: tab === 'pending' })
+    .order('status_changed_at', { ascending: oldestFirst })
     .order('id', { ascending: true })
 
   if (primary.error && isMissingPackagesSchemaError(primary.error)) {
@@ -191,7 +197,7 @@ export async function getVerificationSpaces(
       .from('spaces')
       .select(SPACE_COLUMNS_BASE)
       .eq('status', tab)
-      .order('status_changed_at', { ascending: tab === 'pending' })
+      .order('status_changed_at', { ascending: oldestFirst })
       .order('id', { ascending: true })
     if (fallback.error || !fallback.data) return { ok: false }
     rowsData = fallback.data as unknown as VerificationQueryRow[]
@@ -206,6 +212,10 @@ export async function getVerificationSpaces(
     rowsData.map(async (space): Promise<VerificationSpace> => {
       const rows = (space.space_events ?? []) as EventRow[]
       const events = toSpaceEvents(rows)
+      const [photos, seatMapZones] = await Promise.all([
+        loadPhotos(supabase, space.id),
+        getSeatMap(supabase, space.id).catch(() => []),
+      ])
       return {
         id: space.id,
         name: space.name,
@@ -219,13 +229,14 @@ export async function getVerificationSpaces(
         created_at: space.created_at,
         updated_at: space.updated_at,
         host_name: space.profiles?.full_name ?? null,
-        photos: await loadPhotos(supabase, space.id),
+        photos,
         overtime_rate_php: space.overtime_rate_php ?? 50,
         allows_open_time: Boolean(space.allows_open_time),
         open_time_rate_php: space.open_time_rate_php ?? null,
         packages: ((space.space_packages ?? []) as SpacePackage[]).sort(
           (a, b) => a.position - b.position,
         ),
+        seatMapZones,
         origin: pendingOrigin(
           space.status,
           events.map((event) => ({

@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useId, useState } from 'react'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import type { AdminPaymentRecordItem } from '@/lib/data/admin'
 import { formatPeso } from '@/lib/reservations/format'
 import {
@@ -96,6 +100,10 @@ export function RefundForm({
   const reasonId = `${prefix}-reason`
   const reasonCountId = `${prefix}-reason-count`
   const reasonErrorId = `${prefix}-reason-error`
+  const progressLabel = useProgressiveActionLabel(
+    isPending,
+    PROGRESSIVE_STAGES.adminRefund,
+  )
 
   return (
     <form action={formAction} noValidate className="space-y-4">
@@ -176,9 +184,15 @@ export function RefundForm({
           disabled={isPending}
           aria-busy={isPending}
           data-testid="refund-confirm-submit"
-          className="h-auto min-h-12 max-w-full min-w-12 shrink py-2 whitespace-normal"
+          className="h-auto min-h-12 max-w-full min-w-12 shrink gap-2 py-2 whitespace-normal"
         >
-          {isPending ? 'Refunding...' : 'Confirm refund'}
+          {isPending && (
+            <Loader2
+              className="size-4 shrink-0 motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+          )}
+          <span aria-live="polite">{isPending ? progressLabel : 'Confirm refund'}</span>
         </Button>
       </DialogFooter>
     </form>

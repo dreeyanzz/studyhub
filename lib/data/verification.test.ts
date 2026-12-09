@@ -106,8 +106,16 @@ function client(result: { data: unknown; error: unknown }) {
       data: { publicUrl: `https://cdn/${path}` },
     })),
   }
+  const emptyQuery = {
+    select: vi.fn(() => emptyQuery),
+    eq: vi.fn(() => emptyQuery),
+    order: vi.fn(() => emptyQuery),
+    then: (resolve: (value: { data: unknown[]; error: null }) => void) =>
+      resolve({ data: [], error: null }),
+  }
   const supabase = {
-    from: vi.fn(() => query),
+    from: vi.fn((table: string) => (table === 'spaces' ? query : emptyQuery)),
+    rpc: vi.fn(async () => ({ data: [], error: null })),
     storage: { from: vi.fn(() => bucket) },
   }
   return { supabase: supabase as unknown as SupabaseClient<Database>, query }
@@ -130,7 +138,7 @@ describe('getVerificationSpaces (STORY-20, TSK-20.3)', () => {
     space_events: [event({ from_status: 'rejected', to_status: 'pending' })],
   }
 
-  it('reads Pending oldest first, with the Host, reason, origin and photos', async () => {
+  it('reads Pending oldest first (D-084), with the Host, reason, origin and photos', async () => {
     const { supabase, query } = client({ data: [row], error: null })
 
     const result = await getVerificationSpaces(supabase, 'pending')

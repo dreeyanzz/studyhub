@@ -8,7 +8,9 @@ import { Check, Clock, ExternalLink, Hourglass, MapPin } from 'lucide-react'
 import { BookingQrCode } from '@/components/reservation/qr-code'
 import { SpaceAvatar } from '@/components/space/space-avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
+import { ProgressiveSubmitButton } from '@/components/ui/progressive-action-status'
+import { PROGRESSIVE_STAGES } from '@/lib/progress/stages'
 import { formatToken } from '@/lib/check-in/normalize'
 import type { MyReservation } from '@/lib/data/reservations'
 import { formatManilaTime, formatPeso } from '@/lib/reservations/format'
@@ -17,6 +19,8 @@ import { cn } from '@/lib/utils'
 import { CopyTokenButton } from '../../../_components/copy-token-button'
 import { WaitCountdown } from '../../../_components/wait-countdown'
 import { cancelHold, startCheckout } from '../actions'
+import { CancelReservationDialog } from './cancel-reservation-dialog'
+import { ReservedCheckInWatcher } from './reserved-checkin-watcher'
 
 export function holdPath(reservation: Pick<MyReservation, 'id'>): string {
   return `/seeker/reservations/${reservation.id}`
@@ -182,27 +186,30 @@ export function BookingToken({ token }: { token: string }) {
 export function ContinueToPaymentForm({ reservation }: { reservation: MyReservation }) {
   return (
     <form action={startCheckout.bind(null, reservation.id)}>
-      <Button type="submit" variant="default" className={WRAPPING_BUTTON}>
-        Continue to payment
-      </Button>
+      <ProgressiveSubmitButton
+        idleLabel="Continue to payment"
+        stages={PROGRESSIVE_STAGES.seekerCheckout}
+        className={cn(buttonVariants({ variant: 'default' }), WRAPPING_BUTTON)}
+      />
     </form>
   )
 }
 
 /**
  * "Continue to payment" and "Cancel hold", on the hold page and on the return page
- * after Stripe's cancel_url. "Cancel hold" opens the `?cancel=1` step.
+ * after Stripe's cancel_url.
  */
 export function PaymentActions({ reservation }: { reservation: MyReservation }) {
   return (
     <div className="wq-res-actions flex flex-wrap gap-3">
       <ContinueToPaymentForm reservation={reservation} />
-      <Link
-        href={`${holdPath(reservation)}?cancel=1`}
-        className={buttonLinkClass('outline')}
-      >
-        Cancel hold
-      </Link>
+      <CancelReservationDialog
+        reservationId={reservation.id}
+        unitLabel={reservation.unitLabel}
+        spaceName={reservation.spaceName}
+        status="pending_payment"
+        feeAmount={reservation.feeAmount}
+      />
     </div>
   )
 }
@@ -264,9 +271,11 @@ export function CancelConfirmation({
             isPaid ? 'reserved' : 'pending_payment',
           )}
         >
-          <Button type="submit" variant="destructive" className={WRAPPING_BUTTON}>
-            {isPaid ? 'Cancel reservation' : 'Cancel hold'}
-          </Button>
+          <ProgressiveSubmitButton
+            idleLabel={isPaid ? 'Cancel reservation' : 'Cancel hold'}
+            stages={PROGRESSIVE_STAGES.seekerCancel}
+            className={cn(buttonVariants({ variant: 'destructive' }), WRAPPING_BUTTON)}
+          />
         </form>
         <Link href={holdPath(reservation)} className={buttonLinkClass('outline')}>
           {isPaid ? 'Keep my reservation' : 'Keep my hold'}
@@ -336,6 +345,8 @@ export function ReservedView({
     <div
       className={cn('wq-res-grid', !reservation.bookingToken && 'wq-res-grid--single')}
     >
+      <ReservedCheckInWatcher reservationId={reservation.id} />
+
       <section className="wq-res-sheet">
         <div>
           <ReservationProgress stage="reserved" />
@@ -343,6 +354,26 @@ export function ReservedView({
           <div className="wq-res-head">
             <div>
               <HoldStatusBadge status="reserved" />
+            </div>
+            {/* [S2] Prominently highlight the Space name on confirmation / reserved view */}
+            <div className="mt-1 flex items-center gap-3 rounded-2xl border border-[#215c3f]/25 bg-[#eff4e8] px-4 py-3">
+              <SpaceAvatar
+                spaceId={reservation.spaceId}
+                spaceName={reservation.spaceName}
+                avatarUrl={reservation.spaceAvatarUrl}
+                size="md"
+              />
+              <div className="min-w-0">
+                <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#215c3f] uppercase">
+                  Secured space
+                </p>
+                <p
+                  data-testid="reserved-space-highlight"
+                  className="font-heading text-xl font-bold tracking-tight text-[#102b20] sm:text-2xl"
+                >
+                  {reservation.spaceName}
+                </p>
+              </div>
             </div>
             <h1 className="wq-res-title">Reserved: {reservation.unitLabel}</h1>
             <HoldPlace reservation={reservation} />
@@ -355,7 +386,7 @@ export function ReservedView({
             </p>
           </div>
 
-          {reservation.waitWindowEndsAt && (
+          {!reservation.bookingToken && reservation.waitWindowEndsAt && (
             <div className="wq-res-wait mt-6">
               <WaitCountdown
                 deadline={reservation.waitWindowEndsAt}
@@ -375,7 +406,7 @@ export function ReservedView({
             </div>
             <div className="wq-res-ledger__row">
               <dt>Space</dt>
-              <dd>{reservation.spaceName}</dd>
+              <dd className="font-semibold text-[#102b20]">{reservation.spaceName}</dd>
             </div>
             <div className="wq-res-ledger__row">
               <dt>Reservation fee</dt>
@@ -402,22 +433,41 @@ export function ReservedView({
             >
               View Space
             </Link>
-            <Link
-              href={`${holdPath(reservation)}?cancel=1`}
-              className={buttonLinkClass('outline')}
-            >
-              Cancel reservation
-            </Link>
+            <CancelReservationDialog
+              reservationId={reservation.id}
+              unitLabel={reservation.unitLabel}
+              spaceName={reservation.spaceName}
+              status="reserved"
+              feeAmount={reservation.feeAmount}
+            />
           </div>
         )}
       </section>
 
       {reservation.bookingToken && (
-        <aside className="wq-res-pass" aria-label="Check-in pass">
+        <aside
+          className="wq-res-pass"
+          aria-label="Check-in pass and remaining wait time"
+          data-testid="unified-qr-wait-card"
+        >
           <div className="wq-res-pass__header">
             <p className="wq-res-pass__kicker">Check-in pass</p>
             <span className="wq-res-pass__unit">Unit {reservation.unitLabel}</span>
           </div>
+
+          {/* [S3] Unified remaining wait-window countdown + QR code inside one cohesive card */}
+          {reservation.waitWindowEndsAt && (
+            <div className="mx-4 mt-4 rounded-xl border border-[#215c3f]/20 bg-[#eff4e8] px-4 py-3 text-center">
+              <WaitCountdown
+                deadline={reservation.waitWindowEndsAt}
+                reservationId={reservation.id}
+                variant="pass"
+              />
+              <p className="mt-1 text-xs font-medium text-[#173c2d]">
+                Check in by <ManilaTime iso={reservation.waitWindowEndsAt} />.
+              </p>
+            </div>
+          )}
 
           <div className="wq-res-pass__qr">
             <BookingQrCode token={reservation.bookingToken} />
@@ -429,8 +479,11 @@ export function ReservedView({
             <BookingToken token={reservation.bookingToken} />
             <CopyTokenButton token={reservation.bookingToken} />
             <p className="wq-res-pass__hint">
-              Show this QR or read your code to the Host at {reservation.spaceName} when
-              you arrive.
+              Show this QR or read your code to the Host at{' '}
+              <strong className="font-semibold text-[#102b20]">
+                {reservation.spaceName}
+              </strong>{' '}
+              when you arrive.
             </p>
           </div>
         </aside>

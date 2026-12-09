@@ -42,6 +42,7 @@ const SUMMARY_ROWS = [
   ['Google OAuth scopes', 'openid, email, profile only'],
   ['Database protection', 'Supabase Postgres with Row-Level Security'],
   ['Reservation fees', 'Processed by Stripe; card details never stored'],
+  ['Host map lookup', 'OpenStreetMap Nominatim when Host clicks Find on map'],
 ] as const
 
 const SCOPE_ROWS = [
@@ -199,7 +200,10 @@ export default function PrivacyPage() {
                   are stored in Supabase Postgres protected by Row-Level Security so only
                   you (and platform Administrators where moderation requires it) can
                   access private account records. Reservation fees are processed by
-                  Stripe; Worq never sees or stores your card details.
+                  Stripe; Worq never sees or stores your card details. When a Host clicks{' '}
+                  <strong>Find on map</strong> or places a map pin to look up a Space
+                  address, that Space address or coordinate is sent to OpenStreetMap
+                  Nominatim to resolve the location.
                 </p>
               </section>
 

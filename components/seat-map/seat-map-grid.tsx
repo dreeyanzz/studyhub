@@ -3,7 +3,9 @@ import { SeatMapLegend } from '@/components/seat-map/seat-map-legend'
 import { SeatMapTile } from '@/components/seat-map/seat-map-tile'
 import {
   GRID_COLS,
+  MAX_GRID_COLS,
   MAX_GRID_ROWS,
+  getZoneColCount,
   getZoneRowCount,
   type SeatMapUnit,
   type SeatMapZone,
@@ -30,6 +32,8 @@ export function SeatMapGrid({
   renderEmptyCell,
   renderZoneActions,
   extraRows = 0,
+  extraCols = 0,
+  minCols = GRID_COLS,
   className,
 }: {
   zones: SeatMapZone[]
@@ -37,11 +41,28 @@ export function SeatMapGrid({
   renderEmptyCell?: (cell: { zoneId: string; row: number; col: number }) => ReactNode
   renderZoneActions?: (zone: SeatMapZone) => ReactNode
   extraRows?: number
+  extraCols?: number
+  minCols?: number
   className?: string
 }): ReactNode {
   const spareRows = Number.isInteger(extraRows) && extraRows > 0 ? extraRows : 0
+  const spareCols = Number.isInteger(extraCols) && extraCols > 0 ? extraCols : 0
+  const maxZoneCols = zones.reduce(
+    (acc, z) =>
+      Math.max(
+        acc,
+        Math.min(MAX_GRID_COLS, getZoneColCount(z.units, minCols) + spareCols),
+      ),
+    Math.min(MAX_GRID_COLS, Math.max(GRID_COLS, minCols) + spareCols),
+  )
   return (
-    <div className={cn('w-full max-w-xl space-y-6', className)}>
+    <div
+      className={cn(
+        'w-full space-y-6',
+        maxZoneCols <= GRID_COLS ? 'max-w-xl' : 'max-w-full',
+        className,
+      )}
+    >
       <SeatMapLegend />
 
       {zones.length === 0 ? (
@@ -52,6 +73,10 @@ export function SeatMapGrid({
             MAX_GRID_ROWS,
             getZoneRowCount(zone.units) + spareRows,
           )
+          const colCount = Math.min(
+            MAX_GRID_COLS,
+            getZoneColCount(zone.units, minCols) + spareCols,
+          )
           const unitsByStart = new Map<string, SeatMapUnit>()
           const coveredCells = new Set<string>()
 
@@ -60,13 +85,13 @@ export function SeatMapGrid({
               unit.row < 0 ||
               unit.row >= MAX_GRID_ROWS ||
               unit.col < 0 ||
-              unit.col >= GRID_COLS ||
+              unit.col >= MAX_GRID_COLS ||
               !Number.isFinite(unit.row) ||
               !Number.isFinite(unit.col)
             ) {
               continue
             }
-            const span = Math.max(1, Math.min(unit.colSpan || 1, GRID_COLS - unit.col))
+            const span = Math.max(1, Math.min(unit.colSpan || 1, colCount - unit.col))
 
             // Defensive collision guard: skip if any cell in the span is already covered
             let collides = false
@@ -89,15 +114,12 @@ export function SeatMapGrid({
           const gridCells: ReactNode[] = []
 
           for (let r = 0; r < rowCount; r++) {
-            for (let c = 0; c < GRID_COLS; c++) {
+            for (let c = 0; c < colCount; c++) {
               const cellKey = `${r},${c}`
 
               if (unitsByStart.has(cellKey)) {
                 const unit = unitsByStart.get(cellKey)!
-                const span = Math.max(
-                  1,
-                  Math.min(unit.colSpan || 1, GRID_COLS - unit.col),
-                )
+                const span = Math.max(1, Math.min(unit.colSpan || 1, colCount - unit.col))
 
                 gridCells.push(
                   <div
@@ -163,15 +185,21 @@ export function SeatMapGrid({
                   {zone.name}
                 </h3>
               )}
-              <div
-                className="grid gap-1 sm:gap-1.5"
-                style={{
-                  gridTemplateColumns: 'repeat(6, minmax(48px, 1fr))',
-                }}
-                role="region"
-                aria-label={`${zone.name} seat grid`}
-              >
-                {gridCells}
+              <div className="w-full overflow-x-auto pb-1">
+                <div
+                  className="grid gap-1 sm:gap-1.5"
+                  style={{
+                    gridTemplateColumns:
+                      colCount > GRID_COLS
+                        ? `repeat(${colCount}, minmax(56px, 1fr))`
+                        : 'repeat(6, minmax(48px, 1fr))',
+                    minWidth: colCount > GRID_COLS ? `${colCount * 62}px` : undefined,
+                  }}
+                  role="region"
+                  aria-label={`${zone.name} seat grid`}
+                >
+                  {gridCells}
+                </div>
               </div>
             </section>
           )

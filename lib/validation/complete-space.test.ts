@@ -94,4 +94,49 @@ describe('completeSpaceWizardSchema', () => {
     const parsed = completeSpaceWizardSchema.safeParse(payload)
     expect(parsed.success).toBe(false)
   })
+
+  it('accepts units placed in extended columns up to the 12-column row limit (H2)', () => {
+    const payload = validPayload()
+    payload.units.push({
+      tempId: 'u-extended',
+      zoneTempId: 'z-1',
+      unitType: 'seat',
+      label: 'S8',
+      capacity: null,
+      row: 0,
+      col: 7,
+      colSpan: 1,
+    })
+    const parsed = completeSpaceWizardSchema.safeParse(payload)
+    expect(parsed.success).toBe(true)
+  })
+
+  it('rejects a multi-column room that overflows past the 12-column row limit', () => {
+    const base = validPayload()
+    const payload = {
+      ...base,
+      units: [
+        ...base.units,
+        {
+          tempId: 'u-overflow',
+          zoneTempId: 'z-1',
+          unitType: 'room' as const,
+          label: 'R1',
+          capacity: 4,
+          row: 1,
+          col: 11,
+          colSpan: 2,
+        },
+      ],
+    }
+    const parsed = completeSpaceWizardSchema.safeParse(payload)
+    expect(parsed.success).toBe(false)
+    if (!parsed.success) {
+      expect(
+        parsed.error.issues.some((i) =>
+          i.message.includes('Unit exceeds 12-column row limit'),
+        ),
+      ).toBe(true)
+    }
+  })
 })

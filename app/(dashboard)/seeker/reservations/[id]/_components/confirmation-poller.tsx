@@ -9,6 +9,8 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { ProgressiveActionBanner } from '@/components/ui/progressive-action-status'
+import { PROGRESSIVE_STAGES } from '@/hooks/use-progressive-action'
 
 /** Reloads after 1.5, 3, 5, 8 and 13 seconds: about 30 seconds in all (design §3). */
 export const POLL_DELAYS_MS = [1500, 3000, 5000, 8000, 13000] as const
@@ -39,10 +41,16 @@ export function ConfirmationPoller() {
   return (
     <div className="space-y-4">
       {!exhausted && (
-        <p className="text-sm text-[#173c2d]">
-          Waiting for Stripe to confirm your reservation fee. This page refreshes on its
-          own. Do not pay a second time.
-        </p>
+        <>
+          <ProgressiveActionBanner
+            pending={!exhausted}
+            stages={PROGRESSIVE_STAGES.seekerConfirm}
+          />
+          <p className="text-sm text-[#173c2d]">
+            Waiting for Stripe to confirm your reservation fee. This page refreshes on its
+            own. Do not pay a second time.
+          </p>
+        </>
       )}
       <p
         aria-live="polite"

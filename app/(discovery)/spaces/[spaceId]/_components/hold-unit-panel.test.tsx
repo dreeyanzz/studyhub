@@ -33,22 +33,20 @@ const text = (html: string) =>
     .trim()
 
 describe('HoldUnitPanel (design §3)', () => {
-  it('offers a Seeker the fee, the fitting wait windows (shortest chosen) and "Hold this unit"', () => {
+  it('offers a Seeker the fee, the fitting wait windows in a select dropdown (shortest chosen) and "Hold this unit" ([S1])', () => {
     const html = render({})
     expect(text(html)).toContain('Hold S4')
     expect(text(html)).toContain('Reservation fee ₱50.00 Time to pay 10 minutes')
     expect(text(html)).toContain('How long should we keep it after you pay?')
-    expect(html.match(/type="radio"/g)).toHaveLength(4)
-    // Only the shortest is checked, whatever order React writes the attributes in.
-    const checked = html
-      .match(/<input[^>]*type="radio"[^>]*>/g)!
-      .filter((tag) => tag.includes('checked'))
-    expect(checked).toHaveLength(1)
-    expect(checked[0]).toContain('value="15"')
+    expect(html).toContain('<select')
+    expect(html).toContain('name="waitWindowMinutes"')
+    expect(html).toContain('data-testid="hold-wait-window-select"')
+    expect(html.match(/<option /g)).toHaveLength(4)
+    expect(html).toContain('selected=""')
+    expect(html).toContain('value="15"')
     expect(text(html)).toContain('1 hr')
     expect(text(html)).toContain('Hold this unit')
-    expect(html).toContain('<fieldset')
-    expect(html).toContain('<legend')
+    expect(html).toContain('<label')
   })
 
   it('lets every button wrap, so 200% text is never cut off inside the Card at 360 px', () => {

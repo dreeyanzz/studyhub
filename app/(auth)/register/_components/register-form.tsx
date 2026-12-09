@@ -3,6 +3,10 @@
 import { useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import { registerSchema } from '@/lib/validation/auth'
 
 import { register } from '../../actions'
@@ -44,6 +48,7 @@ export function RegisterForm({
   // role radios are native inputs, which don't warn, so they keep defaultChecked.
   const [fullName, setFullName] = useState(state.values?.fullName ?? '')
   const [email, setEmail] = useState(state.values?.email ?? '')
+  const pendingLabel = useProgressiveActionLabel(pending, PROGRESSIVE_STAGES.authSignUp)
 
   return (
     <form {...formProps} className="wq-auth-form wq-auth-form--compact">
@@ -158,14 +163,15 @@ export function RegisterForm({
       <button
         type="submit"
         disabled={pending}
+        aria-busy={pending}
         className="btn btn--primary wq-auth-submit"
       >
-        <span>{pending ? 'Creating your account…' : 'Create account'}</span>
+        <span>{pendingLabel ?? 'Create account'}</span>
         {!pending && arrow}
       </button>
       <p role="status" aria-live="polite" className="sr-only">
-        {pending
-          ? 'Creating your account…'
+        {pendingLabel
+          ? pendingLabel
           : showServerMessage && (state.formError || state.notice)
             ? (state.formError ?? state.notice)
             : ''}

@@ -9,6 +9,10 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useFormStatus } from 'react-dom'
 
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import type { SpacePackage } from '@/lib/data/packages'
 import type { HoldTerms, ViewerRole } from '@/lib/data/reservations'
 import {
@@ -52,9 +56,10 @@ const ARROW = (
   </svg>
 )
 
-/** Disabled with a spinner while the hold is being made, so a second tap waits (W2 covers one anyway). */
+/** Disabled with multi-stage progress while the hold is being made ([O1]). */
 function HoldButton() {
   const { pending } = useFormStatus()
+  const pendingLabel = useProgressiveActionLabel(pending, PROGRESSIVE_STAGES.seekerHold)
   return (
     <button
       type="submit"
@@ -63,7 +68,12 @@ function HoldButton() {
       aria-busy={pending}
     >
       {pending ? <span className="sp-spinner" aria-hidden="true" /> : null}
-      <span>{pending ? 'Holding unit…' : 'Hold this unit'}</span>
+      <span
+        role={pending ? 'status' : undefined}
+        aria-live={pending ? 'polite' : undefined}
+      >
+        {pendingLabel ?? 'Hold this unit'}
+      </span>
       {pending ? null : ARROW}
     </button>
   )
@@ -199,8 +209,6 @@ export function HoldUnitPanel({
 
   // seeker-wait-window-before-close, seeker-signed-in-hold
   const shortest = terms.waitWindowMinutes[0]
-  const primaryWindows = terms.waitWindowMinutes.slice(0, 4)
-  const extraWindows = terms.waitWindowMinutes.slice(4)
   const selectedPackage = packages.find((p) => p.id === selectedPackageId) ?? null
   const effectiveFeeCentavos =
     selectedPackage && selectedPackage.price_php > 0
@@ -376,45 +384,27 @@ export function HoldUnitPanel({
         </div>
       ) : null}
 
-      <fieldset className="sp-wait">
-        <legend className="sp-wait__legend">
+      <div className="sp-wait space-y-2">
+        <label
+          htmlFor="hold-wait-window-select"
+          className="sp-wait__legend block text-sm font-semibold text-[#173c2d]"
+        >
           How long should we keep it after you pay?
-        </legend>
-        <div className="sp-wait__opts">
-          {primaryWindows.map((minutes) => (
-            <label key={minutes} className="sp-wait__opt">
-              <input
-                type="radio"
-                name="waitWindowMinutes"
-                value={minutes}
-                defaultChecked={minutes === shortest}
-              />
-              <span>{formatWaitWindow(minutes)}</span>
-            </label>
+        </label>
+        <select
+          id="hold-wait-window-select"
+          name="waitWindowMinutes"
+          defaultValue={String(shortest)}
+          data-testid="hold-wait-window-select"
+          className="min-h-12 w-full rounded-[10px] border border-[#173c2d]/22 bg-white px-3.5 py-2 text-sm font-medium text-[#173c2d] shadow-none transition-colors hover:border-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
+        >
+          {terms.waitWindowMinutes.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {formatWaitWindow(minutes)}
+            </option>
           ))}
-        </div>
-        {extraWindows.length > 0 ? (
-          <details className="sp-wait__more">
-            <summary className="sp-wait__more-btn">
-              More times ({formatWaitWindow(extraWindows[0]!)}–
-              {formatWaitWindow(extraWindows[extraWindows.length - 1]!)})
-            </summary>
-            <div className="sp-wait__opts sp-wait__opts--extra">
-              {extraWindows.map((minutes) => (
-                <label key={minutes} className="sp-wait__opt">
-                  <input
-                    type="radio"
-                    name="waitWindowMinutes"
-                    value={minutes}
-                    defaultChecked={minutes === shortest}
-                  />
-                  <span>{formatWaitWindow(minutes)}</span>
-                </label>
-              ))}
-            </div>
-          </details>
-        ) : null}
-      </fieldset>
+        </select>
+      </div>
       <p className="sp-hold__reassure">
         Next: pay {formatPeso(effectiveFeeCentavos)} via Stripe within{' '}
         {terms.paymentWindowMinutes} min.

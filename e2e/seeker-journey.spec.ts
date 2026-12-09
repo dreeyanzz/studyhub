@@ -205,7 +205,7 @@ const holdButton = (page: Page) => page.getByRole('button', { name: 'Hold this u
 /** Holds P1 through the profile's panel and returns the hold's id. */
 async function holdThroughPanel(page: Page, space: Fixture, wait = '30 min') {
   await page.goto(`/spaces/${space.id}?unit=${space.units.P1}`)
-  await page.getByRole('radio', { name: wait }).check()
+  await page.getByTestId('hold-wait-window-select').selectOption({ label: wait })
   await holdButton(page).click()
   await expect(page).toHaveURL(/\/seeker\/reservations\/[0-9a-f-]{36}$/)
   return page.url().split('/').pop() ?? ''
@@ -294,10 +294,9 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
 
     // Paying takes up to 10 minutes, so with 50 minutes left only 15 and 30 fit.
     await seeker.goto(`/spaces/${soon.id}?unit=${soon.units.P1}`)
-    await expect(seeker.getByRole('radio', { name: '15 min' })).toBeVisible()
-    await expect(seeker.getByRole('radio', { name: '30 min' })).toBeVisible()
-    await expect(seeker.getByRole('radio', { name: '45 min' })).toHaveCount(0)
-    await expect(seeker.getByRole('radio', { name: '1 hr' })).toHaveCount(0)
+    const waitSelect = seeker.getByTestId('hold-wait-window-select')
+    await expect(waitSelect).toBeVisible()
+    await expect(waitSelect.locator('option')).toHaveText(['15 min', '30 min'])
     await expect(holdButton(seeker)).toBeVisible()
 
     await seeker.goto(`/spaces/${tooSoon.id}?unit=${tooSoon.units.P1}`)
@@ -385,7 +384,7 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
     await seeker.goto(`/spaces/${first.id}`)
     await seeker.getByRole('link', { name: /^P1, Seat, Available/ }).click()
     await expect(seeker.getByRole('heading', { name: 'Hold P1' })).toBeVisible()
-    await expect(seeker.getByRole('radio', { name: '15 min' })).toBeChecked()
+    await expect(seeker.getByTestId('hold-wait-window-select')).toHaveValue('15')
     const holdId = await holdThroughPanel(seeker, first, '30 min')
     await expect(seeker.getByText('Pending Payment').first()).toBeVisible()
     expect((await reservation(holdId)).status).toBe('pending_payment')
@@ -400,8 +399,11 @@ test.describe('Seeker journey (docs/flows/seeker-journey.md)', () => {
     await expect(seeker.locator(`a[href*="/seeker"]`).first()).toBeVisible()
 
     await seeker.goto(`/seeker/reservations/${holdId}`)
-    await seeker.getByRole('link', { name: 'Cancel hold' }).click()
-    await seeker.getByRole('button', { name: 'Cancel hold' }).click()
+    await seeker.getByTestId('cancel-reservation-trigger').click()
+    await seeker
+      .getByRole('alertdialog')
+      .getByRole('button', { name: /Cancel (hold|reservation)/i })
+      .click()
     await expect.poll(async () => (await reservation(holdId)).status).toBe('cancelled')
     await seeker.goto(`/spaces/${first.id}`)
     await expect(seeker.getByRole('link', { name: /^P1, Seat, Available/ })).toBeVisible()

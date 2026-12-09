@@ -146,8 +146,8 @@ export function SeekerProfileDialog({
           role="region"
           aria-label="Account profile menu"
           className={cn(
-            'absolute top-full right-0 z-50 mt-2 max-h-[82vh] overflow-y-auto rounded-3xl border border-border bg-background shadow-hero',
-            editing ? 'w-[min(92vw,30rem)]' : 'w-[min(90vw,20.5rem)]',
+            'absolute top-full right-0 z-50 mt-2 max-h-[82vh] overflow-y-auto rounded-[20px] border border-[#173c2d]/16 bg-white shadow-hero',
+            editing ? 'w-[min(92vw,30rem)]' : 'w-[min(90vw,20rem)]',
           )}
         >
           {editing ? (
@@ -186,14 +186,14 @@ export function SeekerProfileDialog({
             </>
           ) : (
             <div className="p-2.5">
-              {/* Centered Chrome-style profile header card */}
-              <div className="flex flex-col items-center rounded-2xl border border-border/70 bg-surface-subtle/80 px-4 py-5 text-center">
+              {/* Unified Worq vertical profile header card ([O2]) */}
+              <div className="flex flex-col items-center rounded-[14px] border border-[#173c2d]/12 bg-[#f8f9f3] px-4 py-5 text-center">
                 {profile.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={profile.avatar_url}
                     alt={`${displayName} avatar`}
-                    className="size-16 rounded-full border-2 border-primary/25 object-cover shadow-sm"
+                    className="size-16 rounded-full border border-[#173c2d]/20 object-cover"
                   />
                 ) : (
                   <div
@@ -203,28 +203,31 @@ export function SeekerProfileDialog({
                     {initial}
                   </div>
                 )}
-                <p className="mt-3 font-heading text-base font-bold wrap-anywhere text-foreground">
+                <p className="mt-3 font-heading text-base font-semibold wrap-anywhere text-[#173c2d]">
                   {displayName}
                 </p>
                 {email && (
-                  <p className="mt-0.5 text-xs wrap-anywhere text-muted-foreground">
+                  <p className="mt-0.5 text-[13px] wrap-anywhere text-[#3c4d41]">
                     {email}
                   </p>
                 )}
                 {profile.phone_number && (
-                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <Phone aria-hidden="true" className="size-3 text-primary" />
+                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#3c4d41]">
+                    <Phone aria-hidden="true" className="size-3 text-[#215c3f]" />
                     <span>{profile.phone_number}</span>
                   </p>
                 )}
+                <span className="mt-2.5 inline-flex items-center rounded-[8px] border border-[#215c3f]/22 bg-[#e5eddc] px-2.5 py-0.5 font-mono text-[13px] font-medium text-[#173c2d]">
+                  Seeker
+                </span>
               </div>
 
-              {/* Menu items */}
-              <div className="mt-2 space-y-0.5">
+              {/* Unified vertical stacked menu rows ([O2]) */}
+              <div className="mt-2 flex flex-col gap-0.5">
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
-                  className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:outline-none"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-[14px] font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
                 >
                   <Pencil aria-hidden="true" className="size-4 shrink-0 text-[#215c3f]" />
                   <span>Edit Profile</span>
@@ -233,7 +236,7 @@ export function SeekerProfileDialog({
                 <Link
                   href="/seeker/reservations"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:outline-none"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
                 >
                   <History
                     aria-hidden="true"
@@ -245,19 +248,19 @@ export function SeekerProfileDialog({
                 <Link
                   href="/spaces"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:outline-none"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-medium text-[#173c2d] transition-colors hover:bg-[#eff4e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
                 >
                   <Search aria-hidden="true" className="size-4 shrink-0 text-[#215c3f]" />
                   <span>Find a Space</span>
                 </Link>
               </div>
 
-              <div className="my-2 border-t border-border/70" />
+              <div className="my-2 border-t border-[#173c2d]/12" />
 
               <LogoutButton
                 variant="ghost"
                 size="default"
-                className="h-auto min-h-12 w-full justify-start gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="h-auto min-h-12 w-full justify-start gap-3 rounded-[10px] px-3 py-2 text-[14px] font-medium text-[#7a1a12] hover:bg-[#fdf3f2] hover:text-[#7a1a12]"
               >
                 <LogOut aria-hidden="true" className="size-4 shrink-0" />
                 <span>Log out</span>
