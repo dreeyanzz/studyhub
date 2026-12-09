@@ -76,12 +76,7 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
     [spaces, query],
   )
 
-  const featuredSpaces = useMemo(
-    () => buildSeekerSpaceSuggestions(spaces, '', { limit: 5 }).items,
-    [spaces],
-  )
-
-  const activeList = query.trim() ? smartResults.items : featuredSpaces
+  const activeList = query.trim() ? smartResults.items : []
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown') {
@@ -179,12 +174,13 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
         </div>
 
         <SmartSearchPanel
-          open={dropdownOpen && spaces.length > 0}
+          open={
+            dropdownOpen &&
+            (query.trim().length > 0 ? spaces.length > 0 : history.length > 0)
+          }
           query={query}
           anchorRef={capsuleRef}
           suggestions={smartResults.items}
-          featuredSuggestions={featuredSpaces}
-          featuredHeading="Open Spaces right now"
           totalMatchCount={smartResults.totalMatches}
           history={history}
           onSelectHistory={(term) => {

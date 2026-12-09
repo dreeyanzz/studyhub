@@ -162,13 +162,13 @@ export function AdminSearchBar({
     [resolvedStorageKey],
   )
 
-  // Retain completed searches automatically after a brief pause
+  // Retain meaningful completed searches automatically after a calm pause
   useEffect(() => {
     const trimmed = value.trim()
-    if (!trimmed) return
+    if (trimmed.length < 2) return
     const timer = window.setTimeout(() => {
       saveSearchTerm(trimmed)
-    }, 900)
+    }, 1400)
     return () => window.clearTimeout(timer)
   }, [value, saveSearchTerm])
 
@@ -222,11 +222,7 @@ export function AdminSearchBar({
     }))
   }, [suggestions, value, categoryLabel])
 
-  const featuredAdminItems = useMemo<SmartSearchSuggestion[]>(() => {
-    return mappedSuggestions.slice(0, 5)
-  }, [mappedSuggestions])
-
-  const activeList = hasQuery ? mappedSuggestions : featuredAdminItems
+  const activeList = hasQuery ? mappedSuggestions : []
 
   return (
     <div className={cn('relative min-w-0 space-y-2.5', className)}>
@@ -319,16 +315,11 @@ export function AdminSearchBar({
 
           <SmartSearchPanel
             open={
-              dropdownOpen &&
-              (hasQuery
-                ? suggestions.length > 0
-                : history.length > 0 || featuredAdminItems.length > 0)
+              dropdownOpen && (hasQuery ? suggestions.length > 0 : history.length > 0)
             }
             query={value}
             anchorRef={inputWrapRef}
             suggestions={mappedSuggestions}
-            featuredSuggestions={featuredAdminItems}
-            featuredHeading={`Recent ${itemLabel.plural}`}
             totalMatchCount={suggestions.length}
             history={history}
             onSelectHistory={(term) => {

@@ -883,22 +883,6 @@ export function SpaceList({
     [spaces, searchQuery, setupBySpaceId, analyticsBySpaceId, canCreate],
   )
 
-  const featuredHostSpaces = useMemo(
-    () =>
-      buildHostSpaceSuggestions(spaces, '', {
-        setupBySpaceId,
-        analyticsBySpaceId,
-        canCreate,
-        limit: 5,
-        onSelectSpace: (space) => {
-          setSearchQuery(space.name)
-          setActiveTab('all')
-          setSearchHistory(saveSearchHistoryTerm(hostHistoryKey, space.name))
-        },
-      }).items,
-    [spaces, setupBySpaceId, analyticsBySpaceId, canCreate],
-  )
-
   if (spaces.length === 0 && !canCreate) {
     return (
       <div className="wq-hs-panel p-6">
@@ -965,7 +949,7 @@ export function SpaceList({
 
   const visibleSpaces = tabs.find((t) => t.key === activeTab)?.items ?? matchingSpaces
   const trimmedQuery = searchQuery.trim()
-  const activeOptionList = trimmedQuery ? smartResults.items : featuredHostSpaces
+  const activeOptionList = trimmedQuery ? smartResults.items : []
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown') {
@@ -1046,12 +1030,10 @@ export function SpaceList({
             ) : null}
 
             <SmartSearchPanel
-              open={dropdownOpen}
+              open={dropdownOpen && (trimmedQuery.length > 0 || searchHistory.length > 0)}
               query={searchQuery}
               anchorRef={searchAnchorRef}
               suggestions={smartResults.items}
-              featuredSuggestions={featuredHostSpaces}
-              featuredHeading="Your Spaces"
               totalMatchCount={smartResults.totalMatches}
               history={searchHistory}
               onSelectHistory={(term) => {

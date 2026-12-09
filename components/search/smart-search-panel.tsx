@@ -172,9 +172,6 @@ export interface SmartSearchPanelProps {
   query: string
   anchorRef: RefObject<HTMLElement | null>
   suggestions: ReadonlyArray<SmartSearchSuggestion>
-  /** Shown when focused with an empty query (below recent searches, if any). */
-  featuredSuggestions?: ReadonlyArray<SmartSearchSuggestion>
-  featuredHeading?: string
   totalMatchCount: number
   history: ReadonlyArray<string>
   onSelectHistory: (term: string) => void
@@ -221,8 +218,6 @@ export function SmartSearchPanel({
   query,
   anchorRef,
   suggestions,
-  featuredSuggestions = [],
-  featuredHeading = 'Quick explore',
   totalMatchCount,
   history,
   onSelectHistory,
@@ -247,7 +242,10 @@ export function SmartSearchPanel({
 
   const trimmedQuery = query.trim()
   const hasQuery = trimmedQuery.length > 0
-  const displayedSuggestions = (hasQuery ? suggestions : featuredSuggestions).slice(0, 6)
+  // History-first UX: only show Space/record matches once the user starts typing.
+  // Before typing, clicking the search bar shows only the vertical Recent searches list
+  // (or stays cleanly closed if there is no search history yet).
+  const displayedSuggestions = hasQuery ? suggestions.slice(0, 6) : []
 
   const rawIndex = activeIndex ?? internalIndex
   const hasActivePreview =
@@ -421,7 +419,7 @@ export function SmartSearchPanel({
 
   const showHistoryBar = !hasQuery && history.length > 0
   const showEmptyNoMatches = hasQuery && displayedSuggestions.length === 0
-  const showList = displayedSuggestions.length > 0
+  const showList = hasQuery && displayedSuggestions.length > 0
 
   if (!showHistoryBar && !showEmptyNoMatches && !showList) {
     return null
@@ -431,7 +429,7 @@ export function SmartSearchPanel({
     ? totalMatchCount === 0
       ? `No matches for "${trimmedQuery}"`
       : `${totalMatchCount} ${totalMatchCount === 1 ? 'match' : 'matches'} for "${trimmedQuery}"`
-    : featuredHeading
+    : 'Recent searches'
 
   const popoutOpensLeft = geo.popoutSide === 'left'
 
@@ -653,59 +651,61 @@ export function SmartSearchPanel({
         className="flex flex-col overflow-hidden rounded-[16px] border border-[#173c2d]/18 bg-[#ffffff] text-[#173c2d] shadow-[0_20px_46px_-14px_rgba(16,43,32,0.26)]"
       >
         {/* Top Deep Pine Telemetry Strip */}
-        <div className="flex shrink-0 items-center justify-between gap-2 bg-[#102b20] px-3.5 py-2.5 text-[11px] font-semibold tracking-[0.08em] text-[#f8f9f3] uppercase">
-          <span className="inline-flex min-w-0 items-center gap-2">
-            <Sparkles className="size-3.5 shrink-0 text-[#e7cb83]" aria-hidden="true" />
+        <div className="flex shrink-0 items-center justify-between gap-2 bg-[#102b20] px-3.5 py-2 text-[11px] font-semibold tracking-[0.08em] text-[#f8f9f3] uppercase">
+          <span className="inline-flex min-w-0 items-center gap-2 py-0.5">
+            {showHistoryBar ? (
+              <History className="size-3.5 shrink-0 text-[#e7cb83]" aria-hidden="true" />
+            ) : (
+              <Sparkles className="size-3.5 shrink-0 text-[#e7cb83]" aria-hidden="true" />
+            )}
             <span className="truncate">{headerLabel}</span>
           </span>
+          {showHistoryBar ? (
+            <button
+              type="button"
+              onClick={onClearHistory}
+              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[8px] bg-white/10 px-2.5 text-[11px] font-semibold tracking-normal text-[#f8d7da] normal-case transition-colors hover:bg-white/18 hover:text-white"
+            >
+              <Trash2 className="size-3" aria-hidden="true" />
+              <span>Clear all</span>
+            </button>
+          ) : null}
         </div>
 
         {/* Scrollable Stage 1 Body */}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {showHistoryBar ? (
-            <div
+            <ul
+              role="listbox"
+              aria-label="Recent searches"
               data-testid={`${testId}-history`}
-              className="border-b border-[#173c2d]/10 bg-[#f8f9f3] px-3.5 py-3"
+              className="wq-smart-list divide-y divide-[#173c2d]/8"
             >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold tracking-[0.08em] text-[#3c4d41] uppercase">
-                  <History className="size-3.5 text-[#215c3f]" aria-hidden="true" />
-                  <span>Recent searches</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={onClearHistory}
-                  className="inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-[11px] font-semibold text-[#7a1a12] transition-colors hover:bg-[#fdf3f2]"
-                >
-                  <Trash2 className="size-3" aria-hidden="true" />
-                  <span>Clear all</span>
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {history.slice(0, 6).map((term) => (
-                  <span
-                    key={term}
-                    className="inline-flex items-center rounded-full border border-[#173c2d]/16 bg-[#ffffff] text-[12px] font-medium text-[#173c2d]"
-                  >
+              {history.slice(0, 6).map((term) => (
+                <li key={term} role="option" aria-selected={false}>
+                  <div className="flex items-stretch">
                     <button
                       type="button"
                       onClick={() => onSelectHistory(term)}
-                      className="py-1 pr-1.5 pl-3 transition-colors hover:text-[#215c3f]"
+                      className="flex min-h-12 min-w-0 flex-1 items-center gap-3 border-l-[3px] border-l-transparent bg-[#ffffff] px-3.5 py-2 text-left text-[13.5px] font-medium text-[#173c2d] transition-colors hover:border-l-[#215c3f] hover:bg-[#f3f6ee] hover:font-semibold hover:text-[#102b20]"
                     >
-                      {term}
+                      <span className="inline-grid size-7 shrink-0 place-items-center rounded-[8px] bg-[#f3f6ee] text-[#215c3f]">
+                        <History className="size-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="truncate">{term}</span>
                     </button>
                     <button
                       type="button"
                       aria-label={`Remove "${term}" from recent searches`}
                       onClick={() => onRemoveHistory(term)}
-                      className="inline-flex size-6 items-center justify-center rounded-full text-[#4a5c4f] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d]"
+                      className="inline-grid min-h-12 min-w-12 shrink-0 place-items-center text-[#4a5c4f] transition-colors hover:bg-[#eff4e8] hover:text-[#102b20]"
                     >
-                      <X className="size-3" aria-hidden="true" />
+                      <X className="size-4" aria-hidden="true" />
                     </button>
-                  </span>
-                ))}
-              </div>
-            </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : null}
 
           {showEmptyNoMatches ? (

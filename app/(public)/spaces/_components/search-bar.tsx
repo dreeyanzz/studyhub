@@ -100,24 +100,7 @@ export function SearchBar({
     [spaces, inputValue, onSelectSpace, onSearchChange],
   )
 
-  const featuredSpaces = useMemo(
-    () =>
-      buildSeekerSpaceSuggestions(spaces, '', {
-        limit: 5,
-        onSelectSpace: (space) => {
-          setInputValue(space.name)
-          setHistory(saveSearchHistoryTerm(SEEKER_HISTORY_KEY, space.name))
-          if (onSelectSpace) {
-            onSelectSpace(space)
-          } else {
-            onSearchChange(space.name)
-          }
-        },
-      }).items,
-    [spaces, onSelectSpace, onSearchChange],
-  )
-
-  const activeList = inputValue.trim() ? smartResults.items : featuredSpaces
+  const activeList = inputValue.trim() ? smartResults.items : []
 
   const hasUserLocation = lat !== undefined && lng !== undefined
   const matchedCampus = inputValue.trim()
@@ -316,12 +299,13 @@ export function SearchBar({
       </div>
 
       <SmartSearchPanel
-        open={dropdownOpen && spaces.length > 0}
+        open={
+          dropdownOpen &&
+          (inputValue.trim().length > 0 ? spaces.length > 0 : history.length > 0)
+        }
         query={inputValue}
         anchorRef={comboRef}
         suggestions={smartResults.items}
-        featuredSuggestions={featuredSpaces}
-        featuredHeading="Verified Spaces"
         totalMatchCount={smartResults.totalMatches}
         history={history}
         onSelectHistory={(term) => {
