@@ -77,7 +77,7 @@ const sampleHostSpaces: HostSmartSpaceItem[] = [
   },
 ]
 
-describe('components/search/space-suggestions (STORY-17)', () => {
+describe('lib/search/space-suggestions (STORY-17)', () => {
   it('ranks incremental Seeker queries ("hu" -> "hub") with Level 2 details and Level 3 nested tags', () => {
     const result = buildSeekerSpaceSuggestions(sampleSeekerSpaces, 'hub', {
       now: new Date('2026-11-28T04:00:00Z'), // 12:00 Manila

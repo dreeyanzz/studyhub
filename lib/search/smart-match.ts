@@ -50,15 +50,33 @@ export function formatSearchableDates(
   return parts.join(' ')
 }
 
+export interface SmartMatchOptions {
+  /**
+   * Let a multi-word query match on its first word alone when that word (4+ letters)
+   * is in the title, e.g. "Espacio-Presso" finds "Espacio". Only the Administrator
+   * queues use it (#470, #471, #472): elsewhere it would show "Kapihan 24h" for a
+   * Kapihan that is not open 24 hours.
+   */
+  brandPrefix?: boolean
+  /**
+   * Accept the query's letters in order inside a short title ("kph" -> "Kapihan").
+   * Loose enough to match "ana" to "Arena", so it is for suggestions only, never for
+   * filtering a list.
+   */
+  fuzzy?: boolean
+}
+
 /**
  * Computes a positive relevance score when `query` matches `fields`, or `0` when it
  * does not match. Higher scores indicate closer title/prefix similarity so incremental
  * typing ("h" -> "hu" -> "hub") surfaces exact hubs first while still catching
- * multi-word, hyphen-agnostic, amenity, and area queries.
+ * multi-word, hyphen-agnostic, amenity, and area queries. Every word of a multi-word
+ * query must match unless `options.brandPrefix` is set.
  */
 export function scoreSmartMatch(
   query: string,
   fields: ReadonlyArray<string | null | undefined>,
+  options: SmartMatchOptions = {},
 ): number {
   const rawQuery = query.trim().toLowerCase()
   if (!rawQuery) return 1
@@ -133,13 +151,17 @@ export function scoreSmartMatch(
 
     // Compound brand-prefix fallback (e.g. "Espacio-Presso" matches "Espacio")
     const firstToken = tokens[0] ?? ''
-    if (firstToken.length >= 4 && primaryNorm.includes(firstToken)) {
+    if (
+      options.brandPrefix &&
+      firstToken.length >= 4 &&
+      primaryNorm.includes(firstToken)
+    ) {
       return 30
     }
   }
 
   // Tier 6: Single-token fuzzy prefix/subsequence tolerance for 3+ char queries
-  if (compactQuery.length >= 3) {
+  if (options.fuzzy && compactQuery.length >= 3) {
     let qi = 0
     for (let i = 0; i < primaryCompact.length && qi < compactQuery.length; i++) {
       if (primaryCompact[i] === compactQuery[qi]) qi++
@@ -158,8 +180,9 @@ export function scoreSmartMatch(
 export function matchesSmartQuery(
   query: string,
   fields: ReadonlyArray<string | null | undefined>,
+  options: SmartMatchOptions = {},
 ): boolean {
-  return scoreSmartMatch(query, fields) > 0
+  return scoreSmartMatch(query, fields, options) > 0
 }
 
 export interface HighlightSegment {

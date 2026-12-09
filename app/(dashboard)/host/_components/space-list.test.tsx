@@ -265,6 +265,18 @@ describe('Verification reasons and Resubmit on /host (STORY-20 TSK-20.2, D-084)'
     expect(filterSpacesByQuery(spaces, 'mango ave').map((s) => s.id)).toEqual(['id-2'])
     expect(filterSpacesByQuery(spaces, 'fiber').map((s) => s.id)).toEqual(['id-1'])
     expect(filterSpacesByQuery(spaces, 'nonexistent')).toEqual([])
+    // STORY-17: every word must match, and status words find Spaces too.
+    expect(filterSpacesByQuery(spaces, 'kapihan zzzz')).toEqual([])
+    expect(filterSpacesByQuery(spaces, 'kph')).toEqual([])
+    expect(
+      filterSpacesByQuery(
+        [
+          ...spaces.map((s) => ({ ...s, status: 'verified' as const })),
+          space({ id: 'id-3', name: 'Sulok Desk', status: 'pending' }),
+        ],
+        'pending',
+      ).map((s) => s.id),
+    ).toEqual(['id-3'])
   })
 
   it('renders an accessible search input in SpaceList when Spaces exist', () => {

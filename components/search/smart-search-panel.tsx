@@ -23,46 +23,17 @@ import {
 } from 'lucide-react'
 
 import { getHighlightSegments } from '@/lib/search/smart-match'
+import type { SmartSearchDetail, SmartSearchSuggestion } from '@/lib/search/types'
 import { cn } from '@/lib/utils'
 
 import './smart-search.css'
 
-export interface SmartSearchDetail {
-  label: string
-  value: string
-  tone?: 'default' | 'emerald' | 'brass' | 'muted'
-}
-
-export interface SmartSearchNestedItem {
-  id: string
-  label: string
-  value: string
-  href?: string
-}
-
-export interface SmartSearchAction {
-  label: string
-  href?: string
-  onClick?: () => void
-}
-
-export interface SmartSearchSuggestion {
-  id: string
-  title: string
-  subtitle: string
-  category?: string
-  badge?: string
-  badgeTone?: 'emerald' | 'brass' | 'neutral' | 'danger'
-  meta?: string
-  details: ReadonlyArray<SmartSearchDetail>
-  nestedTitle?: string
-  nestedItems?: ReadonlyArray<SmartSearchNestedItem>
-  nestedTags?: ReadonlyArray<string>
-  primaryAction?: SmartSearchAction
-  quickLinks?: ReadonlyArray<{ label: string; href: string }>
-  href?: string
-  onSelect?: () => void
-}
+export type {
+  SmartSearchAction,
+  SmartSearchDetail,
+  SmartSearchNestedItem,
+  SmartSearchSuggestion,
+} from '@/lib/search/types'
 
 const MAX_HISTORY = 10
 const POPOUT_WIDTH = 360

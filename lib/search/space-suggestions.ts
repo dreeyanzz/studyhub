@@ -7,14 +7,17 @@ import {
 } from '@/lib/data/spaces'
 import { CEBU_CAMPUSES } from '@/lib/geo/campuses'
 import { haversineDistance } from '@/lib/geo/haversine'
-import { formatSearchableDates, scoreSmartMatch } from '@/lib/search/smart-match'
 import { formatDateTime, formatOpeningHours } from '@/lib/space/format'
 import type { Database } from '@/lib/supabase/database.types'
 
-import type { SmartSearchSuggestion } from './smart-search-panel'
+import { formatSearchableDates, scoreSmartMatch } from './smart-match'
+import type { SmartSearchSuggestion } from './types'
 
 type SpaceStatus = Database['public']['Enums']['space_status']
 type PriceTier = Database['public']['Enums']['price_tier']
+
+/** Suggestions may be loose; the lists they sit over filter strictly (STORY-17). */
+const SUGGESTION_MATCH = { fuzzy: true } as const
 
 function formatPriceTierLabel(tier: PriceTier): string {
   switch (tier) {
@@ -71,7 +74,6 @@ export function getSeekerSpaceSearchFields(
     space.address,
     space.description ?? '',
     formatPriceTierLabel(space.price_tier),
-    space.price_tier.replace('_', ' '),
     hoursText,
     is24h ? '24h 24/7 open 24 hours' : '',
     isOpen ? 'open now' : 'closed',
@@ -120,6 +122,7 @@ export function buildSeekerSpaceSuggestions(
     const score = scoreSmartMatch(
       trimmed,
       getSeekerSpaceSearchFields(space, nowManilaMinutes),
+      SUGGESTION_MATCH,
     )
     if (score > 0) {
       rankedSpaces.push({ space, score: score + (isOpen ? 4 : 0) })
@@ -134,7 +137,11 @@ export function buildSeekerSpaceSuggestions(
 
   if (trimmed.length >= 2) {
     for (const campus of CEBU_CAMPUSES) {
-      const score = scoreSmartMatch(trimmed, [campus.name, ...campus.aliases])
+      const score = scoreSmartMatch(
+        trimmed,
+        [campus.name, ...campus.aliases],
+        SUGGESTION_MATCH,
+      )
       if (score > 0) {
         const nearbySpaces = spaces
           .filter((s) => s.latitude !== null && s.longitude !== null)
@@ -272,10 +279,7 @@ export function buildSeekerSpaceSuggestions(
             tone: hasUnitCounts && (space.available_units ?? 0) > 0 ? 'emerald' : 'muted',
           },
           { label: 'Price tier', value: formatPriceTierLabel(space.price_tier) },
-          {
-            label: 'Hours',
-            value: hoursLabel === 'Open 24 hours' ? 'Open 24 hours' : hoursLabel,
-          },
+          { label: 'Hours', value: hoursLabel },
           {
             label: 'Community rating',
             value: ratingText,
@@ -402,7 +406,11 @@ export function buildHostSpaceSuggestions(
       ranked.push({ space, score: statusBoost })
       continue
     }
-    const score = scoreSmartMatch(trimmed, getHostSpaceSearchFields(space))
+    const score = scoreSmartMatch(
+      trimmed,
+      getHostSpaceSearchFields(space),
+      SUGGESTION_MATCH,
+    )
     if (score > 0) {
       ranked.push({ space, score })
     }

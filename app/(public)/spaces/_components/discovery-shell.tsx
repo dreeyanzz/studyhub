@@ -15,7 +15,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { getSeekerSpaceSearchFields } from '@/components/search/space-suggestions'
+import { getSeekerSpaceSearchFields } from '@/lib/search/space-suggestions'
 import { createClient } from '@/lib/supabase/client'
 import { matchesSmartQuery } from '@/lib/search/smart-match'
 import { FilterDrawer } from './filter-drawer'

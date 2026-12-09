@@ -95,14 +95,14 @@ page, STORY-08's tags page, STORY-10's check-in desk, and #504's rate packages p
 `components/ui/`
 (STORY-02's six primitives, STORY-12's `alert-dialog`, and STORY-13's `dialog`), `components/brand/` (STORY-17's Worq mark), `components/discovery/`
 (STORY-08's Space card and price tier badge), `components/packages/` (#504's rate card and stay tracker), `components/reservation/` (STORY-10's
-booking QR code), `components/review/` (STORY-13's shared review form and rating summary), `components/search/` (STORY-17's shared 3-stage smart search panel and Space suggestion builders), `components/seat-map/` (STORY-07's shared
+booking QR code), `components/review/` (STORY-13's shared review form and rating summary), `components/search/` (STORY-17's shared 3-stage smart search panel), `components/seat-map/` (STORY-07's shared
 renderer), `components/space/` (STORY-11's freshness badge), `proxy.ts` (STORY-03), `lib/utils.ts`, `lib/auth/`
 (STORY-03's role guard), `lib/check-in/` (STORY-10's booking token normalization and
 wait-window countdown), `lib/data/` (STORY-07's seat map, STORY-08's discovery search,
 STORY-09's reservation queries, STORY-13's review queries, STORY-14's admin moderation and payment queries, STORY-16's reservation history and STORY-17's Host Dashboard reads), `lib/geo/` (STORY-08's Haversine distance and
 campus dictionary), `lib/host-dashboard/` (STORY-17's Host Dashboard to-do list and recent reviews), `lib/occupancy/` (STORY-12's override rules), `lib/packages/` (#504's overtime and Open-time totals), `lib/payments/`
 (STORY-09's Stripe checkout, webhook and hold refusals, STORY-14's Stripe refund, and STORY-20's take-down cleanup), `lib/reservations/` (STORY-09's
-fee, time and countdown formatters, and STORY-16's Manila date formatter), `lib/search/` (STORY-17's incremental smart search matcher and highlight segments), `lib/seat-map/`
+fee, time and countdown formatters, and STORY-16's Manila date formatter), `lib/search/` (STORY-17's incremental smart search matcher, highlight segments and Space suggestion builders), `lib/seat-map/`
 (STORY-07's grid rules), `lib/space/` (STORY-15's shared Space formatters, and
 STORY-11's opening status, freshness and availability),
 `lib/supabase/` (`client.ts`, `server.ts`, `public.ts`, `proxy.ts`, STORY-09's `admin.ts` for `app/api`

@@ -18,7 +18,7 @@ import {
   removeSearchHistoryTerm,
   saveSearchHistoryTerm,
 } from '@/components/search/smart-search-panel'
-import { buildSeekerSpaceSuggestions } from '@/components/search/space-suggestions'
+import { buildSeekerSpaceSuggestions } from '@/lib/search/space-suggestions'
 import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 import { resolveCampusCoordinates } from '@/lib/geo/campuses'
 import { cn } from '@/lib/utils'

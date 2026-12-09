@@ -61,4 +61,29 @@ describe('lib/search/smart-match (STORY-17)', () => {
       { text: 'Kapihan Study Hub', match: false },
     ])
   })
+
+  it('needs every word of a multi-word query unless brandPrefix is set', () => {
+    const fields = [
+      'Kapihan Study Hall',
+      '12 Invented Street, Lahug',
+      'Open 7:00 AM - 10:00 PM',
+    ]
+
+    expect(scoreSmartMatch('kapihan zzzz', fields)).toBe(0)
+    expect(scoreSmartMatch('kapihan 24h', fields)).toBe(0)
+    expect(scoreSmartMatch('kapihan lahug', fields)).toBeGreaterThan(0)
+    // The Administrator queues keep the compound brand-prefix match (#470).
+    expect(matchesSmartQuery('Espacio-Presso', ['Espacio', 'Cebu City'])).toBe(false)
+    expect(
+      matchesSmartQuery('Espacio-Presso', ['Espacio', 'Cebu City'], {
+        brandPrefix: true,
+      }),
+    ).toBe(true)
+  })
+
+  it('matches letters in order only when fuzzy is set', () => {
+    expect(scoreSmartMatch('kph', ['Kapihan'])).toBe(0)
+    expect(scoreSmartMatch('kph', ['Kapihan'], { fuzzy: true })).toBeGreaterThan(0)
+    expect(matchesSmartQuery('ana', ['Arena Hub', 'Lahug'])).toBe(false)
+  })
 })

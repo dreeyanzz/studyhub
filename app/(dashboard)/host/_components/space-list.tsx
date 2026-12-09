@@ -31,7 +31,7 @@ import {
 import {
   buildHostSpaceSuggestions,
   getHostSpaceSearchFields,
-} from '@/components/search/space-suggestions'
+} from '@/lib/search/space-suggestions'
 import { SpaceAvatar } from '@/components/space/space-avatar'
 import type { HostSpaceMetrics } from '@/lib/data/host-analytics'
 import { scoreSmartMatch } from '@/lib/search/smart-match'

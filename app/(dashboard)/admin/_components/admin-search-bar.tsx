@@ -48,7 +48,7 @@ export function matchesSearchQuery(
   query: string,
   fields: ReadonlyArray<string | null | undefined>,
 ): boolean {
-  return matchesSmartQuery(query, fields)
+  return matchesSmartQuery(query, fields, { brandPrefix: true })
 }
 
 export interface AdminSearchTab {
