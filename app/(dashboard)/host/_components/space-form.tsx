@@ -367,14 +367,14 @@ export function SpaceForm(props: SpaceFormProps) {
                             )
                             setSuggestedPin(null)
                           }}
-                          className="rounded-md bg-[#215c3f] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#173c2d]"
+                          className="inline-flex min-h-12 items-center rounded-md bg-[#215c3f] px-3.5 text-xs font-semibold text-white hover:bg-[#173c2d]"
                         >
                           Move pin here
                         </button>
                         <button
                           type="button"
                           onClick={() => setSuggestedPin(null)}
-                          className="text-xs font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
+                          className="inline-flex min-h-12 items-center px-2 text-xs font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
                         >
                           Dismiss
                         </button>
@@ -402,14 +402,14 @@ export function SpaceForm(props: SpaceFormProps) {
                               'Address updated from pin — add floor/unit if needed.',
                             )
                           }}
-                          className="rounded-md bg-[#215c3f] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#173c2d]"
+                          className="inline-flex min-h-12 items-center rounded-md bg-[#215c3f] px-3.5 text-xs font-semibold text-white hover:bg-[#173c2d]"
                         >
                           Use this address
                         </button>
                         <button
                           type="button"
                           onClick={() => setSuggestedAddress(null)}
-                          className="text-xs font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
+                          className="inline-flex min-h-12 items-center px-2 text-xs font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
                         >
                           Dismiss
                         </button>

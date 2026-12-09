@@ -1674,14 +1674,14 @@ export function CreateSpaceWizardDialog({
                                             )
                                             setSuggestedPin(null)
                                           }}
-                                          className="rounded-md bg-[#215c3f] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#173c2d]"
+                                          className="inline-flex min-h-12 items-center rounded-md bg-[#215c3f] px-3.5 text-[11px] font-semibold text-white hover:bg-[#173c2d]"
                                         >
                                           Move pin here
                                         </button>
                                         <button
                                           type="button"
                                           onClick={() => setSuggestedPin(null)}
-                                          className="text-[11px] font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
+                                          className="inline-flex min-h-12 items-center px-2 text-[11px] font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
                                         >
                                           Dismiss
                                         </button>
@@ -1708,14 +1708,14 @@ export function CreateSpaceWizardDialog({
                                               'Address updated from pin — add floor/unit if needed.',
                                             )
                                           }}
-                                          className="rounded-md bg-[#215c3f] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#173c2d]"
+                                          className="inline-flex min-h-12 items-center rounded-md bg-[#215c3f] px-3.5 text-[11px] font-semibold text-white hover:bg-[#173c2d]"
                                         >
                                           Use this address
                                         </button>
                                         <button
                                           type="button"
                                           onClick={() => setSuggestedAddress(null)}
-                                          className="text-[11px] font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
+                                          className="inline-flex min-h-12 items-center px-2 text-[11px] font-medium text-[#3c4d41] underline hover:text-[#173c2d]"
                                         >
                                           Dismiss
                                         </button>
@@ -1790,7 +1790,7 @@ export function CreateSpaceWizardDialog({
                                             `Jumped to ${district.label} — click or drag pin to fine-tune.`,
                                           )
                                         }}
-                                        className="min-h-8 rounded-full border border-[#173c2d]/16 bg-[#f8f9f3] px-2.5 py-1 text-[11px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8]"
+                                        className="min-h-12 rounded-full border border-[#173c2d]/16 bg-[#f8f9f3] px-3.5 py-1 text-[11px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#eff4e8]"
                                       >
                                         {district.label.split(',')[0]}
                                       </button>
