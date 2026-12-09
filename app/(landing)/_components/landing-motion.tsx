@@ -40,11 +40,12 @@ export function HeroParallaxPhoto() {
   const scale = useTransform(scrollY, [0, 720], [1.02, 1.09])
 
   return (
-    <motion.div
-      className="wq-lp-hero__photo"
-      aria-hidden="true"
-      style={shouldReduceMotion ? undefined : { y, scale }}
-    />
+    <div className="wq-lp-hero__backdrop" aria-hidden="true">
+      <motion.div
+        className="wq-lp-hero__photo"
+        style={shouldReduceMotion ? undefined : { y, scale }}
+      />
+    </div>
   )
 }
 
@@ -115,8 +116,8 @@ export function ScrollReveal({
     <MotionConfig reducedMotion="user">
       <motion.div
         className={className}
-        initial={shouldReduceMotion ? false : { opacity: 0.35, y }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={shouldReduceMotion ? false : { y }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, amount: 0.01, margin: '0px 0px 180px 0px' }}
         transition={{
           duration: 0.48,
@@ -149,11 +150,10 @@ export function ScrollShowcaseFrame({
   })
   const y = useTransform(scrollYProgress, [0, 1], [16, 0])
   const scale = useTransform(scrollYProgress, [0, 1], [0.985, 1])
-  const opacity = useTransform(scrollYProgress, [0, 0.35], [0.82, 1])
 
   return (
     <div ref={ref} className={className}>
-      <motion.div style={shouldReduceMotion ? undefined : { y, scale, opacity }}>
+      <motion.div style={shouldReduceMotion ? undefined : { y, scale }}>
         {children}
       </motion.div>
     </div>

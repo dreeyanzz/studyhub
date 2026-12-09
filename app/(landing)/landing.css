@@ -916,8 +916,15 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
 
 .wq-lp-hero {
   position: relative;
-  overflow: hidden;
   isolation: isolate;
+}
+
+.wq-lp-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .wq-lp-hero > .wrap {
@@ -929,7 +936,6 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
 .wq-lp-hero__photo {
   position: absolute;
   inset: 0;
-  z-index: 0;
   pointer-events: none;
   background-image: url('/images/public-landing/library.webp');
   background-size: cover;

@@ -1613,7 +1613,7 @@ export function CreateSpaceWizardDialog({
                                     maxLength={200}
                                     placeholder="e.g. 2F Skyrise 2, Cebu IT Park, Lahug"
                                     className={cn(
-                                      'min-h-12 flex-1 rounded-[12px] border-[#173c2d]/20 bg-white',
+                                      'min-h-12 w-full rounded-[12px] border-[#173c2d]/20 bg-white sm:flex-1',
                                       missingJumpTarget?.fieldId === 'wizard-address' &&
                                         'border-[#ad2929] ring-2 ring-[#ad2929]/30',
                                     )}

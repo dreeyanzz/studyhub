@@ -319,7 +319,7 @@ export function SpaceForm(props: SpaceFormProps) {
                       autoComplete="street-address"
                       required
                       maxLength={200}
-                      className="wq-st-input flex-1 shadow-none"
+                      className="wq-st-input min-h-12 w-full shadow-none sm:flex-1"
                     />
                     <button
                       type="button"
