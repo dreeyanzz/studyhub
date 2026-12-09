@@ -12,8 +12,10 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import {
   ArrowRight,
+  ChevronLeft,
   ChevronRight,
   History,
+  Info,
   SearchX,
   Sparkles,
   Trash2,
@@ -63,6 +65,9 @@ export interface SmartSearchSuggestion {
 }
 
 const MAX_HISTORY = 10
+const POPOUT_WIDTH = 360
+const POPOUT_GAP = 10
+const CLOSE_GRACE_MS = 260
 
 export function readSearchHistory(storageKey: string): string[] {
   if (typeof window === 'undefined') return []
@@ -178,6 +183,10 @@ export interface SmartSearchPanelProps {
   onClose: () => void
   onClearQuery?: () => void
   onSaveQuery?: (term: string) => void
+  /**
+   * Active previewed item index (`-1` means no Quick Preview pop-out is shown yet;
+   * hovering a row or pressing ArrowDown/ArrowUp activates the pop-out cleanly).
+   */
   activeIndex?: number
   onActiveIndexChange?: (index: number) => void
   align?: 'left' | 'right'
@@ -185,18 +194,27 @@ export interface SmartSearchPanelProps {
   testId?: string
 }
 
-interface FloatingRect {
-  top: number
-  left: number
-  width: number
-  maxHeight: number
+interface PanelGeometry {
+  listTop: number
+  listLeft: number
+  listWidth: number
+  listMaxHeight: number
+  popoutSide: 'right' | 'left' | 'inline'
+  popoutLeft: number
+  popoutTop: number
+  popoutWidth: number
+  popoutMaxHeight: number
 }
 
 /**
- * Portal-anchored 3-Level Smart Search Panel (STORY-17):
- * - Level 1: Ranked matching items with brass highlight & availability/status pills.
- * - Level 2: Hover / arrow-key Quick Preview with structured key-value cards + primary CTA.
- * - Level 3: Hover / tap nested card inside Level 2 expanding deeper context, tags, and shortcuts.
+ * Portal-anchored Progressive 3-Stage Hover Pop-Out Smart Search Panel (STORY-17):
+ * - Stage 1 (Default on focus/typing): Clean, compact single-column list matching the
+ *   search bar width so the map and dashboard remain unobstructed.
+ * - Stage 2 (Appears ONLY on hover or ↑↓ arrow key): Floating Quick Preview pop-out
+ *   card smoothly positioned beside the list (right on Seeker/Discovery, left on Host),
+ *   with a hover bridge & 180ms grace timer so diagonal pointer movement never closes it.
+ * - Stage 3 (Hover/tap inside Quick Preview): Expands deeper context, curated amenity
+ *   tags, full address/hours, and 1-click workspace shortcuts.
  */
 export function SmartSearchPanel({
   open,
@@ -219,9 +237,12 @@ export function SmartSearchPanel({
   emptyHint = 'Try a Space name, district, campus, or amenity like Wi-Fi.',
   testId = 'smart-search',
 }: SmartSearchPanelProps) {
-  const panelRef = useRef<HTMLDivElement>(null)
-  const [rect, setRect] = useState<FloatingRect | null>(null)
-  const [internalIndex, setInternalIndex] = useState(0)
+  const listPanelRef = useRef<HTMLDivElement>(null)
+  const popoutPanelRef = useRef<HTMLDivElement>(null)
+  const closeTimerRef = useRef<number | null>(null)
+
+  const [geo, setGeo] = useState<PanelGeometry | null>(null)
+  const [internalIndex, setInternalIndex] = useState(-1)
   const [nestedExpandedId, setNestedExpandedId] = useState<string | null>(null)
 
   const trimmedQuery = query.trim()
@@ -229,14 +250,24 @@ export function SmartSearchPanel({
   const displayedSuggestions = (hasQuery ? suggestions : featuredSuggestions).slice(0, 6)
 
   const rawIndex = activeIndex ?? internalIndex
-  const safeIndex =
+  const hasActivePreview =
+    rawIndex >= 0 &&
+    rawIndex < displayedSuggestions.length &&
     displayedSuggestions.length > 0
-      ? Math.max(0, Math.min(rawIndex, displayedSuggestions.length - 1))
-      : 0
-  const activeSuggestion = displayedSuggestions[safeIndex] ?? null
+  const activeSuggestion = hasActivePreview
+    ? (displayedSuggestions[rawIndex] ?? null)
+    : null
 
-  const setSelectedIndex = useCallback(
+  const cancelCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+  }, [])
+
+  const setPreviewIndex = useCallback(
     (next: number) => {
+      cancelCloseTimer()
       if (onActiveIndexChange) {
         onActiveIndexChange(next)
       } else {
@@ -244,33 +275,95 @@ export function SmartSearchPanel({
       }
       setNestedExpandedId(null)
     },
-    [onActiveIndexChange],
+    [cancelCloseTimer, onActiveIndexChange],
   )
 
-  const measureAnchor = useCallback(() => {
+  const schedulePreviewDismiss = useCallback(() => {
+    cancelCloseTimer()
+    closeTimerRef.current = window.setTimeout(() => {
+      if (onActiveIndexChange) {
+        onActiveIndexChange(-1)
+      } else {
+        setInternalIndex(-1)
+      }
+      setNestedExpandedId(null)
+    }, CLOSE_GRACE_MS)
+  }, [cancelCloseTimer, onActiveIndexChange])
+
+  useEffect(() => {
+    return () => cancelCloseTimer()
+  }, [cancelCloseTimer])
+
+  const measureGeometry = useCallback(() => {
     const anchor = anchorRef.current
     if (!anchor || typeof window === 'undefined') return
     const box = anchor.getBoundingClientRect()
-    const viewportW = window.innerWidth
-    const viewportH = window.innerHeight
+    const vpW = window.innerWidth
+    const vpH = window.innerHeight
     const margin = 12
-    const preferredWidth =
-      viewportW >= 768 ? Math.max(box.width, 700) : viewportW - margin * 2
-    const width = Math.min(preferredWidth, viewportW - margin * 2)
+    const isDesktop = vpW >= 768
 
-    let left = align === 'right' ? box.right - width : box.left
-    left = Math.max(margin, Math.min(left, viewportW - width - margin))
+    // Stage 1: Compact, sleek single-column width matching the search bar cleanly
+    const targetListW = isDesktop
+      ? Math.min(Math.max(box.width, 380), 540)
+      : vpW - margin * 2
+    const listWidth = Math.min(targetListW, vpW - margin * 2)
 
-    const top = Math.max(margin, box.bottom + 8)
-    const maxHeight = Math.max(260, viewportH - top - 16)
+    let listLeft = align === 'right' ? box.right - listWidth : box.left
+    listLeft = Math.max(margin, Math.min(listLeft, vpW - listWidth - margin))
 
-    setRect({ top, left, width, maxHeight })
+    const listTop = Math.max(margin, box.bottom + 8)
+    const listMaxHeight = Math.max(240, vpH - listTop - 16)
+
+    // Stage 2: Floating Quick Preview pop-out positioned smartly beside Stage 1
+    let popoutSide: PanelGeometry['popoutSide'] = 'inline'
+    let popoutLeft = listLeft
+    const popoutWidth = Math.min(POPOUT_WIDTH, vpW - margin * 2)
+
+    if (isDesktop) {
+      const spaceRight = vpW - (listLeft + listWidth) - margin
+      const spaceLeft = listLeft - margin
+      const preferLeft = align === 'right'
+
+      if (preferLeft) {
+        if (spaceLeft >= popoutWidth + POPOUT_GAP) {
+          popoutSide = 'left'
+          popoutLeft = listLeft - POPOUT_GAP - popoutWidth
+        } else if (spaceRight >= popoutWidth + POPOUT_GAP) {
+          popoutSide = 'right'
+          popoutLeft = listLeft + listWidth + POPOUT_GAP
+        }
+      } else {
+        if (spaceRight >= popoutWidth + POPOUT_GAP) {
+          popoutSide = 'right'
+          popoutLeft = listLeft + listWidth + POPOUT_GAP
+        } else if (spaceLeft >= popoutWidth + POPOUT_GAP) {
+          popoutSide = 'left'
+          popoutLeft = listLeft - POPOUT_GAP - popoutWidth
+        }
+      }
+    }
+
+    const popoutTop = listTop
+    const popoutMaxHeight = Math.max(260, vpH - popoutTop - 16)
+
+    setGeo({
+      listTop,
+      listLeft,
+      listWidth,
+      listMaxHeight,
+      popoutSide,
+      popoutLeft,
+      popoutTop,
+      popoutWidth,
+      popoutMaxHeight,
+    })
   }, [align, anchorRef])
 
   useLayoutEffect(() => {
     if (!open) return
-    const frameId = window.requestAnimationFrame(measureAnchor)
-    const handleReposition = () => measureAnchor()
+    const frameId = window.requestAnimationFrame(measureGeometry)
+    const handleReposition = () => measureGeometry()
     window.addEventListener('resize', handleReposition, { passive: true })
     window.addEventListener('scroll', handleReposition, { passive: true, capture: true })
     return () => {
@@ -278,14 +371,18 @@ export function SmartSearchPanel({
       window.removeEventListener('resize', handleReposition)
       window.removeEventListener('scroll', handleReposition, true)
     }
-  }, [open, measureAnchor, query, displayedSuggestions.length])
+  }, [open, measureGeometry, query, displayedSuggestions.length])
 
   // Close on outside click or Escape
   useEffect(() => {
     if (!open) return
     const handlePointerDown = (event: MouseEvent) => {
       const target = event.target as Node
-      if (anchorRef.current?.contains(target) || panelRef.current?.contains(target)) {
+      if (
+        anchorRef.current?.contains(target) ||
+        listPanelRef.current?.contains(target) ||
+        popoutPanelRef.current?.contains(target)
+      ) {
         return
       }
       onClose()
@@ -303,13 +400,13 @@ export function SmartSearchPanel({
     }
   }, [open, anchorRef, onClose])
 
-  if (!open || typeof document === 'undefined' || !rect) return null
+  if (!open || typeof document === 'undefined' || !geo) return null
 
   const showHistoryBar = !hasQuery && history.length > 0
   const showEmptyNoMatches = hasQuery && displayedSuggestions.length === 0
-  const showSplitPreview = displayedSuggestions.length > 0
+  const showList = displayedSuggestions.length > 0
 
-  if (!showHistoryBar && !showEmptyNoMatches && !showSplitPreview) {
+  if (!showHistoryBar && !showEmptyNoMatches && !showList) {
     return null
   }
 
@@ -319,114 +416,321 @@ export function SmartSearchPanel({
       : `${totalMatchCount} ${totalMatchCount === 1 ? 'match' : 'matches'} for "${trimmedQuery}"`
     : featuredHeading
 
-  return createPortal(
-    <div
-      ref={panelRef}
-      data-testid={`${testId}-panel`}
-      style={{
-        position: 'fixed',
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
-        maxHeight: rect.maxHeight,
-        zIndex: 1200,
-      }}
-      className="flex flex-col overflow-hidden rounded-[16px] border border-[#173c2d]/18 bg-[#ffffff] text-[#173c2d] shadow-[0_22px_50px_-14px_rgba(16,43,32,0.28)]"
-    >
-      {/* Top Deep Pine Telemetry Header */}
-      <div className="flex shrink-0 items-center justify-between gap-3 bg-[#102b20] px-4 py-2.5 text-[11px] font-semibold tracking-[0.08em] text-[#f8f9f3] uppercase">
-        <span className="inline-flex min-w-0 items-center gap-2">
-          <Sparkles className="size-3.5 shrink-0 text-[#e7cb83]" aria-hidden="true" />
-          <span className="truncate">{headerLabel}</span>
-        </span>
-        <span className="hidden shrink-0 font-mono text-[10px] tracking-[0.06em] text-[#e7cb83]/90 sm:inline">
-          Hover or ↑↓ to preview
-        </span>
-      </div>
+  const popoutOpensLeft = geo.popoutSide === 'left'
 
-      {/* Scrollable Body */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {/* Recent Search Chips when focused with empty query */}
-        {showHistoryBar ? (
-          <div
-            data-testid={`${testId}-history`}
-            className="border-b border-[#173c2d]/10 bg-[#f8f9f3] px-4 py-3"
-          >
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#3c4d41] uppercase">
-                <History className="size-3.5 text-[#215c3f]" aria-hidden="true" />
-                <span>Recent searches</span>
+  const renderPreviewCardContent = (suggestion: SmartSearchSuggestion) => {
+    const hasNested =
+      (suggestion.nestedItems && suggestion.nestedItems.length > 0) ||
+      (suggestion.nestedTags && suggestion.nestedTags.length > 0) ||
+      (suggestion.quickLinks && suggestion.quickLinks.length > 0)
+    const isNestedOpen = nestedExpandedId === suggestion.id
+
+    return (
+      <div className="flex flex-col justify-between gap-3 bg-[#f8f9f3] p-4">
+        <div className="space-y-3">
+          {/* Stage 2 Header */}
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.12em] text-[#215c3f] uppercase">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-[#e7cb83]" />
+                <span>Quick Preview</span>
+              </p>
+              <p className="mt-0.5 font-heading text-[16px] leading-snug font-semibold wrap-anywhere text-[#173c2d]">
+                {suggestion.title}
+              </p>
+            </div>
+            {suggestion.meta ? (
+              <span className="shrink-0 rounded-full border border-[#173c2d]/15 bg-[#ffffff] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#173c2d]">
+                {suggestion.meta}
               </span>
-              <button
-                type="button"
-                onClick={onClearHistory}
-                className="inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-[11px] font-semibold text-[#7a1a12] transition-colors hover:bg-[#fdf3f2]"
-              >
-                <Trash2 className="size-3" aria-hidden="true" />
-                <span>Clear all</span>
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {history.slice(0, 6).map((term) => (
-                <span
-                  key={term}
-                  className="inline-flex items-center rounded-full border border-[#173c2d]/16 bg-[#ffffff] text-[12px] font-medium text-[#173c2d]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSelectHistory(term)}
-                    className="py-1 pr-1.5 pl-3 transition-colors hover:text-[#215c3f]"
-                  >
-                    {term}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Remove "${term}" from recent searches`}
-                    onClick={() => onRemoveHistory(term)}
-                    className="inline-flex size-6 items-center justify-center rounded-full text-[#4a5c4f] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d]"
-                  >
-                    <X className="size-3" aria-hidden="true" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        {/* Empty No-Match State */}
-        {showEmptyNoMatches ? (
-          <div
-            data-testid={`${testId}-empty`}
-            className="flex flex-col items-center gap-2.5 px-6 py-8 text-center"
-          >
-            <span className="inline-flex size-10 items-center justify-center rounded-full bg-[#f3f5ec] text-[#215c3f]">
-              <SearchX className="size-5" aria-hidden="true" />
-            </span>
-            <p className="font-heading text-[15px] font-semibold text-[#173c2d]">
-              No matching Spaces for &ldquo;{trimmedQuery}&rdquo;
-            </p>
-            <p className="max-w-[42ch] text-[13px] leading-relaxed text-[#3c4d41]">
-              {emptyHint}
-            </p>
-            {onClearQuery ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onClearQuery()
-                  onClose()
-                }}
-                className="mt-1 inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[#173c2d]/20 bg-[#f8f9f3] px-4 text-[13px] font-semibold text-[#173c2d] transition-colors hover:bg-[#eff4e8]"
-              >
-                Clear search
-              </button>
             ) : null}
           </div>
-        ) : null}
 
-        {/* Split 2-Column Smart Preview (Level 1 Left + Level 2 & Level 3 Right) */}
-        {showSplitPreview ? (
-          <div className="wq-smart-split">
-            {/* Level 1: Matching List */}
+          {/* Stage 2 Structured 2x2 Grid */}
+          <dl className="wq-smart-details">
+            {suggestion.details.map((detail) => (
+              <div
+                key={detail.label}
+                className="rounded-[10px] border border-[#173c2d]/10 bg-[#ffffff] px-2.5 py-2 shadow-[0_1px_2px_rgba(16,43,32,0.03)]"
+              >
+                <dt className="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[#4a5c4f] uppercase">
+                  {detail.label}
+                </dt>
+                <dd
+                  className={cn(
+                    'mt-0.5 text-[12px] leading-snug font-semibold wrap-anywhere',
+                    detailValueToneClass(detail.tone),
+                  )}
+                >
+                  {detail.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          {/* Stage 3: Deeper Nested Details on Hover / Tap */}
+          {hasNested ? (
+            <div
+              data-testid={`${testId}-nested-trigger`}
+              onMouseEnter={() => {
+                cancelCloseTimer()
+                setNestedExpandedId(suggestion.id)
+              }}
+              onMouseLeave={() => setNestedExpandedId(null)}
+              className={cn(
+                'rounded-[12px] border transition-colors',
+                isNestedOpen
+                  ? 'border-[#215c3f]/35 bg-[#ffffff] shadow-xs'
+                  : 'border-[#173c2d]/14 bg-[#ffffff]/85 hover:border-[#215c3f]/30',
+              )}
+            >
+              <button
+                type="button"
+                aria-expanded={isNestedOpen}
+                onClick={() =>
+                  setNestedExpandedId((prev) =>
+                    prev === suggestion.id ? null : suggestion.id,
+                  )
+                }
+                className="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] font-semibold text-[#173c2d]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-[#e7cb83] ring-2 ring-[#102b20]/20"
+                  />
+                  <span>{suggestion.nestedTitle ?? 'More details & context'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-[#3c4d41]">
+                  <span className="hidden sm:inline">
+                    {isNestedOpen ? 'Expanded' : 'Hover'}
+                  </span>
+                  <ChevronRight
+                    aria-hidden="true"
+                    className={cn(
+                      'size-3.5 text-[#215c3f] transition-transform',
+                      isNestedOpen && 'rotate-90',
+                    )}
+                  />
+                </span>
+              </button>
+
+              {isNestedOpen ? (
+                <div
+                  data-testid={`${testId}-nested-content`}
+                  className="space-y-2.5 border-t border-[#173c2d]/10 px-3 pt-2.5 pb-3"
+                >
+                  {suggestion.nestedTags && suggestion.nestedTags.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {suggestion.nestedTags.slice(0, 6).map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full border border-[#215c3f]/18 bg-[#eef5ef] px-2 py-0.5 text-[11px] font-medium text-[#173c2d]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {suggestion.nestedItems && suggestion.nestedItems.length > 0 ? (
+                    <ul className="space-y-1.5 text-[12px]">
+                      {suggestion.nestedItems.map((rel) => (
+                        <li
+                          key={rel.id}
+                          className="flex items-baseline justify-between gap-3"
+                        >
+                          <span className="shrink-0 text-[#4a5c4f]">{rel.label}</span>
+                          {rel.href ? (
+                            <Link
+                              href={rel.href}
+                              onClick={() => {
+                                if (trimmedQuery) onSaveQuery?.(trimmedQuery)
+                                onClose()
+                              }}
+                              className="truncate font-semibold text-[#215c3f] underline underline-offset-2 hover:text-[#102b20]"
+                            >
+                              {rel.value}
+                            </Link>
+                          ) : (
+                            <span className="text-right font-medium wrap-anywhere text-[#173c2d]">
+                              {rel.value}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+
+                  {suggestion.quickLinks && suggestion.quickLinks.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5 border-t border-[#173c2d]/8 pt-2">
+                      {suggestion.quickLinks.map((ql) => (
+                        <Link
+                          key={ql.href}
+                          href={ql.href}
+                          onClick={() => {
+                            if (trimmedQuery) onSaveQuery?.(trimmedQuery)
+                            onClose()
+                          }}
+                          className="wq-smart-quick-link inline-flex min-h-8 items-center rounded-[8px] border border-[#173c2d]/16 bg-[#f8f9f3] px-2.5 text-[11.5px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f]/35 hover:bg-[#eef5ef]"
+                        >
+                          {ql.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Stage 2 Primary CTA */}
+        {suggestion.primaryAction ? (
+          suggestion.primaryAction.href ? (
+            <Link
+              href={suggestion.primaryAction.href}
+              onClick={() => {
+                if (trimmedQuery) onSaveQuery?.(trimmedQuery)
+                onClose()
+              }}
+              className="wq-smart-cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#102b20] px-4 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#173c2d]"
+            >
+              <span>{suggestion.primaryAction.label}</span>
+              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (trimmedQuery) onSaveQuery?.(trimmedQuery)
+                suggestion.primaryAction?.onClick?.()
+                onClose()
+              }}
+              className="wq-smart-cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#102b20] px-4 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#173c2d]"
+            >
+              <span>{suggestion.primaryAction.label}</span>
+              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          )
+        ) : null}
+      </div>
+    )
+  }
+
+  return createPortal(
+    <>
+      {/* STAGE 1: Sleek Single-Column Smart Dropdown */}
+      <div
+        ref={listPanelRef}
+        data-testid={`${testId}-panel`}
+        onMouseEnter={cancelCloseTimer}
+        onMouseLeave={() => {
+          if (geo.popoutSide !== 'inline') {
+            schedulePreviewDismiss()
+          }
+        }}
+        style={{
+          position: 'fixed',
+          top: geo.listTop,
+          left: geo.listLeft,
+          width: geo.listWidth,
+          maxHeight: geo.listMaxHeight,
+          zIndex: 1200,
+        }}
+        className="flex flex-col overflow-hidden rounded-[16px] border border-[#173c2d]/18 bg-[#ffffff] text-[#173c2d] shadow-[0_20px_46px_-14px_rgba(16,43,32,0.26)]"
+      >
+        {/* Top Deep Pine Telemetry Strip */}
+        <div className="flex shrink-0 items-center justify-between gap-2 bg-[#102b20] px-3.5 py-2.5 text-[11px] font-semibold tracking-[0.08em] text-[#f8f9f3] uppercase">
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <Sparkles className="size-3.5 shrink-0 text-[#e7cb83]" aria-hidden="true" />
+            <span className="truncate">{headerLabel}</span>
+          </span>
+          {showList ? (
+            <span className="hidden shrink-0 font-mono text-[10px] tracking-[0.06em] text-[#e7cb83]/90 sm:inline">
+              Hover for preview
+            </span>
+          ) : null}
+        </div>
+
+        {/* Scrollable Stage 1 Body */}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {showHistoryBar ? (
+            <div
+              data-testid={`${testId}-history`}
+              className="border-b border-[#173c2d]/10 bg-[#f8f9f3] px-3.5 py-3"
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold tracking-[0.08em] text-[#3c4d41] uppercase">
+                  <History className="size-3.5 text-[#215c3f]" aria-hidden="true" />
+                  <span>Recent searches</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={onClearHistory}
+                  className="inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-[11px] font-semibold text-[#7a1a12] transition-colors hover:bg-[#fdf3f2]"
+                >
+                  <Trash2 className="size-3" aria-hidden="true" />
+                  <span>Clear all</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {history.slice(0, 6).map((term) => (
+                  <span
+                    key={term}
+                    className="inline-flex items-center rounded-full border border-[#173c2d]/16 bg-[#ffffff] text-[12px] font-medium text-[#173c2d]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectHistory(term)}
+                      className="py-1 pr-1.5 pl-3 transition-colors hover:text-[#215c3f]"
+                    >
+                      {term}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove "${term}" from recent searches`}
+                      onClick={() => onRemoveHistory(term)}
+                      className="inline-flex size-6 items-center justify-center rounded-full text-[#4a5c4f] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d]"
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {showEmptyNoMatches ? (
+            <div
+              data-testid={`${testId}-empty`}
+              className="flex flex-col items-center gap-2.5 px-5 py-7 text-center"
+            >
+              <span className="inline-flex size-10 items-center justify-center rounded-full bg-[#f3f5ec] text-[#215c3f]">
+                <SearchX className="size-5" aria-hidden="true" />
+              </span>
+              <p className="font-heading text-[15px] font-semibold text-[#173c2d]">
+                No matching Spaces for &ldquo;{trimmedQuery}&rdquo;
+              </p>
+              <p className="max-w-[38ch] text-[13px] leading-relaxed text-[#3c4d41]">
+                {emptyHint}
+              </p>
+              {onClearQuery ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearQuery()
+                    onClose()
+                  }}
+                  className="mt-1 inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[#173c2d]/20 bg-[#f8f9f3] px-4 text-[13px] font-semibold text-[#173c2d] transition-colors hover:bg-[#eff4e8]"
+                >
+                  Clear search
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {showList ? (
             <ul
               role="listbox"
               aria-label="Smart search results"
@@ -435,11 +739,12 @@ export function SmartSearchPanel({
               {displayedSuggestions.map((item, idx) => {
                 const isSelected = activeSuggestion?.id === item.id
                 const rowClass = cn(
-                  'flex min-h-12 w-full items-center justify-between gap-2.5 border-l-[3px] px-3.5 py-2 text-left transition-colors',
+                  'wq-smart-row-link flex min-h-13 w-full items-center justify-between gap-2.5 border-l-[3px] px-3.5 py-2.5 text-left transition-colors',
                   isSelected
                     ? 'border-l-[#102b20] bg-[#f3f6ee]'
                     : 'border-l-transparent bg-[#ffffff] hover:bg-[#f8f9f3]',
                 )
+                const ArrowHint = popoutOpensLeft ? ChevronLeft : ChevronRight
                 const rowContent = (
                   <>
                     <div className="min-w-0 flex-1">
@@ -467,12 +772,14 @@ export function SmartSearchPanel({
                           {item.badge}
                         </span>
                       ) : null}
-                      <ChevronRight
+                      <ArrowHint
                         aria-hidden="true"
                         className={cn(
-                          'size-4 shrink-0 transition-transform',
+                          'hidden size-4 shrink-0 transition-transform md:block',
                           isSelected
-                            ? 'translate-x-0.5 text-[#102b20]'
+                            ? popoutOpensLeft
+                              ? '-translate-x-0.5 text-[#102b20]'
+                              : 'translate-x-0.5 text-[#102b20]'
                             : 'text-[#3c4d41]/45',
                         )}
                       />
@@ -482,255 +789,125 @@ export function SmartSearchPanel({
 
                 return (
                   <li key={item.id} role="option" aria-selected={isSelected}>
-                    {!item.onSelect && item.href ? (
-                      <Link
-                        href={item.href}
-                        data-testid={`${testId}-option-${idx}`}
-                        onMouseEnter={() => setSelectedIndex(idx)}
-                        onFocus={() => setSelectedIndex(idx)}
-                        onClick={() => {
-                          if (trimmedQuery) onSaveQuery?.(trimmedQuery)
-                          onClose()
-                        }}
-                        className={rowClass}
+                    <div className="flex items-stretch">
+                      <div className="min-w-0 flex-1">
+                        {!item.onSelect && item.href ? (
+                          <Link
+                            href={item.href}
+                            data-testid={`${testId}-option-${idx}`}
+                            onMouseEnter={() => setPreviewIndex(idx)}
+                            onFocus={() => setPreviewIndex(idx)}
+                            onClick={() => {
+                              if (trimmedQuery) onSaveQuery?.(trimmedQuery)
+                              onClose()
+                            }}
+                            className={rowClass}
+                          >
+                            {rowContent}
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            data-testid={`${testId}-option-${idx}`}
+                            onMouseEnter={() => setPreviewIndex(idx)}
+                            onFocus={() => setPreviewIndex(idx)}
+                            onClick={() => {
+                              if (trimmedQuery) onSaveQuery?.(trimmedQuery)
+                              if (item.onSelect) {
+                                item.onSelect()
+                                onClose()
+                              } else if (item.primaryAction?.onClick) {
+                                item.primaryAction.onClick()
+                                onClose()
+                              }
+                            }}
+                            className={rowClass}
+                          >
+                            {rowContent}
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Mobile-only inline preview toggle button (no hover on phones) */}
+                      {geo.popoutSide === 'inline' ? (
+                        <button
+                          type="button"
+                          aria-label={`Preview details for ${item.title}`}
+                          aria-expanded={isSelected}
+                          onClick={() => setPreviewIndex(isSelected ? -1 : idx)}
+                          className={cn(
+                            'inline-flex w-11 shrink-0 items-center justify-center border-l border-[#173c2d]/8 transition-colors',
+                            isSelected
+                              ? 'bg-[#102b20] text-[#e7cb83]'
+                              : 'bg-[#f8f9f3] text-[#215c3f] hover:bg-[#eef5ef]',
+                          )}
+                        >
+                          <Info className="size-4" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </div>
+
+                    {/* Inline Stage 2 + Stage 3 on Mobile when tapped */}
+                    {geo.popoutSide === 'inline' && isSelected ? (
+                      <div
+                        data-testid={`${testId}-preview`}
+                        className="border-t border-[#173c2d]/12"
                       >
-                        {rowContent}
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        data-testid={`${testId}-option-${idx}`}
-                        onMouseEnter={() => setSelectedIndex(idx)}
-                        onFocus={() => setSelectedIndex(idx)}
-                        onClick={() => {
-                          if (trimmedQuery) onSaveQuery?.(trimmedQuery)
-                          if (item.onSelect) {
-                            item.onSelect()
-                            onClose()
-                          } else if (item.primaryAction?.onClick) {
-                            item.primaryAction.onClick()
-                            onClose()
-                          }
-                        }}
-                        className={rowClass}
-                      >
-                        {rowContent}
-                      </button>
-                    )}
+                        {renderPreviewCardContent(item)}
+                      </div>
+                    ) : null}
                   </li>
                 )
               })}
             </ul>
-
-            {/* Level 2 + Level 3: Quick Preview & Nested Hover Expansion */}
-            {activeSuggestion ? (
-              <div
-                data-testid={`${testId}-preview`}
-                className="flex flex-col justify-between gap-3 bg-[#f8f9f3] p-3.5"
-              >
-                <div className="space-y-2.5">
-                  {/* Level 2 Header */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[#215c3f] uppercase">
-                        Quick Preview
-                      </p>
-                      <p className="mt-0.5 font-heading text-[15px] leading-snug font-semibold wrap-anywhere text-[#173c2d]">
-                        {activeSuggestion.title}
-                      </p>
-                    </div>
-                    {activeSuggestion.meta ? (
-                      <span className="shrink-0 rounded-full border border-[#173c2d]/15 bg-[#ffffff] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#173c2d]">
-                        {activeSuggestion.meta}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  {/* Level 2 Structured Key-Value Grid */}
-                  <dl className="wq-smart-details">
-                    {activeSuggestion.details.map((detail) => (
-                      <div
-                        key={detail.label}
-                        className="rounded-[9px] border border-[#173c2d]/10 bg-[#ffffff] px-2.5 py-1.5"
-                      >
-                        <dt className="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[#4a5c4f] uppercase">
-                          {detail.label}
-                        </dt>
-                        <dd
-                          className={cn(
-                            'mt-0.5 text-[12px] leading-snug font-semibold wrap-anywhere',
-                            detailValueToneClass(detail.tone),
-                          )}
-                        >
-                          {detail.value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-
-                  {/* Level 3: Nested Sub-Card Expanding on Hover (or Tap on Touch) */}
-                  {(activeSuggestion.nestedItems &&
-                    activeSuggestion.nestedItems.length > 0) ||
-                  (activeSuggestion.nestedTags &&
-                    activeSuggestion.nestedTags.length > 0) ||
-                  (activeSuggestion.quickLinks &&
-                    activeSuggestion.quickLinks.length > 0) ? (
-                    <div
-                      data-testid={`${testId}-nested-trigger`}
-                      onMouseEnter={() => setNestedExpandedId(activeSuggestion.id)}
-                      onMouseLeave={() => setNestedExpandedId(null)}
-                      className={cn(
-                        'rounded-[12px] border transition-colors',
-                        nestedExpandedId === activeSuggestion.id
-                          ? 'border-[#215c3f]/35 bg-[#ffffff] shadow-xs'
-                          : 'border-[#173c2d]/14 bg-[#ffffff]/85 hover:border-[#215c3f]/30',
-                      )}
-                    >
-                      <button
-                        type="button"
-                        aria-expanded={nestedExpandedId === activeSuggestion.id}
-                        onClick={() =>
-                          setNestedExpandedId((prev) =>
-                            prev === activeSuggestion.id ? null : activeSuggestion.id,
-                          )
-                        }
-                        className="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] font-semibold text-[#173c2d]"
-                      >
-                        <span className="inline-flex items-center gap-1.5">
-                          <span
-                            aria-hidden="true"
-                            className="size-1.5 rounded-full bg-[#e7cb83] ring-2 ring-[#102b20]/20"
-                          />
-                          <span>
-                            {activeSuggestion.nestedTitle ?? 'More details & context'}
-                          </span>
-                        </span>
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-[#3c4d41]">
-                          <span className="hidden sm:inline">
-                            {nestedExpandedId === activeSuggestion.id
-                              ? 'Expanded'
-                              : 'Hover'}
-                          </span>
-                          <ChevronRight
-                            aria-hidden="true"
-                            className={cn(
-                              'size-3.5 text-[#215c3f] transition-transform',
-                              nestedExpandedId === activeSuggestion.id && 'rotate-90',
-                            )}
-                          />
-                        </span>
-                      </button>
-
-                      {nestedExpandedId === activeSuggestion.id ? (
-                        <div
-                          data-testid={`${testId}-nested-content`}
-                          className="space-y-2.5 border-t border-[#173c2d]/10 px-3 pt-2.5 pb-3"
-                        >
-                          {activeSuggestion.nestedTags &&
-                          activeSuggestion.nestedTags.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5">
-                              {activeSuggestion.nestedTags.slice(0, 6).map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="rounded-full border border-[#215c3f]/18 bg-[#eef5ef] px-2 py-0.5 text-[11px] font-medium text-[#173c2d]"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-                          ) : null}
-
-                          {activeSuggestion.nestedItems &&
-                          activeSuggestion.nestedItems.length > 0 ? (
-                            <ul className="space-y-1.5 text-[12px]">
-                              {activeSuggestion.nestedItems.map((rel) => (
-                                <li
-                                  key={rel.id}
-                                  className="flex items-baseline justify-between gap-3"
-                                >
-                                  <span className="shrink-0 text-[#4a5c4f]">
-                                    {rel.label}
-                                  </span>
-                                  {rel.href ? (
-                                    <Link
-                                      href={rel.href}
-                                      onClick={() => {
-                                        if (trimmedQuery) onSaveQuery?.(trimmedQuery)
-                                        onClose()
-                                      }}
-                                      className="truncate font-semibold text-[#215c3f] underline underline-offset-2 hover:text-[#102b20]"
-                                    >
-                                      {rel.value}
-                                    </Link>
-                                  ) : (
-                                    <span className="text-right font-medium wrap-anywhere text-[#173c2d]">
-                                      {rel.value}
-                                    </span>
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
-                          ) : null}
-
-                          {activeSuggestion.quickLinks &&
-                          activeSuggestion.quickLinks.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5 border-t border-[#173c2d]/8 pt-2">
-                              {activeSuggestion.quickLinks.map((ql) => (
-                                <Link
-                                  key={ql.href}
-                                  href={ql.href}
-                                  onClick={() => {
-                                    if (trimmedQuery) onSaveQuery?.(trimmedQuery)
-                                    onClose()
-                                  }}
-                                  className="inline-flex min-h-8 items-center rounded-[8px] border border-[#173c2d]/16 bg-[#f8f9f3] px-2.5 text-[11.5px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f]/35 hover:bg-[#eef5ef]"
-                                >
-                                  {ql.label}
-                                </Link>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-
-                {/* Level 2 Primary Action */}
-                {activeSuggestion.primaryAction ? (
-                  activeSuggestion.primaryAction.href ? (
-                    <Link
-                      href={activeSuggestion.primaryAction.href}
-                      onClick={() => {
-                        if (trimmedQuery) onSaveQuery?.(trimmedQuery)
-                        onClose()
-                      }}
-                      className="wq-smart-cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#102b20] px-4 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#173c2d]"
-                    >
-                      <span>{activeSuggestion.primaryAction.label}</span>
-                      <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (trimmedQuery) onSaveQuery?.(trimmedQuery)
-                        activeSuggestion.primaryAction?.onClick?.()
-                        onClose()
-                      }}
-                      className="wq-smart-cta inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#102b20] px-4 text-[13px] font-semibold text-[#f8f9f3] transition-colors hover:bg-[#173c2d]"
-                    >
-                      <span>{activeSuggestion.primaryAction.label}</span>
-                      <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-                    </button>
-                  )
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
-    </div>,
+
+      {/* Invisible sibling hover-bridge spanning the 10px gap so diagonal mouse moves never flicker */}
+      {activeSuggestion && geo.popoutSide !== 'inline' ? (
+        <div
+          aria-hidden="true"
+          onMouseEnter={cancelCloseTimer}
+          style={{
+            position: 'fixed',
+            top: geo.popoutTop,
+            left: popoutOpensLeft
+              ? geo.popoutLeft + geo.popoutWidth
+              : geo.listLeft + geo.listWidth,
+            width: POPOUT_GAP + 4,
+            height: Math.min(420, geo.listMaxHeight),
+            zIndex: 1204,
+          }}
+        />
+      ) : null}
+
+      {/* STAGE 2 + STAGE 3: Floating Quick Preview Pop-Out (Desktop, ONLY when hovered / ↑↓) */}
+      {activeSuggestion && geo.popoutSide !== 'inline' ? (
+        <div
+          ref={popoutPanelRef}
+          data-testid={`${testId}-preview`}
+          onMouseEnter={cancelCloseTimer}
+          onMouseLeave={schedulePreviewDismiss}
+          style={{
+            position: 'fixed',
+            top: geo.popoutTop,
+            left: geo.popoutLeft,
+            width: geo.popoutWidth,
+            maxHeight: geo.popoutMaxHeight,
+            zIndex: 1205,
+          }}
+          className="wq-smart-popout-enter flex flex-col overflow-hidden rounded-[16px] border border-[#173c2d]/18 bg-[#f8f9f3] text-[#173c2d] shadow-[0_24px_54px_-14px_rgba(16,43,32,0.32)]"
+        >
+          {/* Subtle Deep Pine + Brass Accent Top Strip */}
+          <div className="h-1 w-full shrink-0 bg-gradient-to-r from-[#102b20] via-[#215c3f] to-[#e7cb83]" />
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {renderPreviewCardContent(activeSuggestion)}
+          </div>
+        </div>
+      ) : null}
+    </>,
     document.body,
   )
 }

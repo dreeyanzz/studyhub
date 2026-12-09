@@ -854,7 +854,7 @@ export function SpaceList({
   >('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [activeIndex, setActiveIndex] = useState(-1)
   const [searchHistory, setSearchHistory] = useState<string[]>([])
   const searchAnchorRef = useRef<HTMLDivElement>(null)
   const hostHistoryKey = 'worq:host-spaces-search-history'
@@ -970,30 +970,31 @@ export function SpaceList({
       event.preventDefault()
       setDropdownOpen(true)
       if (activeOptionList.length > 0) {
-        setActiveIndex((prev) => (prev + 1) % activeOptionList.length)
+        setActiveIndex((prev) => (prev < 0 ? 0 : (prev + 1) % activeOptionList.length))
       }
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       setDropdownOpen(true)
       if (activeOptionList.length > 0) {
-        setActiveIndex(
-          (prev) => (prev - 1 + activeOptionList.length) % activeOptionList.length,
-        )
+        setActiveIndex((prev) => (prev <= 0 ? activeOptionList.length - 1 : prev - 1))
       }
     } else if (event.key === 'Enter') {
-      if (dropdownOpen && activeOptionList[activeIndex]) {
+      if (dropdownOpen && activeIndex >= 0 && activeOptionList[activeIndex]) {
         event.preventDefault()
         if (trimmedQuery) {
           setSearchHistory(saveSearchHistoryTerm(hostHistoryKey, trimmedQuery))
         }
         activeOptionList[activeIndex]?.onSelect?.()
         setDropdownOpen(false)
+        setActiveIndex(-1)
       } else if (trimmedQuery) {
         setSearchHistory(saveSearchHistoryTerm(hostHistoryKey, trimmedQuery))
         setDropdownOpen(false)
+        setActiveIndex(-1)
       }
     } else if (event.key === 'Escape') {
       setDropdownOpen(false)
+      setActiveIndex(-1)
     }
   }
 
@@ -1020,7 +1021,7 @@ export function SpaceList({
               onFocus={() => setDropdownOpen(true)}
               onChange={(event) => {
                 setSearchQuery(event.target.value)
-                setActiveIndex(0)
+                setActiveIndex(-1)
                 setDropdownOpen(true)
               }}
               onKeyDown={handleSearchKeyDown}
@@ -1034,7 +1035,7 @@ export function SpaceList({
                 aria-label="Clear Space search"
                 onClick={() => {
                   setSearchQuery('')
-                  setActiveIndex(0)
+                  setActiveIndex(-1)
                 }}
                 className="absolute top-1/2 right-1 inline-grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-[#3c4d41] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]"
               >
@@ -1053,7 +1054,7 @@ export function SpaceList({
               history={searchHistory}
               onSelectHistory={(term) => {
                 setSearchQuery(term)
-                setActiveIndex(0)
+                setActiveIndex(-1)
                 setDropdownOpen(true)
               }}
               onRemoveHistory={(term) =>
@@ -1065,9 +1066,12 @@ export function SpaceList({
               }
               onClearQuery={() => {
                 setSearchQuery('')
-                setActiveIndex(0)
+                setActiveIndex(-1)
               }}
-              onClose={() => setDropdownOpen(false)}
+              onClose={() => {
+                setDropdownOpen(false)
+                setActiveIndex(-1)
+              }}
               activeIndex={activeIndex}
               onActiveIndexChange={setActiveIndex}
               align="right"

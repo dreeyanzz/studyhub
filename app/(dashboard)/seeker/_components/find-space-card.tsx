@@ -60,7 +60,7 @@ export interface FindSpaceCardProps {
 export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
   const [query, setQuery] = useState('')
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [activeIndex, setActiveIndex] = useState(-1)
   const [history, setHistory] = useState<string[]>([])
   const capsuleRef = useRef<HTMLDivElement>(null)
 
@@ -88,16 +88,17 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
       event.preventDefault()
       setDropdownOpen(true)
       if (activeList.length > 0) {
-        setActiveIndex((prev) => (prev + 1) % activeList.length)
+        setActiveIndex((prev) => (prev < 0 ? 0 : (prev + 1) % activeList.length))
       }
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       setDropdownOpen(true)
       if (activeList.length > 0) {
-        setActiveIndex((prev) => (prev - 1 + activeList.length) % activeList.length)
+        setActiveIndex((prev) => (prev <= 0 ? activeList.length - 1 : prev - 1))
       }
     } else if (event.key === 'Escape') {
       setDropdownOpen(false)
+      setActiveIndex(-1)
     }
   }
 
@@ -145,7 +146,7 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
               onFocus={() => setDropdownOpen(true)}
               onChange={(event) => {
                 setQuery(event.target.value)
-                setActiveIndex(0)
+                setActiveIndex(-1)
                 setDropdownOpen(true)
               }}
               onKeyDown={handleKeyDown}
@@ -160,7 +161,7 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
                 aria-label="Clear search"
                 onClick={() => {
                   setQuery('')
-                  setActiveIndex(0)
+                  setActiveIndex(-1)
                 }}
                 className="inline-grid size-9 shrink-0 place-items-center rounded-[8px] text-[#3c4d41] transition-colors hover:bg-[#eff4e8] hover:text-[#173c2d]"
               >
@@ -188,7 +189,7 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
           history={history}
           onSelectHistory={(term) => {
             setQuery(term)
-            setActiveIndex(0)
+            setActiveIndex(-1)
             setDropdownOpen(true)
           }}
           onRemoveHistory={(term) =>
@@ -200,9 +201,12 @@ export function FindSpaceCard({ spaces = [] }: FindSpaceCardProps) {
           }
           onClearQuery={() => {
             setQuery('')
-            setActiveIndex(0)
+            setActiveIndex(-1)
           }}
-          onClose={() => setDropdownOpen(false)}
+          onClose={() => {
+            setDropdownOpen(false)
+            setActiveIndex(-1)
+          }}
           activeIndex={activeIndex}
           onActiveIndexChange={setActiveIndex}
           align="left"

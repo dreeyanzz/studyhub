@@ -68,7 +68,7 @@ export function SearchBar({
   const [isLocating, setIsLocating] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [activeIndex, setActiveIndex] = useState(-1)
   const [history, setHistory] = useState<string[]>([])
   const comboRef = useRef<HTMLDivElement>(null)
 
@@ -141,7 +141,7 @@ export function SearchBar({
       e.preventDefault()
       setDropdownOpen(true)
       if (activeList.length > 0) {
-        setActiveIndex((prev) => (prev + 1) % activeList.length)
+        setActiveIndex((prev) => (prev < 0 ? 0 : (prev + 1) % activeList.length))
       }
       return
     }
@@ -149,12 +149,13 @@ export function SearchBar({
       e.preventDefault()
       setDropdownOpen(true)
       if (activeList.length > 0) {
-        setActiveIndex((prev) => (prev - 1 + activeList.length) % activeList.length)
+        setActiveIndex((prev) => (prev <= 0 ? activeList.length - 1 : prev - 1))
       }
       return
     }
     if (e.key === 'Escape') {
       setDropdownOpen(false)
+      setActiveIndex(-1)
       return
     }
     if (e.key === 'Enter') {
@@ -166,7 +167,7 @@ export function SearchBar({
   const handleClearInput = () => {
     setInputValue('')
     setGeoError(null)
-    setActiveIndex(0)
+    setActiveIndex(-1)
     onSearchChange('')
   }
 
@@ -244,7 +245,7 @@ export function SearchBar({
           onFocus={() => setDropdownOpen(true)}
           onChange={(e) => {
             setInputValue(e.target.value)
-            setActiveIndex(0)
+            setActiveIndex(-1)
             setDropdownOpen(true)
           }}
           onKeyDown={handleKeyDown}
@@ -325,7 +326,7 @@ export function SearchBar({
         history={history}
         onSelectHistory={(term) => {
           setInputValue(term)
-          setActiveIndex(0)
+          setActiveIndex(-1)
           setDropdownOpen(true)
         }}
         onRemoveHistory={(term) =>
@@ -336,7 +337,10 @@ export function SearchBar({
           setHistory(saveSearchHistoryTerm(SEEKER_HISTORY_KEY, term))
         }
         onClearQuery={handleClearInput}
-        onClose={() => setDropdownOpen(false)}
+        onClose={() => {
+          setDropdownOpen(false)
+          setActiveIndex(-1)
+        }}
         activeIndex={activeIndex}
         onActiveIndexChange={setActiveIndex}
         align="left"

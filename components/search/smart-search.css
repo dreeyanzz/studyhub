@@ -1,15 +1,10 @@
-/* Scoped layout primitives for SmartSearchPanel (immune to public/assets/core.css .grid overrides). */
-
-.wq-smart-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
+/* Scoped layout primitives for 3-Stage Hover Pop-Out SmartSearchPanel
+   (immune to public/assets/core.css unlayered .grid and a rules). */
 
 .wq-smart-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-bottom: 1px solid rgba(23, 60, 45, 0.12);
 }
 
 .wq-smart-details {
@@ -26,13 +21,37 @@
   text-decoration: none;
 }
 
-@media (min-width: 768px) {
-  .wq-smart-split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
+.wq-smart-row-link,
+.wq-smart-row-link:visited,
+.wq-smart-row-link:hover {
+  color: #173c2d;
+  text-decoration: none;
+}
 
-  .wq-smart-list {
-    border-bottom: 0;
-    border-right: 1px solid rgba(23, 60, 45, 0.12);
+.wq-smart-quick-link,
+.wq-smart-quick-link:visited,
+.wq-smart-quick-link:hover {
+  color: #173c2d;
+  text-decoration: none;
+}
+
+.wq-smart-popout-enter {
+  animation: wqSmartPopIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes wqSmartPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wq-smart-popout-enter {
+    animation: none;
   }
 }
