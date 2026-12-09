@@ -24,6 +24,10 @@ describe('holdRefusalMessage', () => {
       'That wait window no longer fits before closing. Pick a shorter one.',
     ],
     ['unit_not_found', 'We could not find that unit. It may have been removed.'],
+    [
+      'invalid_package',
+      'That rate package is no longer offered. Pick one of the packages shown now.',
+    ],
   ])('%s', (hint, message) => {
     expect(holdRefusalMessage(hint, context)).toBe(message)
   })

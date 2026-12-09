@@ -39,7 +39,12 @@ export default async function AdminVerificationPage({
     redirect(profile ? dashboardFor(profile.role) : '/login')
   }
 
-  const tab = verificationQueueTabSchema.parse((await searchParams).tab)
+  const resolvedSearchParams = await searchParams
+  const tab = verificationQueueTabSchema.parse(resolvedSearchParams.tab)
+  const rawInspect =
+    typeof resolvedSearchParams.inspect === 'string'
+      ? resolvedSearchParams.inspect
+      : undefined
   const result = await getVerificationSpaces(supabase, tab)
 
   if (!result.ok) {
@@ -65,10 +70,15 @@ export default async function AdminVerificationPage({
     )
   }
 
-  // Keyed by tab, so switching lists starts with that list's own state.
+  // Keyed by tab + inspect target, so clicking a notification opens the Space drawer immediately.
   return (
     <div className="space-y-8 wrap-anywhere">
-      <VerificationQueue key={tab} tab={tab} initialSpaces={result.spaces} />
+      <VerificationQueue
+        key={`${tab}-${rawInspect ?? ''}`}
+        tab={tab}
+        initialSpaces={result.spaces}
+        initialInspectSpaceId={rawInspect}
+      />
     </div>
   )
 }

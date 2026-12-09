@@ -435,6 +435,7 @@ export function buildHostSpaceSuggestions(
           { label: 'Occupancy', href: `/host/spaces/${space.id}/occupancy` },
           { label: 'Check-in desk', href: `/host/spaces/${space.id}/check-in` },
           { label: 'Seat map', href: `/host/spaces/${space.id}/seat-map` },
+          { label: 'Rates', href: `/host/spaces/${space.id}/packages` },
           { label: 'Photos', href: `/host/spaces/${space.id}/photos` },
         ]
       : space.status === 'verified'

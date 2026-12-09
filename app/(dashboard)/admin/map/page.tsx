@@ -282,6 +282,7 @@ export default async function AdminDiscoveryMapPage({
           initialFocusSpaceId={initialFocusSpaceId}
           unverifiedFocusSpace={unverifiedFocusSpace}
           initialAuthenticated
+          className="wq-disc--admin"
         />
       </div>
     </div>

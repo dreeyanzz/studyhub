@@ -183,7 +183,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
 
   const ledgerRows = [
     {
-      label: 'Paid (Active or completed)',
+      label: 'Paid (Active / Done)',
       count: payments.paidCount,
       amount: payments.paidPeso,
       pct: Math.round((payments.paidCount / paymentSumSafe) * 100),
@@ -197,7 +197,7 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
       dotClass: 'bg-[#b79248]',
     },
     {
-      label: 'Refunded to Seeker',
+      label: 'Refunded',
       count: payments.refundedCount,
       amount: payments.refundedPeso,
       pct: Math.round((payments.refundedCount / paymentSumSafe) * 100),
@@ -808,16 +808,16 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-[rgba(23,60,45,0.1)] bg-[#f8f9f3] text-[11px] font-semibold text-[#3c4d41]">
                       <tr>
-                        <th className="px-3 py-2">Status</th>
-                        <th className="px-3 py-2 text-right">Records</th>
-                        <th className="px-3 py-2 text-right">Amount</th>
+                        <th className="px-2.5 py-2">Status</th>
+                        <th className="px-2.5 py-2 text-right">Records</th>
+                        <th className="px-2.5 py-2 text-right">Amount</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[rgba(23,60,45,0.08)] bg-[#ffffff]">
                       {ledgerRows.map((row) => (
                         <tr key={row.label}>
-                          <td className="px-3 py-2 font-medium text-[#173c2d]">
-                            <span className="inline-flex items-center gap-2">
+                          <td className="px-2.5 py-2 font-medium text-[#173c2d]">
+                            <span className="inline-flex items-center gap-1.5">
                               <span
                                 aria-hidden="true"
                                 className={cn(
@@ -828,10 +828,10 @@ export function AdminAnalyticsOverview({ analytics }: AdminAnalyticsOverviewProp
                               <span>{row.label}</span>
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-right font-mono text-[#3c4d41] tabular-nums">
+                          <td className="px-2.5 py-2 text-right font-mono text-[#3c4d41] tabular-nums">
                             {row.count} ({row.pct}%)
                           </td>
-                          <td className="px-3 py-2 text-right font-mono font-semibold text-[#173c2d] tabular-nums">
+                          <td className="px-2.5 py-2 text-right font-mono font-semibold text-[#173c2d] tabular-nums">
                             {formatPeso(row.amount)}
                           </td>
                         </tr>

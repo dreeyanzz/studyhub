@@ -150,6 +150,7 @@ describe('components/search/space-suggestions (STORY-17)', () => {
       'Occupancy',
       'Check-in desk',
       'Seat map',
+      'Rates',
       'Photos',
     ])
   })

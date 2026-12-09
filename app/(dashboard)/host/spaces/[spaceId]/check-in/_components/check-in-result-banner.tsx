@@ -1,8 +1,18 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { AlertTriangle, CheckCircle2, Clock, ShieldAlert, XCircle } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  RotateCcw,
+  ShieldAlert,
+  Timer,
+  XCircle,
+} from 'lucide-react'
 
 import { HOST_SPRING } from '@/app/(dashboard)/host/_components/host-motion'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -19,6 +29,14 @@ interface ResultCopy {
   icon: typeof XCircle
 }
 
+export function formatStopwatchHms(startedAtMs: number, nowMs: number): string {
+  const totalSeconds = Math.max(0, Math.floor((nowMs - startedAtMs) / 1000))
+  const hrs = Math.floor(totalSeconds / 3600)
+  const mins = Math.floor((totalSeconds % 3600) / 60)
+  const secs = totalSeconds % 60
+  return [hrs, mins, secs].map((n) => String(n).padStart(2, '0')).join(':')
+}
+
 /** The words for each outcome, C1 to C7 (STORY-10 design §3). */
 function resultCopy(result: CheckInResult): ResultCopy {
   switch (result.outcome) {
@@ -29,7 +47,7 @@ function resultCopy(result: CheckInResult): ResultCopy {
       return {
         tone: 'success',
         title: `Checked in unit ${location}`,
-        body: 'Unit is now Occupied and recorded under this Space.',
+        body: 'Unit is now Occupied and the Seeker’s stay clock is running.',
         icon: CheckCircle2,
       }
     }
@@ -92,7 +110,7 @@ const TONE_CLASSES: Record<Tone, { alert: string; icon?: string; description?: s
   {
     success: {
       alert:
-        'rounded-[16px] border border-[#215c3f]/35 bg-emerald-50 text-emerald-950 p-4 shadow-none',
+        'rounded-[18px] border border-[#215c3f]/35 bg-emerald-50 text-emerald-950 p-4 sm:p-5 shadow-xs',
       icon: 'text-[#215c3f]',
       description: 'text-[#173c2d]',
     },
@@ -115,19 +133,37 @@ interface CheckInResultBannerProps {
   result: CheckInResult | null
   /** Changes with every answer, so the same answer twice is announced twice. */
   answerKey?: number
+  /** Formatted Asia/Manila time of the check-in confirmation. */
+  checkedInTimeLabel?: string | null
+  /** Client epoch timestamp when the check-in succeeded, for 1-second ticking clock. */
+  checkedInAtMs?: number | null
+  /** Optional reset action to prepare the desk for the next arrival. */
+  onScanNext?: () => void
 }
 
 /**
  * Accessible outcome banner for C1–C7 check-in results (STORY-10 design §3, STORY-17, C1–C7).
- * Conveys every result in explicit text and iconography, never color alone (D-031), with
- * smooth Framer Motion AnimatePresence transitions honoring prefers-reduced-motion.
+ * On success, renders a boarding-pass Arrival Ticket with a 1-second ticking HH:MM:SS stay clock.
  */
 export function CheckInResultBanner({
   spaceId,
   result,
   answerKey = 0,
+  checkedInTimeLabel = null,
+  checkedInAtMs = null,
+  onScanNext,
 }: CheckInResultBannerProps) {
   const shouldReduceMotion = useReducedMotion()
+  const [nowMs, setNowMs] = useState<number>(() => checkedInAtMs ?? Date.now())
+
+  useEffect(() => {
+    if (!checkedInAtMs) return
+    const id = window.setInterval(() => {
+      setNowMs(Date.now())
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [checkedInAtMs])
+
   const copy = result ? resultCopy(result) : null
   const spoken = copy
     ? copy.body.startsWith(copy.title)
@@ -162,26 +198,72 @@ export function CheckInResultBanner({
               className={classes.alert}
             >
               <Icon className={classes.icon} aria-hidden="true" />
-              <AlertTitle className="font-heading text-[17px] font-semibold">
+              <AlertTitle className="font-heading text-[18px] font-semibold">
                 {copy.title}
               </AlertTitle>
               <AlertDescription
                 className={cn(
-                  'mt-1 text-[15px]',
-                  copy.tone === 'success' && 'flex flex-col gap-3',
+                  'mt-1 text-[14px]',
+                  copy.tone === 'success' && 'flex flex-col gap-3.5',
                   classes.description,
                 )}
               >
-                {copy.tone === 'success' ? (
+                {copy.tone === 'success' && result?.outcome === 'success' ? (
                   <>
                     <span>{copy.body}</span>
-                    <div>
+
+                    {/* Deep Pine Digital Stay Clock Strip */}
+                    <div className="rounded-[14px] bg-[#102b20] p-4 text-[#f8f9f3] shadow-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#e7cb83] uppercase">
+                          <Timer className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span>Stay clock running</span>
+                        </span>
+                        <span
+                          className="font-mono text-[12px] text-[#f8f9f3]/75 tabular-nums"
+                          suppressHydrationWarning
+                        >
+                          Arrived {checkedInTimeLabel ?? 'just now'}
+                        </span>
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+                        <p
+                          className="font-mono text-[28px] leading-none font-bold tracking-tight text-[#ffffff] tabular-nums"
+                          suppressHydrationWarning
+                        >
+                          {checkedInAtMs
+                            ? formatStopwatchHms(
+                                checkedInAtMs,
+                                Math.max(nowMs, checkedInAtMs),
+                              )
+                            : '00:00:00'}
+                        </p>
+                        <span className="rounded-full border border-[#e7cb83]/35 bg-[#e7cb83]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#e7cb83]">
+                          Unit {result.unitLabel}
+                          {result.zoneName ? ` · ${result.zoneName}` : ''}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <Link
                         href={`/host/spaces/${spaceId}/occupancy`}
-                        className="wq-hs-btn wq-hs-btn--outline"
+                        className="wq-hs-btn wq-hs-btn--primary"
                       >
-                        View occupancy seat map
+                        <span>View occupancy seat map</span>
+                        <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                       </Link>
+                      {onScanNext ? (
+                        <button
+                          type="button"
+                          onClick={onScanNext}
+                          className="wq-hs-btn wq-hs-btn--outline"
+                        >
+                          <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
+                          <span>Scan next arrival</span>
+                        </button>
+                      ) : null}
                     </div>
                   </>
                 ) : (

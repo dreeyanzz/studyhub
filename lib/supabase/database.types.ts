@@ -166,6 +166,13 @@ export type Database = {
           created_at: string
           ended_at: string | null
           id: string
+          overtime_fee_php: number
+          overtime_minutes: number
+          overtime_rate_php: number | null
+          package_duration_minutes: number | null
+          package_id: string | null
+          package_name: string | null
+          package_price_php: number | null
           payment_window_ends_at: string
           seeker_id: string
           space_id: string
@@ -184,6 +191,13 @@ export type Database = {
           created_at?: string
           ended_at?: string | null
           id?: string
+          overtime_fee_php?: number
+          overtime_minutes?: number
+          overtime_rate_php?: number | null
+          package_duration_minutes?: number | null
+          package_id?: string | null
+          package_name?: string | null
+          package_price_php?: number | null
           payment_window_ends_at: string
           seeker_id: string
           space_id: string
@@ -202,6 +216,13 @@ export type Database = {
           created_at?: string
           ended_at?: string | null
           id?: string
+          overtime_fee_php?: number
+          overtime_minutes?: number
+          overtime_rate_php?: number | null
+          package_duration_minutes?: number | null
+          package_id?: string | null
+          package_name?: string | null
+          package_price_php?: number | null
           payment_window_ends_at?: string
           seeker_id?: string
           space_id?: string
@@ -213,6 +234,13 @@ export type Database = {
           wait_window_ends_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "reservations_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "space_packages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reservations_seeker_id_fkey"
             columns: ["seeker_id"]
@@ -550,9 +578,57 @@ export type Database = {
           },
         ]
       }
+      space_packages: {
+        Row: {
+          category: string
+          created_at: string
+          duration_minutes: number
+          id: string
+          name: string
+          position: number
+          price_php: number
+          space_id: string
+          subtitle: string | null
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          duration_minutes: number
+          id?: string
+          name: string
+          position?: number
+          price_php: number
+          space_id: string
+          subtitle?: string | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          name?: string
+          position?: number
+          price_php?: number
+          space_id?: string
+          subtitle?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_packages_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spaces: {
         Row: {
           address: string
+          allows_open_time: boolean
           avatar_path: string | null
           closes_at: string
           created_at: string
@@ -563,7 +639,9 @@ export type Database = {
           longitude: number | null
           max_wait_window: string
           name: string
+          open_time_rate_php: number | null
           opens_at: string
+          overtime_rate_php: number
           price_tier: Database["public"]["Enums"]["price_tier"]
           status: Database["public"]["Enums"]["space_status"]
           status_changed_at: string
@@ -573,6 +651,7 @@ export type Database = {
         }
         Insert: {
           address: string
+          allows_open_time?: boolean
           avatar_path?: string | null
           closes_at: string
           created_at?: string
@@ -583,7 +662,9 @@ export type Database = {
           longitude?: number | null
           max_wait_window?: string
           name: string
+          open_time_rate_php?: number | null
           opens_at: string
+          overtime_rate_php?: number
           price_tier?: Database["public"]["Enums"]["price_tier"]
           status?: Database["public"]["Enums"]["space_status"]
           status_changed_at?: string
@@ -593,6 +674,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          allows_open_time?: boolean
           avatar_path?: string | null
           closes_at?: string
           created_at?: string
@@ -603,7 +685,9 @@ export type Database = {
           longitude?: number | null
           max_wait_window?: string
           name?: string
+          open_time_rate_php?: number | null
           opens_at?: string
+          overtime_rate_php?: number
           price_tier?: Database["public"]["Enums"]["price_tier"]
           status?: Database["public"]["Enums"]["space_status"]
           status_changed_at?: string
@@ -688,6 +772,88 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "zones"
             referencedColumns: ["id", "space_id"]
+          },
+        ]
+      }
+      walk_in_sessions: {
+        Row: {
+          checked_in_at: string
+          checked_out_at: string | null
+          created_at: string
+          customer_name: string
+          id: string
+          notes: string | null
+          overtime_fee_php: number
+          overtime_minutes: number
+          overtime_rate_php: number
+          package_duration_minutes: number | null
+          package_id: string | null
+          package_name: string | null
+          package_price_php: number
+          space_id: string
+          status: string
+          unit_id: string
+          unit_label: string
+        }
+        Insert: {
+          checked_in_at?: string
+          checked_out_at?: string | null
+          created_at?: string
+          customer_name: string
+          id?: string
+          notes?: string | null
+          overtime_fee_php?: number
+          overtime_minutes?: number
+          overtime_rate_php?: number
+          package_duration_minutes?: number | null
+          package_id?: string | null
+          package_name?: string | null
+          package_price_php?: number
+          space_id: string
+          status?: string
+          unit_id: string
+          unit_label: string
+        }
+        Update: {
+          checked_in_at?: string
+          checked_out_at?: string | null
+          created_at?: string
+          customer_name?: string
+          id?: string
+          notes?: string | null
+          overtime_fee_php?: number
+          overtime_minutes?: number
+          overtime_rate_php?: number
+          package_duration_minutes?: number | null
+          package_id?: string | null
+          package_name?: string | null
+          package_price_php?: number
+          space_id?: string
+          status?: string
+          unit_id?: string
+          unit_label?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "walk_in_sessions_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "space_packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "walk_in_sessions_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "walk_in_sessions_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -803,7 +969,17 @@ export type Database = {
         Returns: undefined
       }
       check_in: { Args: { p_space_id: string; p_token: string }; Returns: Json }
+      check_in_walk_in: {
+        Args: {
+          p_customer_name: string
+          p_notes?: string
+          p_package_id?: string
+          p_unit_id: string
+        }
+        Returns: Json
+      }
       check_out: { Args: { p_reservation_id: string }; Returns: Json }
+      check_out_walk_in: { Args: { p_session_id: string }; Returns: Json }
       complete_oauth_role: {
         Args: {
           p_full_name: string
@@ -852,12 +1028,32 @@ export type Database = {
         }[]
       }
       hold_unit: {
-        Args: { p_unit_id: string; p_wait_window_minutes: number }
+        Args: {
+          p_package_id?: string
+          p_unit_id: string
+          p_wait_window_minutes: number
+        }
         Returns: {
           checkout_url: string
           created: boolean
           reservation_id: string
           status: Database["public"]["Enums"]["reservation_status"]
+        }[]
+      }
+      host_occupied_sessions: {
+        Args: { p_space_id: string }
+        Returns: {
+          checked_in_at: string
+          customer_name: string
+          notes: string
+          overtime_rate_php: number
+          package_duration_minutes: number
+          package_name: string
+          package_price_php: number
+          reservation_id: string
+          session_id: string
+          source: string
+          unit_id: string
         }[]
       }
       moderate_review: {
@@ -892,6 +1088,13 @@ export type Database = {
           ended_at: string
           fee_amount: number
           id: string
+          overtime_fee_php: number
+          overtime_minutes: number
+          overtime_rate_php: number
+          package_duration_minutes: number
+          package_id: string
+          package_name: string
+          package_price_php: number
           payment_status: Database["public"]["Enums"]["payment_status"]
           payment_window_ends_at: string
           space_address: string

@@ -9,7 +9,7 @@
 // Postgres RLS and functions remain the security boundary (D-007).
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import type { z } from 'zod'
+import { z } from 'zod'
 
 import { holdRefusalReason } from '@/lib/payments/refusals'
 import type { TablesInsert } from '@/lib/supabase/database.types'
@@ -83,9 +83,26 @@ export async function holdUnit(formData: FormData): Promise<void> {
   // Back to the profile, with no unit chosen: the Seeker picks again (D-058).
   if (!user) redirect(`/login?returnUrl=${encodeURIComponent(profilePath)}`)
 
-  const { data, error } = await supabase
-    .rpc('hold_unit', { p_unit_id: unitId, p_wait_window_minutes: waitWindowMinutes })
-    .maybeSingle()
+  const rawPackageId = formData.get('packageId')
+  const packageIdStr = typeof rawPackageId === 'string' ? rawPackageId.trim() : ''
+  const parsedPackageId = packageIdStr ? z.string().uuid().safeParse(packageIdStr) : null
+  if (parsedPackageId && !parsedPackageId.success) {
+    redirect(`${profilePath}?${view}refused=error#seats`)
+  }
+
+  const rpcArgs: {
+    p_unit_id: string
+    p_wait_window_minutes: number
+    p_package_id?: string
+  } = {
+    p_unit_id: unitId,
+    p_wait_window_minutes: waitWindowMinutes,
+  }
+  if (parsedPackageId?.success) {
+    rpcArgs.p_package_id = parsedPackageId.data
+  }
+
+  const { data, error } = await supabase.rpc('hold_unit', rpcArgs).maybeSingle()
 
   if (error || !data) {
     // Back to the same unit, so the profile rereads availability and shows the unit as

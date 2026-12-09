@@ -582,7 +582,7 @@ export function SmartSearchPanel({
                             if (trimmedQuery) onSaveQuery?.(trimmedQuery)
                             onClose()
                           }}
-                          className="wq-smart-quick-link inline-flex min-h-10 items-center rounded-[8px] border border-[#173c2d]/16 bg-[#f8f9f3] px-3 text-[11.5px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f]/35 hover:bg-[#eef5ef]"
+                          className="wq-smart-quick-link inline-flex min-h-12 items-center rounded-[10px] border border-[#173c2d]/16 bg-[#f8f9f3] px-3 text-[11.5px] font-semibold text-[#173c2d] transition-colors hover:border-[#215c3f]/35 hover:bg-[#eef5ef]"
                         >
                           {ql.label}
                         </Link>

@@ -53,6 +53,8 @@ export function formatFreshnessLabel(
 export interface FreshnessBadgeProps {
   date: string | null | undefined
   prefix?: string
+  /** Strip the leading "Host-updated · " label when rendered beneath an explicit "Host-updated" heading. */
+  omitPrefix?: boolean
   className?: string
 }
 
@@ -64,14 +66,20 @@ export interface FreshnessBadgeProps {
  * After mount, dynamically computes and updates relative "Host-updated · X min ago" text.
  * Never uses the forbidden words "real-time" or "live" (Glossary).
  */
-export function FreshnessBadge({ date, prefix = '', className }: FreshnessBadgeProps) {
+export function FreshnessBadge({
+  date,
+  prefix = '',
+  omitPrefix = false,
+  className,
+}: FreshnessBadgeProps) {
   const now = useFreshnessNow()
 
   if (!date) {
     return <span className={className}>Never</span>
   }
 
-  const displayText = formatFreshnessLabel(date, now)
+  const rawText = formatFreshnessLabel(date, now)
+  const displayText = omitPrefix ? rawText.replace(/^Host-updated · /, '') : rawText
 
   return (
     <time dateTime={date} className={className}>

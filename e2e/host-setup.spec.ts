@@ -141,6 +141,9 @@ async function createSpace(host: Page, name: string) {
     await wizard.getByLabel('Closing time').fill('00:00')
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
+    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
@@ -200,6 +203,11 @@ async function approveSpace(admin: Page, name: string) {
   await openAdminInspection(admin, name)
   await admin.getByRole('button', { name: `Approve ${name}` }).click()
   await admin.getByRole('button', { name: 'Confirm approval' }).click()
+  const approvedDialog = admin.getByRole('dialog', {
+    name: 'Space approved',
+  })
+  await expect(approvedDialog).toBeVisible()
+  await approvedDialog.getByRole('button', { name: 'Done' }).click()
   await expect(admin.getByRole('status')).toContainText(`${name} has been approved.`)
 }
 
@@ -304,6 +312,9 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     await wizard.getByLabel('Opening time').fill('08:00')
     await wizard.getByLabel('Closing time').fill('20:00')
+    await wizard.getByRole('button', { name: 'Next step' }).click()
+
+    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
@@ -515,6 +526,11 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await openAdminInspection(admin, name)
     await admin.getByRole('button', { name: `Approve ${name}` }).click()
     await admin.getByRole('button', { name: 'Confirm approval' }).click()
+    const approvedDialog = admin.getByRole('dialog', {
+      name: 'Space approved',
+    })
+    await expect(approvedDialog).toBeVisible()
+    await approvedDialog.getByRole('button', { name: 'Done' }).click()
     await expect(admin.getByRole('status')).toContainText(`${name} has been approved.`)
 
     // The Host refreshes the list and sees Verified.

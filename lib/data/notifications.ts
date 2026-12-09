@@ -165,8 +165,9 @@ export async function getHostNotifications(
       }
       return {
         id: `host-space-${space.id}-${space.status}`,
-        title: `${space.name} is live on Worq`,
-        description: 'Manage live seat occupancy or scan Seeker QR check-in passes.',
+        title: `${space.name} was approved`,
+        description:
+          'An Administrator approved this Space. It is now Verified and live on Worq.',
         href: `/host/spaces/${space.id}/occupancy`,
         tone: 'success',
         timeLabel,
@@ -211,7 +212,7 @@ export async function getAdminNotifications(
         id: `admin-pending-space-${space.id}`,
         title: `Pending verification: ${space.name}`,
         description: 'Review submitted details and photos to approve or reject.',
-        href: '/admin/verification',
+        href: `/admin/verification?tab=pending&inspect=${space.id}`,
         tone: 'info',
         timeLabel: formatShortTime(space.updated_at),
       })

@@ -21,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
+import { SpaceRateCard } from '@/components/packages/space-rate-card'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -413,6 +414,16 @@ function SpaceInspectionDossier({
             </dd>
           </div>
         </dl>
+
+        {/* Host's Submitted Rates & Packages + Overtime Policy */}
+        <SpaceRateCard
+          packages={space.packages ?? []}
+          overtimeRatePhp={space.overtime_rate_php}
+          allowsOpenTime={space.allows_open_time}
+          openTimeRatePhp={space.open_time_rate_php}
+          compact
+          title="Submitted Rates & Packages"
+        />
 
         {/* Additional Submission & Audit Snapshot */}
         <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-border/80 bg-surface-subtle/50 p-4 text-xs sm:grid-cols-4">

@@ -146,6 +146,12 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
       await hostPage.getByRole('link', { name: 'Check-in desk' }).first().click()
       await expect(hostPage).toHaveURL(`/host/spaces/${SULOK_SPACE_ID}/check-in`)
 
+      await expect(
+        hostPage.getByRole('tab', { name: 'QR Camera', selected: true }),
+      ).toBeVisible()
+      await expect(hostPage.getByLabel('Booking token')).toHaveCount(0)
+
+      await hostPage.getByRole('tab', { name: 'Booking Code' }).click()
       const tokenInput = hostPage.getByLabel('Booking token')
       await tokenInput.fill(rawToken.toLowerCase())
       await expect(tokenInput).toHaveValue(groupedToken)
@@ -210,6 +216,7 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
       )
       await expect(otherHostPage).toHaveURL(`/host/spaces/${KAPIHAN_SPACE_ID}/check-in`)
 
+      await otherHostPage.getByRole('tab', { name: 'Booking Code' }).click()
       await otherHostPage.getByLabel('Booking token').fill(rawToken)
       await otherHostPage.getByRole('button', { name: 'Check In' }).click()
 
@@ -236,6 +243,109 @@ test.describe('Check-in, wait-window timers, and unit release (STORY-10 TSK-10.5
       expect(row?.checked_in_at).toBeNull()
     } finally {
       await sql.end()
+    }
+  })
+
+  test('Host scans Seeker QR code via live camera stream on Check-in desk and starts stay clock', async ({
+    page,
+    browser,
+  }) => {
+    // 1. Seeker reserves unit U3 at Sulok Co-working and receives a confirmed QR pass
+    await logInAs(
+      page,
+      'seeker@example.test',
+      `/spaces/${SULOK_SPACE_ID}?unit=${UNIT_U3_ID}`,
+    )
+    await expect(page.getByRole('button', { name: 'Hold this unit' })).toBeVisible()
+    await page.getByRole('button', { name: 'Hold this unit' }).click()
+
+    await expect(page).toHaveURL(/\/seeker\/reservations\/([0-9a-f-]+)/)
+    const reservationId = page.url().match(/\/seeker\/reservations\/([0-9a-f-]+)/)?.[1]
+    expect(reservationId).toBeTruthy()
+
+    const rawToken = await confirmReservationPayment(reservationId!)
+    const groupedToken = `${rawToken.slice(0, 4)}-${rawToken.slice(4, 8)}-${rawToken.slice(8, 12)}`
+
+    await page.goto('/seeker')
+    const qrSvg = page.getByRole('img', {
+      name: `Booking QR code for token ${groupedToken}`,
+    })
+    await expect(qrSvg).toBeVisible()
+    const qrPngBase64 = (await qrSvg.screenshot()).toString('base64')
+
+    // 2. Host opens Check-in desk with a synthetic camera MediaStream feeding the Seeker QR
+    const hostContext = await browser.newContext()
+    const hostPage = await hostContext.newPage()
+
+    try {
+      await hostPage.addInitScript((pngBase64: string) => {
+        const img = new Image()
+        img.src = `data:image/png;base64,${pngBase64}`
+
+        const canvas = document.createElement('canvas')
+        canvas.width = 480
+        canvas.height = 360
+        const ctx = canvas.getContext('2d')
+
+        const drawFrame = () => {
+          if (ctx) {
+            ctx.fillStyle = '#ffffff'
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+            if (img.complete && img.naturalWidth > 0) {
+              const size = 260
+              ctx.drawImage(
+                img,
+                (canvas.width - size) / 2,
+                (canvas.height - size) / 2,
+                size,
+                size,
+              )
+            }
+          }
+          window.requestAnimationFrame(drawFrame)
+        }
+        drawFrame()
+
+        Object.defineProperty(navigator, 'mediaDevices', {
+          configurable: true,
+          value: {
+            getUserMedia: async () => canvas.captureStream(15),
+          },
+        })
+      }, qrPngBase64)
+
+      await logInAs(
+        hostPage,
+        'host2@example.test',
+        `/host/spaces/${SULOK_SPACE_ID}/check-in`,
+      )
+      await expect(hostPage).toHaveURL(`/host/spaces/${SULOK_SPACE_ID}/check-in`)
+
+      // Camera view is shown first; manual booking code stays hidden until chosen
+      await expect(
+        hostPage.getByRole('tab', { name: 'QR Camera', selected: true }),
+      ).toBeVisible()
+      await expect(hostPage.getByLabel('Booking token')).toHaveCount(0)
+
+      // Start camera scanner and verify automatic QR detection + check-in + stay clock
+      await hostPage.getByRole('button', { name: 'Start Camera Scanner' }).click()
+      await expect(hostPage.getByLabel('QR code camera viewfinder')).toBeVisible()
+
+      await expect(
+        hostPage.getByText('Checked in unit U3 (Open desks)', { exact: true }),
+      ).toBeVisible({ timeout: 15_000 })
+      await expect(hostPage.getByText('Stay clock running')).toBeVisible()
+
+      // Occupancy reflects Occupied unit and Seeker sees Checked In state
+      await hostPage.goto(`/host/spaces/${SULOK_SPACE_ID}/occupancy`)
+      await expect(
+        hostPage.getByText(/1\s*\/\s*3\s*units occupied/).first(),
+      ).toBeVisible()
+
+      await page.reload()
+      await expect(page.getByText(/Checked In · Unit U3/)).toBeVisible()
+    } finally {
+      await hostContext.close()
     }
   })
 })

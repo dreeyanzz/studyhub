@@ -10,13 +10,15 @@ import {
   motion,
   useReducedMotion,
 } from 'framer-motion'
-import { AlertCircle, LayoutGrid, List, RefreshCw } from 'lucide-react'
+import { AlertCircle, CheckCircle2, LayoutGrid, List, RefreshCw, X } from 'lucide-react'
 
 import {
   HOST_INDICATOR_SPRING,
   HOST_SPRING,
 } from '@/app/(dashboard)/host/_components/host-motion'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import type { HostOccupiedSession, SpacePackage } from '@/lib/data/packages'
+import { DEFAULT_OVERTIME_RATE_PHP, formatDurationCompact } from '@/lib/packages/overtime'
 import { tapOutcome, toSetUnitStateInput } from '@/lib/occupancy/override'
 import type { SeatMapUnit, SeatMapZone } from '@/lib/seat-map/grid'
 import type { ExpectedReservationStatus, UnitState } from '@/lib/validation/occupancy'
@@ -24,10 +26,12 @@ import { cn } from '@/lib/utils'
 
 import { HostSeatTile, HostSnapGrid } from '../../_components/host-spatial-grid'
 import { WorkspaceWindow } from '../../_components/workspace-window'
-import { setUnitStateAction } from '../actions'
+import { checkInWalkInAction, checkOutWalkInAction, setUnitStateAction } from '../actions'
 import { OccupancyList } from './occupancy-list'
 import { OverrideWarningDialog } from './override-warning-dialog'
 import { UnitControlCard } from './unit-control-card'
+import { WalkInCheckInDialog } from './walk-in-check-in-dialog'
+import { WalkInCheckOutDialog } from './walk-in-check-out-dialog'
 
 export interface OccupancyViewProps {
   space: {
@@ -35,6 +39,11 @@ export interface OccupancyViewProps {
     name: string
   }
   initialZones: SeatMapZone[]
+  occupiedSessions?: Record<string, HostOccupiedSession>
+  packages?: SpacePackage[]
+  overtimeRatePhp?: number
+  allowsOpenTime?: boolean
+  openTimeRatePhp?: number | null
 }
 
 const AUTO_REFRESH_MS = 30_000
@@ -47,7 +56,15 @@ const MIN_FOCUS_REFRESH_GAP_MS = 5_000
  * using a Framer Motion layoutId pill, manages unit selection with a gliding selection ring,
  * dispatches occupancy updates via setUnitStateAction, and refreshes on focus / 30s interval.
  */
-export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
+export function OccupancyView({
+  space,
+  initialZones,
+  occupiedSessions = {},
+  packages = [],
+  overtimeRatePhp = DEFAULT_OVERTIME_RATE_PHP,
+  allowsOpenTime = false,
+  openTimeRatePhp = null,
+}: OccupancyViewProps) {
   const router = useRouter()
   const shouldReduceMotion = useReducedMotion()
   const [isPending, startTransition] = useTransition()
@@ -59,6 +76,17 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
   const [pendingOverride, setPendingOverride] = useState<{
     unit: SeatMapUnit
     targetState: UnitState
+  } | null>(null)
+  const [walkInCheckInUnit, setWalkInCheckInUnit] = useState<SeatMapUnit | null>(null)
+  const [walkInCheckOutTarget, setWalkInCheckOutTarget] = useState<{
+    unitLabel: string
+    session: HostOccupiedSession
+  } | null>(null)
+  const [walkInDialogError, setWalkInDialogError] = useState<string | null>(null)
+  const [deskNotice, setDeskNotice] = useState<{
+    tone: 'emerald' | 'terracotta'
+    title: string
+    detail: string
   } | null>(null)
 
   useEffect(() => {
@@ -119,6 +147,18 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
   }
 
   const handleStateTap = (unit: SeatMapUnit, targetState: UnitState) => {
+    const activeWalkIn = occupiedSessions[unit.id]
+    if (
+      activeWalkIn &&
+      activeWalkIn.source === 'walk_in' &&
+      unit.seatState === 'occupied' &&
+      targetState === 'available'
+    ) {
+      setWalkInDialogError(null)
+      setWalkInCheckOutTarget({ unitLabel: unit.label, session: activeWalkIn })
+      return
+    }
+
     const outcome = tapOutcome(unit.reservationId, unit.seatState, targetState)
 
     if (outcome === 'no_op') {
@@ -134,6 +174,69 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
     }
 
     executeStateUpdate(unit, targetState)
+  }
+
+  const handleWalkInCheckInSubmit = (payload: {
+    unitId: string
+    customerName: string
+    packageId: string | null
+    notes: string | null
+  }) => {
+    setWalkInDialogError(null)
+    startTransition(async () => {
+      try {
+        const result = await checkInWalkInAction(space.id, {
+          unitId: payload.unitId,
+          customerName: payload.customerName,
+          packageId: payload.packageId ?? null,
+          notes: payload.notes ?? null,
+        })
+        if (!result.success) {
+          setWalkInDialogError(result.error)
+          if (result.canRefresh) router.refresh()
+          return
+        }
+        setWalkInCheckInUnit(null)
+        setDeskNotice({
+          tone: 'emerald',
+          title: `Checked in ${result.customerName} at Unit ${result.unitLabel}`,
+          detail: 'Seat is now marked Occupied and the live stay timer is running.',
+        })
+        router.refresh()
+      } catch {
+        setWalkInDialogError('Connection error while checking in walk-in. Please retry.')
+      }
+    })
+  }
+
+  const handleWalkInCheckOutConfirm = (sessionId: string) => {
+    setWalkInDialogError(null)
+    startTransition(async () => {
+      try {
+        const result = await checkOutWalkInAction(space.id, sessionId)
+        if (!result.success) {
+          setWalkInDialogError(result.error)
+          if (result.canRefresh) router.refresh()
+          return
+        }
+        setWalkInCheckOutTarget(null)
+        const { receipt } = result
+        const hasOvertime = receipt.overtimeFeePhp > 0
+        const hasOpenTimeFee = receipt.openTimeFeePhp > 0
+        setDeskNotice({
+          tone: hasOvertime ? 'terracotta' : 'emerald',
+          title: `Checked out ${receipt.customerName} from Unit ${receipt.unitLabel}`,
+          detail: hasOvertime
+            ? `Seat released · Stayed ${formatDurationCompact(receipt.elapsedMinutes)} (+${formatDurationCompact(receipt.overtimeMinutes)} overtime · ₱${receipt.overtimeFeePhp.toLocaleString()} collected).`
+            : hasOpenTimeFee
+              ? `Seat released · Open-time stay ${formatDurationCompact(receipt.elapsedMinutes)} · ₱${receipt.openTimeFeePhp.toLocaleString()} collected.`
+              : `Seat released · Stayed ${formatDurationCompact(receipt.elapsedMinutes)} · On time (₱0 overtime).`,
+        })
+        router.refresh()
+      } catch {
+        setWalkInDialogError('Connection error while checking out walk-in. Please retry.')
+      }
+    })
   }
 
   if (initialZones.length === 0 || allUnits.length === 0) {
@@ -277,6 +380,38 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
         </AnimatePresence>
 
         {/* Main View Area — mounts immediately on view switch so keyboard Tab enters List View on the next keystroke (D-031) */}
+        {deskNotice ? (
+          <div
+            role="status"
+            className={`mx-4 mt-4 flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm sm:mx-5 ${
+              deskNotice.tone === 'terracotta'
+                ? 'border-[#7a1a12]/30 bg-[#fdf3f2] text-[#7a1a12]'
+                : 'border-[#215c3f]/30 bg-[#eff4e8] text-[#102b20]'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2
+                className={`mt-0.5 size-4 shrink-0 ${
+                  deskNotice.tone === 'terracotta' ? 'text-[#7a1a12]' : 'text-[#215c3f]'
+                }`}
+                aria-hidden="true"
+              />
+              <div>
+                <p className="font-semibold">{deskNotice.title}</p>
+                <p className="mt-0.5 text-xs opacity-85">{deskNotice.detail}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDeskNotice(null)}
+              aria-label="Dismiss front desk notice"
+              className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg hover:bg-[#102b20]/10"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        ) : null}
+
         {viewMode === 'seat_map' ? (
           <motion.div
             key="seat-map-panel"
@@ -318,8 +453,17 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
               {selectedUnit ? (
                 <UnitControlCard
                   unit={selectedUnit}
+                  occupiedSession={occupiedSessions[selectedUnit.id]}
                   isPending={isPending}
                   onStateTap={handleStateTap}
+                  onWalkInCheckIn={(u) => {
+                    setWalkInDialogError(null)
+                    setWalkInCheckInUnit(u)
+                  }}
+                  onWalkInCheckOut={(u, session) => {
+                    setWalkInDialogError(null)
+                    setWalkInCheckOutTarget({ unitLabel: u.label, session })
+                  }}
                 />
               ) : (
                 <div className="wq-hs-panel p-4 text-center text-[15px] text-[#3c4d41] sm:p-6">
@@ -338,8 +482,17 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
           >
             <OccupancyList
               zones={initialZones}
+              occupiedSessions={occupiedSessions}
               isPending={isPending}
               onStateTap={handleStateTap}
+              onWalkInCheckIn={(u) => {
+                setWalkInDialogError(null)
+                setWalkInCheckInUnit(u)
+              }}
+              onWalkInCheckOut={(u, session) => {
+                setWalkInDialogError(null)
+                setWalkInCheckOutTarget({ unitLabel: u.label, session })
+              }}
             />
           </motion.div>
         )}
@@ -411,6 +564,35 @@ export function OccupancyView({ space, initialZones }: OccupancyViewProps) {
           }}
         />
       ) : null}
+
+      <WalkInCheckInDialog
+        key={walkInCheckInUnit?.id ?? 'walkin-closed'}
+        open={Boolean(walkInCheckInUnit)}
+        onOpenChange={(open) => {
+          if (!open) setWalkInCheckInUnit(null)
+        }}
+        spaceId={space.id}
+        unit={walkInCheckInUnit}
+        packages={packages}
+        overtimeRatePhp={overtimeRatePhp}
+        allowsOpenTime={allowsOpenTime}
+        openTimeRatePhp={openTimeRatePhp}
+        isSubmitting={isPending}
+        errorMessage={walkInDialogError}
+        onSubmit={handleWalkInCheckInSubmit}
+      />
+
+      <WalkInCheckOutDialog
+        open={Boolean(walkInCheckOutTarget)}
+        onOpenChange={(open) => {
+          if (!open) setWalkInCheckOutTarget(null)
+        }}
+        unitLabel={walkInCheckOutTarget?.unitLabel ?? null}
+        session={walkInCheckOutTarget?.session ?? null}
+        isSubmitting={isPending}
+        errorMessage={walkInDialogError}
+        onConfirm={handleWalkInCheckOutConfirm}
+      />
     </MotionConfig>
   )
 }

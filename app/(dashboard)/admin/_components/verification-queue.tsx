@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Inbox, X } from 'lucide-react'
+import { Building2, CheckCircle2, Inbox, MapPin, Sparkles, User, X } from 'lucide-react'
 
 import {
   setSpaceStatusAction,
@@ -14,6 +14,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import type {
   SpaceVerificationDecision,
@@ -117,6 +124,7 @@ type Notice = {
 interface VerificationQueueProps {
   tab: VerificationQueueTab
   initialSpaces: PendingSpace[]
+  initialInspectSpaceId?: string
 }
 
 /**
@@ -142,7 +150,11 @@ export function filterVerificationSpaces(
  * four status lists, their decisions and dialogs, the result announcement, and the live
  * notice that pauses decisions on a Space its Host has just changed (D-086).
  */
-export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps) {
+export function VerificationQueue({
+  tab,
+  initialSpaces,
+  initialInspectSpaceId,
+}: VerificationQueueProps) {
   const router = useRouter()
   const [spaces, setSpaces] = useState<PendingSpace[]>(initialSpaces)
   const [loaded, setLoaded] = useState(initialSpaces)
@@ -151,7 +163,11 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
   const [deciding, setDeciding] = useState<ReadonlySet<string>>(new Set())
   const [notice, setNotice] = useState<Notice | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
-  const [inspectingSpace, setInspectingSpace] = useState<PendingSpace | null>(null)
+  const [inspectingSpace, setInspectingSpace] = useState<PendingSpace | null>(() =>
+    initialInspectSpaceId
+      ? (initialSpaces.find((space) => space.id === initialInspectSpaceId) ?? null)
+      : null,
+  )
   const [reasonDialog, setReasonDialog] = useState<{
     space: PendingSpace
     mode: ReasonMode
@@ -159,6 +175,11 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
   const [confirmDialog, setConfirmDialog] = useState<{
     space: PendingSpace
     mode: ConfirmMode
+  } | null>(null)
+  const [approvedSuccess, setApprovedSuccess] = useState<{
+    id: string
+    name: string
+    hostName: string
   } | null>(null)
 
   // A reload (router.refresh) brings new server data: show it, and clear the stale mark
@@ -231,6 +252,13 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
         message: successMessage(action, space.name, result.holds),
         paymentsLink: (result.holds?.failedRefundCount ?? 0) > 0,
       })
+      if (action === 'approve') {
+        setApprovedSuccess({
+          id: space.id,
+          name: space.name,
+          hostName: space.host_name?.trim() || 'Unnamed',
+        })
+      }
       setTimeout(() => {
         setSpaces((prev) => prev.filter((item) => item.id !== space.id))
         setRemovingId(null)
@@ -470,6 +498,104 @@ export function VerificationQueue({ tab, initialSpaces }: VerificationQueueProps
           reload()
         }}
       />
+
+      <Dialog
+        open={!!approvedSuccess}
+        onOpenChange={(open) => {
+          if (!open) setApprovedSuccess(null)
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="overflow-hidden rounded-[24px] border border-[#173c2d]/16 bg-[#ffffff] p-0 text-[#173c2d] shadow-hero sm:max-w-md"
+        >
+          {approvedSuccess ? (
+            <>
+              <div className="bg-[#102b20] px-6 py-5 text-[#f8f9f3]">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex size-8 items-center justify-center rounded-full bg-[#215c3f] text-[#a7d49b]">
+                      <CheckCircle2 className="size-4.5" aria-hidden="true" />
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e7cb83] px-3 py-1 font-mono text-[11px] font-bold text-[#102b20] uppercase">
+                      <Sparkles className="size-3.5" aria-hidden="true" />
+                      <span>Live on Worq</span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setApprovedSuccess(null)}
+                    aria-label="Close approval confirmation"
+                    className="inline-flex size-12 items-center justify-center rounded-xl text-[#f8f9f3]/80 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-[#e7cb83] focus-visible:outline-none"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <DialogHeader className="pr-0">
+                  <DialogTitle className="font-heading text-xl font-bold text-[#ffffff]">
+                    Space approved
+                  </DialogTitle>
+                  <DialogDescription className="text-sm text-[#e5eddc]/85">
+                    This Space is now verified, live on Worq, and visible to Seekers on
+                    the Discovery Map.
+                  </DialogDescription>
+                </DialogHeader>
+              </div>
+
+              <div className="space-y-4 p-6">
+                <div className="space-y-2.5 rounded-2xl border border-[#173c2d]/12 bg-[#f8f9f3] p-4">
+                  <div className="flex items-start gap-2.5">
+                    <Building2
+                      className="mt-0.5 size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] font-semibold tracking-wider text-[#3c4d41] uppercase">
+                        Space
+                      </p>
+                      <p className="font-heading text-base font-bold wrap-anywhere text-[#173c2d]">
+                        {approvedSuccess.name}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5 border-t border-[#173c2d]/10 pt-2.5">
+                    <User
+                      className="mt-0.5 size-4 shrink-0 text-[#215c3f]"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] font-semibold tracking-wider text-[#3c4d41] uppercase">
+                        Host
+                      </p>
+                      <p className="text-sm font-semibold wrap-anywhere text-[#173c2d]">
+                        {approvedSuccess.hostName}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Link
+                    href={`/admin/map?spaceId=${approvedSuccess.id}`}
+                    onClick={() => setApprovedSuccess(null)}
+                    className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-[#173c2d]/20 bg-[#f8f9f3] px-4 py-2 text-xs font-semibold text-[#173c2d] transition hover:bg-[#eff4e8] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <MapPin className="size-3.5 text-[#215c3f]" aria-hidden="true" />
+                    <span>View on Map</span>
+                  </Link>
+                  <Button
+                    type="button"
+                    onClick={() => setApprovedSuccess(null)}
+                    className="min-h-12 rounded-full bg-[#215c3f] px-6 text-xs font-semibold text-[#f8f9f3] hover:bg-[#173c2d]"
+                  >
+                    Done
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

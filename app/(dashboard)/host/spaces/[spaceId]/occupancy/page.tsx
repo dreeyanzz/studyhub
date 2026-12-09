@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
+import { getHostOccupiedSessions, getSpacePackages } from '@/lib/data/packages'
 import { getSeatMap } from '@/lib/data/seat-map'
 import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import { createClient } from '@/lib/supabase/server'
@@ -61,9 +62,16 @@ export default async function OccupancyPage({
     notFound()
   }
 
-  const [zones, coverUrl] = await Promise.all([
+  const [zones, coverUrl, occupiedSessions, packagesOverview] = await Promise.all([
     getSeatMap(supabase, space.id),
     getSpaceCoverUrl(supabase, space.id),
+    getHostOccupiedSessions(supabase, space.id).catch(() => ({})),
+    getSpacePackages(supabase, space.id).catch(() => ({
+      overtimeRatePhp: 50,
+      allowsOpenTime: false,
+      openTimeRatePhp: null,
+      packages: [],
+    })),
   ])
 
   return (
@@ -76,7 +84,15 @@ export default async function OccupancyPage({
       <div className="wrap wq-op-hero__wrap">
         <OccupancyHeader space={space} zones={zones} coverUrl={coverUrl} />
         <h2 className="sr-only">Live occupancy console</h2>
-        <OccupancyView space={space} initialZones={zones} />
+        <OccupancyView
+          space={space}
+          initialZones={zones}
+          occupiedSessions={occupiedSessions}
+          packages={packagesOverview.packages}
+          overtimeRatePhp={packagesOverview.overtimeRatePhp}
+          allowsOpenTime={packagesOverview.allowsOpenTime}
+          openTimeRatePhp={packagesOverview.openTimeRatePhp}
+        />
       </div>
     </section>
   )
