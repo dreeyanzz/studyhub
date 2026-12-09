@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { RegistrationRole } from '@/lib/validation/auth'
@@ -80,6 +80,28 @@ export function AuthAccess({
   const [paused, setPaused] = useState(false)
   // Choosing a photo stops the rotation for good: the dots are the pause control (WCAG 2.2.2).
   const [stopped, setStopped] = useState(false)
+  // Each Space name's own width, read from hidden copies, so the pill animates its real width
+  // between names. A Framer layout animation stretched the whole pill with scaleX instead,
+  // pulling its border, padding and dots out of shape mid-change (STORY-17).
+  const nameSizerRefs = useRef<(HTMLSpanElement | null)[]>([])
+  const [nameWidths, setNameWidths] = useState<number[] | null>(null)
+
+  useEffect(() => {
+    const sizers = nameSizerRefs.current.filter(
+      (el): el is HTMLSpanElement => el !== null,
+    )
+    const measure = () =>
+      setNameWidths(
+        nameSizerRefs.current.map((el) =>
+          el ? Math.ceil(el.getBoundingClientRect().width) : 0,
+        ),
+      )
+    measure()
+    // Fonts arriving late and 200% text both change the widths.
+    const observer = new ResizeObserver(measure)
+    sizers.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     if (shouldReduceMotion || paused || stopped) return
@@ -243,59 +265,63 @@ export function AuthAccess({
                 />
               )
             })}
-            <LayoutGroup id="auth-stage-pill">
-              <motion.div
-                layout={!shouldReduceMotion}
-                transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
-                className="ly-float wq-auth-float"
-              >
-                <div className="wq-auth-float__row">
-                  <div className="wq-auth-float__name-wrap">
-                    <AnimatePresence mode="popLayout" initial={false}>
-                      <motion.span
-                        key={slide.name}
-                        layout={shouldReduceMotion ? false : 'position'}
-                        className="ly-float__title"
-                        initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                      >
-                        {slide.name}
-                      </motion.span>
-                    </AnimatePresence>
-                  </div>
-                  <motion.div
-                    layout={shouldReduceMotion ? false : 'position'}
-                    className="wq-auth-dots"
-                    role="tablist"
-                    aria-label="Featured Spaces"
-                  >
-                    {STAGE_SLIDES.map((item, idx) => (
-                      <motion.button
-                        key={item.name}
-                        type="button"
-                        role="tab"
-                        layout={!shouldReduceMotion}
-                        aria-selected={idx === slideIndex}
-                        aria-label={item.name}
-                        onClick={() => {
-                          setSlideIndex(idx)
-                          setStopped(true)
-                        }}
-                        whileTap={shouldReduceMotion ? undefined : { scale: 0.85 }}
-                        transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
-                        className={
-                          idx === slideIndex
-                            ? 'wq-auth-dot wq-auth-dot--active'
-                            : 'wq-auth-dot'
-                        }
-                      />
-                    ))}
-                  </motion.div>
+            <div className="ly-float wq-auth-float">
+              {STAGE_SLIDES.map((item, idx) => (
+                <span
+                  key={item.name}
+                  ref={(el) => {
+                    nameSizerRefs.current[idx] = el
+                  }}
+                  aria-hidden="true"
+                  className="ly-float__title wq-auth-float__sizer"
+                >
+                  {item.name}
+                </span>
+              ))}
+              <div className="wq-auth-float__row">
+                <motion.div
+                  className="wq-auth-float__name-wrap"
+                  initial={false}
+                  animate={nameWidths ? { width: nameWidths[slideIndex] } : undefined}
+                  transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
+                >
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={slide.name}
+                      className="ly-float__title"
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      {slide.name}
+                    </motion.span>
+                  </AnimatePresence>
+                </motion.div>
+                <div className="wq-auth-dots" role="tablist" aria-label="Featured Spaces">
+                  {STAGE_SLIDES.map((item, idx) => (
+                    <motion.button
+                      key={item.name}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === slideIndex}
+                      aria-label={item.name}
+                      onClick={() => {
+                        setSlideIndex(idx)
+                        setStopped(true)
+                      }}
+                      whileTap={shouldReduceMotion ? undefined : { scale: 0.85 }}
+                      transition={shouldReduceMotion ? { duration: 0 } : TAB_SPRING}
+                      className={
+                        idx === slideIndex
+                          ? 'wq-auth-dot wq-auth-dot--active'
+                          : 'wq-auth-dot'
+                      }
+                    />
+                  ))}
                 </div>
-              </motion.div>
-            </LayoutGroup>
+              </div>
+            </div>
           </div>
         </div>
       </div>

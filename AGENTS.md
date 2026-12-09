@@ -99,8 +99,8 @@ booking QR code), `components/review/` (STORY-13's shared review form and rating
 renderer), `components/space/` (STORY-11's freshness badge), `proxy.ts` (STORY-03), `lib/utils.ts`, `lib/auth/`
 (STORY-03's role guard), `lib/check-in/` (STORY-10's booking token normalization and
 wait-window countdown), `lib/data/` (STORY-07's seat map, STORY-08's discovery search,
-STORY-09's reservation queries, STORY-13's review queries, STORY-14's admin moderation and payment queries and STORY-16's reservation history), `lib/geo/` (STORY-08's Haversine distance and
-campus dictionary), `lib/occupancy/` (STORY-12's override rules), `lib/payments/`
+STORY-09's reservation queries, STORY-13's review queries, STORY-14's admin moderation and payment queries, STORY-16's reservation history and STORY-17's Host Dashboard reads), `lib/geo/` (STORY-08's Haversine distance and
+campus dictionary), `lib/host-dashboard/` (STORY-17's Host Dashboard to-do list and recent reviews), `lib/occupancy/` (STORY-12's override rules), `lib/payments/`
 (STORY-09's Stripe checkout, webhook and hold refusals, STORY-14's Stripe refund, and STORY-20's take-down cleanup), `lib/reservations/` (STORY-09's
 fee, time and countdown formatters, and STORY-16's Manila date formatter), `lib/seat-map/`
 (STORY-07's grid rules), `lib/space/` (STORY-15's shared Space formatters, and

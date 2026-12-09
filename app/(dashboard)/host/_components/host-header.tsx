@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
 import { WorqMark } from '@/components/brand/worq-mark'
+import { PrimeTopBarViewer } from '@/components/nav/prime-top-bar-viewer'
 import { NotificationBell } from '@/components/notifications/notification-bell'
 import { getHostNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/server'
@@ -82,6 +83,18 @@ export async function HostHeader() {
           <HostMobileMenu />
         </div>
       </div>
+      {/* Lets /spaces open with this bar, not the visitor's bar (PrimeTopBarViewer). */}
+      {profile.role === 'host' && (
+        <PrimeTopBarViewer
+          viewer={{
+            status: 'host',
+            displayName,
+            email: user.email ?? null,
+            avatarUrl,
+            notifications,
+          }}
+        />
+      )}
     </header>
   )
 }

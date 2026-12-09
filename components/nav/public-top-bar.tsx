@@ -7,37 +7,22 @@ import { usePathname } from 'next/navigation'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 
 import { WorqMark } from '@/components/brand/worq-mark'
-import type { PortalNotificationItem } from '@/components/notifications/notification-bell'
 import { dashboardFor } from '@/lib/auth/role-guard'
 import { getHostNotifications, getSeekerNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
 import { HostTopBar } from './host-top-bar'
-import { SeekerTopBar, type SeekerTopBarProfile } from './seeker-top-bar'
+import { SeekerTopBar } from './seeker-top-bar'
+import {
+  readCachedViewer,
+  writeCachedViewer,
+  type ResolvedViewer,
+} from './top-bar-viewer-cache'
 
-type ResolvedViewer =
-  | { status: 'guest' }
-  | { status: 'unconfirmed' }
-  | {
-      status: 'seeker'
-      profile: SeekerTopBarProfile
-      email: string | null
-      notifications: PortalNotificationItem[]
-    }
-  | {
-      status: 'host'
-      displayName: string
-      email: string | null
-      avatarUrl: string | null
-      notifications: PortalNotificationItem[]
-    }
-  | { status: 'portal'; role: 'admin' }
-
-// Module-level cache avoids flashing the guest header when a signed-in Seeker,
-// Host, or Administrator moves between /spaces, /spaces/[spaceId], /for-hosts,
-// and /privacy. Cleared immediately on sign-out.
-let cachedViewer: ResolvedViewer | null = null
+// The viewer cache (top-bar-viewer-cache.ts) avoids flashing the guest header when a
+// signed-in Seeker, Host, or Administrator moves between /spaces, /spaces/[spaceId],
+// /for-hosts and /privacy, or arrives from their portal (PrimeTopBarViewer).
 
 const chevron = (
   <svg className="chev" viewBox="0 0 12 12" aria-hidden="true">
@@ -146,8 +131,8 @@ export function PublicTopBar({
 }: PublicTopBarProps) {
   const pathname = usePathname() ?? ''
   const shouldReduceMotion = useReducedMotion()
-  const [viewer, setViewer] = useState<ResolvedViewer>(() =>
-    resolveViewer && cachedViewer ? cachedViewer : { status: 'guest' },
+  const [viewer, setViewer] = useState<ResolvedViewer>(
+    () => (resolveViewer && readCachedViewer()) || { status: 'guest' },
   )
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null)
   const menuOpen = menuOpenPath === pathname
@@ -166,10 +151,10 @@ export function PublicTopBar({
     async function syncViewer(supabase: ReturnType<typeof createClient>) {
       try {
         const next = await resolveClientViewer(supabase)
-        cachedViewer = next
+        writeCachedViewer(next)
         if (active) setViewer(next)
       } catch {
-        cachedViewer = { status: 'guest' }
+        writeCachedViewer({ status: 'guest' })
         if (active) setViewer({ status: 'guest' })
       }
     }
@@ -181,7 +166,7 @@ export function PublicTopBar({
           data: { subscription },
         } = supabase.auth.onAuthStateChange((_event, session) => {
           if (!session) {
-            cachedViewer = { status: 'guest' }
+            writeCachedViewer({ status: 'guest' })
             if (active) setViewer({ status: 'guest' })
             return
           }
@@ -194,7 +179,7 @@ export function PublicTopBar({
         unsubscribe = () => subscription.unsubscribe()
         await syncViewer(supabase)
       } catch {
-        cachedViewer = { status: 'guest' }
+        writeCachedViewer({ status: 'guest' })
         if (active) setViewer({ status: 'guest' })
       }
     }
