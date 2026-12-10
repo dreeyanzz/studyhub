@@ -21,6 +21,8 @@ import {
 } from '@/components/notifications/notification-bell'
 import { cn } from '@/lib/utils'
 
+import './seeker-top-bar.css'
+
 export interface SeekerTopBarProfile {
   full_name: string | null
   phone_number: string | null
@@ -31,11 +33,6 @@ interface SeekerTopBarProps {
   profile: SeekerTopBarProfile
   email: string | null
   notifications: PortalNotificationItem[]
-  /**
-   * 'sticky' inside the /seeker dashboard shell (no kit stylesheets);
-   * 'fixed' inside taste-skill kit routes (/spaces, /spaces/[spaceId], /for-hosts, /privacy).
-   */
-  position?: 'sticky' | 'fixed'
   /** Target anchor for the Skip to content link. */
   skipHref?: string
 }
@@ -104,16 +101,15 @@ const NAV_ITEMS = [
 /**
  * Unified Seeker top bar (STORY-04, STORY-17, D-031, D-100).
  *
- * Renders the exact same 72px Worq bar (#f8f9f3 ground, #173c2d deep pine ink,
- * 1px hairline border, equal 1280px .wrap edges, 48px touch targets) across the
- * entire Seeker journey: /seeker, /spaces, /spaces/[spaceId], /seeker/reservations,
- * and /seeker/reservations/[id].
+ * Renders one persistent, kit-independent fixed 72px Worq bar (#f8f9f3 ground,
+ * #173c2d deep pine ink, 1px hairline border, 1280px max width, 48px touch targets)
+ * across the entire Seeker journey: /seeker, /spaces, /spaces/[spaceId],
+ * /seeker/reservations, /seeker/reservations/[id], /for-hosts, and /privacy.
  */
 export function SeekerTopBar({
   profile,
   email,
   notifications,
-  position = 'sticky',
   skipHref = '#main-content',
 }: SeekerTopBarProps) {
   const pathname = usePathname() || '/seeker'
@@ -149,53 +145,25 @@ export function SeekerTopBar({
     }
   }, [menuOpen])
 
-  const isFixed = position === 'fixed'
-
   return (
     <MotionConfig reducedMotion="user">
-      <header
-        className={cn(
-          isFixed
-            ? 'nav wq-seeker-nav'
-            : 'sticky top-0 z-40 h-[72px] w-full border-b border-[#173c2d]/12 bg-[#f8f9f3] px-[16px] text-[#173c2d] sm:px-12 lg:px-20',
-        )}
-      >
-        <div
-          className={cn(
-            isFixed
-              ? 'wrap nav__bar wq-seeker-bar'
-              : 'mx-auto flex h-full w-full max-w-[1280px] items-center justify-between gap-[12px] lg:gap-16',
-          )}
-        >
-          <a
-            href={skipHref}
-            className={cn(
-              isFixed
-                ? 'skip-link'
-                : 'sr-only z-50 inline-flex min-h-12 min-w-12 items-center rounded-[8px] bg-[#215c3f] px-5 font-medium text-[#f8f9f3] outline-none focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] focus-visible:outline-solid',
-            )}
-          >
+      <header className="wq-seeker-top">
+        <div className="wq-seeker-top__bar">
+          <a href={skipHref} className="wq-seeker-top__skip">
             Skip to content
           </a>
 
           <Link
             href="/seeker"
             aria-label="Worq Seeker dashboard"
-            className={cn(
-              isFixed
-                ? 'nav__logo'
-                : 'inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[8px] font-heading text-[20px] leading-none font-medium tracking-[-0.02em] text-[#173c2d] transition-colors hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:text-[22px]',
-            )}
+            className="wq-seeker-top__logo"
           >
-            <WorqMark className="wq-logo size-6 shrink-0" />
+            <WorqMark className="wq-seeker-top__mark" />
             <span>Worq</span>
           </Link>
 
-          <LayoutGroup id={`seeker-nav-${position}`}>
-            <nav
-              aria-label="Seeker portal"
-              className="wq-seeker-links hidden min-w-0 flex-1 items-center gap-1 lg:flex"
-            >
+          <LayoutGroup id="seeker-top-nav">
+            <nav aria-label="Seeker portal" className="wq-seeker-top__links">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon
                 const current = item.getCurrent(pathname)
@@ -205,44 +173,30 @@ export function SeekerTopBar({
                     key={item.id}
                     href={item.href}
                     aria-current={current}
-                    className={cn(
-                      'wq-seeker-link group relative inline-flex min-h-12 min-w-12 items-center gap-2 rounded-[8px] px-3 py-2 text-[15px] font-medium whitespace-nowrap text-[#173c2d] transition-colors duration-150 hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
-                      active && 'font-semibold text-[#173c2d]',
-                    )}
+                    className={cn('wq-seeker-top__link', active && 'is-active')}
                   >
                     <NavLinkPendingIcon
                       icon={Icon}
-                      className={cn(
-                        'size-4 shrink-0 transition-colors',
-                        active
-                          ? 'text-[#215c3f]'
-                          : 'text-[#536356] group-hover:text-[#215c3f]',
-                      )}
+                      className="wq-seeker-top__link-icon"
                     />
                     <span>{item.label}</span>
-                    {active &&
-                      (isFixed ? (
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[2px] rounded-full bg-[#215c3f]"
-                        />
-                      ) : (
-                        <motion.span
-                          layoutId="seeker-nav-highlight"
-                          aria-hidden="true"
-                          transition={
-                            shouldReduceMotion ? { duration: 0 } : INDICATOR_SPRING
-                          }
-                          className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[2px] rounded-full bg-[#215c3f]"
-                        />
-                      ))}
+                    {active && (
+                      <motion.span
+                        layoutId="seeker-nav-highlight"
+                        aria-hidden="true"
+                        transition={
+                          shouldReduceMotion ? { duration: 0 } : INDICATOR_SPRING
+                        }
+                        className="wq-seeker-top__underline"
+                      />
+                    )}
                   </Link>
                 )
               })}
             </nav>
           </LayoutGroup>
 
-          <div className="wq-seeker-actions ml-auto flex shrink-0 items-center gap-[8px]">
+          <div className="wq-seeker-top__actions">
             <NotificationBell
               items={notifications}
               portalKey="seeker"
@@ -258,7 +212,7 @@ export function SeekerTopBar({
             <button
               ref={toggleRef}
               type="button"
-              className="wq-nav__toggle inline-grid size-[48px] shrink-0 place-items-center rounded-[8px] border border-[#173c2d]/20 bg-transparent text-[#173c2d] transition-colors hover:bg-[#e5eddc]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] lg:hidden"
+              className="wq-seeker-top__toggle"
               aria-expanded={menuOpen}
               aria-controls="wq-seeker-drawer"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -299,7 +253,7 @@ export function SeekerTopBar({
               transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
               onClick={() => setMenuOpenPath(null)}
               aria-hidden="true"
-              className="fixed inset-x-0 top-[72px] bottom-0 z-40 bg-[#173c2d]/25 lg:hidden"
+              className="wq-seeker-top__backdrop"
             />
             <motion.nav
               key="seeker-drawer-panel"
@@ -309,9 +263,9 @@ export function SeekerTopBar({
               animate={{ opacity: 1, y: 0 }}
               exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
               transition={shouldReduceMotion ? { duration: 0 } : DRAWER_TRANSITION}
-              className="wq-nav-drawer fixed inset-x-0 top-[72px] z-50 max-h-[calc(100svh-72px)] overflow-y-auto border-b border-[#173c2d]/12 bg-[#f8f9f3] px-6 py-4 text-[#173c2d] shadow-lg sm:px-12 lg:hidden"
+              className="wq-seeker-top__drawer"
             >
-              <ul className="divide-y divide-[#173c2d]/10">
+              <ul className="wq-seeker-top__drawer-list">
                 {NAV_ITEMS.map((item) => {
                   const Icon = item.icon
                   const current = item.getCurrent(pathname)
@@ -323,8 +277,8 @@ export function SeekerTopBar({
                         aria-current={current}
                         onClick={() => setMenuOpenPath(null)}
                         className={cn(
-                          'flex min-h-14 w-full items-center justify-between gap-3 py-2 text-[18px] font-medium text-[#173c2d] transition-colors hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
-                          active && 'font-semibold text-[#215c3f]',
+                          'wq-seeker-top__drawer-link',
+                          active && 'is-active',
                         )}
                       >
                         <span className="inline-flex items-center gap-3">

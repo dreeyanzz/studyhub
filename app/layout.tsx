@@ -2,6 +2,11 @@ import type { Metadata } from 'next'
 import { Fira_Code, Inter, Outfit } from 'next/font/google'
 import Script from 'next/script'
 
+import {
+  SeekerDiscoveryTopBar,
+  TopBarViewerProvider,
+} from '@/components/nav/top-bar-viewer-context'
+
 import { LANDING_HEAD_SCRIPT } from './(landing)/_components/head-script'
 import './globals.css'
 
@@ -39,7 +44,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <Script id="landing-head" strategy="beforeInteractive">
           {LANDING_HEAD_SCRIPT}
         </Script>
-        {children}
+        <TopBarViewerProvider>
+          <SeekerDiscoveryTopBar />
+          {children}
+        </TopBarViewerProvider>
       </body>
     </html>
   )

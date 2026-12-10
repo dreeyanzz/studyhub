@@ -31,7 +31,7 @@ let cachedViewer: ResolvedViewer | null = null
  * when large). The Log out Server Action deletes it, so a cached Host or Seeker is never
  * shown again after sign-out, even though the browser client hears no SIGNED_OUT event.
  */
-function hasSessionCookie(): boolean {
+export function hasSessionCookie(): boolean {
   if (typeof document === 'undefined') return false
   return document.cookie
     .split(';')

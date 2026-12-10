@@ -19,6 +19,7 @@ import {
   writeCachedViewer,
   type ResolvedViewer,
 } from './top-bar-viewer-cache'
+import { useTopBarViewer } from './top-bar-viewer-context'
 
 // The viewer cache (top-bar-viewer-cache.ts) avoids flashing the guest header when a
 // signed-in Seeker, Host, or Administrator moves between /spaces, /spaces/[spaceId],
@@ -126,6 +127,11 @@ interface PublicTopBarProps {
   skipHref?: string
   /** Set false to skip client session resolution (e.g. static landing tests). */
   resolveViewer?: boolean
+  /**
+   * Keep the SeekerTopBar shell visible before client auth/priming settles (used on
+   * /seeker* routes so hard refreshes never flash the guest bar).
+   */
+  defaultToSeekerShell?: boolean
 }
 
 /**
@@ -145,15 +151,26 @@ interface PublicTopBarProps {
 export function PublicTopBar({
   skipHref = '#top',
   resolveViewer = true,
+  defaultToSeekerShell = false,
 }: PublicTopBarProps) {
   const pathname = usePathname() ?? ''
   const shouldReduceMotion = useReducedMotion()
-  const [viewer, setViewer] = useState<ResolvedViewer>(
+  const viewerCtx = useTopBarViewer()
+  const setCtxViewer = viewerCtx?.setViewer
+  const [localViewer, setLocalViewer] = useState<ResolvedViewer>(
     () => (resolveViewer && readCachedViewer()) || { status: 'guest' },
   )
+  const viewer: ResolvedViewer = resolveViewer
+    ? (viewerCtx?.viewer ?? localViewer)
+    : { status: 'guest' }
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null)
   const menuOpen = menuOpenPath === pathname
   const toggleRef = useRef<HTMLButtonElement>(null)
+  const defaultToSeekerShellRef = useRef(defaultToSeekerShell)
+
+  useEffect(() => {
+    defaultToSeekerShellRef.current = defaultToSeekerShell
+  }, [defaultToSeekerShell])
 
   const isHome = pathname === '/' || pathname === ''
   const isSpaces = pathname === '/spaces' || pathname.startsWith('/spaces/')
@@ -165,14 +182,24 @@ export function PublicTopBar({
     let active = true
     let unsubscribe: (() => void) | undefined
 
+    const commitViewer = (next: ResolvedViewer) => {
+      if (setCtxViewer) {
+        setCtxViewer(next)
+      } else {
+        writeCachedViewer(next)
+        if (active) setLocalViewer(next)
+      }
+    }
+
     async function syncViewer(supabase: ReturnType<typeof createClient>) {
       try {
         const next = await resolveClientViewer(supabase)
-        writeCachedViewer(next)
-        if (active) setViewer(next)
+        if (!active) return
+        if (defaultToSeekerShellRef.current && next.status === 'guest') return
+        commitViewer(next)
       } catch {
-        writeCachedViewer({ status: 'guest' })
-        if (active) setViewer({ status: 'guest' })
+        if (!active || defaultToSeekerShellRef.current) return
+        commitViewer({ status: 'guest' })
       }
     }
 
@@ -183,8 +210,9 @@ export function PublicTopBar({
           data: { subscription },
         } = supabase.auth.onAuthStateChange((_event, session) => {
           if (!session) {
-            writeCachedViewer({ status: 'guest' })
-            if (active) setViewer({ status: 'guest' })
+            if (!defaultToSeekerShellRef.current) {
+              commitViewer({ status: 'guest' })
+            }
             return
           }
           void syncViewer(supabase)
@@ -196,8 +224,8 @@ export function PublicTopBar({
         unsubscribe = () => subscription.unsubscribe()
         await syncViewer(supabase)
       } catch {
-        writeCachedViewer({ status: 'guest' })
-        if (active) setViewer({ status: 'guest' })
+        if (!active || defaultToSeekerShellRef.current) return
+        commitViewer({ status: 'guest' })
       }
     }
 
@@ -206,7 +234,7 @@ export function PublicTopBar({
       active = false
       unsubscribe?.()
     }
-  }, [resolveViewer])
+  }, [resolveViewer, setCtxViewer])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -234,16 +262,26 @@ export function PublicTopBar({
     }
   }, [menuOpen])
 
-  // Signed-in Seekers always keep the unified Seeker top bar across /spaces,
-  // /spaces/[spaceId], /for-hosts, and /privacy.
+  // Signed-in Seekers always keep the unified Seeker top bar across /seeker*,
+  // /spaces, /spaces/[spaceId], /for-hosts, and /privacy.
   if (viewer.status === 'seeker') {
     return (
       <SeekerTopBar
-        position="fixed"
         skipHref={skipHref}
         profile={viewer.profile}
         email={viewer.email}
         notifications={viewer.notifications}
+      />
+    )
+  }
+
+  if (defaultToSeekerShell) {
+    return (
+      <SeekerTopBar
+        skipHref={skipHref}
+        profile={{ full_name: null, phone_number: null, avatar_url: null }}
+        email={null}
+        notifications={[]}
       />
     )
   }
