@@ -18,32 +18,57 @@
 }
 
 .wq-landing-ambient > #spaces {
-  background:
-    radial-gradient(52% 46% at 88% 14%, rgba(150, 188, 218, 0.26), transparent 68%),
-    radial-gradient(48% 44% at 12% 84%, rgba(231, 203, 131, 0.26), transparent 70%),
-    linear-gradient(180deg, #f8f9f4 0%, #f6f8fa 55%, #faf8f2 100%);
+  background-image:
+    var(--wq-drafting-dots),
+    radial-gradient(52% 46% at 88% 14%, rgba(150, 188, 218, 0.28), transparent 68%),
+    radial-gradient(48% 44% at 12% 84%, rgba(231, 203, 131, 0.28), transparent 70%),
+    linear-gradient(180deg, #f8f9f4 0%, #f4f7fa 55%, #faf8f2 100%);
+  background-size:
+    24px 24px,
+    auto,
+    auto,
+    auto;
 }
 
 .wq-landing-ambient > #filters {
-  background:
-    radial-gradient(52% 48% at 14% 16%, rgba(232, 168, 132, 0.24), transparent 68%),
-    radial-gradient(52% 46% at 88% 82%, rgba(167, 212, 155, 0.22), transparent 68%),
-    linear-gradient(180deg, #faf8f2 0%, #f8f6f0 100%);
+  background-image:
+    var(--wq-drafting-dots),
+    radial-gradient(52% 48% at 14% 16%, rgba(232, 168, 132, 0.26), transparent 68%),
+    radial-gradient(52% 46% at 88% 82%, rgba(167, 212, 155, 0.24), transparent 68%),
+    linear-gradient(180deg, #faf8f2 0%, #f6f4ec 100%);
+  background-size:
+    24px 24px,
+    auto,
+    auto,
+    auto;
 }
 
 .wq-landing-ambient > section.ground-surface {
-  background:
-    radial-gradient(54% 48% at 86% 16%, rgba(231, 203, 131, 0.26), transparent 65%),
-    radial-gradient(52% 46% at 12% 82%, rgba(150, 188, 218, 0.24), transparent 68%),
-    linear-gradient(135deg, #f4efe3 0%, #eff2ea 52%, #eaf1f5 100%);
+  background-image:
+    var(--wq-drafting-dots),
+    radial-gradient(54% 48% at 86% 16%, rgba(231, 203, 131, 0.28), transparent 65%),
+    radial-gradient(52% 46% at 12% 82%, rgba(150, 188, 218, 0.26), transparent 68%),
+    linear-gradient(135deg, #f3ede0 0%, #edf1e7 52%, #e8f0f5 100%);
+  background-size:
+    24px 24px,
+    auto,
+    auto,
+    auto;
 }
 
 .wq-landing-ambient > #faq {
-  background:
-    radial-gradient(50% 48% at 84% 16%, rgba(150, 188, 218, 0.24), transparent 68%),
-    radial-gradient(50% 46% at 14% 86%, rgba(231, 203, 131, 0.28), transparent 68%),
-    radial-gradient(42% 40% at 52% 52%, rgba(232, 168, 132, 0.14), transparent 70%),
-    linear-gradient(180deg, #faf9f4 0%, #f6f3eb 100%);
+  background-image:
+    var(--wq-drafting-dots),
+    radial-gradient(50% 48% at 84% 16%, rgba(150, 188, 218, 0.26), transparent 68%),
+    radial-gradient(50% 46% at 14% 86%, rgba(231, 203, 131, 0.3), transparent 68%),
+    radial-gradient(42% 40% at 52% 52%, rgba(232, 168, 132, 0.16), transparent 70%),
+    linear-gradient(180deg, #faf9f4 0%, #f5f1e7 100%);
+  background-size:
+    24px 24px,
+    auto,
+    auto,
+    auto,
+    auto;
 }
 
 /* ------------------------------------------------------------- the Worq mark beside the name */
@@ -921,7 +946,7 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   z-index: 2;
 }
 
-/* Noticeable yet calm sunlit co-working interior photo (Unsplash License, free to use) */
+/* Clearly visible, warm sunlit co-working interior photo (Unsplash License, free to use) */
 .wq-lp-hero__photo {
   position: absolute;
   inset: 0;
@@ -929,12 +954,12 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   background-image: url('/images/public-landing/hero-study-bg.jpg');
   background-size: cover;
   background-position: center 45%;
-  opacity: 0.36;
-  filter: saturate(0.88) contrast(0.96);
+  opacity: 0.85;
+  filter: saturate(1.06) contrast(1.06);
   transform: scale(1.02);
 }
 
-/* Warm multi-tonal atmospheric veil: protects left-column text contrast while letting the room show through */
+/* Focused left-column contrast cushion + bottom blend so the room stays crisp and vibrant */
 .wq-lp-hero__veil {
   position: absolute;
   inset: 0;
@@ -942,17 +967,23 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   pointer-events: none;
   background:
     radial-gradient(
-      62% 68% at 16% 36%,
+      46% 62% at 15% 44%,
       rgba(248, 249, 243, 0.88) 0%,
-      rgba(248, 249, 243, 0.54) 64%,
-      rgba(248, 249, 243, 0.14) 100%
+      rgba(248, 249, 243, 0.48) 58%,
+      rgba(248, 249, 243, 0) 100%
     ),
-    radial-gradient(50% 55% at 86% 20%, rgba(231, 203, 131, 0.2) 0%, transparent 72%),
+    linear-gradient(
+      90deg,
+      rgba(248, 249, 243, 0.72) 0%,
+      rgba(248, 249, 243, 0.28) 38%,
+      rgba(248, 249, 243, 0) 62%
+    ),
     linear-gradient(
       180deg,
-      rgba(248, 249, 243, 0.44) 0%,
-      rgba(248, 249, 243, 0.32) 55%,
-      rgba(248, 249, 243, 0.9) 88%,
+      rgba(248, 249, 243, 0.14) 0%,
+      rgba(248, 249, 243, 0) 35%,
+      rgba(248, 249, 243, 0) 70%,
+      rgba(248, 249, 243, 0.78) 92%,
       #f8f9f3 100%
     );
 }
@@ -976,13 +1007,13 @@ main.wq-landing-ambient > section#hosts,
 main.wq-landing-ambient > section#faq {
   height: auto;
   min-height: 0;
-  padding-block: clamp(56px, 6.5vw, 88px);
+  padding-block: clamp(40px, 4.8vw, 64px);
 }
 
 main.wq-landing-ambient > section#how-it-works:not(.is-live) {
   height: auto;
   min-height: 0;
-  padding-block: clamp(56px, 6.5vw, 88px);
+  padding-block: clamp(40px, 4.8vw, 64px);
 }
 
 main.wq-landing-ambient > section#spaces > .wrap,
