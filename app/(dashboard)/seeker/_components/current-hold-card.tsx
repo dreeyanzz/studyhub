@@ -1,23 +1,16 @@
 // The "Your hold" card at the top of /seeker (STORY-09 design §3, STORY-10 design §3, STORY-17).
 import Link from 'next/link'
-import { AlertTriangle, CheckCircle2, Clock, MapPin, Receipt, User } from 'lucide-react'
+import { CheckCircle2, Clock, MapPin, Receipt, User } from 'lucide-react'
 
 import { StayDurationTracker } from '@/components/packages/stay-duration-tracker'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import type { MyReservation } from '@/lib/data/reservations'
-import {
-  DEFAULT_OVERTIME_RATE_PHP,
-  computeOpenTimeFee,
-  computeStayTracker,
-  formatDurationCompact,
-  formatPackageDuration,
-} from '@/lib/packages/overtime'
 import { formatPeso } from '@/lib/reservations/format'
 import { cn } from '@/lib/utils'
 
 import { checkOutAction } from '../actions'
+import { CheckOutPanel } from './check-out-panel'
 import { CancelReservationDialog } from '../reservations/[id]/_components/cancel-reservation-dialog'
 import { PaymentCountdown } from '../reservations/[id]/_components/payment-countdown'
 import {
@@ -27,7 +20,6 @@ import {
   HoldStatusBadge,
   ManilaTime,
   ReservedQrCard,
-  WRAPPING_BUTTON,
   buttonLinkClass,
 } from '../reservations/[id]/_components/reservation-status-view'
 import { ReservedCheckInWatcher } from '../reservations/[id]/_components/reserved-checkin-watcher'
@@ -254,142 +246,15 @@ export function CurrentHoldCard({
           )}
         </div>
 
-        {confirmingCheckOut ? (
-          (() => {
-            const checkoutSnap = hold.checkedInAt
-              ? computeStayTracker({
-                  checkedInAt: hold.checkedInAt,
-                  packageDurationMinutes: hold.packageDurationMinutes ?? null,
-                  overtimeRatePhp: hold.overtimeRatePhp ?? DEFAULT_OVERTIME_RATE_PHP,
-                })
-              : null
-            const openTimeDue =
-              checkoutSnap &&
-              !hold.packageDurationMinutes &&
-              hold.overtimeRatePhp &&
-              hold.overtimeRatePhp > 0
-                ? computeOpenTimeFee(checkoutSnap.elapsedMinutes, hold.overtimeRatePhp)
-                : null
-
-            return (
-              <div
-                role="region"
-                aria-labelledby="checkout-confirm-heading"
-                className="wq-sk-hold-confirm"
-              >
-                <h3
-                  id="checkout-confirm-heading"
-                  className="font-heading text-base font-semibold text-[#173c2d]"
-                >
-                  Check out of {hold.unitLabel}?
-                </h3>
-                <p className="m-0 text-sm leading-relaxed text-[#3c4d41]">
-                  Are you ready to leave? This will release unit {hold.unitLabel} for
-                  other Seekers.
-                </p>
-
-                {checkoutSnap && checkoutSnap.overtimeFeePhp > 0 ? (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-[#7a1a12]/35 bg-[#fdf3f2] p-3.5 text-xs text-[#7a1a12]"
-                  >
-                    <p className="flex items-center gap-1.5 font-semibold">
-                      <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-                      Overtime Payment Due at Front Desk
-                    </p>
-                    <dl className="mt-2 grid gap-1 text-[#102b20]">
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-[#102b20]/70">Selected package</dt>
-                        <dd className="font-medium">
-                          {hold.packageName ?? 'Study pass'} (
-                          {hold.packageDurationMinutes
-                            ? formatPackageDuration(hold.packageDurationMinutes)
-                            : 'Timed'}
-                          )
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-[#102b20]/70">Actual time stayed</dt>
-                        <dd className="font-mono font-medium tabular-nums">
-                          {checkoutSnap.elapsedLabel}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-[#102b20]/70">Overtime exceeded</dt>
-                        <dd className="font-mono font-semibold text-[#7a1a12] tabular-nums">
-                          +{formatDurationCompact(checkoutSnap.overtimeMinutes)} (
-                          {checkoutSnap.billableOvertimeHours}{' '}
-                          {checkoutSnap.billableOvertimeHours === 1 ? 'hr' : 'hrs'}{' '}
-                          billed)
-                        </dd>
-                      </div>
-                      <div className="mt-1 flex justify-between gap-2 border-t border-[#7a1a12]/20 pt-1.5 text-sm font-bold text-[#7a1a12]">
-                        <dt>Additional overtime due</dt>
-                        <dd className="tabular-nums">
-                          ₱{checkoutSnap.overtimeFeePhp.toLocaleString()}
-                        </dd>
-                      </div>
-                    </dl>
-                    <p className="mt-2 text-[11px] text-[#7a1a12]/90">
-                      Please settle this overtime balance with the Host at the front desk
-                      before leaving.
-                    </p>
-                  </div>
-                ) : openTimeDue ? (
-                  <div className="rounded-xl border border-[#b79248]/45 bg-[#faf3de]/80 p-3.5 text-xs text-[#102b20]">
-                    <p className="flex items-center gap-1.5 font-semibold text-[#5c3d04]">
-                      <Clock className="size-4 shrink-0" aria-hidden="true" />
-                      Open-Time Balance Due at Front Desk
-                    </p>
-                    <dl className="mt-2 grid gap-1 text-[#102b20]">
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-[#102b20]/70">Actual time stayed</dt>
-                        <dd className="font-mono font-medium tabular-nums">
-                          {checkoutSnap?.elapsedLabel}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-[#102b20]/70">Open-time rate</dt>
-                        <dd className="font-mono font-medium tabular-nums">
-                          {openTimeDue.billableHours}{' '}
-                          {openTimeDue.billableHours === 1 ? 'hr' : 'hrs'} × ₱
-                          {hold.overtimeRatePhp?.toLocaleString()}/hr
-                        </dd>
-                      </div>
-                      <div className="mt-1 flex justify-between gap-2 border-t border-[#b79248]/30 pt-1.5 text-sm font-bold text-[#102b20]">
-                        <dt>Open-time total due</dt>
-                        <dd className="tabular-nums">
-                          ₱{openTimeDue.feePhp.toLocaleString()}
-                        </dd>
-                      </div>
-                    </dl>
-                    <p className="mt-2 text-[11px] text-[#102b20]/80">
-                      Please settle this Open-time total with the Host at the front desk
-                      before leaving.
-                    </p>
-                  </div>
-                ) : null}
-
-                <div className="flex flex-wrap gap-3 pt-1">
-                  <form action={checkOutAction.bind(null, hold.id)}>
-                    <Button type="submit" className={WRAPPING_BUTTON}>
-                      Check Out
-                    </Button>
-                  </form>
-                  <Link href="/seeker" className={buttonLinkClass('outline')}>
-                    Stay checked in
-                  </Link>
-                </div>
-              </div>
-            )
-          })()
-        ) : (
-          <div className="pt-1">
-            <Link href="/seeker?checkout=1" className={buttonLinkClass()}>
-              Check Out
-            </Link>
-          </div>
-        )}
+        <CheckOutPanel
+          unitLabel={hold.unitLabel}
+          checkedInAt={hold.checkedInAt}
+          packageName={hold.packageName}
+          packageDurationMinutes={hold.packageDurationMinutes}
+          overtimeRatePhp={hold.overtimeRatePhp}
+          initialConfirming={confirmingCheckOut}
+          action={checkOutAction.bind(null, hold.id)}
+        />
       </section>
     )
   }

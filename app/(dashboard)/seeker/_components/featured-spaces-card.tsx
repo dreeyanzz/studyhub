@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ChevronLeft, ChevronRight, Compass, MapPin } from 'lucide-react'
 
 import { PriceTierBadge } from '@/components/discovery/price-tier-badge'
@@ -11,6 +12,8 @@ import type { VerifiedSpaceSearchResult } from '@/lib/data/spaces'
 import { spaceFallbackArt } from '@/lib/space/fallback-art'
 import { computeOperatingStatus, formatOpeningHours } from '@/lib/space/format'
 import { cn } from '@/lib/utils'
+
+import { BENTO_SPRING, INTERACTIVE_SPRING, MotionLink } from './bento-motion'
 
 interface FeaturedSpacesCardProps {
   spaces: VerifiedSpaceSearchResult[]
@@ -30,7 +33,9 @@ export function FeaturedSpacesCard({
   totalCount,
   openNowCount,
 }: FeaturedSpacesCardProps) {
+  const shouldReduce = useReducedMotion()
   const [pageIndex, setPageIndex] = useState(0)
+  const [direction, setDirection] = useState<1 | -1>(1)
 
   const totalPages = Math.max(1, Math.ceil(spaces.length / PAGE_SIZE))
   const safePage = Math.min(pageIndex, totalPages - 1)
@@ -44,10 +49,12 @@ export function FeaturedSpacesCard({
   const hasMultiplePages = totalPages > 1
 
   const handleNext = () => {
+    setDirection(1)
     setPageIndex((prev) => (prev + 1) % totalPages)
   }
 
   const handlePrev = () => {
+    setDirection(-1)
     setPageIndex((prev) => (prev - 1 + totalPages) % totalPages)
   }
 
@@ -74,29 +81,35 @@ export function FeaturedSpacesCard({
               <span className="wq-sk-pager-count">
                 {startNum}–{endNum} of {spaces.length}
               </span>
-              <button
+              <motion.button
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous verified Spaces"
                 className="wq-sk-icon-btn"
+                whileHover={shouldReduce ? undefined : { scale: 1.06 }}
+                whileTap={shouldReduce ? undefined : { scale: 0.94 }}
+                transition={INTERACTIVE_SPRING}
               >
                 <ChevronLeft aria-hidden="true" className="size-5" />
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
                 onClick={handleNext}
                 aria-label="Next verified Spaces"
                 className="wq-sk-icon-btn"
+                whileHover={shouldReduce ? undefined : { scale: 1.06 }}
+                whileTap={shouldReduce ? undefined : { scale: 0.94 }}
+                transition={INTERACTIVE_SPRING}
               >
                 <ChevronRight aria-hidden="true" className="size-5" />
-              </button>
+              </motion.button>
             </>
           )}
 
-          <Link href="/spaces" className="wq-sk-btn wq-sk-btn--outline">
+          <MotionLink href="/spaces" className="wq-sk-btn wq-sk-btn--outline">
             <span>Open full map</span>
             <ArrowRight aria-hidden="true" className="size-4 text-[#215c3f]" />
-          </Link>
+          </MotionLink>
         </div>
       </div>
 
@@ -115,103 +128,112 @@ export function FeaturedSpacesCard({
           </div>
         </div>
       ) : (
-        <div
-          className={cn(
-            'wq-sk-space-grid',
-            isSingle && 'wq-sk-space-grid--one',
-            isTwo && 'wq-sk-space-grid--two',
-          )}
-        >
-          {visibleSpaces.map((space) => {
-            const status = computeOperatingStatus(space.opens_at, space.closes_at)
-            const rawHours = formatOpeningHours(space.opens_at, space.closes_at)
-            const hoursLabel = rawHours === 'Open 24 hours' ? '24 hours' : rawHours
-            const fallback = !space.cover_photo_url
-              ? spaceFallbackArt(
-                  space,
-                  space.curated_tags.map((tag) => tag.id),
-                )
-              : null
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={safePage}
+            initial={shouldReduce ? false : { opacity: 0, x: direction * 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={shouldReduce ? undefined : { opacity: 0, x: direction * -16 }}
+            transition={shouldReduce ? { duration: 0 } : BENTO_SPRING}
+            className={cn(
+              'wq-sk-space-grid',
+              isSingle && 'wq-sk-space-grid--one',
+              isTwo && 'wq-sk-space-grid--two',
+            )}
+          >
+            {visibleSpaces.map((space) => {
+              const status = computeOperatingStatus(space.opens_at, space.closes_at)
+              const rawHours = formatOpeningHours(space.opens_at, space.closes_at)
+              const hoursLabel = rawHours === 'Open 24 hours' ? '24 hours' : rawHours
+              const fallback = !space.cover_photo_url
+                ? spaceFallbackArt(
+                    space,
+                    space.curated_tags.map((tag) => tag.id),
+                  )
+                : null
 
-            return (
-              <article
-                key={space.id}
-                className={cn(
-                  'card wq-sk-space-card',
-                  isSingle && 'wq-sk-space-card--single',
-                )}
-              >
-                <div className="wq-sk-space-media">
-                  {space.cover_photo_url ? (
-                    <Image
-                      src={space.cover_photo_url}
-                      alt={`${space.name} study room`}
-                      fill
-                      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
-                      className="wq-sk-space-img"
-                    />
-                  ) : fallback ? (
-                    <div
-                      aria-hidden="true"
-                      className="wq-sk-space-fallback"
-                      style={{
-                        background: `radial-gradient(62% 72% at ${fallback.blobs[0].x}% ${fallback.blobs[0].y}%, ${fallback.blobs[0].color} 0%, transparent 72%), radial-gradient(56% 64% at ${fallback.blobs[1].x}% ${fallback.blobs[1].y}%, ${fallback.blobs[1].color} 0%, transparent 70%), linear-gradient(${fallback.angle}deg, ${fallback.palette.base} 0%, ${fallback.palette.blobs[1]} 100%)`,
-                      }}
-                    >
-                      <span className="wq-sk-space-fallback__mark">
-                        {fallback.initials}
-                      </span>
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className="wq-sk-space-body">
-                  <div className="wq-sk-space-top">
-                    <h3 className="wq-sk-space-name">{space.name}</h3>
-
-                    <div className="wq-sk-space-meta">
-                      <ReviewRating
-                        average={space.avg_overall}
-                        count={space.review_count}
-                        className="text-sm text-[#173c2d]"
+              return (
+                <motion.article
+                  key={space.id}
+                  whileHover={shouldReduce ? undefined : { y: -3 }}
+                  transition={INTERACTIVE_SPRING}
+                  className={cn(
+                    'card wq-sk-space-card',
+                    isSingle && 'wq-sk-space-card--single',
+                  )}
+                >
+                  <div className="wq-sk-space-media">
+                    {space.cover_photo_url ? (
+                      <Image
+                        src={space.cover_photo_url}
+                        alt={`${space.name} study room`}
+                        fill
+                        sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                        className="wq-sk-space-img"
                       />
-                      <PriceTierBadge tier={space.price_tier} showSymbol />
-                    </div>
-
-                    <p className="wq-sk-space-line">
-                      <MapPin
+                    ) : fallback ? (
+                      <div
                         aria-hidden="true"
-                        className="mt-0.5 size-4 shrink-0 text-[#215c3f]"
-                      />
-                      <span className="min-w-0 wrap-anywhere">{space.address}</span>
-                    </p>
+                        className="wq-sk-space-fallback"
+                        style={{
+                          background: `radial-gradient(62% 72% at ${fallback.blobs[0].x}% ${fallback.blobs[0].y}%, ${fallback.blobs[0].color} 0%, transparent 72%), radial-gradient(56% 64% at ${fallback.blobs[1].x}% ${fallback.blobs[1].y}%, ${fallback.blobs[1].color} 0%, transparent 70%), linear-gradient(${fallback.angle}deg, ${fallback.palette.base} 0%, ${fallback.palette.blobs[1]} 100%)`,
+                        }}
+                      >
+                        <span className="wq-sk-space-fallback__mark">
+                          {fallback.initials}
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
 
-                  <div className="wq-sk-space-foot">
-                    <span
-                      className="wq-sk-open-pill"
-                      data-open={status.isOpen ? 'true' : 'false'}
-                    >
-                      <span className="wq-sk-open-pill__dot" aria-hidden="true" />
-                      <span>
-                        {status.isOpen ? 'Open' : 'Closed'} ·{' '}
-                        <span className="wq-sk-space-hours">{hoursLabel}</span>
-                      </span>
-                    </span>
+                  <div className="wq-sk-space-body">
+                    <div className="wq-sk-space-top">
+                      <h3 className="wq-sk-space-name">{space.name}</h3>
 
-                    <Link href={`/spaces/${space.id}`} className="wq-sk-space-link">
-                      <span>View seat map</span>
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="wq-sk-space-cta__arrow size-4 shrink-0"
-                      />
-                    </Link>
+                      <div className="wq-sk-space-meta">
+                        <ReviewRating
+                          average={space.avg_overall}
+                          count={space.review_count}
+                          className="text-sm text-[#173c2d]"
+                        />
+                        <PriceTierBadge tier={space.price_tier} showSymbol />
+                      </div>
+
+                      <p className="wq-sk-space-line">
+                        <MapPin
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 shrink-0 text-[#215c3f]"
+                        />
+                        <span className="min-w-0 wrap-anywhere">{space.address}</span>
+                      </p>
+                    </div>
+
+                    <div className="wq-sk-space-foot">
+                      <span
+                        className="wq-sk-open-pill"
+                        data-open={status.isOpen ? 'true' : 'false'}
+                      >
+                        <span className="wq-sk-open-pill__dot" aria-hidden="true" />
+                        <span>
+                          {status.isOpen ? 'Open' : 'Closed'} ·{' '}
+                          <span className="wq-sk-space-hours">{hoursLabel}</span>
+                        </span>
+                      </span>
+
+                      <Link href={`/spaces/${space.id}`} className="wq-sk-space-link">
+                        <span>View seat map</span>
+                        <ArrowRight
+                          aria-hidden="true"
+                          className="wq-sk-space-cta__arrow size-4 shrink-0"
+                        />
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              </article>
-            )
-          })}
-        </div>
+                </motion.article>
+              )
+            })}
+          </motion.div>
+        </AnimatePresence>
       )}
     </section>
   )

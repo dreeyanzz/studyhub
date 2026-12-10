@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
+import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 
@@ -23,6 +23,23 @@ import {
 // The viewer cache (top-bar-viewer-cache.ts) avoids flashing the guest header when a
 // signed-in Seeker, Host, or Administrator moves between /spaces, /spaces/[spaceId],
 // /for-hosts and /privacy, or arrives from their portal (PrimeTopBarViewer).
+
+function NavActionLabel({ label }: { label: string }) {
+  const { pending } = useLinkStatus()
+  if (!pending) return label
+  return (
+    <span className="relative inline-flex items-center justify-center">
+      <span className="opacity-0">{label}</span>
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 inline-flex items-center justify-center"
+      >
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      </span>
+      <span className="sr-only">Loading…</span>
+    </span>
+  )
+}
 
 const chevron = (
   <svg className="chev" viewBox="0 0 12 12" aria-hidden="true">
@@ -356,11 +373,11 @@ export function PublicTopBar({
           <div className="nav__actions">
             {secondaryAction && (
               <Link className="nav__link" href={secondaryAction.href}>
-                {secondaryAction.label}
+                <NavActionLabel label={secondaryAction.label} />
               </Link>
             )}
             <Link className="btn btn--primary" href={primaryAction.href}>
-              {primaryAction.label}
+              <NavActionLabel label={primaryAction.label} />
             </Link>
             <button
               ref={toggleRef}
@@ -473,7 +490,7 @@ export function PublicTopBar({
                     href={primaryAction.href}
                     onClick={() => setMenuOpenPath(null)}
                   >
-                    {primaryAction.label}
+                    <NavActionLabel label={primaryAction.label} />
                   </Link>
                   {secondaryAction && (
                     <Link
@@ -481,7 +498,7 @@ export function PublicTopBar({
                       href={secondaryAction.href}
                       onClick={() => setMenuOpenPath(null)}
                     >
-                      {secondaryAction.label}
+                      <NavActionLabel label={secondaryAction.label} />
                     </Link>
                   )}
                 </div>
