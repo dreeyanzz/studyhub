@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import Image from 'next/image'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
 import { SpaceFallbackArt } from '@/components/space/space-fallback-art'
 import {
@@ -154,6 +155,23 @@ export function SpacePhotosProvider({
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 32 }}
               >
+                <div className="sp-viewer__head">
+                  <div className="sp-viewer__title">
+                    <span className="sp-viewer__space">{spaceName}</span>
+                    <span className="sp-viewer__count" aria-live="polite">
+                      {(openIndex ?? 0) + 1} / {total}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="sp-viewer__close"
+                    aria-label="Close photos"
+                    onClick={() => setOpenIndex(null)}
+                  >
+                    <X className="size-5" aria-hidden="true" />
+                  </button>
+                </div>
+
                 <div className="sp-viewer__frame">
                   <AnimatePresence initial={false} custom={direction}>
                     <motion.div
@@ -173,44 +191,72 @@ export function SpacePhotosProvider({
                         src={current.url}
                         alt={`${spaceName}, photo ${(openIndex ?? 0) + 1} of ${total}`}
                         fill
-                        sizes="100vw"
+                        sizes="(max-width: 1280px) 100vw, 1280px"
                         className="sp-viewer__img"
                       />
                     </motion.div>
                   </AnimatePresence>
+
+                  {total > 1 ? (
+                    <>
+                      <motion.button
+                        type="button"
+                        className="sp-viewer__nav sp-viewer__nav--prev"
+                        aria-label="Previous photo"
+                        onClick={() => step(-1)}
+                        whileHover={{ scale: 1.08 }}
+                        whileTap={{ scale: 0.94 }}
+                      >
+                        <ChevronLeft className="size-5" aria-hidden="true" />
+                      </motion.button>
+                      <motion.button
+                        type="button"
+                        className="sp-viewer__nav sp-viewer__nav--next"
+                        aria-label="Next photo"
+                        onClick={() => step(1)}
+                        whileHover={{ scale: 1.08 }}
+                        whileTap={{ scale: 0.94 }}
+                      >
+                        <ChevronRight className="size-5" aria-hidden="true" />
+                      </motion.button>
+                    </>
+                  ) : null}
                 </div>
-                <div className="sp-viewer__bar">
-                  <span className="t-small" aria-live="polite">
-                    {(openIndex ?? 0) + 1} of {total}
-                  </span>
-                  <div className="sp-viewer__actions">
-                    {total > 1 ? (
-                      <>
+
+                {total > 1 ? (
+                  <div
+                    className="sp-viewer__thumbs"
+                    role="tablist"
+                    aria-label="Choose a photo"
+                  >
+                    {photos.map((photo, i) => {
+                      const active = i === openIndex
+                      return (
                         <button
+                          key={photo.name}
                           type="button"
-                          className="btn btn--secondary"
-                          onClick={() => step(-1)}
+                          role="tab"
+                          aria-selected={active}
+                          aria-label={`View photo ${i + 1} of ${total}`}
+                          className="sp-viewer__thumb"
+                          data-active={active ? 'true' : 'false'}
+                          onClick={() => {
+                            setDirection(i < (openIndex ?? 0) ? -1 : 1)
+                            setOpenIndex(i)
+                          }}
                         >
-                          Previous photo
+                          <Image
+                            src={photo.url}
+                            alt=""
+                            fill
+                            sizes="72px"
+                            className="object-cover"
+                          />
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn--secondary"
-                          onClick={() => step(1)}
-                        >
-                          Next photo
-                        </button>
-                      </>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="btn btn--primary"
-                      onClick={() => setOpenIndex(null)}
-                    >
-                      Close photos
-                    </button>
+                      )
+                    })}
                   </div>
-                </div>
+                ) : null}
               </motion.div>
             ) : null}
           </dialog>
@@ -302,7 +348,7 @@ export function SpacePhotoControls() {
         className="btn btn--secondary sp-photo-ctl__open"
         onClick={() => openViewer(index)}
       >
-        {total === 1 ? 'See the photo' : `See all ${total} photos`}
+        See all photos
       </button>
       {backdrop.length > 1 ? (
         <div
