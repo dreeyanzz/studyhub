@@ -1892,3 +1892,68 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------- Elevated Bento & Sheet Cards (matching Host) */
+.wq-sk-page
+  :is(
+    .wq-bento-launch,
+    .wq-radar-card,
+    .wq-rotation-card,
+    .wq-rate-card,
+    .wq-rhythm-card,
+    .wq-sk-hold-sheet,
+    .wq-sk-space-card,
+    .wq-sk-empty,
+    .wq-hist-row,
+    .wq-hist-summary
+  ) {
+  border: 1.5px solid rgba(16, 43, 32, 0.22);
+  border-top: 3px solid #215c3f;
+  box-shadow:
+    0 16px 36px -14px rgba(16, 43, 32, 0.26),
+    0 4px 12px rgba(16, 43, 32, 0.08);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.wq-sk-page
+  :is(
+    .wq-bento-launch,
+    .wq-radar-card,
+    .wq-rotation-card,
+    .wq-rate-card,
+    .wq-rhythm-card,
+    .wq-sk-hold-sheet,
+    .wq-sk-space-card,
+    .wq-sk-empty,
+    .wq-hist-row,
+    .wq-hist-summary
+  ):hover {
+  transform: translateY(-4px);
+  border-color: rgba(33, 92, 63, 0.44);
+  border-top-color: #d4a843;
+  box-shadow:
+    0 0 0 1.5px rgba(212, 168, 67, 0.55),
+    0 26px 52px -14px rgba(16, 43, 32, 0.36),
+    0 8px 18px rgba(16, 43, 32, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wq-sk-page
+    :is(
+      .wq-bento-launch,
+      .wq-radar-card,
+      .wq-rotation-card,
+      .wq-rate-card,
+      .wq-rhythm-card,
+      .wq-sk-hold-sheet,
+      .wq-sk-space-card,
+      .wq-sk-empty,
+      .wq-hist-row,
+      .wq-hist-summary
+    ):hover {
+    transform: none;
+  }
+}
