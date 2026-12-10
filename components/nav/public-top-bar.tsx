@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -15,11 +15,12 @@ import { cn } from '@/lib/utils'
 import { HostTopBar } from './host-top-bar'
 import { SeekerTopBar } from './seeker-top-bar'
 import {
-  readCachedViewer,
+  getCachedViewerSnapshot,
+  getServerViewerSnapshot,
+  subscribeCachedViewer,
   writeCachedViewer,
   type ResolvedViewer,
 } from './top-bar-viewer-cache'
-import { useTopBarViewer } from './top-bar-viewer-context'
 
 // The viewer cache (top-bar-viewer-cache.ts) avoids flashing the guest header when a
 // signed-in Seeker, Host, or Administrator moves between /spaces, /spaces/[spaceId],
@@ -155,13 +156,13 @@ export function PublicTopBar({
 }: PublicTopBarProps) {
   const pathname = usePathname() ?? ''
   const shouldReduceMotion = useReducedMotion()
-  const viewerCtx = useTopBarViewer()
-  const setCtxViewer = viewerCtx?.setViewer
-  const [localViewer, setLocalViewer] = useState<ResolvedViewer>(
-    () => (resolveViewer && readCachedViewer()) || { status: 'guest' },
+  const cachedViewer = useSyncExternalStore(
+    subscribeCachedViewer,
+    getCachedViewerSnapshot,
+    getServerViewerSnapshot,
   )
   const viewer: ResolvedViewer = resolveViewer
-    ? (viewerCtx?.viewer ?? localViewer)
+    ? (cachedViewer ?? { status: 'guest' })
     : { status: 'guest' }
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null)
   const menuOpen = menuOpenPath === pathname
@@ -182,24 +183,15 @@ export function PublicTopBar({
     let active = true
     let unsubscribe: (() => void) | undefined
 
-    const commitViewer = (next: ResolvedViewer) => {
-      if (setCtxViewer) {
-        setCtxViewer(next)
-      } else {
-        writeCachedViewer(next)
-        if (active) setLocalViewer(next)
-      }
-    }
-
     async function syncViewer(supabase: ReturnType<typeof createClient>) {
       try {
         const next = await resolveClientViewer(supabase)
         if (!active) return
         if (defaultToSeekerShellRef.current && next.status === 'guest') return
-        commitViewer(next)
+        writeCachedViewer(next)
       } catch {
         if (!active || defaultToSeekerShellRef.current) return
-        commitViewer({ status: 'guest' })
+        writeCachedViewer({ status: 'guest' })
       }
     }
 
@@ -211,7 +203,7 @@ export function PublicTopBar({
         } = supabase.auth.onAuthStateChange((_event, session) => {
           if (!session) {
             if (!defaultToSeekerShellRef.current) {
-              commitViewer({ status: 'guest' })
+              writeCachedViewer({ status: 'guest' })
             }
             return
           }
@@ -225,7 +217,7 @@ export function PublicTopBar({
         await syncViewer(supabase)
       } catch {
         if (!active || defaultToSeekerShellRef.current) return
-        commitViewer({ status: 'guest' })
+        writeCachedViewer({ status: 'guest' })
       }
     }
 
@@ -234,7 +226,7 @@ export function PublicTopBar({
       active = false
       unsubscribe?.()
     }
-  }, [resolveViewer, setCtxViewer])
+  }, [resolveViewer])
 
   useEffect(() => {
     if (!menuOpen) return

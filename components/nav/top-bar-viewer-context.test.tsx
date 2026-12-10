@@ -45,8 +45,13 @@ vi.mock('@/app/(dashboard)/host/_components/host-profile-menu', () => ({
   ),
 }))
 
-import { writeCachedViewer } from './top-bar-viewer-cache'
-import { SeekerDiscoveryTopBar, TopBarViewerProvider } from './top-bar-viewer-context'
+import {
+  getCachedViewerSnapshot,
+  getServerViewerSnapshot,
+  subscribeCachedViewer,
+  writeCachedViewer,
+} from './top-bar-viewer-cache'
+import { SeekerDiscoveryTopBar } from './top-bar-viewer-context'
 
 const originalDocument = globalThis.document
 
@@ -74,22 +79,14 @@ describe('SeekerDiscoveryTopBar', () => {
     'renders nothing on unmanaged route %s',
     (route) => {
       pathname.current = route
-      const html = renderToStaticMarkup(
-        <TopBarViewerProvider>
-          <SeekerDiscoveryTopBar />
-        </TopBarViewerProvider>,
-      )
+      const html = renderToStaticMarkup(<SeekerDiscoveryTopBar />)
       expect(html).toBe('')
     },
   )
 
   it('renders SeekerTopBar immediately on /seeker without flashing guest links', () => {
     pathname.current = '/seeker'
-    const html = renderToStaticMarkup(
-      <TopBarViewerProvider>
-        <SeekerDiscoveryTopBar />
-      </TopBarViewerProvider>,
-    )
+    const html = renderToStaticMarkup(<SeekerDiscoveryTopBar />)
 
     expect(html).toContain('aria-label="Seeker portal"')
     expect(html).toContain('href="#main-content"')
@@ -99,69 +96,46 @@ describe('SeekerDiscoveryTopBar', () => {
 
   it('marks Reservations active on /seeker/reservations', () => {
     pathname.current = '/seeker/reservations'
-    const html = renderToStaticMarkup(
-      <TopBarViewerProvider>
-        <SeekerDiscoveryTopBar />
-      </TopBarViewerProvider>,
-    )
+    const html = renderToStaticMarkup(<SeekerDiscoveryTopBar />)
 
     expect(html).toContain('aria-label="Seeker portal"')
     expect(html).toMatch(/<a[^>]*href="\/seeker\/reservations"[^>]*aria-current="page"/)
   })
 
-  it('renders the guest top bar on /spaces for signed-out visitors', () => {
+  it('renders the guest top bar on /spaces during SSR (hydration-safe)', () => {
     pathname.current = '/spaces'
-    const html = renderToStaticMarkup(
-      <TopBarViewerProvider>
-        <SeekerDiscoveryTopBar />
-      </TopBarViewerProvider>,
-    )
+    const html = renderToStaticMarkup(<SeekerDiscoveryTopBar />)
 
     expect(html).toContain('href="/login"')
     expect(html).toContain('href="#top"')
     expect(html).not.toContain('aria-label="Seeker portal"')
   })
 
-  it('renders SeekerTopBar with Spaces active on /spaces when primed as a Seeker', () => {
+  it('notifies subscribers when viewer store updates and returns null for server snapshot', () => {
     stubCookie('sb-local-auth-token=fake-token')
+    const listener = vi.fn()
+    const unsubscribe = subscribeCachedViewer(listener)
+
+    expect(getServerViewerSnapshot()).toBeNull()
+
     writeCachedViewer({
       status: 'seeker',
       profile: { full_name: 'Ana Santos', phone_number: null, avatar_url: null },
       email: 'ana@example.test',
       notifications: [],
     })
-    pathname.current = '/spaces'
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(getCachedViewerSnapshot()?.status).toBe('seeker')
 
-    const html = renderToStaticMarkup(
-      <TopBarViewerProvider>
-        <SeekerDiscoveryTopBar />
-      </TopBarViewerProvider>,
-    )
-
-    expect(html).toContain('aria-label="Seeker portal"')
-    expect(html).toContain('href="#top"')
-    expect(html).toContain('Ana Santos')
-    expect(html).toMatch(/<a[^>]*href="\/spaces"[^>]*aria-current="page"/)
-  })
-
-  it('renders HostTopBar on /spaces when primed as a Host', () => {
-    stubCookie('sb-local-auth-token=fake-token')
+    // Writing an identical viewer should be a no-op (no redundant re-renders).
     writeCachedViewer({
-      status: 'host',
-      displayName: 'Host User',
-      email: 'host@example.test',
-      avatarUrl: null,
+      status: 'seeker',
+      profile: { full_name: 'Ana Santos', phone_number: null, avatar_url: null },
+      email: 'ana@example.test',
       notifications: [],
     })
-    pathname.current = '/spaces'
+    expect(listener).toHaveBeenCalledTimes(1)
 
-    const html = renderToStaticMarkup(
-      <TopBarViewerProvider>
-        <SeekerDiscoveryTopBar />
-      </TopBarViewerProvider>,
-    )
-
-    expect(html).toContain('aria-label="Host portal"')
-    expect(html).toContain('Host User')
+    unsubscribe()
   })
 })

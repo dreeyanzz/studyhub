@@ -51,39 +51,34 @@
   }
 }
 
+/* Hidden with clip-path while keeping its real 48px target size (SRS §3.2.2). */
 .wq-seeker-top__skip {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 20px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-.wq-seeker-top__skip:focus-visible {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  z-index: 60;
-  width: auto;
-  height: auto;
-  min-width: 48px;
-  min-height: 48px;
-  margin: 0;
-  padding: 0 20px;
-  overflow: visible;
-  clip-path: none;
-  display: inline-flex;
-  align-items: center;
   border-radius: 8px;
   background: #215c3f;
   color: #f8f9f3;
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
+}
+
+.wq-seeker-top__skip:focus-visible {
+  position: fixed;
+  z-index: 60;
+  overflow: visible;
+  clip-path: none;
   outline: 2px solid #215c3f;
   outline-offset: 2px;
 }

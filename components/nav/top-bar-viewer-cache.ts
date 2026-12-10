@@ -25,6 +25,44 @@ export type ResolvedViewer =
 // instead of the visitor's bar it would show until its session check answers. It is only
 // written from effects, so the server never fills it and one request never sees another's.
 let cachedViewer: ResolvedViewer | null = null
+const listeners = new Set<() => void>()
+
+function isSameViewer(a: ResolvedViewer | null, b: ResolvedViewer | null): boolean {
+  if (a === b) return true
+  if (!a || !b || a.status !== b.status) return false
+  if (a.status === 'guest' || a.status === 'unconfirmed') return true
+  if (a.status === 'portal' && b.status === 'portal') return a.role === b.role
+  if (a.status === 'seeker' && b.status === 'seeker') {
+    return (
+      a.email === b.email &&
+      a.profile.full_name === b.profile.full_name &&
+      a.profile.phone_number === b.profile.phone_number &&
+      a.profile.avatar_url === b.profile.avatar_url &&
+      a.notifications.length === b.notifications.length &&
+      a.notifications.every(
+        (item, index) =>
+          item.id === b.notifications[index]?.id &&
+          item.title === b.notifications[index]?.title &&
+          item.description === b.notifications[index]?.description,
+      )
+    )
+  }
+  if (a.status === 'host' && b.status === 'host') {
+    return (
+      a.displayName === b.displayName &&
+      a.email === b.email &&
+      a.avatarUrl === b.avatarUrl &&
+      a.notifications.length === b.notifications.length &&
+      a.notifications.every(
+        (item, index) =>
+          item.id === b.notifications[index]?.id &&
+          item.title === b.notifications[index]?.title &&
+          item.description === b.notifications[index]?.description,
+      )
+    )
+  }
+  return false
+}
 
 /**
  * The supabase/ssr session cookie (`sb-<project>-auth-token`, chunked as `.0`, `.1`
@@ -49,5 +87,22 @@ export function readCachedViewer(): ResolvedViewer | null {
 }
 
 export function writeCachedViewer(viewer: ResolvedViewer | null): void {
+  if (isSameViewer(cachedViewer, viewer)) return
   cachedViewer = viewer
+  listeners.forEach((listener) => listener())
+}
+
+export function subscribeCachedViewer(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function getCachedViewerSnapshot(): ResolvedViewer | null {
+  return readCachedViewer()
+}
+
+export function getServerViewerSnapshot(): ResolvedViewer | null {
+  return null
 }
