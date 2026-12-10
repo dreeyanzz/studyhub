@@ -3,6 +3,13 @@ import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 
 import {
+  HeroMediaMotion,
+  HeroParallaxPhoto,
+  LandingScrollProgress,
+  ScrollReveal,
+  ScrollShowcaseFrame,
+} from './_components/landing-motion'
+import {
   HoldReceipt,
   HostBuilder,
   HoursPanel,
@@ -114,16 +121,22 @@ const QUESTIONS = [
 
 export default function Home() {
   return (
-    <main id="top" tabIndex={-1}>
-      <section className="hero hero--split" data-enter aria-labelledby="hero-h">
+    <main id="top" tabIndex={-1} className="wq-landing-ambient">
+      <LandingScrollProgress />
+      <section
+        className="hero hero--split wq-lp-hero"
+        data-enter
+        aria-labelledby="hero-h"
+      >
+        <HeroParallaxPhoto />
+        <div className="wq-lp-hero__veil" aria-hidden="true" />
         <div className="wrap">
           <div className="hero-text hero__grid wq-hero-centered grid">
-            <div className="hero__text span-5">
+            <ScrollReveal className="hero__text span-5" y={16}>
               <h1 id="hero-h">Study seats for students and remote workers</h1>
               <p className="hero__lead">
-                Worq shows each Space’s Host-updated seat map. Pick an open seat or desk,
-                hold it for a ₱50 reservation fee and arrive within the wait window you
-                set.
+                Skip the café seat-hunt. See live Host-updated floor plans across Cebu,
+                pick your exact desk or quiet room, and hold your spot in seconds.
               </p>
               <div className="btn-row">
                 <Link className="btn btn--primary" href="/spaces">
@@ -133,8 +146,9 @@ export default function Home() {
                   See how holds work
                 </a>
               </div>
-            </div>
-            <div className="hero__media span-6 wq-hero-media start-7">
+            </ScrollReveal>
+
+            <HeroMediaMotion className="hero__media span-6 wq-hero-media start-7">
               <SeatMapWindow />
               <div className="ly-float" aria-hidden="true">
                 <div className="ly-float__row">
@@ -143,7 +157,7 @@ export default function Home() {
                 </div>
                 <div className="ly-float__title">Pay within 09:42 to keep it</div>
               </div>
-            </div>
+            </HeroMediaMotion>
           </div>
         </div>
       </section>
@@ -151,10 +165,10 @@ export default function Home() {
       <section className="section" id="spaces" aria-labelledby="spaces-h">
         <div className="wrap">
           <div className="grid">
-            <h2 id="spaces-h" className="span-5">
-              Spaces near you, each with its seat map
-            </h2>
-            <div className="span-6 stack-4 start-7">
+            <ScrollReveal className="span-5">
+              <h2 id="spaces-h">Spaces near you, each with its seat map</h2>
+            </ScrollReveal>
+            <ScrollReveal className="span-6 stack-4 start-7" delay={0.08}>
               <p>
                 Search Verified Spaces by campus or address, then log in to open a Space
                 and see which units are Available, Pending Payment, Reserved or Occupied.
@@ -162,9 +176,11 @@ export default function Home() {
               <Link prefetch={false} className="link" href="/spaces">
                 Search Spaces near you
               </Link>
-            </div>
+            </ScrollReveal>
           </div>
-          <SpacesAppFrame />
+          <ScrollShowcaseFrame className="wq-lp-showcase">
+            <SpacesAppFrame />
+          </ScrollShowcaseFrame>
         </div>
       </section>
 
@@ -176,7 +192,7 @@ export default function Home() {
       >
         <div className="wrap">
           <div className="group">
-            <div className="section-head">
+            <ScrollReveal className="section-head">
               <h2 id="filters-h">
                 Filters for the way you study.{' '}
                 <span className="muted">Narrow the map before you leave.</span>
@@ -184,16 +200,16 @@ export default function Home() {
               <Link prefetch={false} className="link" href="/spaces">
                 Search Spaces with these filters
               </Link>
-            </div>
+            </ScrollReveal>
             <div className="grid">
-              {FILTERS.slice(0, 2).map((filter) => (
-                <FilterCard key={filter.title} {...filter} />
+              {FILTERS.slice(0, 2).map((filter, idx) => (
+                <FilterCard key={filter.title} delay={idx * 0.08} {...filter} />
               ))}
             </div>
           </div>
           <div className="grid">
-            {FILTERS.slice(2).map((filter) => (
-              <FilterCard key={filter.title} {...filter} />
+            {FILTERS.slice(2).map((filter, idx) => (
+              <FilterCard key={filter.title} delay={idx * 0.08} {...filter} />
             ))}
           </div>
         </div>
@@ -229,7 +245,7 @@ export default function Home() {
       <section className="section ground-surface" id="hosts" aria-labelledby="hosts-h">
         <div className="wrap">
           <div className="grid">
-            <div className="span-5 stack-5">
+            <ScrollReveal className="span-5 stack-5">
               <h2 id="hosts-h">Seat maps that Hosts keep current</h2>
               <p className="t-lead">
                 Hosts lay out units on a snap grid and mark walk-ins Occupied in one tap.
@@ -243,10 +259,10 @@ export default function Home() {
               <Link prefetch={false} className="link" href="/for-hosts">
                 See Worq for Hosts
               </Link>
-            </div>
-            <div className="frame frame--split frame--lit span-6 wq-builder-frame start-7">
+            </ScrollReveal>
+            <ScrollShowcaseFrame className="frame frame--split frame--lit span-6 wq-builder-frame start-7">
               <HostBuilder />
-            </div>
+            </ScrollShowcaseFrame>
           </div>
         </div>
       </section>
@@ -254,18 +270,23 @@ export default function Home() {
       <section className="section" id="faq" aria-labelledby="faq-h">
         <div className="wrap">
           <div className="wq-faq-grid grid">
-            <div className="span-5 stack-4 wq-faq-side">
+            <ScrollReveal className="span-5 stack-4 wq-faq-side">
               <h2 id="faq-h">Questions about holds and fees</h2>
               <div className="frame frame--lit wq-receipt-frame">
                 <HoldReceipt />
               </div>
-            </div>
+            </ScrollReveal>
             <div className="faq span-6 start-7">
-              {QUESTIONS.map(([question, answer]) => (
-                <div key={question} className="faq__item">
+              {QUESTIONS.map(([question, answer], idx) => (
+                <ScrollReveal
+                  key={question}
+                  className="faq__item"
+                  delay={idx * 0.04}
+                  y={12}
+                >
                   <h3>{question}</h3>
                   <p>{answer}</p>
-                </div>
+                </ScrollReveal>
               ))}
             </div>
           </div>
@@ -279,13 +300,15 @@ function FilterCard({
   title,
   body,
   panel,
+  delay = 0,
 }: {
   title: string
   body: string
   panel: ReactNode
+  delay?: number
 }) {
   return (
-    <article className="card card--row card--open span-6">
+    <ScrollReveal as="article" className="card card--row card--open span-6" delay={delay}>
       <h3>{title}</h3>
       <p>{body}</p>
       <div className="panel">
@@ -293,6 +316,6 @@ function FilterCard({
           <div className="at-rise fit wq-fit">{panel}</div>
         </div>
       </div>
-    </article>
+    </ScrollReveal>
   )
 }

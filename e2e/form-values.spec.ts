@@ -119,7 +119,7 @@ test.describe('A failed save keeps what was typed (#146)', () => {
 
     await page.getByRole('button', { name: 'Add a Space' }).click()
     const wizard = page.getByRole('dialog', {
-      name: 'Create and verify a new Study Space',
+      name: 'Add a Space Studio',
     })
     await wizard.getByLabel('Space name').fill(name)
     await wizard.getByLabel('Address').fill('12 Example Street')
@@ -132,7 +132,7 @@ test.describe('A failed save keeps what was typed (#146)', () => {
     await wizard.getByLabel('Closing time').fill('20:00')
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
-    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
+    await wizard.getByRole('button', { name: 'Load study Space presets' }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
@@ -145,7 +145,7 @@ test.describe('A failed save keeps what was typed (#146)', () => {
 
     await wizard.getByLabel('Add custom tag').fill('Quiet setup spot')
     await wizard.getByRole('button', { name: 'Add tag' }).click()
-    await wizard.getByRole('button', { name: 'Submit Space for Verification' }).click()
+    await wizard.getByRole('button', { name: 'Submit for Verification' }).click()
 
     await expect(
       page

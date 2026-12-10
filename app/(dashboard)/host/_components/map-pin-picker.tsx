@@ -13,6 +13,13 @@ export interface MapPinPickerProps {
   latitude: string
   longitude: string
   onChange: (next: { latitude: string; longitude: string }) => void
+  /**
+   * Optional callback fired only when the Host directly clicks, drags, or geolocates
+   * a pin on the map (used by H1 reverse-geocoding so typing an address doesn't loop).
+   */
+  onPinPicked?: (coords: { latitude: number; longitude: number }) => void
+  /** Optional custom height class for the map canvas (e.g. Studio Step 1). */
+  mapHeightClassName?: string
   latitudeErrors?: string[]
   longitudeErrors?: string[]
   disabled?: boolean
@@ -79,6 +86,8 @@ export function MapPinPicker({
   latitude,
   longitude,
   onChange,
+  onPinPicked,
+  mapHeightClassName,
   latitudeErrors,
   longitudeErrors,
   disabled = false,
@@ -89,6 +98,7 @@ export function MapPinPicker({
   const markerRef = useRef<LeafletType.Marker | null>(null)
 
   const onChangeRef = useRef(onChange)
+  const onPinPickedRef = useRef(onPinPicked)
   const disabledRef = useRef(disabled)
   const lastMapPickedRef = useRef<string | null>(null)
 
@@ -99,8 +109,9 @@ export function MapPinPicker({
 
   useEffect(() => {
     onChangeRef.current = onChange
+    onPinPickedRef.current = onPinPicked
     disabledRef.current = disabled
-  }, [onChange, disabled])
+  }, [onChange, onPinPicked, disabled])
 
   const parsed = parseCoordinates(latitude, longitude)
   const parsedLat = parsed ? parsed[0] : null
@@ -157,6 +168,10 @@ export function MapPinPicker({
         lastMapPickedRef.current = `${nextLat},${nextLng}`
         setGeoError(null)
         onChangeRef.current({ latitude: nextLat, longitude: nextLng })
+        onPinPickedRef.current?.({
+          latitude: event.latlng.lat,
+          longitude: event.latlng.lng,
+        })
       })
 
       resizeObserver = new ResizeObserver(() => map.invalidateSize())
@@ -213,6 +228,7 @@ export function MapPinPicker({
         lastMapPickedRef.current = `${nextLat},${nextLng}`
         setGeoError(null)
         onChangeRef.current({ latitude: nextLat, longitude: nextLng })
+        onPinPickedRef.current?.({ latitude: pos.lat, longitude: pos.lng })
       })
 
       markerRef.current = marker
@@ -255,6 +271,10 @@ export function MapPinPicker({
         const nextLng = formatCoordinate(position.coords.longitude)
         lastMapPickedRef.current = `${nextLat},${nextLng}`
         onChange({ latitude: nextLat, longitude: nextLng })
+        onPinPickedRef.current?.({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        })
         mapRef.current?.setView(
           [position.coords.latitude, position.coords.longitude],
           SELECTED_PIN_ZOOM,
@@ -335,7 +355,7 @@ export function MapPinPicker({
           ref={containerRef}
           data-testid="map-pin-picker-container"
           className={cn(
-            'h-[140px] w-full sm:h-[380px]',
+            mapHeightClassName ?? 'h-[140px] w-full sm:h-[380px]',
             disabled && 'pointer-events-none opacity-60',
           )}
         />

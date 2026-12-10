@@ -7,7 +7,7 @@ import { AuthAccess, type AuthNotice } from '../_components/auth-access'
 export const metadata: Metadata = {
   title: { absolute: 'Create account · Worq' },
   description:
-    'Create a Worq account or sign in as a Seeker to hold exact study units for ₱50, or as a Host to run your Space’s seat map.',
+    'Create a Worq account as a Seeker to reserve your exact study spot across Cebu, or as a Host to keep your Space’s live seat map current.',
 }
 
 const first = (value: string | string[] | undefined) =>

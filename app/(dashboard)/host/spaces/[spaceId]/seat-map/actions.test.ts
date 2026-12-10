@@ -784,7 +784,7 @@ describe('Seat Map Server Actions', () => {
       expect(res.fieldErrors?.capacity).toContain('Room capacity is required')
     })
 
-    it('rejects unit exceeding grid right boundary (col + colSpan > 6)', async () => {
+    it('rejects unit exceeding grid right boundary (col + colSpan > 12)', async () => {
       const res = await addUnit({
         spaceId: validSpaceId,
         zoneId: validZoneId,
@@ -792,13 +792,13 @@ describe('Seat Map Server Actions', () => {
         label: 'Room A',
         capacity: 4,
         row: 0,
-        col: 5,
+        col: 11,
         colSpan: 2,
       })
 
       expect(res.formError).toBe('Please correct the errors in the form before saving.')
       expect(res.fieldErrors?.colSpan).toContain(
-        'Unit must fit within the 6 grid columns',
+        'Unit must fit within the 12 grid columns',
       )
     })
 

@@ -88,11 +88,10 @@ html:has(.wq-ad-shell) {
 
 /* Main workspace container */
 .wq-ad-main {
-  background-color: #e3ede0;
-  background-image:
-    radial-gradient(circle at 86% 10%, rgba(231, 203, 131, 0.38) 0%, transparent 46%),
-    radial-gradient(circle at 12% 68%, rgba(33, 92, 63, 0.16) 0%, transparent 50%),
-    linear-gradient(150deg, #e2ece0 0%, #ebf2e7 48%, #f2ead3 100%);
+  background-color: var(--wq-ground);
+  background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size: var(--wq-canvas-size);
+  background-attachment: fixed;
   color: var(--wq-ink);
   font-family:
     var(--font-inter),
@@ -113,9 +112,16 @@ html:has(.wq-ad-shell) {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--wq-line);
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: var(--wq-r-lg);
+  border: 1px solid var(--wq-line);
+  border-top: 3px solid var(--wq-emerald);
+  background: var(--wq-editorial-banner);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    0 1px 2px rgba(23, 60, 45, 0.04),
+    0 12px 28px -18px rgba(23, 60, 45, 0.16);
 }
 
 .wq-ad-eyebrow {

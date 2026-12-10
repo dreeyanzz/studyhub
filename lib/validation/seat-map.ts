@@ -68,8 +68,8 @@ export const gridColSchema = z.preprocess(
   toIntOrUndefined,
   z
     .int({ error: 'Column must be an integer' })
-    .min(0, { error: 'Column must be between 1 and 6' })
-    .max(5, { error: 'Column must be between 1 and 6' }),
+    .min(0, { error: 'Column must be between 1 and 12' })
+    .max(11, { error: 'Column must be between 1 and 12' }),
 )
 
 export const colSpanSchema = z.preprocess(
@@ -114,10 +114,10 @@ export const cellCoordinateSchema = z.preprocess(
       colSpan: colSpanSchema.default(1),
     })
     .superRefine((data, ctx) => {
-      if (data.col + data.colSpan > 6) {
+      if (data.col + data.colSpan > 12) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Unit must fit within the 6 grid columns',
+          message: 'Unit must fit within the 12 grid columns',
           path: ['colSpan'],
         })
       }
@@ -259,10 +259,10 @@ export const unitSchema = z.preprocess(
         }
       }
 
-      if (col + span > 6) {
+      if (col + span > 12) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Unit must fit within the 6 grid columns',
+          message: 'Unit must fit within the 12 grid columns',
           path: ['colSpan'],
         })
       }

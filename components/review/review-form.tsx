@@ -1,10 +1,14 @@
 'use client'
 
 import { useActionState, useId, useState } from 'react'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import { cn } from '@/lib/utils'
 import {
   REVIEW_COMMENT_MAX_LENGTH,
@@ -87,6 +91,10 @@ export function ReviewForm({
   const commentCountId = `${prefix}-comment-count`
   const commentErrorId = `${prefix}-comment-error`
   const submitLabel = mode === 'create' ? 'Post review' : 'Save changes'
+  const progressLabel = useProgressiveActionLabel(
+    isPending,
+    PROGRESSIVE_STAGES.seekerReview,
+  )
 
   return (
     <form action={formAction} noValidate className="space-y-5">
@@ -214,9 +222,15 @@ export function ReviewForm({
           type="submit"
           disabled={isPending}
           aria-busy={isPending}
-          className="h-auto min-h-12 rounded-full px-6 py-2 font-semibold whitespace-normal"
+          className="h-auto min-h-12 gap-2 rounded-full px-6 py-2 font-semibold whitespace-normal"
         >
-          {isPending ? 'Saving...' : submitLabel}
+          {isPending && (
+            <Loader2
+              className="size-4 shrink-0 motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+          )}
+          <span aria-live="polite">{isPending ? progressLabel : submitLabel}</span>
         </Button>
         {onCancel && (
           <Button

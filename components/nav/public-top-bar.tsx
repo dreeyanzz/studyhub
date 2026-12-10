@@ -258,7 +258,7 @@ export function PublicTopBar({
   const primaryAction =
     viewer.status === 'portal'
       ? {
-          label: 'Admin portal',
+          label: 'Back to your portal',
           href: dashboardFor(viewer.role),
         }
       : viewer.status === 'unconfirmed'

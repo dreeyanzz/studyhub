@@ -380,25 +380,42 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
         </div>
       </div>
 
-      {/* Log Out Footer */}
+      {/* [O2] Unified Vertical Account & Log Out Stack */}
       <div className="border-t border-white/10 pt-3">
-        <LogoutButton
-          variant="outline"
+        {!isCollapsed && (
+          <div className="mb-2 rounded-[12px] border border-white/10 bg-white/5 px-3 py-2">
+            <p className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#e7cb83] uppercase">
+              Account
+            </p>
+            <p className="mt-0.5 text-xs font-semibold text-[#f8f9f3]">
+              Administrator Console
+            </p>
+          </div>
+        )}
+        <div
           className={cn(
-            'rounded-[10px] border-white/16 bg-white/5 text-xs font-semibold text-[#f8f9f3] hover:border-red-400/60 hover:bg-red-500/20 hover:text-white active:scale-[0.98]',
-            isCollapsed
-              ? 'size-12 justify-center p-0'
-              : 'min-h-[48px] w-full justify-center gap-2',
+            !isCollapsed &&
+              'flex flex-col divide-y divide-white/10 overflow-hidden rounded-[12px] border border-white/12 bg-white/5',
           )}
-          title={isCollapsed ? 'Log out' : undefined}
-          aria-label={isCollapsed ? 'Log out' : undefined}
         >
-          <LogOut
-            className={cn('shrink-0', isCollapsed ? 'size-4.5' : 'size-3.5')}
-            aria-hidden="true"
-          />
-          {!isCollapsed && <span>Log out</span>}
-        </LogoutButton>
+          <LogoutButton
+            variant="outline"
+            className={cn(
+              'border-0 bg-transparent text-xs font-semibold text-[#ffd7d2] shadow-none hover:bg-red-500/20 hover:text-white active:scale-[0.98]',
+              isCollapsed
+                ? 'size-12 justify-center rounded-[10px] border border-white/16 bg-white/5 p-0'
+                : 'min-h-12 w-full justify-start gap-2.5 rounded-none px-3.5',
+            )}
+            title={isCollapsed ? 'Log out' : undefined}
+            aria-label={isCollapsed ? 'Log out' : undefined}
+          >
+            <LogOut
+              className={cn('shrink-0', isCollapsed ? 'size-4.5' : 'size-4')}
+              aria-hidden="true"
+            />
+            {!isCollapsed && <span>Log out</span>}
+          </LogoutButton>
+        </div>
       </div>
     </aside>
   )

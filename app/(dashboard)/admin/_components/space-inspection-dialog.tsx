@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import Link from 'next/link'
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
   Calendar,
@@ -13,6 +14,8 @@ import {
   EyeOff,
   Image as ImageIcon,
   ImageOff,
+  LayoutGrid,
+  Loader2,
   MapPin,
   RefreshCw,
   RotateCcw,
@@ -22,9 +25,14 @@ import {
 } from 'lucide-react'
 
 import { SpaceRateCard } from '@/components/packages/space-rate-card'
+import { SeatMapGrid } from '@/components/seat-map/seat-map-grid'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import { formatDateTime, formatOpeningHours } from '@/lib/space/format'
 import { cn } from '@/lib/utils'
 import { SPACE_STATUS_LABELS, SpaceEventsList } from './space-events-list'
@@ -75,71 +83,75 @@ export function SpaceInspectionDialog({
   const descriptionId = useId()
   const open = isOpen && Boolean(space)
 
-  useEffect(() => {
-    if (!open) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [open, onClose])
-
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence>
-        {open && space ? (
-          <div className="fixed inset-0 z-50 flex justify-end">
-            {/* Backdrop */}
-            <motion.div
-              key="inspection-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              onClick={onClose}
-              aria-hidden="true"
-              className="fixed inset-0 bg-foreground/40 backdrop-blur-[2px]"
-            />
-
-            {/* Right Slide-Over Panel */}
-            <motion.aside
-              key="inspection-drawer"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-              aria-describedby={descriptionId}
-              data-testid="space-inspection-drawer"
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.9 }}
-              className="relative z-10 flex h-dvh w-full max-w-3xl flex-col border-l border-[rgba(23,60,45,0.16)] bg-[#ffffff] text-[#173c2d] shadow-2xl"
-            >
-              <SpaceInspectionDossier
-                key={space.id}
-                space={space}
-                titleId={titleId}
-                descriptionId={descriptionId}
-                onClose={onClose}
-                onApprove={onApprove}
-                onReject={onReject}
-                onAction={onAction}
-                stale={stale}
-                onReload={onReload}
+      {/*
+        A Base UI modal Dialog (STORY-02 primitive, as #508 did for the Add a Space
+        drawer): it traps focus, makes the page behind inert, closes on Escape or an
+        outside press, locks page scroll and returns focus to the Inspect control.
+        Motion renders the backdrop and panel (Base UI's Motion pattern: a controlled
+        Root, AnimatePresence, and a keepMounted Portal).
+      */}
+      <DialogPrimitive.Root
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) onClose()
+        }}
+      >
+        <AnimatePresence>
+          {open && space ? (
+            <DialogPrimitive.Portal keepMounted>
+              <DialogPrimitive.Backdrop
+                render={
+                  <motion.div
+                    key="inspection-backdrop"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
+                  />
+                }
+                className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-[2px]"
               />
-            </motion.aside>
-          </div>
-        ) : null}
-      </AnimatePresence>
+
+              {/* Right Slide-Over Panel */}
+              <DialogPrimitive.Popup
+                aria-labelledby={titleId}
+                aria-describedby={descriptionId}
+                data-testid="space-inspection-drawer"
+                render={
+                  <motion.aside
+                    key="inspection-drawer"
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '100%' }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 380,
+                      damping: 36,
+                      mass: 0.9,
+                    }}
+                  />
+                }
+                className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-3xl flex-col border-l border-[rgba(23,60,45,0.16)] bg-[#ffffff] text-[#173c2d] shadow-2xl outline-none"
+              >
+                <SpaceInspectionDossier
+                  key={space.id}
+                  space={space}
+                  titleId={titleId}
+                  descriptionId={descriptionId}
+                  onClose={onClose}
+                  onApprove={onApprove}
+                  onReject={onReject}
+                  onAction={onAction}
+                  stale={stale}
+                  onReload={onReload}
+                />
+              </DialogPrimitive.Popup>
+            </DialogPrimitive.Portal>
+          ) : null}
+        </AnimatePresence>
+      </DialogPrimitive.Root>
     </MotionConfig>
   )
 }
@@ -167,6 +179,10 @@ function SpaceInspectionDossier({
 }) {
   const [isApproving, setIsApproving] = useState(false)
   const [photoIndex, setPhotoIndex] = useState(0)
+  const approveProgressLabel = useProgressiveActionLabel(
+    isApproving,
+    PROGRESSIVE_STAGES.adminDecision,
+  )
 
   const photosUnavailable = space.photos === null
   const photos = space.photos ?? []
@@ -425,6 +441,32 @@ function SpaceInspectionDossier({
           title="Submitted Rates & Packages"
         />
 
+        {/* [A2] Cleaner Admin Seat Map Inspection */}
+        {space.seatMapZones && space.seatMapZones.length > 0 ? (
+          <section
+            aria-label="Seat map layout"
+            data-testid="admin-seat-map-inspection"
+            className="overflow-hidden rounded-2xl border border-[#173c2d]/14 bg-[#f8f9f3]/75"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-[#173c2d]/10 bg-[#ffffff] px-4 py-3">
+              <div className="flex items-center gap-2">
+                <LayoutGrid className="size-4 text-[#215c3f]" aria-hidden="true" />
+                <h3 className="font-heading text-sm font-semibold text-[#173c2d]">
+                  Seat map layout
+                </h3>
+              </div>
+              <span className="font-mono text-[11px] font-medium text-[#3c4d41]">
+                {space.seatMapZones.length}{' '}
+                {space.seatMapZones.length === 1 ? 'zone' : 'zones'} ·{' '}
+                {space.seatMapZones.reduce((sum, z) => sum + z.units.length, 0)} units
+              </span>
+            </div>
+            <div className="max-h-[420px] overflow-auto p-4 sm:p-5">
+              <SeatMapGrid zones={space.seatMapZones} className="mx-auto max-w-none" />
+            </div>
+          </section>
+        ) : null}
+
         {/* Additional Submission & Audit Snapshot */}
         <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-border/80 bg-surface-subtle/50 p-4 text-xs sm:grid-cols-4">
           <div className="space-y-0.5">
@@ -504,8 +546,17 @@ function SpaceInspectionDossier({
               data-testid={`drawer-approve-${space.id}`}
               className="h-auto min-h-[48px] w-full min-w-[48px] gap-2 rounded-[10px] bg-[#215c3f] px-5 py-2.5 text-sm font-semibold whitespace-normal text-[#f8f9f3] shadow-none hover:bg-[#184730] sm:w-auto"
             >
-              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-              <span>{isApproving ? 'Approving...' : 'Approve'}</span>
+              {isApproving ? (
+                <Loader2
+                  className="size-4 shrink-0 motion-safe:animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              <span aria-live="polite">
+                {isApproving ? approveProgressLabel : 'Approve'}
+              </span>
               <span className="sr-only"> {space.name}</span>
             </Button>
           </>

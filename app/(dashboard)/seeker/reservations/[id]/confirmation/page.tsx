@@ -184,6 +184,9 @@ export default async function ConfirmationPage({
                   <Loader2 className="size-6 motion-safe:animate-spin" />
                 </div>
                 <div className="min-w-0 space-y-1.5">
+                  <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#215c3f] uppercase">
+                    {reservation.spaceName}
+                  </p>
                   <h1 className="wq-res-title">Confirming your payment with Stripe…</h1>
                   <HoldPlace reservation={reservation} />
                 </div>

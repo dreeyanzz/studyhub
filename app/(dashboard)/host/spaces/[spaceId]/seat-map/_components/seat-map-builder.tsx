@@ -25,8 +25,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Label } from '@/components/ui/label'
 import {
   GRID_COLS,
+  MAX_GRID_COLS,
   describeCell,
   describePlaceAction,
+  getZoneColCount,
   hasCollision,
   nextSuggestedLabel,
   type SeatMapUnit,
@@ -91,6 +93,8 @@ export function SeatMapBuilder({
   const [addingZone, setAddingZone] = useState(zones.length === 0)
   const [announcement, setAnnouncement] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [extraRowsAdded, setExtraRowsAdded] = useState(0)
+  const [extraColsAdded, setExtraColsAdded] = useState(0)
   const [pending, startTransition] = useTransition()
 
   const focusAfterSave = useRef<string[]>([])
@@ -283,9 +287,14 @@ export function SeatMapBuilder({
     if (!zone) return null
     const gap = <div aria-hidden="true" className="wq-op-cell-empty" />
 
+    const zoneMaxCols = Math.min(
+      MAX_GRID_COLS,
+      getZoneColCount(zone.units) + extraColsAdded + (placing || moving ? 1 : 0),
+    )
+
     if (moving && selected) {
       const candidate = { id: selected.id, row, col, colSpan: selected.colSpan }
-      if (col + selected.colSpan > GRID_COLS || hasCollision(candidate, zone.units))
+      if (col + selected.colSpan > zoneMaxCols || hasCollision(candidate, zone.units))
         return gap
       return (
         <button
@@ -302,7 +311,7 @@ export function SeatMapBuilder({
 
     if (placing) {
       if (
-        col + placingSpan > GRID_COLS ||
+        col + placingSpan > zoneMaxCols ||
         hasCollision({ row, col, colSpan: placingSpan }, zone.units)
       ) {
         return gap
@@ -461,6 +470,37 @@ export function SeatMapBuilder({
               <Plus className="size-4 shrink-0" aria-hidden="true" />
               <span>Zone</span>
             </button>
+            {zones.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  data-testid="seat-map-add-row"
+                  onClick={() => {
+                    setExtraRowsAdded((n) => Math.min(n + 1, 20))
+                    setAnnouncement('Added an extra row to the seat map.')
+                  }}
+                  className="wq-hs-btn wq-hs-btn--outline"
+                >
+                  <Plus className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Add row</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="seat-map-add-col"
+                  disabled={zones.every(
+                    (z) => getZoneColCount(z.units) + extraColsAdded >= MAX_GRID_COLS,
+                  )}
+                  onClick={() => {
+                    setExtraColsAdded((n) => Math.min(n + 1, MAX_GRID_COLS - GRID_COLS))
+                    setAnnouncement('Added an extra column to the seat map.')
+                  }}
+                  className="wq-hs-btn wq-hs-btn--outline disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Plus className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Add column</span>
+                </button>
+              </>
+            )}
           </div>
 
           <AnimatePresence initial={false}>
@@ -580,7 +620,8 @@ export function SeatMapBuilder({
               <HostSnapGrid
                 zones={zones}
                 selectedUnitId={selectedId}
-                extraRows={placing || moving ? 1 : 0}
+                extraRows={(placing || moving ? 1 : 0) + extraRowsAdded}
+                extraCols={extraColsAdded}
                 layoutGroupId="host-builder-grid"
                 renderUnit={renderUnit}
                 renderEmptyCell={renderEmptyCell}

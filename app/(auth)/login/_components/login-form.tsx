@@ -3,6 +3,10 @@
 import { useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import { loginSchema } from '@/lib/validation/auth'
 
 import { login } from '../../actions'
@@ -25,6 +29,7 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
   // default value, which Base UI warns about (#146). A form posted without JavaScript
   // starts from the email the action sent back.
   const [email, setEmail] = useState(state.values?.email ?? '')
+  const pendingLabel = useProgressiveActionLabel(pending, PROGRESSIVE_STAGES.authSignIn)
 
   return (
     <form {...formProps} className="wq-auth-form">
@@ -58,14 +63,15 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
         type="submit"
         className="btn btn--primary wq-auth-submit"
         disabled={pending}
+        aria-busy={pending}
       >
-        <span>{pending ? 'Logging in…' : 'Log in'}</span>
+        <span>{pendingLabel ?? 'Log in'}</span>
         {!pending && arrow}
       </button>
       {/* The error is announced by the Alert above (role="alert"); repeating it here made screen
           readers read it twice. */}
       <p role="status" aria-live="polite" className="sr-only">
-        {pending ? 'Logging in…' : ''}
+        {pendingLabel ?? ''}
       </p>
     </form>
   )

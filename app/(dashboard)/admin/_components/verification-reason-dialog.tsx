@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import { AlertCircle, AlertTriangle } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react'
 
 import type { SetSpaceStatusResult } from '@/app/(dashboard)/admin/verification/actions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -14,6 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import {
   SPACE_STATUS_REASON_MAX_LENGTH,
   spaceStatusReasonSchema,
@@ -79,6 +83,10 @@ export function VerificationReasonForm({
   const [needsReload, setNeedsReload] = useState(false)
   const [isPending, setIsPending] = useState(false)
   const copy = COPY[mode]
+  const progressLabel = useProgressiveActionLabel(
+    isPending,
+    PROGRESSIVE_STAGES.adminDecision,
+  )
 
   const reasonId = `${id}-verification-reason`
   const countId = `${id}-reason-count`
@@ -195,9 +203,19 @@ export function VerificationReasonForm({
           variant="destructive"
           disabled={isPending}
           aria-busy={isPending}
-          className="h-auto min-h-12 max-w-full min-w-12 shrink py-2 whitespace-normal"
+          className="h-auto min-h-12 max-w-full min-w-12 shrink gap-2 py-2 whitespace-normal"
         >
-          {isPending ? copy.pending : copy.confirm}
+          {isPending ? (
+            <>
+              <Loader2
+                className="size-4 shrink-0 motion-safe:animate-spin"
+                aria-hidden="true"
+              />
+              <span aria-live="polite">{progressLabel}</span>
+            </>
+          ) : (
+            copy.confirm
+          )}
         </Button>
       </DialogFooter>
     </form>

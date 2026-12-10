@@ -18,6 +18,7 @@ import { formatPeso } from '@/lib/reservations/format'
 import { cn } from '@/lib/utils'
 
 import { checkOutAction } from '../actions'
+import { CancelReservationDialog } from '../reservations/[id]/_components/cancel-reservation-dialog'
 import { PaymentCountdown } from '../reservations/[id]/_components/payment-countdown'
 import {
   DirectionsLink,
@@ -29,6 +30,7 @@ import {
   WRAPPING_BUTTON,
   buttonLinkClass,
 } from '../reservations/[id]/_components/reservation-status-view'
+import { ReservedCheckInWatcher } from '../reservations/[id]/_components/reserved-checkin-watcher'
 import { WaitCountdown } from './wait-countdown'
 
 export function CurrentHoldCard({
@@ -91,6 +93,8 @@ export function CurrentHoldCard({
         aria-labelledby="current-hold-heading"
         className={cn(hold.bookingToken ? 'wq-sk-hold-split' : 'block')}
       >
+        <ReservedCheckInWatcher reservationId={hold.id} />
+
         <div className="wq-sk-hold-sheet">
           <div className="wq-sk-hold-head">
             <div className="flex flex-wrap items-center gap-2">
@@ -115,7 +119,7 @@ export function CurrentHoldCard({
               <span>{hold.spaceAddress}</span>
             </p>
 
-            {hold.waitWindowEndsAt && (
+            {!hold.bookingToken && hold.waitWindowEndsAt && (
               <div className="wq-sk-hold-wait mt-1">
                 <WaitCountdown deadline={hold.waitWindowEndsAt} reservationId={hold.id} />
                 <p className="m-0 text-sm text-[#173c2d]">
@@ -146,24 +150,39 @@ export function CurrentHoldCard({
             <Link href={`/spaces/${hold.spaceId}`} className={buttonLinkClass('outline')}>
               View Space details
             </Link>
-            <Link
-              href={`/seeker/reservations/${hold.id}?cancel=1`}
-              className={buttonLinkClass('outline')}
-            >
-              Cancel reservation
-            </Link>
+            <CancelReservationDialog
+              reservationId={hold.id}
+              unitLabel={hold.unitLabel}
+              spaceName={hold.spaceName}
+              status="reserved"
+              feeAmount={hold.feeAmount}
+            />
           </div>
         </div>
 
         {hold.bookingToken && (
-          <aside className="wq-sk-hold-pass" aria-label="Check-in pass">
+          <aside
+            className="wq-sk-hold-pass"
+            aria-label="Check-in pass and remaining wait time"
+          >
             <div className="wq-sk-hold-pass__head">
               <p className="wq-sk-hold-pass__kicker">Check-in pass</p>
               <span className="font-heading text-sm font-semibold text-[#f8f9f3] tabular-nums">
                 Unit {hold.unitLabel}
               </span>
             </div>
-            <div className="wq-sk-hold-pass__body">
+            <div className="wq-sk-hold-pass__body space-y-3">
+              {hold.waitWindowEndsAt && (
+                <div className="rounded-xl border border-[#215c3f]/20 bg-[#eff4e8] px-3.5 py-2.5 text-center">
+                  <WaitCountdown
+                    deadline={hold.waitWindowEndsAt}
+                    reservationId={hold.id}
+                  />
+                  <p className="mt-1 text-xs font-medium text-[#173c2d]">
+                    Check in by <ManilaTime iso={hold.waitWindowEndsAt} />.
+                  </p>
+                </div>
+              )}
               <ReservedQrCard token={hold.bookingToken} />
             </div>
           </aside>

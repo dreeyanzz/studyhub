@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type MouseEvent } from 'react'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
 
 import type { SetSpaceStatusResult } from '@/app/(dashboard)/admin/verification/actions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -16,6 +16,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import type { VerificationCardItem } from './verification-card'
 
 /** Confirm approval (V2), undo a rejection (V9), or put a taken-down Space back (V10). */
@@ -72,6 +76,10 @@ export function VerificationConfirmDialog({
   const [isPending, setIsPending] = useState(false)
   const [error, setError] = useState<{ message: string; reload: boolean } | null>(null)
   const copy = space ? confirmCopy(mode, space.name) : null
+  const progressLabel = useProgressiveActionLabel(
+    isPending,
+    PROGRESSIVE_STAGES.adminDecision,
+  )
 
   async function handleConfirm(event: MouseEvent) {
     // Keep the dialog open until the action answers.
@@ -134,9 +142,15 @@ export function VerificationConfirmDialog({
               disabled={isPending}
               aria-busy={isPending}
               onClick={handleConfirm}
-              className="h-auto min-h-12 min-w-12 py-2 whitespace-normal"
+              className="h-auto min-h-12 min-w-12 gap-2 py-2 whitespace-normal"
             >
-              {isPending ? copy.pending : copy.confirm}
+              {isPending && (
+                <Loader2
+                  className="size-4 shrink-0 motion-safe:animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              <span aria-live="polite">{isPending ? progressLabel : copy.confirm}</span>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

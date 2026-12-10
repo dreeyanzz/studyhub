@@ -3,6 +3,10 @@
 import { useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  PROGRESSIVE_STAGES,
+  useProgressiveActionLabel,
+} from '@/hooks/use-progressive-action'
 import { chooseRoleSchema, type RegistrationRole } from '@/lib/validation/auth'
 
 import { completeOAuthRole } from '../../actions'
@@ -41,6 +45,10 @@ export function ChooseRoleForm({
   )
   const roleError = errors.role?.[0]
   const [fullName, setFullName] = useState(state.values?.fullName ?? defaultFullName)
+  const pendingLabel = useProgressiveActionLabel(
+    pending,
+    PROGRESSIVE_STAGES.authChooseRole,
+  )
 
   return (
     <form {...formProps} className="wq-auth-form">
@@ -110,11 +118,15 @@ export function ChooseRoleForm({
       <button
         type="submit"
         disabled={pending}
+        aria-busy={pending}
         className="btn btn--primary wq-auth-submit"
       >
-        <span>{pending ? 'Saving your account…' : 'Continue to Worq'}</span>
+        <span>{pendingLabel ?? 'Continue to Worq'}</span>
         {!pending && arrow}
       </button>
+      <p role="status" aria-live="polite" className="sr-only">
+        {pendingLabel ?? ''}
+      </p>
     </form>
   )
 }

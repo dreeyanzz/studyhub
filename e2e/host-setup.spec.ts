@@ -128,7 +128,7 @@ async function createSpace(host: Page, name: string) {
     await host.getByRole('button', { name: 'Add a Space' }).click()
 
     const wizard = host.getByRole('dialog', {
-      name: 'Create and verify a new Study Space',
+      name: 'Add a Space Studio',
     })
     await wizard.getByLabel('Space name').fill(name)
     await wizard.getByLabel('Address').fill('12 Journey St, Cebu City')
@@ -141,7 +141,7 @@ async function createSpace(host: Page, name: string) {
     await wizard.getByLabel('Closing time').fill('00:00')
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
-    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
+    await wizard.getByRole('button', { name: 'Load study Space presets' }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
@@ -156,7 +156,7 @@ async function createSpace(host: Page, name: string) {
     await wizard.getByRole('button', { name: 'Add tag' }).click()
 
     const submit = wizard.getByRole('button', {
-      name: 'Submit Space for Verification',
+      name: 'Submit for Verification',
     })
     await expect(submit).toBeEnabled()
     await submit.click()
@@ -293,7 +293,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
 
     await page.getByRole('button', { name: 'Add a Space' }).click()
     const wizard = page.getByRole('dialog', {
-      name: 'Create and verify a new Study Space',
+      name: 'Add a Space Studio',
     })
     await wizard.getByLabel('Space name').fill(name)
     await wizard.getByLabel('Address').fill('12 Journey St, Cebu City')
@@ -314,7 +314,7 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
     await wizard.getByLabel('Closing time').fill('20:00')
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
-    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
+    await wizard.getByRole('button', { name: 'Load study Space presets' }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
@@ -325,14 +325,18 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
       .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
-    // Gate enforces at least 1 tag before Submit unlocks
+    // Smart Auto-Jump Submit enforces at least 1 tag before submitting
     const submit = wizard.getByRole('button', {
-      name: 'Submit Space for Verification',
+      name: 'Submit for Verification',
     })
-    await expect(submit).toBeDisabled()
+    await submit.click()
+    await expect(
+      wizard.getByText(
+        'Select at least one amenity tag or add a custom tag before submitting.',
+      ),
+    ).toBeVisible()
     await wizard.getByLabel('Add custom tag').fill('Desk lamps')
     await wizard.getByRole('button', { name: 'Add tag' }).click()
-    await expect(submit).toBeEnabled()
     await submit.click()
 
     await expect(

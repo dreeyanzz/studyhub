@@ -8,7 +8,7 @@ import { SeekerHeader } from './_components/seeker-header'
  */
 export default async function SeekerLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="wq-sk-shell flex min-h-screen flex-col text-foreground">
+    <div className="wq-sk-shell flex min-h-screen flex-col bg-transparent text-foreground">
       <SeekerHeader />
       <main
         id="main-content"

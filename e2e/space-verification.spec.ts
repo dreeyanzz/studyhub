@@ -53,7 +53,7 @@ async function createWizardSpace(
     }
     await page.getByRole('button', { name: 'Add a Space' }).click()
     const wizard = page.getByRole('dialog', {
-      name: 'Create and verify a new Study Space',
+      name: 'Add a Space Studio',
     })
     await wizard.getByLabel('Space name').fill(name)
     await wizard.getByLabel('Address').fill(address)
@@ -63,7 +63,7 @@ async function createWizardSpace(
     await wizard.getByLabel('Closing time').fill(closesAt)
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
-    await wizard.getByRole('button', { name: 'Load study-hub presets' }).click()
+    await wizard.getByRole('button', { name: 'Load study Space presets' }).click()
     await wizard.getByRole('button', { name: 'Next step' }).click()
 
     await wizard.getByRole('button', { name: /Place seat at row 1, column 1/ }).click()
@@ -76,7 +76,7 @@ async function createWizardSpace(
 
     await wizard.getByLabel('Add custom tag').fill('Verification check')
     await wizard.getByRole('button', { name: 'Add tag' }).click()
-    await wizard.getByRole('button', { name: 'Submit Space for Verification' }).click()
+    await wizard.getByRole('button', { name: 'Submit for Verification' }).click()
 
     await expect(
       page
@@ -270,6 +270,48 @@ test.describe('Space verification portal (STORY-15)', () => {
         )
     })
     expect(outside).toEqual([])
+  })
+
+  test('the inspection drawer is a modal dialog: focus stays inside and returns to Inspect (#510)', async ({
+    page,
+  }) => {
+    await page.goto('/login?returnUrl=%2Fadmin%2Fverification')
+    await page.getByLabel('Email').fill('admin@example.test')
+    await page.getByLabel('Password').fill(SEED_PASSWORD)
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page).toHaveURL('/admin/verification')
+
+    const moderationLink = page.getByRole('link', { name: /Review Moderation/ })
+    await expect(moderationLink).toHaveCount(1)
+
+    const inspect = page.getByRole('button', { name: /^Inspect / }).first()
+    await inspect.focus()
+    await page.keyboard.press('Enter')
+    const drawer = page.getByRole('dialog')
+    await expect(drawer).toBeVisible()
+    await expect(drawer).toHaveAttribute('data-testid', 'space-inspection-drawer')
+
+    // The drawer has only a few controls, so 12 Tabs wrap around it more than once.
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Tab')
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              !!document.activeElement?.closest(
+                '[data-testid="space-inspection-drawer"]',
+              ),
+          ),
+        )
+        .toBe(true)
+    }
+    // The sidebar behind the drawer is hidden from assistive technology.
+    await expect(moderationLink).toHaveCount(0)
+
+    await page.keyboard.press('Escape')
+    await expect(drawer).toHaveCount(0)
+    await expect(inspect).toBeFocused()
+    await expect(moderationLink).toHaveCount(1)
   })
 
   test('Anonymous visitor is redirected to /login with returnUrl', async ({ page }) => {
