@@ -14,7 +14,10 @@ import {
   formatPackageDuration,
 } from '@/lib/packages/overtime'
 
-import { WRAPPING_BUTTON } from '../reservations/[id]/_components/reservation-status-view'
+import {
+  WRAPPING_BUTTON,
+  buttonLinkClass,
+} from '../reservations/[id]/_components/reservation-status-view'
 import { INTERACTIVE_SPRING } from './bento-motion'
 
 const MORPH_SPRING = {
@@ -212,14 +215,25 @@ export function CheckOutPanel({
                       : { ...INTERACTIVE_SPRING, delay: 0.06 }
                   }
                 >
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setConfirming(false)}
-                    className={WRAPPING_BUTTON}
+                  <a
+                    href="/seeker"
+                    onClick={(event) => {
+                      if (
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey ||
+                        event.button !== 0
+                      ) {
+                        return
+                      }
+                      event.preventDefault()
+                      setConfirming(false)
+                    }}
+                    className={buttonLinkClass('outline')}
                   >
                     Stay checked in
-                  </Button>
+                  </a>
                 </motion.div>
               </div>
             </motion.div>
@@ -238,13 +252,25 @@ export function CheckOutPanel({
                 transition={shouldReduce ? { duration: 0 } : MORPH_SPRING}
                 className="inline-block"
               >
-                <Button
-                  type="button"
-                  onClick={() => setConfirming(true)}
-                  className={WRAPPING_BUTTON}
+                <a
+                  href="/seeker?checkout=1"
+                  onClick={(event) => {
+                    if (
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey ||
+                      event.button !== 0
+                    ) {
+                      return
+                    }
+                    event.preventDefault()
+                    setConfirming(true)
+                  }}
+                  className={buttonLinkClass()}
                 >
                   Check Out
-                </Button>
+                </a>
               </motion.div>
             </motion.div>
           )}
