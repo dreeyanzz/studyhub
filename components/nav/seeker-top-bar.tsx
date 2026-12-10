@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
+import {
+  AnimatePresence,
+  LayoutGroup,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from 'framer-motion'
 import { History, LayoutDashboard, Search } from 'lucide-react'
 
 import { SeekerProfileDialog } from '@/app/(dashboard)/seeker/_components/seeker-profile-dialog'
@@ -185,46 +191,56 @@ export function SeekerTopBar({
             <span>Worq</span>
           </Link>
 
-          <nav
-            aria-label="Seeker portal"
-            className="wq-seeker-links hidden min-w-0 flex-1 items-center gap-1 lg:flex"
-          >
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon
-              const current = item.getCurrent(pathname)
-              const active = Boolean(current)
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  aria-current={current}
-                  className={cn(
-                    'wq-seeker-link group relative inline-flex min-h-12 min-w-12 items-center gap-2 rounded-[8px] px-3 py-2 text-[15px] font-medium whitespace-nowrap text-[#173c2d] transition-colors duration-150 hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
-                    active && 'font-semibold text-[#173c2d]',
-                  )}
-                >
-                  <NavLinkPendingIcon
-                    icon={Icon}
+          <LayoutGroup id={`seeker-nav-${position}`}>
+            <nav
+              aria-label="Seeker portal"
+              className="wq-seeker-links hidden min-w-0 flex-1 items-center gap-1 lg:flex"
+            >
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon
+                const current = item.getCurrent(pathname)
+                const active = Boolean(current)
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    aria-current={current}
                     className={cn(
-                      'size-4 shrink-0 transition-colors',
-                      active
-                        ? 'text-[#215c3f]'
-                        : 'text-[#536356] group-hover:text-[#215c3f]',
+                      'wq-seeker-link group relative inline-flex min-h-12 min-w-12 items-center gap-2 rounded-[8px] px-3 py-2 text-[15px] font-medium whitespace-nowrap text-[#173c2d] transition-colors duration-150 hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
+                      active && 'font-semibold text-[#173c2d]',
                     )}
-                  />
-                  <span>{item.label}</span>
-                  {active && (
-                    <motion.span
-                      layoutId="seeker-nav-highlight"
-                      aria-hidden="true"
-                      transition={shouldReduceMotion ? { duration: 0 } : INDICATOR_SPRING}
-                      className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[2px] rounded-full bg-[#215c3f]"
+                  >
+                    <NavLinkPendingIcon
+                      icon={Icon}
+                      className={cn(
+                        'size-4 shrink-0 transition-colors',
+                        active
+                          ? 'text-[#215c3f]'
+                          : 'text-[#536356] group-hover:text-[#215c3f]',
+                      )}
                     />
-                  )}
-                </Link>
-              )
-            })}
-          </nav>
+                    <span>{item.label}</span>
+                    {active &&
+                      (isFixed ? (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[2px] rounded-full bg-[#215c3f]"
+                        />
+                      ) : (
+                        <motion.span
+                          layoutId="seeker-nav-highlight"
+                          aria-hidden="true"
+                          transition={
+                            shouldReduceMotion ? { duration: 0 } : INDICATOR_SPRING
+                          }
+                          className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[2px] rounded-full bg-[#215c3f]"
+                        />
+                      ))}
+                  </Link>
+                )
+              })}
+            </nav>
+          </LayoutGroup>
 
           <div className="wq-seeker-actions ml-auto flex shrink-0 items-center gap-[8px]">
             <NotificationBell

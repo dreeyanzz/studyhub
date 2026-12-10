@@ -9,17 +9,9 @@ import { Bell, CheckCheck, ChevronRight, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-const BELL_POPOVER_SPRING = {
-  type: 'spring' as const,
-  stiffness: 420,
-  damping: 30,
-  mass: 0.75,
-}
-
-const BELL_TAP_SPRING = {
-  type: 'spring' as const,
-  stiffness: 500,
-  damping: 26,
+const BELL_POPOVER_TRANSITION = {
+  duration: 0.14,
+  ease: [0.22, 1, 0.36, 1] as const,
 }
 
 export interface PortalNotificationItem {
@@ -64,7 +56,6 @@ export function NotificationBell({
   className,
 }: NotificationBellProps) {
   const [open, setOpen] = useState(false)
-  const [ringKey, setRingKey] = useState(0)
   const [readIds, setReadIds] = useState<string[]>([])
   const [coords, setCoords] = useState<{
     top: number
@@ -194,37 +185,14 @@ export function NotificationBell({
             variant="ghost"
             aria-expanded={open}
             aria-haspopup="true"
-            onClick={() => {
-              setRingKey((k) => k + 1)
-              setOpen((prev) => !prev)
-            }}
-            onMouseEnter={() => {
-              if (!shouldReduceMotion) setRingKey((k) => k + 1)
-            }}
+            onClick={() => setOpen((prev) => !prev)}
             className={cn(
               'min-h-[48px] w-full justify-between rounded-[10px] px-3 py-2.5 text-[13px] font-medium text-[#f8f9f3]/85 shadow-none transition-colors hover:bg-white/8 hover:text-[#f8f9f3] focus-visible:ring-[#e7cb83]',
               open && 'bg-white/10 text-[#f8f9f3]',
             )}
           >
             <span className="flex min-w-0 items-center gap-2.5">
-              <motion.span
-                key={ringKey}
-                aria-hidden="true"
-                style={{ transformOrigin: '50% 15%' }}
-                animate={
-                  shouldReduceMotion || ringKey === 0
-                    ? undefined
-                    : { rotate: [0, -16, 15, -10, 8, -3, 0] }
-                }
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.55, ease: 'easeOut' }
-                }
-                className="inline-flex shrink-0 items-center justify-center"
-              >
-                <Bell aria-hidden="true" className="size-4 text-[#e7cb83]" />
-              </motion.span>
+              <Bell aria-hidden="true" className="size-4 shrink-0 text-[#e7cb83]" />
               <span className="truncate">{rowLabel}</span>
             </span>
             <span className="sr-only">
@@ -240,116 +208,53 @@ export function NotificationBell({
             ) : null}
           </Button>
         ) : (
-          <motion.div
-            whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
-            transition={BELL_TAP_SPRING}
-            className="inline-flex"
+          <Button
+            ref={triggerRef}
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-expanded={open}
+            aria-haspopup="true"
+            onClick={() => setOpen((prev) => !prev)}
+            className={cn(
+              // Fixed px, not Button's rem-based size-12, so the bell stays 48 x 48 px in the
+              // 72 px top bar at 200% text (SRS §3.2.2).
+              'relative size-[48px] min-h-[48px] min-w-[48px] transition-colors',
+              isLight
+                ? 'rounded-[10px] border-[#173c2d]/20 bg-white text-[#173c2d] shadow-none hover:border-[#215c3f] hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:border-[#215c3f] focus-visible:ring-[#215c3f] focus-visible:ring-offset-[#f8f9f3]'
+                : 'rounded-xl border-white/20 bg-white/8 text-white hover:border-brass/70 hover:bg-white/15 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
+              open &&
+                (isLight
+                  ? 'border-[#215c3f] bg-[#eff4e8]'
+                  : 'border-brass/70 bg-white/15'),
+            )}
           >
-            <Button
-              ref={triggerRef}
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-expanded={open}
-              aria-haspopup="true"
-              onClick={() => {
-                setRingKey((k) => k + 1)
-                setOpen((prev) => !prev)
-              }}
-              onMouseEnter={() => {
-                if (!shouldReduceMotion) setRingKey((k) => k + 1)
-              }}
+            <Bell
+              aria-hidden="true"
               className={cn(
-                // Fixed px, not Button's rem-based size-12, so the bell stays 48 x 48 px in the
-                // 72 px top bar at 200% text (SRS §3.2.2).
-                'relative size-[48px] min-h-[48px] min-w-[48px] transition-colors',
-                isLight
-                  ? 'rounded-[10px] border-[#173c2d]/20 bg-white text-[#173c2d] shadow-none hover:border-[#215c3f] hover:bg-[#eff4e8] hover:text-[#173c2d] focus-visible:border-[#215c3f] focus-visible:ring-[#215c3f] focus-visible:ring-offset-[#f8f9f3]'
-                  : 'rounded-xl border-white/20 bg-white/8 text-white hover:border-brass/70 hover:bg-white/15 hover:text-white focus-visible:border-brass focus-visible:ring-brass focus-visible:ring-offset-sidebar',
-                open &&
-                  (isLight
-                    ? 'border-[#215c3f] bg-[#eff4e8]'
-                    : 'border-brass/70 bg-white/15'),
+                'size-4.5 shrink-0',
+                isLight ? 'text-[#173c2d]' : 'text-brass',
               )}
-            >
-              <motion.span
-                key={ringKey}
+            />
+            <span className="sr-only">
+              {unreadCount > 0
+                ? `Notifications (${unreadCount} unread)`
+                : 'Notifications'}
+            </span>
+            {unreadCount > 0 && (
+              <span
                 aria-hidden="true"
-                style={{ transformOrigin: '50% 15%' }}
-                animate={
-                  shouldReduceMotion || ringKey === 0
-                    ? undefined
-                    : { rotate: [0, -16, 15, -10, 8, -3, 0] }
-                }
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.55, ease: 'easeOut' }
-                }
-                className="inline-flex items-center justify-center"
-              >
-                <Bell
-                  aria-hidden="true"
-                  className={cn(
-                    'size-4.5 shrink-0',
-                    isLight ? 'text-[#173c2d]' : 'text-brass',
-                  )}
-                />
-              </motion.span>
-              <span className="sr-only">
-                {unreadCount > 0
-                  ? `Notifications (${unreadCount} unread)`
-                  : 'Notifications'}
-              </span>
-              <AnimatePresence>
-                {unreadCount > 0 && (
-                  <motion.span
-                    key="unread-badge"
-                    aria-hidden="true"
-                    initial={
-                      shouldReduceMotion ? { opacity: 1 } : { scale: 0.4, opacity: 0 }
-                    }
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={
-                      shouldReduceMotion ? { opacity: 0 } : { scale: 0.4, opacity: 0 }
-                    }
-                    transition={BELL_TAP_SPRING}
-                    className={cn(
-                      'absolute -top-1 -right-1 flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none font-bold shadow-xs ring-2',
-                      isLight
-                        ? 'bg-[#215c3f] text-[#f8f9f3] ring-[#f8f9f3]'
-                        : 'bg-brass text-brass-foreground ring-sidebar',
-                    )}
-                  >
-                    {/* Two pulses, about 4.8 s in all, then still: WCAG 2.2.2 lets
-                        motion under 5 s run without a pause control. The key
-                        replays it when the unread count changes. */}
-                    {!open && !shouldReduceMotion && (
-                      <motion.span
-                        key={unreadCount}
-                        aria-hidden="true"
-                        animate={{ scale: [1, 1.55], opacity: [0.5, 0] }}
-                        transition={{
-                          duration: 2,
-                          repeat: 1,
-                          repeatDelay: 0.8,
-                          ease: 'easeOut',
-                        }}
-                        className={cn(
-                          'pointer-events-none absolute inset-0 rounded-full',
-                          isLight ? 'bg-[#215c3f]' : 'bg-brass',
-                        )}
-                      />
-                    )}
-                    <span className="relative">
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </span>
-                  </motion.span>
+                className={cn(
+                  'absolute -top-1 -right-1 flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none font-bold shadow-xs ring-2',
+                  isLight
+                    ? 'bg-[#215c3f] text-[#f8f9f3] ring-[#f8f9f3]'
+                    : 'bg-brass text-brass-foreground ring-sidebar',
                 )}
-              </AnimatePresence>
-            </Button>
-          </motion.div>
+              >
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </Button>
         )}
 
         {typeof document !== 'undefined' &&
@@ -362,18 +267,12 @@ export function NotificationBell({
                   tabIndex={-1}
                   role="region"
                   aria-label="Portal notifications"
-                  initial={
-                    shouldReduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, y: -8, scale: 0.96 }
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                  transition={
+                    shouldReduceMotion ? { duration: 0 } : BELL_POPOVER_TRANSITION
                   }
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={
-                    shouldReduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, y: -6, scale: 0.97 }
-                  }
-                  transition={shouldReduceMotion ? { duration: 0 } : BELL_POPOVER_SPRING}
                   style={{
                     top: coords.top,
                     left: coords.left,
@@ -459,7 +358,7 @@ export function NotificationBell({
                       </div>
                     ) : (
                       <ul className="space-y-1">
-                        {items.map((item, idx) => {
+                        {items.map((item) => {
                           const isUnread = !readSet.has(item.id)
                           const dotClass = TONE_DOT[item.tone ?? 'info']
 
@@ -504,22 +403,7 @@ export function NotificationBell({
                           )
 
                           return (
-                            <motion.li
-                              key={item.id}
-                              initial={
-                                shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 4 }
-                              }
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={
-                                shouldReduceMotion
-                                  ? { duration: 0 }
-                                  : {
-                                      duration: 0.2,
-                                      delay: Math.min(idx * 0.03, 0.18),
-                                      ease: [0.22, 1, 0.36, 1],
-                                    }
-                              }
-                            >
+                            <li key={item.id}>
                               {item.href ? (
                                 <Link
                                   href={item.href}
@@ -540,7 +424,7 @@ export function NotificationBell({
                                   {content}
                                 </button>
                               )}
-                            </motion.li>
+                            </li>
                           )
                         })}
                       </ul>
