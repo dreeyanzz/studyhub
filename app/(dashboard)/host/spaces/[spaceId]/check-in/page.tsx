@@ -58,8 +58,8 @@ export default async function HostCheckInPage({
   }
 
   return (
-    <div id="check-in-station" aria-labelledby="checkin-page-title">
-      <div className="wq-hs-section-head wq-hs-section-head--inline mb-4">
+    <section id="check-in-station" aria-labelledby="checkin-page-title">
+      <div className="wq-hs-section-head mb-4">
         <div className="space-y-1">
           <h2 id="checkin-page-title" className="wq-hs-section-title">
             Check-in desk
@@ -80,6 +80,6 @@ export default async function HostCheckInPage({
       </div>
 
       <CheckInShell spaceId={space.id} spaceName={space.name} />
-    </div>
+    </section>
   )
 }

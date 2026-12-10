@@ -48,7 +48,7 @@ export default async function SpacePackagesPage({
   const overview = await getSpacePackages(supabase, space.id)
 
   return (
-    <div
+    <section
       id="packages-overview"
       aria-labelledby="packages-page-title"
       className="grid gap-6"
@@ -113,6 +113,6 @@ export default async function SpacePackagesPage({
           initialPackages={overview.packages}
         />
       </div>
-    </div>
+    </section>
   )
 }

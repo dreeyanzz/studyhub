@@ -73,9 +73,9 @@ export default async function DeleteSpacePage({
   ).length
 
   return (
-    <div id="delete-overview" aria-labelledby="delete-page-title">
+    <section id="delete-overview" aria-labelledby="delete-page-title">
       <div id="delete-workspace" className="grid gap-4">
-        <div className="wq-hs-section-head wq-hs-section-head--inline">
+        <div className="wq-hs-section-head">
           <div className="space-y-1">
             <h2 id="delete-page-title" className="wq-hs-section-title">
               Permanent Space removal
@@ -238,6 +238,6 @@ export default async function DeleteSpacePage({
           </HostMotionTile>
         </HostMotionStack>
       </div>
-    </div>
+    </section>
   )
 }

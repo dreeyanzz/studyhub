@@ -106,7 +106,7 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
   const photoToRemove = removeIndex >= 0 ? photos[removeIndex] : undefined
 
   return (
-    <div id="photos-overview" aria-labelledby="photos-page-title">
+    <section id="photos-overview" aria-labelledby="photos-page-title">
       <div className="wq-hs-section-head mb-4">
         <div className="space-y-1">
           <h2 id="photos-page-title" className="wq-hs-section-title">
@@ -301,6 +301,6 @@ export default async function SpacePhotosPage({ params, searchParams }: PageProp
           <PhotoGrid spaceId={space.id} spaceName={space.name} photos={photos} />
         </div>
       </div>
-    </div>
+    </section>
   )
 }

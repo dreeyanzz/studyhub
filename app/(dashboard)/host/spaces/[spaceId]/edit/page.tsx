@@ -57,7 +57,7 @@ export default async function EditSpacePage({
   const hoursLabel = formatOpeningHours(space.opens_at, space.closes_at)
 
   return (
-    <div id="edit-overview" aria-labelledby="edit-page-title">
+    <section id="edit-overview" aria-labelledby="edit-page-title">
       <div className="wq-hs-section-head mb-4">
         <div className="space-y-1">
           <h2 id="edit-page-title" className="wq-hs-section-title">
@@ -92,6 +92,6 @@ export default async function EditSpacePage({
           priceTier: space.price_tier,
         }}
       />
-    </div>
+    </section>
   )
 }

@@ -129,7 +129,7 @@ export default async function SeatMapPage({
   const listHref = buildViewHref(baseHref, query, 'list')
 
   return (
-    <div id="seat-map-overview" aria-labelledby="seat-map-page-title">
+    <section id="seat-map-overview" aria-labelledby="seat-map-page-title">
       <div className="wq-hs-section-head mb-4">
         <div className="space-y-1">
           <h2 id="seat-map-page-title" className="wq-hs-section-title">
@@ -192,6 +192,6 @@ export default async function SeatMapPage({
           />
         )}
       </WorkspaceWindow>
-    </div>
+    </section>
   )
 }

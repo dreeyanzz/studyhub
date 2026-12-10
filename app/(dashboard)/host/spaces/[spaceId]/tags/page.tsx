@@ -71,7 +71,7 @@ export default async function SpaceTagsPage({
   const customNames = (customResult.data ?? []).map((row) => row.name)
 
   return (
-    <div id="tags-overview" aria-labelledby="tags-page-title">
+    <section id="tags-overview" aria-labelledby="tags-page-title">
       <div className="wq-hs-section-head mb-4">
         <div className="space-y-1">
           <h2 id="tags-page-title" className="wq-hs-section-title">
@@ -105,6 +105,6 @@ export default async function SpaceTagsPage({
           />
         )}
       </div>
-    </div>
+    </section>
   )
 }

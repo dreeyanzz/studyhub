@@ -14,10 +14,10 @@ interface OccupancyHeaderProps {
 }
 
 /**
- * Tool-panel header for Host live occupancy control (STORY-12 design §3, STORY-17).
+ * Tool-panel header for Host occupancy control (STORY-12 design §3, STORY-17, D-002).
  *
  * Displays the occupied count, the space-wide Host-updated freshness chip, and the
- * Check-in desk action above the live occupancy console.
+ * Check-in desk action above the occupancy console.
  */
 export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
   const allUnits = zones.flatMap((z) => z.units)
@@ -37,10 +37,10 @@ export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
   }
 
   return (
-    <div className="wq-hs-section-head wq-hs-section-head--inline mb-4">
+    <div className="wq-hs-section-head mb-4">
       <div className="space-y-2">
         <h2 id="occupancy-page-title" className="wq-hs-section-title">
-          Live occupancy
+          Occupancy
         </h2>
         <div data-ui="occupancy-telemetry" className="wq-ws-chips">
           <span className="wq-ws-chip">

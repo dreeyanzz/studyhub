@@ -73,7 +73,7 @@ export default async function OccupancyPage({
   ])
 
   return (
-    <div id="occupancy-overview" aria-labelledby="occupancy-page-title">
+    <section id="occupancy-overview" aria-labelledby="occupancy-page-title">
       <OccupancyHeader space={space} zones={zones} />
       <OccupancyView
         space={space}
@@ -84,6 +84,6 @@ export default async function OccupancyPage({
         allowsOpenTime={packagesOverview.allowsOpenTime}
         openTimeRatePhp={packagesOverview.openTimeRatePhp}
       />
-    </div>
+    </section>
   )
 }
