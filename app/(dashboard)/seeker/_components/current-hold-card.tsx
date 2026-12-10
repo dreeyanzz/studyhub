@@ -6,6 +6,7 @@ import { StayDurationTracker } from '@/components/packages/stay-duration-tracker
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import type { MyReservation } from '@/lib/data/reservations'
+import { formatDurationCompact, formatPackageDuration } from '@/lib/packages/overtime'
 import { formatPeso } from '@/lib/reservations/format'
 import { cn } from '@/lib/utils'
 
@@ -249,9 +250,9 @@ export function CurrentHoldCard({
         <CheckOutPanel
           unitLabel={hold.unitLabel}
           checkedInAt={hold.checkedInAt}
-          packageName={hold.packageName}
-          packageDurationMinutes={hold.packageDurationMinutes}
-          overtimeRatePhp={hold.overtimeRatePhp}
+          packageName={hold.packageName ?? null}
+          packageDurationMinutes={hold.packageDurationMinutes ?? null}
+          overtimeRatePhp={hold.overtimeRatePhp ?? null}
           initialConfirming={confirmingCheckOut}
           action={checkOutAction.bind(null, hold.id)}
         />

@@ -799,8 +799,8 @@ export function SeatMapBuilder({
                             kind: 'unit',
                             id: selected.id,
                             label: selected.label,
-                            zoneId: activeZone.id,
-                            zoneName: activeZone.name,
+                            zoneId: selected.zoneId,
+                            zoneName: selected.zoneName,
                           })
                         }}
                         className="wq-hs-action-link wq-hs-action-link--danger px-3"
