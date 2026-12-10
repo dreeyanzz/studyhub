@@ -39,11 +39,12 @@ export function HeroParallaxPhoto() {
   const scale = useTransform(scrollY, [0, 720], [1.02, 1.08])
 
   return (
-    <motion.div
-      className="wq-lp-hero__photo"
-      aria-hidden="true"
-      style={shouldReduceMotion ? undefined : { y, scale }}
-    />
+    <div className="wq-lp-hero__backdrop" aria-hidden="true">
+      <motion.div
+        className="wq-lp-hero__photo"
+        style={shouldReduceMotion ? undefined : { y, scale }}
+      />
+    </div>
   )
 }
 
@@ -66,8 +67,8 @@ export function HeroMediaMotion({
     <MotionConfig reducedMotion="user">
       <motion.div
         className={className}
-        initial={shouldReduceMotion ? false : { opacity: 0.35, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={shouldReduceMotion ? false : { y: 16 }}
+        animate={{ y: 0 }}
         transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT_EXPO }}
         style={shouldReduceMotion ? undefined : { y }}
       >
@@ -78,8 +79,8 @@ export function HeroMediaMotion({
 }
 
 /**
- * Smooth, restrained scroll-triggered reveal that never leaves blank space
- * (starts at opacity 0.35 and triggers 180px before entering the viewport).
+ * Smooth, restrained scroll-triggered reveal that keeps full contrast at rest
+ * (animates vertical settle only, never dimming opacity below 1 for WCAG AA).
  */
 export function ScrollReveal({
   children,
@@ -101,8 +102,8 @@ export function ScrollReveal({
     <MotionConfig reducedMotion="user">
       <Comp
         className={className}
-        initial={shouldReduceMotion ? false : { opacity: 0.35, y }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={shouldReduceMotion ? false : { y }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, amount: 0.01, margin: '0px 0px 180px 0px' }}
         transition={{
           duration: 0.48,
@@ -118,7 +119,7 @@ export function ScrollReveal({
 
 /**
  * Scroll-linked gentle settle for large existing Worq UI frames (`SpacesAppFrame`, `HostBuilder`)
- * without adding extra wrapper styling.
+ * without dimming contrast or adding extra wrapper styling.
  */
 export function ScrollShowcaseFrame({
   children,
@@ -135,15 +136,12 @@ export function ScrollShowcaseFrame({
   })
   const y = useTransform(scrollYProgress, [0, 1], [16, 0])
   const scale = useTransform(scrollYProgress, [0, 1], [0.985, 1])
-  const opacity = useTransform(scrollYProgress, [0, 0.35], [0.82, 1])
 
   return (
-    <motion.div
-      ref={ref}
-      className={className}
-      style={shouldReduceMotion ? undefined : { y, scale, opacity }}
-    >
-      {children}
-    </motion.div>
+    <div ref={ref} className={className}>
+      <motion.div style={shouldReduceMotion ? undefined : { y, scale }}>
+        {children}
+      </motion.div>
+    </div>
   )
 }
