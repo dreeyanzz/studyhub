@@ -1480,13 +1480,13 @@ Supersedes D-006's "Both exist at space level and unit level". The rest of D-006
 
 **Revisit if:** Peer-merged pull requests break `main` or miss domain approvals, or `studyhub-dev` auto-pushes hit migration collisions.
 
-## D-097 · Faithful 50-space Metro Cebu demo catalog (local + cloud parity)
+## D-097 · Faithful 60-space Metro Cebu demo catalog (local + cloud parity)
 
 **Amends D-013** for demo Space names, addresses, and approximate coordinates only.
 
 **Decision:**
 
-- A single idempotent script (`scripts/seed-demo-spaces.mjs`, invoked via `npm run db:seed:demo` for cloud dev and `npm run db:seed:demo:local` for local Docker Supabase) seeds **50 real Metro Cebu study and co-working spaces** across all 13 campus clusters in `lib/geo/campuses.ts`, along with synthetic `@example.test` user accounts, zones, units, curated and custom tags, uploaded cover photos in `space-photos`, verification `space_events`, reservations, payments, reviews, review reports, and moderation events covering every status and substate in the schema.
+- A single idempotent script (`scripts/seed-demo-spaces.mjs`, invoked via `npm run db:seed:demo` for cloud dev and `npm run db:seed:demo:local` for local Docker Supabase) seeds **60 real Metro Cebu study and co-working spaces** across all 13 campus clusters in `lib/geo/campuses.ts`, along with synthetic `@example.test` user accounts, zones, units, rate packages (`space_packages` + overtime/open-time settings), curated and custom tags, uploaded cover photos in `space-photos`, space avatars in `space-avatars`, verification `space_events`, reservations, payments, reviews, review reports, and moderation events covering every status and substate in the schema.
 - Real Metro Cebu study/co-working hub names and approximate barangay/corridor addresses are used so the discovery map, campus searches, and Final defense demo feel authentic to Cebu. All user accounts, emails (`@example.test`), phone numbers, reservations, payments, and reviews remain strictly synthetic (D-013).
 - `supabase/seed.sql` stays minimal and untouched so pgTAP (`npm run db:test`), race tests (`npm run db:race`), and Playwright E2E (`npm run test:e2e`) keep their fixed 3-Space fixtures and fast CI runtime.
 

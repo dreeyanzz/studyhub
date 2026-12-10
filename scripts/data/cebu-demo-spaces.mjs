@@ -1,9 +1,10 @@
-// 50-space real Metro Cebu demo catalog + synthetic users, zones, units, tags,
-// photos, space_events, reservations, payments, reviews, and moderation fixtures
-// for local + cloud parity (D-097, amends D-013 for demo Space names/locations).
+// 60-space real Metro Cebu demo catalog + synthetic users, zones, units, tags,
+// photos, avatars, rate packages, space_events, reservations, payments, reviews,
+// and moderation fixtures for local + cloud parity (D-097, amends D-013 for demo
+// Space names/locations).
 //
 // Deterministic UUID namespaces (never collide with supabase/seed.sql):
-//   Spaces:        50000000-0000-4000-8000-000000000001..050
+//   Spaces:        50000000-0000-4000-8000-000000000001..060
 //   Zones:         51000000-0000-4000-8000-000000000001..NNN
 //   Units:         52000000-0000-4000-8000-000000000001..NNN
 //   Reservations:  53000000-0000-4000-8000-000000000001..NNN
@@ -12,6 +13,7 @@
 //   Reports:       56000000-0000-4000-8000-000000000001..NNN
 //   Mod events:    57000000-0000-4000-8000-000000000001..NNN
 //   Space events:  58000000-0000-4000-8000-000000000001..NNN
+//   Packages:      59000000-0000-4000-8000-000000000001..NNN
 
 const pad = (n, len = 12) => String(n).padStart(len, '0')
 export const demoUuid = (prefix, n) => `${prefix}-0000-4000-8000-${pad(n)}`
@@ -20,6 +22,17 @@ export const DEMO_PHOTO_FILES = [
   'coworking-lounge.jpg',
   'silent-study-hall.jpg',
   'study-cafe.jpg',
+  'dothework-mandaue-1.jpg',
+  'dothework-mandaue-2.jpg',
+  'enspace-cebu-2.jpg',
+  'gosocial-desks-1.jpg',
+  'gosocial-desks-2.jpg',
+  'gosocial-meeting-room.jpg',
+  'gosocial-reception.jpg',
+  'the-company-itpark-1.jpg',
+  'the-company-itpark-2.jpg',
+  'the-company-mandaue-1.jpg',
+  'the-company-mandaue-2.jpg',
 ]
 
 export const CURATED_TAG_IDS = [
@@ -445,7 +458,11 @@ const RAW_SPACES = [
     layout: 'hybrid',
     occupancy: 'busy',
     freshnessMinutesAgo: 8,
-    photos: ['coworking-lounge.jpg', 'silent-study-hall.jpg', 'study-cafe.jpg'],
+    photos: [
+      'the-company-itpark-2.jpg',
+      'the-company-itpark-1.jpg',
+      'coworking-lounge.jpg',
+    ],
   },
   {
     index: 6,
@@ -466,7 +483,11 @@ const RAW_SPACES = [
     layout: 'seat_room',
     occupancy: 'moderate',
     freshnessMinutesAgo: 10,
-    photos: ['coworking-lounge.jpg', 'silent-study-hall.jpg'],
+    photos: [
+      'the-company-mandaue-1.jpg',
+      'the-company-mandaue-2.jpg',
+      'coworking-lounge.jpg',
+    ],
   },
   {
     index: 7,
@@ -592,7 +613,7 @@ const RAW_SPACES = [
     layout: 'hybrid',
     occupancy: 'moderate',
     freshnessMinutesAgo: 140, // aging
-    photos: ['coworking-lounge.jpg', 'silent-study-hall.jpg'],
+    photos: ['enspace-cebu-2.jpg', 'coworking-lounge.jpg', 'silent-study-hall.jpg'],
   },
   {
     index: 13,
@@ -1411,11 +1432,739 @@ const RAW_SPACES = [
     freshnessMinutesAgo: 1500,
     photos: ['coworking-lounge.jpg'],
   },
+  // ── VERIFIED EXPANSION (51–60): Full detailed Metro Cebu host postings ─────
+  {
+    index: 51,
+    hostKey: 'host2',
+    name: 'DOTHEWORK.PH - Mandaue',
+    description:
+      '24/7 work, study, and coffee hub in Mandaue built for heavy internet users and midnight oil burners with 1Gbps fiber, mezzanine study loft, free printing, and generous student discounts.',
+    address: 'A.S. Fortuna St., Banilad, Mandaue City',
+    opensAt: '00:00',
+    closesAt: '00:00',
+    latitude: 10.3389,
+    longitude: 123.9204,
+    priceTier: 'budget',
+    maxWaitWindowMinutes: 60,
+    status: 'verified',
+    curatedTags: ['wifi_ultrafast', 'outlets_all', 'noise_quiet', 'ac_full'],
+    customTags: ['1gbps-fiber', 'free-printing', 'student-discount', '24-7'],
+    layout: 'hybrid',
+    occupancy: 'moderate',
+    freshnessMinutesAgo: 4,
+    photos: ['dothework-mandaue-1.jpg', 'dothework-mandaue-2.jpg', 'study-cafe.jpg'],
+  },
+  {
+    index: 52,
+    hostKey: 'host5',
+    name: 'Shift Working Space - Canduman',
+    description:
+      'Quiet neighborhood coworking loft in Canduman, Mandaue City away from central traffic, featuring multi-ISP fiber internet, ergonomic mesh chairs, projector conference rooms, and adjacent specialty coffee.',
+    address: 'H. Abellana St., Canduman, Mandaue City',
+    opensAt: '08:00',
+    closesAt: '22:00',
+    latitude: 10.3624,
+    longitude: 123.9308,
+    priceTier: 'standard',
+    maxWaitWindowMinutes: 60,
+    status: 'verified',
+    curatedTags: ['wifi_ultrafast', 'outlets_all', 'noise_quiet', 'ac_full'],
+    customTags: ['multi-isp', 'airy-loft', 'specialty-coffee'],
+    layout: 'hybrid',
+    occupancy: 'light',
+    freshnessMinutesAgo: 6,
+    photos: ['gosocial-desks-2.jpg', 'gosocial-meeting-room.jpg', 'coworking-lounge.jpg'],
+  },
+  {
+    index: 53,
+    hostKey: 'host3',
+    name: 'Go|Social Coworking Space - ADG IT Center',
+    description:
+      'Modern coworking floor at ADG IT Center on the Mandaue–Cebu City border near SM City Cebu and IT Park, offering bright perimeter desks, bookable glass meeting rooms, and complimentary brewed coffee.',
+    address: 'ADG IT Center, Lopez Jaena St., Subangdaku, Mandaue City',
+    opensAt: '08:00',
+    closesAt: '22:00',
+    latitude: 10.3212,
+    longitude: 123.9221,
+    priceTier: 'standard',
+    maxWaitWindowMinutes: 60,
+    status: 'verified',
+    curatedTags: ['wifi_ultrafast', 'outlets_all', 'noise_moderate', 'ac_full'],
+    customTags: ['meeting-rooms', 'free-coffee', 'parking'],
+    layout: 'hybrid',
+    occupancy: 'light',
+    freshnessMinutesAgo: 3,
+    photos: [
+      'gosocial-desks-1.jpg',
+      'gosocial-desks-2.jpg',
+      'gosocial-meeting-room.jpg',
+      'gosocial-reception.jpg',
+    ],
+  },
+  {
+    index: 54,
+    hostKey: 'host4',
+    name: 'Desko Work Space & Study Lounge - Mandaue',
+    description:
+      'Straightforward, budget-friendly study and work lounge along F. Cabahug St. in Mandaue with cold AC, dedicated power outlets, reliable fiber Wi-Fi, and affordable hourly and day-pass bundles.',
+    address: 'F. Cabahug St., Kasambagan / Mandaue Border, Mandaue City',
+    opensAt: '08:00',
+    closesAt: '02:00',
+    latitude: 10.3274,
+    longitude: 123.9163,
+    priceTier: 'budget',
+    maxWaitWindowMinutes: 45,
+    status: 'verified',
+    curatedTags: ['wifi_fast', 'outlets_all', 'noise_silent', 'ac_full'],
+    customTags: ['budget-friendly', 'student-hub', 'unlimited-coffee'],
+    layout: 'seat_room',
+    occupancy: 'moderate',
+    freshnessMinutesAgo: 7,
+    photos: [
+      'dothework-mandaue-1.jpg',
+      'silent-study-hall.jpg',
+      'dothework-mandaue-2.jpg',
+    ],
+  },
+  {
+    index: 55,
+    hostKey: 'host1',
+    name: "Sync Work + Study Hub - St. Patrick's Square",
+    description:
+      "Cozy 24/7 uptown Cebu study hub at St. Patrick's Square along R. Aboitiz St. near Ramos and Baseline, beloved by board exam reviewees and students for its quiet desks and economical day passes.",
+    address: "St. Patrick's Square, R. Aboitiz St., Sta. Cruz, Cebu City",
+    opensAt: '00:00',
+    closesAt: '00:00',
+    latitude: 10.3094,
+    longitude: 123.8938,
+    priceTier: 'budget',
+    maxWaitWindowMinutes: 60,
+    status: 'verified',
+    curatedTags: ['wifi_fast', 'outlets_all', 'noise_silent', 'ac_full'],
+    customTags: ['24-7', 'board-review', 'uptown'],
+    layout: 'hybrid',
+    occupancy: 'moderate',
+    freshnessMinutesAgo: 5,
+    photos: ['silent-study-hall.jpg', 'dothework-mandaue-2.jpg', 'study-cafe.jpg'],
+  },
+  {
+    index: 56,
+    hostKey: 'host2',
+    name: 'KITA Spaces - Capitol Square',
+    description:
+      'Design-forward study and coworking sanctuary at Capitol Square along N. Escario St. with specialty coffee bar, dedicated boardtaker focus desks, acoustic pods, and bright natural lighting.',
+    address: 'Capitol Square, N. Escario St., Capitol Site, Cebu City',
+    opensAt: '08:00',
+    closesAt: '23:00',
+    latitude: 10.3168,
+    longitude: 123.8919,
+    priceTier: 'standard',
+    maxWaitWindowMinutes: 60,
+    status: 'verified',
+    curatedTags: ['wifi_ultrafast', 'outlets_all', 'noise_quiet', 'ac_full'],
+    customTags: ['boardtaker-desks', 'specialty-coffee', 'natural-light'],
+    layout: 'hybrid',
+    occupancy: 'light',
+    freshnessMinutesAgo: 8,
+    photos: ['study-cafe.jpg', 'gosocial-desks-1.jpg', 'coworking-lounge.jpg'],
+  },
+  {
+    index: 57,
+    hostKey: 'host3',
+    name: 'Enspace Cebu - Park Centrale IT Park',
+    description:
+      'Japanese-managed coworking floor on the 11th floor of Park Centrale in Cebu IT Park featuring panoramic floor-to-ceiling skyline views, ergonomic seating, gigabit fiber, and 3 private meeting rooms.',
+    address: '11F Park Centrale Bldg., J.M. Del Mar St., Cebu IT Park, Lahug, Cebu City',
+    opensAt: '00:00',
+    closesAt: '00:00',
+    latitude: 10.3309,
+    longitude: 123.9069,
+    priceTier: 'premium',
+    maxWaitWindowMinutes: 60,
+    status: 'verified',
+    curatedTags: ['wifi_ultrafast', 'outlets_all', 'noise_quiet', 'ac_full'],
+    customTags: ['skyline-view', '24-7', 'japanese-managed'],
+    layout: 'hybrid',
+    occupancy: 'light',
+    freshnessMinutesAgo: 6,
+    photos: [
+      'enspace-cebu-2.jpg',
+      'the-company-itpark-1.jpg',
+      'gosocial-meeting-room.jpg',
+    ],
+  },
+  {
+    index: 58,
+    hostKey: 'host3',
+    name: 'KMC Solutions - Lexmark Plaza',
+    description:
+      'Enterprise-grade flexible workspace inside Lexmark Plaza at Cebu Business Park with dual-redundant fiber, ergonomic workstations, soundproof call booths, and executive conference suites.',
+    address: 'Lexmark Plaza 3, Samar Loop, Cebu Business Park, Cebu City',
+    opensAt: '08:00',
+    closesAt: '20:00',
+    latitude: 10.3162,
+    longitude: 123.9041,
+    priceTier: 'premium',
+    maxWaitWindowMinutes: 60,
+    status: 'verified',
+    curatedTags: ['wifi_ultrafast', 'outlets_all', 'noise_moderate', 'ac_full'],
+    customTags: ['ayala-cbp', 'enterprise-fiber', 'call-booths'],
+    layout: 'hybrid',
+    occupancy: 'moderate',
+    freshnessMinutesAgo: 10,
+    photos: [
+      'the-company-itpark-2.jpg',
+      'gosocial-meeting-room.jpg',
+      'coworking-lounge.jpg',
+    ],
+  },
+  {
+    index: 59,
+    hostKey: 'host5',
+    name: 'Regus - Island Central Mactan',
+    description:
+      'Business-ready coworking lounge and private day offices minutes from Mactan-Cebu International Airport with high-speed Wi-Fi, reception support, and quiet focus suites.',
+    address: 'Island Central Mactan, M.L. Quezon National Hwy, Lapu-Lapu City, Cebu',
+    opensAt: '08:30',
+    closesAt: '18:00',
+    latitude: 10.3236,
+    longitude: 123.9788,
+    priceTier: 'premium',
+    maxWaitWindowMinutes: 60,
+    status: 'verified',
+    curatedTags: ['wifi_ultrafast', 'outlets_all', 'noise_quiet', 'ac_full'],
+    customTags: ['near-airport', 'mactan', 'day-offices'],
+    layout: 'seat_room',
+    occupancy: 'light',
+    freshnessMinutesAgo: 12,
+    photos: [
+      'the-company-mandaue-2.jpg',
+      'gosocial-reception.jpg',
+      'coworking-lounge.jpg',
+    ],
+  },
+  {
+    index: 60,
+    hostKey: 'host4',
+    name: 'Thinking Cap Coworking & Study Hub - Mactan',
+    description:
+      'Friendly Lapu-Lapu neighborhood study and remote-work hub serving Mactan students and freelancers with affordable hourly rates, strong air-conditioning, and quiet study booths.',
+    address: 'Pajo, Lapu-Lapu City, Mactan, Cebu',
+    opensAt: '08:00',
+    closesAt: '23:00',
+    latitude: 10.3145,
+    longitude: 123.9612,
+    priceTier: 'budget',
+    maxWaitWindowMinutes: 45,
+    status: 'verified',
+    curatedTags: ['wifi_fast', 'outlets_all', 'noise_quiet', 'ac_full'],
+    customTags: ['mactan', 'student-friendly', 'quiet-booths'],
+    layout: 'seat_room',
+    occupancy: 'light',
+    freshnessMinutesAgo: 9,
+    photos: ['dothework-mandaue-1.jpg', 'study-cafe.jpg', 'silent-study-hall.jpg'],
+  },
 ]
+
+function buildPackagesForSpace(raw) {
+  const is24hOrOvernight = raw.opensAt === raw.closesAt || raw.opensAt > raw.closesAt
+  const hasRooms =
+    raw.layout === 'hybrid' || raw.layout === 'seat_room' || raw.layout === 'rooms_only'
+  const isRoomsOnly = raw.layout === 'rooms_only'
+
+  // Free public & university libraries
+  if (raw.priceTier === 'free') {
+    return {
+      overtimeRatePhp: 0,
+      allowsOpenTime: true,
+      openTimeRatePhp: 0,
+      packages: [
+        {
+          category: 'Reading Seat',
+          name: 'Reading Pass (2h)',
+          durationMinutes: 120,
+          pricePhp: 0,
+          subtitle: 'Free 2-hour reading hall access with valid ID',
+        },
+        {
+          category: 'Reading Seat',
+          name: 'Extended Study (4h)',
+          durationMinutes: 240,
+          pricePhp: 0,
+          subtitle: 'Free 4-hour quiet desk block',
+        },
+        {
+          category: 'Reading Seat',
+          name: 'Full Day Pass',
+          durationMinutes: 480,
+          pricePhp: 0,
+          subtitle: 'Free full-day library seating during operating hours',
+        },
+      ],
+    }
+  }
+
+  // Brand-faithful custom rate cards for flagship Metro Cebu hubs
+  if (raw.name.startsWith('Workplace Cafe - IT Park')) {
+    return {
+      overtimeRatePhp: 65,
+      allowsOpenTime: true,
+      openTimeRatePhp: 65,
+      packages: [
+        {
+          category: 'Standard Desk',
+          name: 'Study Sprint (3h)',
+          durationMinutes: 180,
+          pricePhp: 130,
+          subtitle: '3-hour desk access with 1 brewed coffee or iced tea',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Lite Pass (6h)',
+          durationMinutes: 360,
+          pricePhp: 300,
+          subtitle: '6-hour access + unlimited brewed coffee & iced tea',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Day Pass',
+          durationMinutes: 720,
+          pricePhp: 420,
+          subtitle: '12-hour access + unlimited brewed coffee & iced tea',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Night Owl',
+          durationMinutes: 720,
+          pricePhp: 350,
+          subtitle: 'Overnight pass (7 PM – 7 AM) with unlimited drinks',
+        },
+        {
+          category: 'Meeting Room',
+          name: 'Huddle Room (2h)',
+          durationMinutes: 120,
+          pricePhp: 600,
+          subtitle: 'Enclosed group room for up to 6 people',
+        },
+      ],
+    }
+  }
+
+  if (raw.name.startsWith('Workplace Cafe')) {
+    const pkgs = [
+      {
+        category: 'Standard Desk',
+        name: 'Study Sprint (3h)',
+        durationMinutes: 180,
+        pricePhp: 99,
+        subtitle: 'Student-friendly 3-hour study block',
+      },
+      {
+        category: 'Standard Desk',
+        name: 'Lite Pass (6h)',
+        durationMinutes: 360,
+        pricePhp: 260,
+        subtitle: '6-hour access with brewed coffee or iced tea',
+      },
+      {
+        category: 'Standard Desk',
+        name: 'Day Pass',
+        durationMinutes: 720,
+        pricePhp: 360,
+        subtitle: '12-hour access + unlimited brewed coffee & iced tea',
+      },
+    ]
+    if (is24hOrOvernight) {
+      pkgs.push({
+        category: 'Standard Desk',
+        name: 'Night Owl',
+        durationMinutes: 720,
+        pricePhp: 300,
+        subtitle: 'Overnight pass (7 PM – 7 AM) with unlimited drinks',
+      })
+    }
+    if (hasRooms) {
+      pkgs.push({
+        category: 'Meeting Room',
+        name: 'Huddle Room (2h)',
+        durationMinutes: 120,
+        pricePhp: 550,
+        subtitle: 'Private study room for up to 6 people',
+      })
+    }
+    return {
+      overtimeRatePhp: 59,
+      allowsOpenTime: true,
+      openTimeRatePhp: 59,
+      packages: pkgs,
+    }
+  }
+
+  if (raw.name.startsWith('DOTHEWORK.PH')) {
+    return {
+      overtimeRatePhp: 45,
+      allowsOpenTime: true,
+      openTimeRatePhp: 45,
+      packages: [
+        {
+          category: 'Standard Desk',
+          name: 'Student Sprint (3h)',
+          durationMinutes: 180,
+          pricePhp: 85,
+          subtitle: '3-hour access on 1Gbps fiber + free printing',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Half Day (6h)',
+          durationMinutes: 360,
+          pricePhp: 190,
+          subtitle: '6-hour access with complimentary coffee',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Day Pass',
+          durationMinutes: 720,
+          pricePhp: 290,
+          subtitle: '12-hour full access + free parking',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Night Owl',
+          durationMinutes: 720,
+          pricePhp: 250,
+          subtitle: 'Overnight grind pass (7 PM – 7 AM)',
+        },
+        {
+          category: 'Meeting Room',
+          name: 'Loft Study Room (2h)',
+          durationMinutes: 120,
+          pricePhp: 500,
+          subtitle: 'Private group space for up to 6 people',
+        },
+      ],
+    }
+  }
+
+  if (raw.name.startsWith('Desko')) {
+    return {
+      overtimeRatePhp: 25,
+      allowsOpenTime: true,
+      openTimeRatePhp: 35,
+      packages: [
+        {
+          category: 'Standard Desk',
+          name: 'First-Hour Pass',
+          durationMinutes: 60,
+          pricePhp: 50,
+          subtitle: '1-hour desk access (₱25/hr succeeding)',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Half Day (4h)',
+          durationMinutes: 240,
+          pricePhp: 140,
+          subtitle: '4-hour quiet study pass',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Day Pass',
+          durationMinutes: 720,
+          pricePhp: 250,
+          subtitle: '12-hour pass with unlimited brewed coffee',
+        },
+      ],
+    }
+  }
+
+  if (raw.name.startsWith('Sync Work + Study Hub')) {
+    return {
+      overtimeRatePhp: 45,
+      allowsOpenTime: false,
+      openTimeRatePhp: null,
+      packages: [
+        {
+          category: 'Standard Desk',
+          name: 'Study Sprint (3h)',
+          durationMinutes: 180,
+          pricePhp: 110,
+          subtitle: '3-hour quiet desk access with warm desk lamp',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Half Day (6h)',
+          durationMinutes: 360,
+          pricePhp: 180,
+          subtitle: '6-hour study block with fiber Wi-Fi',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Day Pass',
+          durationMinutes: 720,
+          pricePhp: 270,
+          subtitle: '12-hour full-day study pass',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Night Owl',
+          durationMinutes: 720,
+          pricePhp: 240,
+          subtitle: 'From 7 PM to 7 AM for late-night thesis sprints',
+        },
+      ],
+    }
+  }
+
+  if (raw.name.startsWith('KITA Spaces')) {
+    return {
+      overtimeRatePhp: 80,
+      allowsOpenTime: true,
+      openTimeRatePhp: 80,
+      packages: [
+        {
+          category: 'Standard Desk',
+          name: 'Hourly Pass',
+          durationMinutes: 60,
+          pricePhp: 80,
+          subtitle: '1-hour access to open coworking lounge',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Half Day (4h)',
+          durationMinutes: 240,
+          pricePhp: 220,
+          subtitle: '4-hour focus session with fiber Wi-Fi',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Day Pass',
+          durationMinutes: 720,
+          pricePhp: 350,
+          subtitle: 'Full-day access to Capitol Square lounge',
+        },
+        {
+          category: 'Study Cubicle',
+          name: 'Boardtaker Focus Desk (8h)',
+          durationMinutes: 480,
+          pricePhp: 320,
+          subtitle: 'Dedicated quiet study desk for reviewees',
+        },
+      ],
+    }
+  }
+
+  if (raw.name.startsWith('The Company Cebu')) {
+    return {
+      overtimeRatePhp: 90,
+      allowsOpenTime: true,
+      openTimeRatePhp: 90,
+      packages: [
+        {
+          category: 'Standard Desk',
+          name: 'Hourly Flex',
+          durationMinutes: 60,
+          pricePhp: 90,
+          subtitle: '1-hour hot desk or phone booth access',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Half Day (4h)',
+          durationMinutes: 240,
+          pricePhp: 260,
+          subtitle: '4-hour coworking pass + complimentary coffee',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Day Pass',
+          durationMinutes: 600,
+          pricePhp: 400,
+          subtitle: 'Full-day hot desk + gigabit fiber & unlimited coffee',
+        },
+        {
+          category: 'Meeting Room',
+          name: 'Boardroom (2h)',
+          durationMinutes: 120,
+          pricePhp: 900,
+          subtitle: 'Private glass-walled meeting room with display',
+        },
+      ],
+    }
+  }
+
+  // Tiered defaults for all other budget, standard, and premium Cebu spaces
+  const allowsOpenTime = raw.index % 3 !== 0
+
+  if (raw.priceTier === 'budget') {
+    const pkgs = [
+      {
+        category: 'Standard Desk',
+        name: 'Hourly',
+        durationMinutes: 60,
+        pricePhp: 45,
+        subtitle: '1-hour desk access with Wi-Fi & power outlet',
+      },
+      {
+        category: 'Standard Desk',
+        name: 'Half Day (4h)',
+        durationMinutes: 240,
+        pricePhp: 150,
+        subtitle: '4-hour study session, anytime',
+      },
+      {
+        category: 'Standard Desk',
+        name: 'Day Pass',
+        durationMinutes: 720,
+        pricePhp: 260,
+        subtitle: '12-hour full-day study pass',
+      },
+    ]
+    if (is24hOrOvernight) {
+      pkgs.push({
+        category: 'Standard Desk',
+        name: 'Night Owl',
+        durationMinutes: 720,
+        pricePhp: 230,
+        subtitle: 'Overnight study pass (7 PM – 7 AM)',
+      })
+    }
+    if (hasRooms) {
+      pkgs.push({
+        category: 'Private Pod',
+        name: 'Group Study Pod (2h)',
+        durationMinutes: 120,
+        pricePhp: 380,
+        subtitle: 'Quiet enclosed pod for 2–4 students',
+      })
+    }
+    return {
+      overtimeRatePhp: 40,
+      allowsOpenTime,
+      openTimeRatePhp: allowsOpenTime ? 45 : null,
+      packages: pkgs,
+    }
+  }
+
+  if (raw.priceTier === 'standard') {
+    const pkgs = [
+      {
+        category: 'Standard Desk',
+        name: 'Hourly',
+        durationMinutes: 60,
+        pricePhp: 65,
+        subtitle: '1-hour coworking access with fiber Wi-Fi',
+      },
+      {
+        category: 'Standard Desk',
+        name: 'Half Day (4h)',
+        durationMinutes: 240,
+        pricePhp: 210,
+        subtitle: '4-hour pass with complimentary coffee or tea',
+      },
+      {
+        category: 'Standard Desk',
+        name: 'Day Pass',
+        durationMinutes: 720,
+        pricePhp: 350,
+        subtitle: '12-hour coworking pass + pantry access',
+      },
+    ]
+    if (is24hOrOvernight) {
+      pkgs.push({
+        category: 'Standard Desk',
+        name: 'Night Owl',
+        durationMinutes: 720,
+        pricePhp: 300,
+        subtitle: 'Overnight pass (7 PM – 7 AM) for remote work',
+      })
+    }
+    if (hasRooms) {
+      pkgs.push({
+        category: 'Meeting Room',
+        name: 'Huddle Room (2h)',
+        durationMinutes: 120,
+        pricePhp: 650,
+        subtitle: 'Private meeting room for up to 6 people',
+      })
+    }
+    return {
+      overtimeRatePhp: 60,
+      allowsOpenTime,
+      openTimeRatePhp: allowsOpenTime ? 65 : null,
+      packages: pkgs,
+    }
+  }
+
+  // Premium tier
+  const pkgs = isRoomsOnly
+    ? [
+        {
+          category: 'Meeting Room',
+          name: 'Focus Suite (2h)',
+          durationMinutes: 120,
+          pricePhp: 850,
+          subtitle: 'Private soundproof suite with display & fiber',
+        },
+        {
+          category: 'Meeting Room',
+          name: 'Half-Day Suite (4h)',
+          durationMinutes: 240,
+          pricePhp: 1500,
+          subtitle: '4-hour private office suite for small teams',
+        },
+        {
+          category: 'Meeting Room',
+          name: 'Full-Day Office (8h)',
+          durationMinutes: 480,
+          pricePhp: 2600,
+          subtitle: 'All-day executive suite with unlimited coffee',
+        },
+      ]
+    : [
+        {
+          category: 'Standard Desk',
+          name: 'Half Day (4h)',
+          durationMinutes: 240,
+          pricePhp: 290,
+          subtitle: '4-hour executive lounge pass + unlimited coffee',
+        },
+        {
+          category: 'Standard Desk',
+          name: 'Day Pass',
+          durationMinutes: 600,
+          pricePhp: 450,
+          subtitle: 'Full-day hot desk with gigabit fiber & phone booths',
+        },
+        ...(is24hOrOvernight
+          ? [
+              {
+                category: 'Standard Desk',
+                name: 'Night Owl',
+                durationMinutes: 720,
+                pricePhp: 400,
+                subtitle: '24/7 overnight shift pass (7 PM – 7 AM)',
+              },
+            ]
+          : []),
+        {
+          category: 'Meeting Room',
+          name: 'Conference Room (2h)',
+          durationMinutes: 120,
+          pricePhp: 1100,
+          subtitle: 'Executive boardroom for 6–8 attendees',
+        },
+      ]
+
+  return {
+    overtimeRatePhp: 95,
+    allowsOpenTime,
+    openTimeRatePhp: allowsOpenTime ? 95 : null,
+    packages: pkgs,
+  }
+}
 
 export function buildDemoCatalog() {
   let zoneSeq = 1
   let unitSeq = 1
+  let packageSeq = 1
 
   const spaces = RAW_SPACES.map((raw) => {
     const id = demoUuid('50000000', raw.index)
@@ -1442,10 +2191,29 @@ export function buildDemoCatalog() {
       }
     })
 
+    const pricing = buildPackagesForSpace(raw)
+    const packages = pricing.packages.map((pkg, idx) => ({
+      id: demoUuid('59000000', packageSeq++),
+      spaceId: id,
+      category: pkg.category,
+      name: pkg.name,
+      durationMinutes: pkg.durationMinutes,
+      pricePhp: pkg.pricePhp,
+      subtitle: pkg.subtitle ?? null,
+      position: idx,
+    }))
+
+    const avatarPhoto = raw.photos[0] ?? null
+
     return {
       ...raw,
       id,
       zones,
+      avatarPhoto,
+      overtimeRatePhp: pricing.overtimeRatePhp,
+      allowsOpenTime: pricing.allowsOpenTime,
+      openTimeRatePhp: pricing.openTimeRatePhp,
+      packages,
     }
   })
 
@@ -1946,6 +2714,16 @@ function buildExpandedReviews() {
     { spaceIndex: 29, count: 4, tier: 'high' }, // Loom Coworking - CDU Reclamation
     { spaceIndex: 33, count: 3, tier: 'low' }, // Sanciangko Desk Club
     { spaceIndex: 38, count: 4, tier: 'high' }, // Cebu IT Park Night Owl Desk
+    { spaceIndex: 51, count: 3, tier: 'high' }, // DOTHEWORK.PH - Mandaue
+    { spaceIndex: 52, count: 2, tier: 'high' }, // Shift Working Space - Canduman
+    { spaceIndex: 53, count: 3, tier: 'high' }, // Go|Social Coworking Space - ADG IT Center
+    { spaceIndex: 54, count: 2, tier: 'mid' }, // Desko Work Space & Study Lounge - Mandaue
+    { spaceIndex: 55, count: 3, tier: 'high' }, // Sync Work + Study Hub - St. Patrick's Square
+    { spaceIndex: 56, count: 3, tier: 'high' }, // KITA Spaces - Capitol Square
+    { spaceIndex: 57, count: 2, tier: 'high' }, // Enspace Cebu - Park Centrale IT Park
+    { spaceIndex: 58, count: 2, tier: 'high' }, // KMC Solutions - Lexmark Plaza
+    { spaceIndex: 59, count: 2, tier: 'high' }, // Regus - Island Central Mactan
+    { spaceIndex: 60, count: 2, tier: 'mid' }, // Thinking Cap Coworking & Study Hub - Mactan
   ]
 
   const unitLabelsByLayout = {

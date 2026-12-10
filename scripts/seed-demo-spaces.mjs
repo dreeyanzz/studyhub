@@ -1,7 +1,8 @@
-// Seeds the 50 real Metro Cebu study/co-working spaces, 15 synthetic @example.test
-// users, zones, units, tags, cover photos, space_events, reservations, payments,
-// reviews, review reports, and moderation events into either cloud dev (.env.local)
-// or local Docker Supabase (--local) for full local + cloud parity (D-097).
+// Seeds the 60 real Metro Cebu study/co-working spaces, 40 synthetic @example.test
+// users, zones, units, rate packages, tags, cover photos, space avatars,
+// space_events, reservations, payments, reviews, review reports, and moderation
+// events into either cloud dev (.env.local) or local Docker Supabase (--local)
+// for full local + cloud parity (D-097).
 //
 // Usage:
 //   npm run db:seed:demo -- --reset         # cloud dev (.env.local)
@@ -24,6 +25,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PHOTOS_DIR = path.join(__dirname, 'assets', 'demo-photos')
 const PHOTO_BUCKET = 'space-photos'
+const AVATAR_BUCKET = 'space-avatars'
 const FEE_AMOUNT = 5000 // ₱50.00 in centavos (matches private.reservation_settings)
 const LOCAL_SEED_PASSWORD = 'Worq-demo-2026'
 
@@ -104,18 +106,18 @@ function minutesFromNowIso(minutes) {
   return new Date(Date.now() + minutes * 60_000).toISOString()
 }
 
-async function emptySpacePhotos(supabase, spaceIds) {
+async function emptySpaceBucket(supabase, bucket, spaceIds) {
   let removed = 0
   for (const spaceId of spaceIds) {
     const { data: files, error } = await supabase.storage
-      .from(PHOTO_BUCKET)
+      .from(bucket)
       .list(spaceId, { limit: 100 })
     if (error || !files || files.length === 0) continue
     const paths = files.map((f) => `${spaceId}/${f.name}`)
-    const { error: rmError } = await supabase.storage.from(PHOTO_BUCKET).remove(paths)
+    const { error: rmError } = await supabase.storage.from(bucket).remove(paths)
     if (rmError) {
       console.warn(
-        `  Warning: could not remove photos for ${spaceId}: ${rmError.message}`,
+        `  Warning: could not remove ${bucket} files for ${spaceId}: ${rmError.message}`,
       )
     } else {
       removed += paths.length
@@ -245,14 +247,15 @@ async function run() {
         fail(`Failed to clear existing reservations: ${resDelErr.message}`)
       }
 
-      const removedPhotos = await emptySpacePhotos(supabase, existingIds)
+      const removedPhotos = await emptySpaceBucket(supabase, PHOTO_BUCKET, existingIds)
+      const removedAvatars = await emptySpaceBucket(supabase, AVATAR_BUCKET, existingIds)
       const { error: delErr } = await supabase
         .from('spaces')
         .delete()
         .in('id', existingIds)
       if (delErr) fail(`Failed to clear existing spaces: ${delErr.message}`)
       console.log(
-        `Reset cleared ${existingIds.length} existing spaces and ${removedPhotos} storage photos.`,
+        `Reset cleared ${existingIds.length} existing spaces, ${removedPhotos} storage photos, and ${removedAvatars} avatars.`,
       )
     }
   } else {
@@ -266,12 +269,13 @@ async function run() {
       fail(`Failed to clear demo reservations: ${resDelErr.message}`)
     }
 
-    await emptySpacePhotos(supabase, demoIds)
+    await emptySpaceBucket(supabase, PHOTO_BUCKET, demoIds)
+    await emptySpaceBucket(supabase, AVATAR_BUCKET, demoIds)
     const { error: delErr } = await supabase.from('spaces').delete().in('id', demoIds)
     if (delErr) fail(`Failed to clear demo spaces: ${delErr.message}`)
   }
 
-  // 3. Insert 50 spaces
+  // 3. Insert 60 spaces (including overtime/open-time settings and avatar_path)
   const spaceRows = catalog.spaces.map((s) => ({
     id: s.id,
     host_id: userIdsByKey.get(s.hostKey),
@@ -284,6 +288,10 @@ async function run() {
     longitude: s.longitude,
     price_tier: s.priceTier,
     max_wait_window: `${s.maxWaitWindowMinutes} minutes`,
+    overtime_rate_php: s.overtimeRatePhp,
+    allows_open_time: s.allowsOpenTime,
+    open_time_rate_php: s.openTimeRatePhp,
+    avatar_path: s.avatarPhoto ? `${s.id}/avatar-${s.avatarPhoto}` : null,
     status: s.status,
     status_reason: s.statusReason ?? null,
     status_changed_by: s.status === 'pending' ? null : adminId,
@@ -293,6 +301,25 @@ async function run() {
   const { error: spacesErr } = await supabase.from('spaces').insert(spaceRows)
   if (spacesErr) fail(`Failed to insert spaces: ${spacesErr.message}`)
   console.log(`Inserted ${spaceRows.length} Metro Cebu spaces.`)
+
+  // 3b. Insert rate packages
+  const packageRows = catalog.spaces.flatMap((s) =>
+    s.packages.map((p) => ({
+      id: p.id,
+      space_id: p.spaceId,
+      category: p.category,
+      name: p.name,
+      duration_minutes: p.durationMinutes,
+      price_php: p.pricePhp,
+      subtitle: p.subtitle,
+      position: p.position,
+    })),
+  )
+  if (packageRows.length > 0) {
+    const { error: pkgErr } = await supabase.from('space_packages').insert(packageRows)
+    if (pkgErr) fail(`Failed to insert space_packages: ${pkgErr.message}`)
+  }
+  console.log(`Inserted ${packageRows.length} rate packages.`)
 
   // 4. Insert zones & units
   const zoneRows = []
@@ -424,25 +451,48 @@ async function run() {
     if (evErr) fail(`Failed to insert space_events: ${evErr.message}`)
   }
 
-  // 7. Upload cover photos to space-photos bucket
+  // 7. Upload cover photos to space-photos bucket and avatars to space-avatars bucket
   let uploadedPhotos = 0
-  for (const s of catalog.spaces) {
-    for (let i = 0; i < s.photos.length; i++) {
-      const filename = s.photos[i]
-      const objectPath = `${s.id}/${String(i + 1).padStart(2, '0')}-${filename}`
-      const { error: upErr } = await supabase.storage
-        .from(PHOTO_BUCKET)
-        .upload(objectPath, photoBuffers.get(filename), {
-          contentType: 'image/jpeg',
-          upsert: true,
-        })
-      if (upErr) {
-        fail(`Failed to upload photo ${objectPath}: ${upErr.message}`)
-      }
-      uploadedPhotos++
-    }
+  let uploadedAvatars = 0
+  const UPLOAD_BATCH = 5
+  for (let start = 0; start < catalog.spaces.length; start += UPLOAD_BATCH) {
+    const batch = catalog.spaces.slice(start, start + UPLOAD_BATCH)
+    await Promise.all(
+      batch.map(async (s) => {
+        for (let i = 0; i < s.photos.length; i++) {
+          const filename = s.photos[i]
+          const objectPath = `${s.id}/${String(i + 1).padStart(2, '0')}-${filename}`
+          const { error: upErr } = await supabase.storage
+            .from(PHOTO_BUCKET)
+            .upload(objectPath, photoBuffers.get(filename), {
+              contentType: 'image/jpeg',
+              upsert: true,
+            })
+          if (upErr) {
+            fail(`Failed to upload photo ${objectPath}: ${upErr.message}`)
+          }
+          uploadedPhotos++
+        }
+
+        if (s.avatarPhoto) {
+          const avatarPath = `${s.id}/avatar-${s.avatarPhoto}`
+          const { error: avErr } = await supabase.storage
+            .from(AVATAR_BUCKET)
+            .upload(avatarPath, photoBuffers.get(s.avatarPhoto), {
+              contentType: 'image/jpeg',
+              upsert: true,
+            })
+          if (avErr) {
+            fail(`Failed to upload avatar ${avatarPath}: ${avErr.message}`)
+          }
+          uploadedAvatars++
+        }
+      }),
+    )
   }
-  console.log(`Uploaded ${uploadedPhotos} photos to ${PHOTO_BUCKET} bucket.`)
+  console.log(
+    `Uploaded ${uploadedPhotos} photos to ${PHOTO_BUCKET} and ${uploadedAvatars} avatars to ${AVATAR_BUCKET}.`,
+  )
 
   // 8. Insert reservations, payments, reviews, reports, and moderation events
   const reservationRows = []

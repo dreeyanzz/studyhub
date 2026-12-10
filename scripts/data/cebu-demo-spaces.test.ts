@@ -1,6 +1,7 @@
 import { statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { saveSpacePackagesSchema } from '@/lib/validation/packages'
 import { spaceSchema } from '@/lib/validation/space'
 import { MAX_PHOTO_FILE_SIZE } from '@/lib/validation/space-photos'
 import {
@@ -10,16 +11,16 @@ import {
   DEMO_SCENARIOS,
 } from './cebu-demo-spaces.mjs'
 
-describe('50-space Metro Cebu demo catalog (D-097)', () => {
+describe('60-space Metro Cebu demo catalog (D-097)', () => {
   const catalog = buildDemoCatalog()
 
-  it('defines exactly 50 unique spaces across all four space_status values', () => {
-    expect(catalog.spaces).toHaveLength(50)
+  it('defines exactly 60 unique spaces across all four space_status values', () => {
+    expect(catalog.spaces).toHaveLength(60)
 
     const ids = new Set(catalog.spaces.map((s) => s.id))
     const names = new Set(catalog.spaces.map((s) => s.name))
-    expect(ids.size).toBe(50)
-    expect(names.size).toBe(50)
+    expect(ids.size).toBe(60)
+    expect(names.size).toBe(60)
 
     const counts = catalog.spaces.reduce<Record<string, number>>((acc, s) => {
       acc[s.status] = (acc[s.status] ?? 0) + 1
@@ -27,7 +28,7 @@ describe('50-space Metro Cebu demo catalog (D-097)', () => {
     }, {})
 
     expect(counts).toEqual({
-      verified: 38,
+      verified: 48,
       pending: 6,
       rejected: 3,
       taken_down: 3,
@@ -51,6 +52,50 @@ describe('50-space Metro Cebu demo catalog (D-097)', () => {
         true,
       )
     }
+  })
+
+  it('defines valid rate packages, overtime, and open-time settings for every space', () => {
+    const packageIds = new Set<string>()
+    let openTimeEnabled = 0
+    let openTimeDisabled = 0
+
+    for (const s of catalog.spaces) {
+      expect(
+        s.packages.length,
+        `Space #${s.index} (${s.name}) should have rate packages`,
+      ).toBeGreaterThanOrEqual(3)
+
+      if (s.allowsOpenTime) openTimeEnabled++
+      else openTimeDisabled++
+
+      const parsed = saveSpacePackagesSchema.safeParse({
+        spaceId: s.id,
+        overtimeRatePhp: s.overtimeRatePhp,
+        allowsOpenTime: s.allowsOpenTime,
+        openTimeRatePhp: s.openTimeRatePhp,
+        packages: s.packages.map((p) => ({
+          id: p.id,
+          category: p.category,
+          name: p.name,
+          duration_minutes: p.durationMinutes,
+          price_php: p.pricePhp,
+          subtitle: p.subtitle ?? undefined,
+          position: p.position,
+        })),
+      })
+      expect(
+        parsed.success,
+        `Space #${s.index} (${s.name}) failed saveSpacePackagesSchema`,
+      ).toBe(true)
+
+      for (const p of s.packages) {
+        expect(packageIds.has(p.id), `Duplicate package id ${p.id}`).toBe(false)
+        packageIds.add(p.id)
+      }
+    }
+
+    expect(openTimeEnabled).toBeGreaterThan(0)
+    expect(openTimeDisabled).toBeGreaterThan(0)
   })
 
   it('covers all 4 price tiers, 24/7 + daytime + overnight hours, and all 10 curated tags', () => {
@@ -140,15 +185,15 @@ describe('50-space Metro Cebu demo catalog (D-097)', () => {
     expect(DEMO_SCENARIOS.activeHolds.some((h) => h.seekerKey === 'seeker1')).toBe(false)
   })
 
-  it('seeds exactly 200 reviews spread across spaces with multi-space reviewers and unreviewed New spaces', () => {
+  it('seeds exactly 224 reviews spread across spaces with multi-space reviewers and unreviewed New spaces', () => {
     const visitsWithReviews = DEMO_SCENARIOS.completedVisitsWithReviews.filter(
       (v) => v.review !== null,
     )
-    expect(visitsWithReviews).toHaveLength(200)
+    expect(visitsWithReviews).toHaveLength(224)
 
     // Spread across many verified spaces, while leaving some verified spaces with 0 reviews ("New")
     const reviewedSpaceIndices = new Set(visitsWithReviews.map((v) => v.spaceIndex))
-    expect(reviewedSpaceIndices.size).toBe(31)
+    expect(reviewedSpaceIndices.size).toBe(41)
 
     const verifiedSpacesWithZeroReviews = catalog.spaces.filter(
       (s) => s.status === 'verified' && !reviewedSpaceIndices.has(s.index),
