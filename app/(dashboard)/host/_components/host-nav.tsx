@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import { Building2, Compass, LayoutDashboard } from 'lucide-react'
 
+import { NavLinkPendingIcon } from '@/components/nav/nav-link-pending-icon'
 import { cn } from '@/lib/utils'
 
 import { HOST_DRAWER_SPRING, HOST_INDICATOR_SPRING } from './host-motion'
@@ -97,8 +98,8 @@ export function HostNav() {
                 active && 'font-semibold text-[#173c2d]',
               )}
             >
-              <Icon
-                aria-hidden="true"
+              <NavLinkPendingIcon
+                icon={Icon}
                 className={cn(
                   'size-4 shrink-0 transition-colors',
                   active ? 'text-[#215c3f]' : 'text-[#536356] group-hover:text-[#215c3f]',

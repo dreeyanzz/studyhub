@@ -20,6 +20,8 @@ type ConfirmRemovalProps = {
   target: RemovalTarget
   /** The page without ?remove= or ?delete-zone=, for Cancel. */
   cancelHref: string
+  /** When opened client-side, closes the confirmation without a server round-trip. */
+  onCancel?: () => void
   /**
    * Called as the form is submitted. A successful removal also removes this panel in
    * the same render (the target is gone from the refreshed page), so the caller, which
@@ -36,6 +38,7 @@ export function ConfirmRemoval({
   spaceId,
   target,
   cancelHref,
+  onCancel,
   onSubmitted,
 }: ConfirmRemovalProps) {
   const shouldReduceMotion = useReducedMotion()
@@ -115,7 +118,24 @@ export function ConfirmRemoval({
           name={target.kind === 'unit' ? 'unitId' : 'zoneId'}
           value={target.id}
         />
-        <Link href={cancelHref} className="wq-hs-btn wq-hs-btn--outline">
+        <Link
+          href={cancelHref}
+          onClick={(event) => {
+            if (
+              !onCancel ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey ||
+              event.button !== 0
+            ) {
+              return
+            }
+            event.preventDefault()
+            onCancel()
+          }}
+          className="wq-hs-btn wq-hs-btn--outline"
+        >
           Cancel
         </Link>
         <button

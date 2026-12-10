@@ -29,23 +29,23 @@ export default async function AdminVerificationPage({
 
   if (!user) redirect('/login?returnUrl=%2Fadmin%2Fverification')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle()
-
-  if (!profile || profile.role !== 'admin') {
-    redirect(profile ? dashboardFor(profile.role) : '/login')
-  }
-
   const resolvedSearchParams = await searchParams
   const tab = verificationQueueTabSchema.parse(resolvedSearchParams.tab)
   const rawInspect =
     typeof resolvedSearchParams.inspect === 'string'
       ? resolvedSearchParams.inspect
       : undefined
-  const result = await getVerificationSpaces(supabase, tab)
+
+  // Parallelize the Administrator role check and RLS-guarded verification queue query.
+  const [profileRes, result] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    getVerificationSpaces(supabase, tab),
+  ])
+  const profile = profileRes.data
+
+  if (!profile || profile.role !== 'admin') {
+    redirect(profile ? dashboardFor(profile.role) : '/login')
+  }
 
   if (!result.ok) {
     return (

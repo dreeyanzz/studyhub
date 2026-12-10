@@ -26,17 +26,16 @@ export default async function AdminPage() {
 
   if (!user) redirect('/login?returnUrl=%2Fadmin')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle()
+  // Parallelize the Administrator role check and RLS-guarded platform analytics.
+  const [profileRes, analytics] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    getAdminPlatformAnalytics(supabase),
+  ])
+  const profile = profileRes.data
 
   if (!profile || profile.role !== 'admin') {
     redirect(profile ? dashboardFor(profile.role) : '/login')
   }
-
-  const analytics = await getAdminPlatformAnalytics(supabase)
 
   return (
     <div className="space-y-6 wrap-anywhere">
