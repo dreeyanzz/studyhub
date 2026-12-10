@@ -1,9 +1,8 @@
 import Link from 'next/link'
-import { ArrowLeft, QrCode } from 'lucide-react'
+import { QrCode } from 'lucide-react'
 
 import type { SeatMapZone } from '@/lib/seat-map/grid'
 
-import { SpaceWorkspaceHeader } from '../../_components/space-workspace-header'
 import { RelativeTime } from './relative-time'
 
 interface OccupancyHeaderProps {
@@ -12,18 +11,15 @@ interface OccupancyHeaderProps {
     name: string
   }
   zones: SeatMapZone[]
-  /** The Space's first gallery photo for the header banner (getSpaceCoverUrl). */
-  coverUrl?: string | null
 }
 
 /**
- * Operational command header for Host live occupancy control (STORY-12 design §3, STORY-17).
+ * Tool-panel header for Host live occupancy control (STORY-12 design §3, STORY-17).
  *
- * Breadcrumb, the console's large title, the occupied count and the space-wide Host-updated
- * freshness chip, the Check-in desk action, then the section links (SpaceWorkspaceHeader). The
- * four state tiles and zone bars are gone: the seat map below them shows the same states.
+ * Displays the occupied count, the space-wide Host-updated freshness chip, and the
+ * Check-in desk action above the live occupancy console.
  */
-export function OccupancyHeader({ space, zones, coverUrl }: OccupancyHeaderProps) {
+export function OccupancyHeader({ space, zones }: OccupancyHeaderProps) {
   const allUnits = zones.flatMap((z) => z.units)
   const totalUnits = allUnits.length
   const occupiedUnits = allUnits.filter((u) => u.seatState === 'occupied').length
@@ -41,16 +37,11 @@ export function OccupancyHeader({ space, zones, coverUrl }: OccupancyHeaderProps
   }
 
   return (
-    <SpaceWorkspaceHeader
-      spaceId={space.id}
-      spaceName={space.name}
-      coverUrl={coverUrl}
-      crumb="Occupancy"
-      current="occupancy"
-      size="console"
-      titleId="occupancy-page-title"
-      title={`${space.name} Occupancy`}
-      meta={
+    <div className="wq-hs-section-head wq-hs-section-head--inline mb-4">
+      <div className="space-y-2">
+        <h2 id="occupancy-page-title" className="wq-hs-section-title">
+          Live occupancy
+        </h2>
         <div data-ui="occupancy-telemetry" className="wq-ws-chips">
           <span className="wq-ws-chip">
             {occupiedUnits} / {totalUnits} units occupied
@@ -63,22 +54,17 @@ export function OccupancyHeader({ space, zones, coverUrl }: OccupancyHeaderProps
             <span className="wq-ws-chip">No manual updates yet</span>
           )}
         </div>
-      }
-      actions={
-        <>
-          <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
-            <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-            Back to Spaces
-          </Link>
-          <Link
-            href={`/host/spaces/${space.id}/check-in`}
-            className="wq-hs-btn wq-hs-btn--primary"
-          >
-            <QrCode className="size-4 shrink-0" aria-hidden="true" />
-            Check-in desk
-          </Link>
-        </>
-      }
-    />
+      </div>
+
+      <div className="wq-hs-header__actions">
+        <Link
+          href={`/host/spaces/${space.id}/check-in`}
+          className="wq-hs-btn wq-hs-btn--primary"
+        >
+          <QrCode className="size-4 shrink-0" aria-hidden="true" />
+          Check-in desk
+        </Link>
+      </div>
+    </div>
   )
 }

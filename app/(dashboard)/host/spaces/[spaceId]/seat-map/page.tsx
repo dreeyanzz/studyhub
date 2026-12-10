@@ -3,14 +3,11 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { LayoutGrid, List } from 'lucide-react'
 
-import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
 import { getSeatMap } from '@/lib/data/seat-map'
-import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import type { SeatMapZone } from '@/lib/seat-map/grid'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
 import { WorkspaceWindow } from '../_components/workspace-window'
 import type { RemovalTarget } from './_components/confirm-removal'
 import { SeatMapBuilder } from './_components/seat-map-builder'
@@ -97,13 +94,6 @@ export function findRemovalTarget(
   return null
 }
 
-function statusTone(status: string): 'verified' | 'pending' | 'attention' | 'neutral' {
-  if (status === 'verified') return 'verified'
-  if (status === 'pending') return 'pending'
-  if (status === 'rejected' || status === 'taken_down') return 'attention'
-  return 'neutral'
-}
-
 /**
  * The Host's seat map builder for one of their own Spaces (STORY-07 design §3,
  * STORY-17, TSK-07.6, TSK-07.7). Offers both snap-grid view and accessible list view.
@@ -131,96 +121,77 @@ export default async function SeatMapPage({
 
   const query = await searchParams
   const isListView = query.view === 'list'
-  const [zones, coverUrl] = await Promise.all([
-    getSeatMap(supabase, space.id),
-    getSpaceCoverUrl(supabase, space.id),
-  ])
+  const zones = await getSeatMap(supabase, space.id)
   const confirm = findRemovalTarget(zones, query)
-  const status = statusBadges[space.status]
   const baseHref = `/host/spaces/${space.id}/seat-map`
 
   const gridHref = buildViewHref(baseHref, query, 'grid')
   const listHref = buildViewHref(baseHref, query, 'list')
 
   return (
-    <section
-      id="seat-map-overview"
-      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
-      data-enter
-      aria-labelledby="seat-map-page-title"
-    >
-      <div className="wrap wq-op-hero__wrap">
-        <SpaceWorkspaceHeader
-          spaceId={space.id}
-          spaceName={space.name}
-          coverUrl={coverUrl}
-          crumb="Seat map"
-          current="seat-map"
-          titleId="seat-map-page-title"
-          title="Seat map"
-          badge={
-            <span className="wq-hs-status" data-tone={statusTone(space.status)}>
-              <span className="wq-hs-status-dot" aria-hidden="true" />
-              <span>{status.label}</span>
-            </span>
-          }
-          lead={`${space.name} · Arrange seats, standing desks and group rooms by zone. Changes save automatically.`}
-        />
-
-        <WorkspaceWindow
-          here="Seat map"
-          tools={
-            <div role="group" aria-label="View switcher" className="wq-op-switch">
-              <Link
-                href={gridHref}
-                aria-current={!isListView ? 'page' : undefined}
-                data-active={!isListView ? 'true' : undefined}
-                className="wq-op-switch__opt"
-              >
-                {!isListView ? (
-                  <span aria-hidden="true" className="wq-op-switch__pill" />
-                ) : null}
-                <LayoutGrid
-                  className="relative z-10 size-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="relative z-10">Grid</span>
-              </Link>
-              <Link
-                href={listHref}
-                aria-current={isListView ? 'page' : undefined}
-                data-active={isListView ? 'true' : undefined}
-                className="wq-op-switch__opt"
-              >
-                {isListView ? (
-                  <span aria-hidden="true" className="wq-op-switch__pill" />
-                ) : null}
-                <List className="relative z-10 size-4 shrink-0" aria-hidden="true" />
-                <span className="relative z-10">List</span>
-              </Link>
-            </div>
-          }
-        >
-          <h2 id="seat-map-editor-heading" className="sr-only">
-            {isListView ? 'Accessible seat map list' : 'Snap-grid seat map builder'}
+    <div id="seat-map-overview" aria-labelledby="seat-map-page-title">
+      <div className="wq-hs-section-head mb-4">
+        <div className="space-y-1">
+          <h2 id="seat-map-page-title" className="wq-hs-section-title">
+            Seat map
           </h2>
-          {isListView ? (
-            <SeatMapListView
-              spaceId={space.id}
-              zones={zones}
-              confirm={confirm}
-              baseHref={baseHref}
-            />
-          ) : (
-            <SeatMapBuilder
-              spaceId={space.id}
-              zones={zones}
-              confirm={confirm}
-              baseHref={baseHref}
-            />
-          )}
-        </WorkspaceWindow>
+          <p className="text-[15px] text-pretty text-[#3c4d41]">
+            Arrange seats, standing desks and group rooms by zone. Changes save
+            automatically.
+          </p>
+        </div>
       </div>
-    </section>
+
+      <WorkspaceWindow
+        here="Seat map"
+        tools={
+          <div role="group" aria-label="View switcher" className="wq-op-switch">
+            <Link
+              href={gridHref}
+              aria-current={!isListView ? 'page' : undefined}
+              data-active={!isListView ? 'true' : undefined}
+              className="wq-op-switch__opt"
+            >
+              {!isListView ? (
+                <span aria-hidden="true" className="wq-op-switch__pill" />
+              ) : null}
+              <LayoutGrid className="relative z-10 size-4 shrink-0" aria-hidden="true" />
+              <span className="relative z-10">Grid</span>
+            </Link>
+            <Link
+              href={listHref}
+              aria-current={isListView ? 'page' : undefined}
+              data-active={isListView ? 'true' : undefined}
+              className="wq-op-switch__opt"
+            >
+              {isListView ? (
+                <span aria-hidden="true" className="wq-op-switch__pill" />
+              ) : null}
+              <List className="relative z-10 size-4 shrink-0" aria-hidden="true" />
+              <span className="relative z-10">List</span>
+            </Link>
+          </div>
+        }
+      >
+        <h2 id="seat-map-editor-heading" className="sr-only">
+          {isListView ? 'Accessible seat map list' : 'Snap-grid seat map builder'}
+        </h2>
+        {isListView ? (
+          <SeatMapListView
+            spaceId={space.id}
+            zones={zones}
+            confirm={confirm}
+            baseHref={baseHref}
+          />
+        ) : (
+          <SeatMapBuilder
+            spaceId={space.id}
+            zones={zones}
+            confirm={confirm}
+            baseHref={baseHref}
+          />
+        )}
+      </WorkspaceWindow>
+    </div>
   )
 }
