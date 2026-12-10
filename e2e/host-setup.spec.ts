@@ -379,7 +379,9 @@ test.describe('Host setup journey (docs/flows/host-setup-journey.md)', () => {
       .getByRole('link', { name: 'Seat map' })
       .click()
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 2, name: 'Seat map' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Seat map', exact: true }),
+    ).toBeVisible()
     await expect(page.getByText('Pending verification')).toBeVisible()
   })
 

@@ -173,9 +173,9 @@ export default async function SeatMapPage({
           </div>
         }
       >
-        <h2 id="seat-map-editor-heading" className="sr-only">
+        <h3 id="seat-map-editor-heading" className="sr-only">
           {isListView ? 'Accessible seat map list' : 'Snap-grid seat map builder'}
-        </h2>
+        </h3>
         {isListView ? (
           <SeatMapListView
             spaceId={space.id}
