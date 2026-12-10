@@ -322,8 +322,14 @@ html:has(.wq-ad-shell)::-webkit-scrollbar-thumb:hover {
 
 /* Emphasize cards & boxes across Administrator Console */
 .wq-ad-main
-  :is(.rounded-2xl.border, .rounded-xl.border, [data-slot='card'], article.border) {
-  border: 1px solid rgba(16, 43, 32, 0.2);
+  :is(
+    .rounded-3xl.border,
+    .rounded-2xl.border,
+    .rounded-xl.border,
+    [data-slot='card'],
+    article.border
+  ) {
+  border: 1.5px solid rgba(16, 43, 32, 0.22);
   border-top: 3px solid #215c3f;
   box-shadow:
     0 16px 36px -14px rgba(16, 43, 32, 0.26),
@@ -335,19 +341,26 @@ html:has(.wq-ad-shell)::-webkit-scrollbar-thumb:hover {
 }
 
 .wq-ad-main
-  :is(.rounded-2xl.border, .rounded-xl.border, [data-slot='card'], article.border):hover {
+  :is(
+    .rounded-3xl.border,
+    .rounded-2xl.border,
+    .rounded-xl.border,
+    [data-slot='card'],
+    article.border
+  ):hover {
   transform: translateY(-4px);
-  border-color: rgba(33, 92, 63, 0.38);
+  border-color: rgba(33, 92, 63, 0.44);
   border-top-color: #d4a843;
   box-shadow:
-    0 0 0 1px rgba(212, 168, 67, 0.35),
-    0 24px 48px -14px rgba(16, 43, 32, 0.34),
-    0 8px 18px rgba(16, 43, 32, 0.1);
+    0 0 0 1.5px rgba(212, 168, 67, 0.55),
+    0 26px 52px -14px rgba(16, 43, 32, 0.36),
+    0 8px 18px rgba(16, 43, 32, 0.12);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wq-ad-main
     :is(
+      .rounded-3xl.border,
       .rounded-2xl.border,
       .rounded-xl.border,
       [data-slot='card'],
