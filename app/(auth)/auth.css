@@ -12,7 +12,8 @@
 
 .wq-auth-main {
   outline: none;
-  background-image: var(--wq-ambient-wash);
+  background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size: var(--wq-canvas-size);
   background-attachment: fixed;
 }
 
@@ -26,6 +27,13 @@
 .hero--split .wq-auth-grid .wq-auth-form-col {
   align-self: start;
   min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .hero--split .wq-auth-grid .wq-auth-form-col {
+    align-self: start;
+    padding-right: clamp(12px, 2vw, 32px);
+  }
 }
 
 .wq-auth-tabs {
@@ -475,17 +483,34 @@
   clip-path: inset(0 round var(--r-lg, 16px));
 }
 
-/* A height of its own, not the form's: stretched to the row (the kit's split hero), the photo
-   frame jumped from 540 px on Sign in to 639 px on Create account at 1440 x 900, and below
-   1024 px, where it fills what the form leaves, it shrank as the form grew (STORY-17). */
-.hero--split .wq-auth-grid .hero__media.wq-auth-stage {
-  --wq-auth-stage-h: clamp(440px, calc(100svh - 260px), 680px);
-  align-self: start;
-  height: var(--wq-auth-stage-h);
-  /* Centred in the screen below the 72 px nav, from the screen's height alone, so switching Sign in
-     and Create account never moves it. It starts 48 px below the nav (the hero's 120 px top padding,
-     the same at every desktop width), hence the 48 px taken back. */
-  margin-top: max(0px, calc((100svh - 72px - var(--wq-auth-stage-h)) / 2 - 48px));
+@media (min-width: 1024px) {
+  main > section.hero.wq-auth-hero {
+    position: relative;
+  }
+
+  main > section.hero.wq-auth-hero > .wrap {
+    position: static;
+  }
+
+  .hero--split .wq-auth-grid .hero__media.wq-auth-stage {
+    position: absolute;
+    top: 72px;
+    right: 0;
+    width: 49%;
+    /* Fixed to the viewport height below the 72px nav so the photo panel and its caption
+       pill stay the exact same size across Sign in and Create account, never stretching or
+       clipping below the fold. */
+    height: calc(100svh - 72px);
+    margin-top: 0;
+    border-radius: 0;
+    border: 0;
+    border-left: 1px solid rgba(23, 60, 45, 0.14);
+    border-bottom: 1px solid rgba(23, 60, 45, 0.14);
+    /* overflow: clip prevents the 1.03x slide scale from adding 8px to page scrollWidth
+       at right: 0 without turning the stage into a scroll container. */
+    overflow: clip;
+    clip-path: inset(0);
+  }
 }
 
 @media (max-width: 1023px) {

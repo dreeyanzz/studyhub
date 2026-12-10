@@ -11,6 +11,16 @@
   flex: none;
 }
 
+.wq-fh-page,
+.wq-fh-page .ground-base,
+.wq-pr-page,
+.wq-pr-page .ground-base {
+  background-color: transparent;
+  background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size: var(--wq-canvas-size);
+  background-attachment: fixed;
+}
+
 /* On very narrow phones (320px), move the secondary Sign in link into the mobile menu sheet
    so logo + primary CTA + 48px menu toggle never overflow the viewport. */
 @media (max-width: 420px) {

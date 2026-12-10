@@ -30,9 +30,11 @@
 }
 
 .wq-discovery-page,
-.wq-discovery-page .ground-base {
+.wq-discovery-page .ground-base,
+#directory.wq-disc-section {
   background-color: transparent;
-  background-image: var(--wq-ambient-wash);
+  background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size: var(--wq-canvas-size);
   background-attachment: fixed;
 }
 
@@ -1551,12 +1553,14 @@ main > section.section.wq-disc-section > .wrap {
   border-color: color-mix(in oklab, var(--disc-accent) 60%, var(--disc-line));
 }
 
-/* Unobstructed 16:9 photo frame — consistent proportions across viewports */
+/* 16:9 photo frame, capped at 158px tall so two Space cards sit above the fold beside the map; a
+   card wider than 281px gets a shorter frame, and object-fit: cover crops the photo to it */
 .wq-card__media {
   position: relative;
   width: 100%;
   flex: none;
   aspect-ratio: 16 / 9;
+  max-height: 158px;
   overflow: hidden;
   background: var(--disc-surface);
 }
@@ -2177,10 +2181,17 @@ main > section.section.wq-disc-section > .wrap {
 }
 
 /* ------------------------------------------------------------- Section 3: #host-updated (liquid-type) */
+main > section#host-updated.wq-fresh-section {
+  height: auto;
+  min-height: 0;
+  padding-block: clamp(44px, 5vw, 68px);
+}
+
 .wq-fresh-section > .wrap {
+  height: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--s-7, 48px);
+  gap: var(--s-5, 28px);
 }
 
 .wq-fresh-grid {

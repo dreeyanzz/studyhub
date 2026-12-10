@@ -9,6 +9,14 @@
   slate with a dashed edge, Occupied a flat grey with a cross.
 */
 
+.sp-page,
+.sp-page .ground-base {
+  background-color: transparent;
+  background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size: var(--wq-canvas-size);
+  background-attachment: fixed;
+}
+
 .sp-page {
   --st-av-bg: #215c3f;
   --st-av-ink: #f8f9f3;

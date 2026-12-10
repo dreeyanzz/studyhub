@@ -137,11 +137,23 @@
 
   /* Multi-tonal Worq ambient wash (Morning Slate + Lamp Brass + Soft Apricot + Sage) */
   --wq-ambient-wash:
-    radial-gradient(62% 52% at 6% 4%, rgba(76, 116, 153, 0.13) 0%, transparent 66%),
-    radial-gradient(56% 48% at 94% 8%, rgba(231, 203, 131, 0.22) 0%, transparent 68%),
-    radial-gradient(50% 44% at 88% 82%, rgba(224, 154, 122, 0.12) 0%, transparent 66%),
-    radial-gradient(52% 46% at 14% 86%, rgba(169, 201, 155, 0.13) 0%, transparent 66%),
-    linear-gradient(180deg, #f8f9f3 0%, #f5f7ef 52%, #f8f9f3 100%);
+    radial-gradient(64% 54% at 6% 4%, rgba(76, 116, 153, 0.18) 0%, transparent 66%),
+    radial-gradient(58% 50% at 94% 8%, rgba(231, 203, 131, 0.28) 0%, transparent 68%),
+    radial-gradient(52% 46% at 88% 82%, rgba(224, 154, 122, 0.17) 0%, transparent 66%),
+    radial-gradient(54% 48% at 14% 86%, rgba(155, 196, 140, 0.19) 0%, transparent 66%),
+    linear-gradient(180deg, #f6f7ef 0%, #f1f5ea 52%, #f6f7ef 100%);
+
+  /* Subtle architectural blueprint dot grid (24px pitch) evoking study-hall floor plans */
+  --wq-drafting-dots: radial-gradient(rgba(23, 60, 45, 0.085) 1px, transparent 1px);
+  --wq-canvas-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+
+  /* Reusable frosted editorial header surface */
+  --wq-editorial-banner: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(243, 248, 238, 0.86) 56%,
+    rgba(250, 243, 222, 0.84) 100%
+  );
 }
 
 @layer base {
@@ -154,13 +166,47 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image: var(--wq-ambient-wash);
-    background-attachment: fixed;
     caret-color: var(--primary);
   }
   html {
     @apply scroll-smooth font-sans;
   }
+}
+
+/* Unlayered (0,0,2) specificity so /assets/system.css's `body { background: var(--bg); }`
+   never wipes out the Worq ambient gradient + blueprint dot grid once kit stylesheets load. */
+html body {
+  background-color: var(--background);
+  background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size: var(--wq-canvas-size);
+  background-attachment: fixed;
+}
+
+/* Distinct architectural dividers between major stacked page bands and closing footers */
+main > section + section,
+main > .section + .section {
+  border-top: 1px solid rgba(23, 60, 45, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+
+/* Only the tint and shadow: /assets/system.css loads after this file and sets footer.closing's
+   height, padding, border-top and .wrap row gap with the same specificity, so those would lose here
+   (D-100's one section per screen). */
+footer.closing {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 -14px 32px -24px rgba(23, 60, 45, 0.22);
+  background-image:
+    linear-gradient(180deg, rgba(229, 237, 220, 0.42) 0%, rgba(248, 249, 243, 0.65) 100%),
+    var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size:
+    100% 100%,
+    24px 24px,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
