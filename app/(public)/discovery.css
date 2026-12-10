@@ -1553,12 +1553,13 @@ main > section.section.wq-disc-section > .wrap {
   border-color: color-mix(in oklab, var(--disc-accent) 60%, var(--disc-line));
 }
 
-/* Unobstructed 16:9 photo frame — consistent proportions across viewports */
+/* Sleek proportional photo frame so two Space cards sit comfortably above the fold beside the map */
 .wq-card__media {
   position: relative;
   width: 100%;
   flex: none;
   aspect-ratio: 16 / 9;
+  max-height: 158px;
   overflow: hidden;
   background: var(--disc-surface);
 }
@@ -2179,10 +2180,17 @@ main > section.section.wq-disc-section > .wrap {
 }
 
 /* ------------------------------------------------------------- Section 3: #host-updated (liquid-type) */
+main > section#host-updated.wq-fresh-section {
+  height: auto;
+  min-height: 0;
+  padding-block: clamp(44px, 5vw, 68px);
+}
+
 .wq-fresh-section > .wrap {
+  height: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--s-7, 48px);
+  gap: var(--s-5, 28px);
 }
 
 .wq-fresh-grid {

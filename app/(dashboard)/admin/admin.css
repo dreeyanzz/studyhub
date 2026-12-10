@@ -108,8 +108,8 @@ html:has(.wq-ad-shell) {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px;
+  gap: 12px;
+  padding: 16px 20px;
   border-radius: var(--wq-r-lg);
   border: 1px solid var(--wq-line);
   border-top: 3px solid var(--wq-emerald);

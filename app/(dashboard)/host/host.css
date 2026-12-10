@@ -177,8 +177,8 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
     rgba(231, 203, 131, 0.24) 100%
   );
   border-bottom: 1px solid rgba(23, 60, 45, 0.15);
-  padding-top: calc(var(--wq-nav-h) + 32px);
-  padding-bottom: 36px;
+  padding-top: calc(var(--wq-nav-h) + 22px);
+  padding-bottom: 24px;
   display: flex;
   flex-direction: column;
 }
