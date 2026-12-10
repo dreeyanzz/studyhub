@@ -22,6 +22,9 @@
   --st-oc-ink: #4d5650;
   --st-oc-line: #aeb5ab;
   --sp-cell: 52px;
+  background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size: var(--wq-canvas-size);
+  background-attachment: fixed;
 }
 
 /* ------------------------------------------------------------------ the hero (triptych) */

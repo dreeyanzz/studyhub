@@ -114,7 +114,8 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
   z-index: 40;
   height: var(--wq-nav-h);
   border-bottom: 1px solid rgba(23, 60, 45, 0.12);
-  background-color: var(--wq-ground);
+  background-color: rgba(246, 247, 239, 0.88);
+  backdrop-filter: blur(12px);
   color: var(--wq-ink);
 }
 
@@ -140,7 +141,8 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
   min-height: 100svh;
   width: 100%;
   background-color: var(--wq-ground);
-  background-image: var(--wq-ambient-wash);
+  background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size: var(--wq-canvas-size);
   background-attachment: fixed;
   color: var(--wq-ink);
 }
@@ -168,8 +170,13 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
 .wq-hs-hero {
   position: relative;
   width: 100%;
-  background-color: transparent;
-  border-bottom: 1px solid var(--wq-line);
+  background: linear-gradient(
+    135deg,
+    rgba(229, 237, 220, 0.48) 0%,
+    rgba(248, 249, 243, 0.28) 54%,
+    rgba(231, 203, 131, 0.24) 100%
+  );
+  border-bottom: 1px solid rgba(23, 60, 45, 0.15);
   padding-top: calc(var(--wq-nav-h) + 32px);
   padding-bottom: 36px;
   display: flex;
