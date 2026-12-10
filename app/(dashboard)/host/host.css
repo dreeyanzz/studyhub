@@ -3376,3 +3376,65 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
     min-width: 48px;
   }
 }
+
+/* Impeccable + UI/UX Pro Max: Host sub-page card, focus & tabular polish */
+.wq-hs-main
+  :is(
+    .rounded-3xl.border,
+    .rounded-2xl.border,
+    .rounded-xl.border,
+    .rounded-\[20px\].border,
+    .rounded-\[16px\].border,
+    .rounded-\[14px\].border
+  ) {
+  border: 1.5px solid rgba(16, 43, 32, 0.22);
+  border-top: 3px solid #215c3f;
+  box-shadow:
+    0 16px 36px -14px rgba(16, 43, 32, 0.26),
+    0 4px 12px rgba(16, 43, 32, 0.08);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.wq-hs-main
+  :is(
+    .rounded-3xl.border,
+    .rounded-2xl.border,
+    .rounded-xl.border,
+    .rounded-\[20px\].border,
+    .rounded-\[16px\].border,
+    .rounded-\[14px\].border
+  ):hover {
+  transform: translateY(-4px);
+  border-color: rgba(33, 92, 63, 0.44);
+  border-top-color: #d4a843;
+  box-shadow:
+    0 0 0 1.5px rgba(212, 168, 67, 0.55),
+    0 26px 52px -14px rgba(16, 43, 32, 0.36),
+    0 8px 18px rgba(16, 43, 32, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wq-hs-main
+    :is(
+      .rounded-3xl.border,
+      .rounded-2xl.border,
+      .rounded-xl.border,
+      .rounded-\[20px\].border,
+      .rounded-\[16px\].border,
+      .rounded-\[14px\].border
+    ):hover {
+    transform: none;
+  }
+}
+
+.wq-hs-main :is(input, select, textarea, button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid #215c3f;
+  outline-offset: 2px;
+}
+
+.wq-hs-main :is(.wq-hs-kpi__value, .wq-hs-meter__val, .wq-hs-space-card__count) {
+  font-variant-numeric: tabular-nums;
+}

@@ -228,3 +228,83 @@
     transform: none;
   }
 }
+
+/* Impeccable + UI/UX Pro Max: Browser Surfaces, Cursor, Typography & Data Polish */
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) ::selection {
+  background: rgba(212, 168, 67, 0.34);
+  color: #102b20;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) :is(input, textarea, select) {
+  caret-color: #215c3f;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(33, 92, 63, 0.32) transparent;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) ::-webkit-scrollbar-thumb {
+  background: rgba(33, 92, 63, 0.28);
+  border-radius: 999px;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) ::-webkit-scrollbar-thumb:hover {
+  background: rgba(33, 92, 63, 0.48);
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell)
+  :is(
+    button:not(:disabled),
+    a[href],
+    summary,
+    [role='button']:not([aria-disabled='true'])
+  ) {
+  cursor: pointer;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell)
+  :is(button:disabled, [aria-disabled='true']) {
+  cursor: not-allowed;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) a[href] {
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1.5px;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) :is(table, th, td, time) {
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) table thead th {
+  background-color: rgba(239, 244, 232, 0.78);
+  color: #173c2d;
+  font-weight: 600;
+  border-bottom: 1.5px solid rgba(16, 43, 32, 0.14);
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) table tbody tr {
+  border-bottom: 1px solid rgba(16, 43, 32, 0.1);
+  transition: background-color 160ms ease;
+}
+
+:is(.wq-ad-shell, .wq-hs-main, .wq-sk-shell) table tbody tr:hover {
+  background-color: rgba(239, 244, 232, 0.52);
+}
+
+.wq-sk-shell
+  main
+  :is(input, select, textarea, button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid #215c3f;
+  outline-offset: 2px;
+}

@@ -395,3 +395,14 @@ html:has(.wq-ad-shell)::-webkit-scrollbar-thumb:hover {
     transform: none;
   }
 }
+
+.wq-ad-main :is(input, select, textarea) {
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.wq-ad-main :is(.wq-ad-kpi-val, [data-slot='badge']) {
+  font-variant-numeric: tabular-nums;
+}
