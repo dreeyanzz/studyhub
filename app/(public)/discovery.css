@@ -30,7 +30,8 @@
 }
 
 .wq-discovery-page,
-.wq-discovery-page .ground-base {
+.wq-discovery-page .ground-base,
+#directory.wq-disc-section {
   background-color: transparent;
   background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
   background-size: var(--wq-canvas-size);

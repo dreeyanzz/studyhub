@@ -12,7 +12,10 @@
 }
 
 .wq-fh-page,
-.wq-pr-page {
+.wq-fh-page .ground-base,
+.wq-pr-page,
+.wq-pr-page .ground-base {
+  background-color: transparent;
   background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
   background-size: var(--wq-canvas-size);
   background-attachment: fixed;

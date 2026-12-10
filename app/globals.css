@@ -166,14 +166,20 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
-    background-size: var(--wq-canvas-size);
-    background-attachment: fixed;
     caret-color: var(--primary);
   }
   html {
     @apply scroll-smooth font-sans;
   }
+}
+
+/* Unlayered (0,0,2) specificity so /assets/system.css's `body { background: var(--bg); }`
+   never wipes out the Worq ambient gradient + blueprint dot grid once kit stylesheets load. */
+html body {
+  background-color: var(--background);
+  background-image: var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size: var(--wq-canvas-size);
+  background-attachment: fixed;
 }
 
 @media (prefers-reduced-motion: reduce) {
