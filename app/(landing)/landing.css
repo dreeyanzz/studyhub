@@ -954,12 +954,12 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   background-image: url('/images/public-landing/hero-study-bg.jpg');
   background-size: cover;
   background-position: center 45%;
-  opacity: 0.62;
-  filter: saturate(1.02) contrast(1.04);
+  opacity: 0.85;
+  filter: saturate(1.06) contrast(1.06);
   transform: scale(1.02);
 }
 
-/* Warm multi-tonal atmospheric veil: protects left-column text contrast while letting the room shine through */
+/* Focused left-column contrast cushion + bottom blend so the room stays crisp and vibrant */
 .wq-lp-hero__veil {
   position: absolute;
   inset: 0;
@@ -967,17 +967,23 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   pointer-events: none;
   background:
     radial-gradient(
-      54% 62% at 15% 42%,
-      rgba(248, 249, 243, 0.84) 0%,
-      rgba(248, 249, 243, 0.42) 60%,
+      46% 62% at 15% 44%,
+      rgba(248, 249, 243, 0.88) 0%,
+      rgba(248, 249, 243, 0.48) 58%,
       rgba(248, 249, 243, 0) 100%
     ),
-    radial-gradient(50% 55% at 86% 20%, rgba(231, 203, 131, 0.16) 0%, transparent 72%),
+    linear-gradient(
+      90deg,
+      rgba(248, 249, 243, 0.72) 0%,
+      rgba(248, 249, 243, 0.28) 38%,
+      rgba(248, 249, 243, 0) 62%
+    ),
     linear-gradient(
       180deg,
-      rgba(248, 249, 243, 0.22) 0%,
-      rgba(248, 249, 243, 0.1) 52%,
-      rgba(248, 249, 243, 0.82) 90%,
+      rgba(248, 249, 243, 0.14) 0%,
+      rgba(248, 249, 243, 0) 35%,
+      rgba(248, 249, 243, 0) 70%,
+      rgba(248, 249, 243, 0.78) 92%,
       #f8f9f3 100%
     );
 }
