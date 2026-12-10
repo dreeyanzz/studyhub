@@ -77,8 +77,8 @@ export function HostProfileMenu({
           aria-haspopup="true"
           onClick={() => setOpen((prev) => !prev)}
           className={cn(
-            'relative flex size-[48px] shrink-0 items-center justify-center rounded-full border border-[#173c2d]/22 bg-[#e5eddc] text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#ddebcc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
-            open && 'border-[#215c3f] bg-[#ddebcc]',
+            'relative flex size-[48px] shrink-0 items-center justify-center rounded-full border border-[#e7cb83]/45 bg-white/12 text-[#f8f9f3] transition-colors hover:border-[#e7cb83] hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83]',
+            open && 'border-[#e7cb83] bg-white/20',
           )}
         >
           {avatarUrl ? (
@@ -91,7 +91,7 @@ export function HostProfileMenu({
           ) : (
             <span
               aria-hidden="true"
-              className="font-heading text-sm font-semibold text-[#173c2d]"
+              className="font-heading text-sm font-semibold text-[#f8f9f3]"
             >
               {initial}
             </span>

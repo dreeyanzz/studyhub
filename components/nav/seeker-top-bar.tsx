@@ -150,7 +150,7 @@ export function SeekerTopBar({
         className={cn(
           isFixed
             ? 'nav wq-seeker-nav'
-            : 'sticky top-0 z-40 h-[72px] w-full border-b border-[#173c2d]/12 bg-[#f8f9f3] px-[16px] text-[#173c2d] sm:px-12 lg:px-20',
+            : 'sticky top-0 z-40 h-[72px] w-full border-b border-[#e7cb83]/25 bg-gradient-to-r from-[#102b20] via-[#153628] to-[#102b20] px-[16px] text-[#f8f9f3] shadow-[0_6px_24px_-8px_rgba(16,43,32,0.45)] sm:px-12 lg:px-20',
         )}
       >
         <div
@@ -177,7 +177,7 @@ export function SeekerTopBar({
             className={cn(
               isFixed
                 ? 'nav__logo'
-                : 'inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[8px] font-heading text-[20px] leading-none font-medium tracking-[-0.02em] text-[#173c2d] transition-colors hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:text-[22px]',
+                : 'inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[8px] font-heading text-[20px] leading-none font-medium tracking-[-0.02em] text-[#f8f9f3] transition-colors hover:text-[#e7cb83] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83] sm:text-[22px]',
             )}
           >
             <WorqMark className="wq-logo size-6 shrink-0" />
@@ -186,7 +186,7 @@ export function SeekerTopBar({
 
           <nav
             aria-label="Seeker portal"
-            className="wq-seeker-links hidden min-w-0 flex-1 items-center gap-1 lg:flex"
+            className="wq-seeker-links hidden min-w-0 flex-1 items-center gap-1.5 lg:flex"
           >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
@@ -198,28 +198,30 @@ export function SeekerTopBar({
                   href={item.href}
                   aria-current={current}
                   className={cn(
-                    'wq-seeker-link group relative inline-flex min-h-12 min-w-12 items-center gap-2 rounded-[8px] px-3 py-2 text-[15px] font-medium whitespace-nowrap text-[#173c2d] transition-colors duration-150 hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
-                    active && 'font-semibold text-[#173c2d]',
+                    'wq-seeker-link group relative inline-flex min-h-11 min-w-12 items-center gap-2 rounded-[10px] px-3.5 py-2 text-[14px] font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83]',
+                    active
+                      ? 'font-semibold text-[#102b20]'
+                      : 'text-[#f8f9f3]/80 hover:bg-white/10 hover:text-[#e7cb83]',
                   )}
                 >
-                  <Icon
-                    aria-hidden="true"
-                    className={cn(
-                      'size-4 shrink-0 transition-colors',
-                      active
-                        ? 'text-[#215c3f]'
-                        : 'text-[#536356] group-hover:text-[#215c3f]',
-                    )}
-                  />
-                  <span>{item.label}</span>
                   {active && (
                     <motion.span
                       layoutId="seeker-nav-highlight"
                       aria-hidden="true"
                       transition={shouldReduceMotion ? { duration: 0 } : INDICATOR_SPRING}
-                      className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[2px] rounded-full bg-[#215c3f]"
+                      className="pointer-events-none absolute inset-0 rounded-[10px] bg-[#e7cb83] shadow-sm"
                     />
                   )}
+                  <Icon
+                    aria-hidden="true"
+                    className={cn(
+                      'relative z-10 size-4 shrink-0 transition-colors',
+                      active
+                        ? 'text-[#102b20]'
+                        : 'text-[#abb8ae] group-hover:text-[#e7cb83]',
+                    )}
+                  />
+                  <span className="relative z-10">{item.label}</span>
                 </Link>
               )
             })}
@@ -230,7 +232,7 @@ export function SeekerTopBar({
               items={notifications}
               portalKey="seeker"
               align="right"
-              tone="light"
+              tone="dark"
             />
             <SeekerProfileDialog
               profile={profile}
@@ -241,7 +243,7 @@ export function SeekerTopBar({
             <button
               ref={toggleRef}
               type="button"
-              className="wq-nav__toggle inline-grid size-[48px] shrink-0 place-items-center rounded-[8px] border border-[#173c2d]/20 bg-transparent text-[#173c2d] transition-colors hover:bg-[#e5eddc]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] lg:hidden"
+              className="wq-nav__toggle inline-grid size-[48px] shrink-0 place-items-center rounded-[10px] border border-white/20 bg-white/10 text-[#f8f9f3] transition-colors hover:bg-white/18 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83] lg:hidden"
               aria-expanded={menuOpen}
               aria-controls="wq-seeker-drawer"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -292,9 +294,9 @@ export function SeekerTopBar({
               animate={{ opacity: 1, y: 0 }}
               exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
               transition={shouldReduceMotion ? { duration: 0 } : DRAWER_TRANSITION}
-              className="wq-nav-drawer fixed inset-x-0 top-[72px] z-50 max-h-[calc(100svh-72px)] overflow-y-auto border-b border-[#173c2d]/12 bg-[#f8f9f3] px-6 py-4 text-[#173c2d] shadow-lg sm:px-12 lg:hidden"
+              className="wq-nav-drawer fixed inset-x-0 top-[72px] z-50 max-h-[calc(100svh-72px)] overflow-y-auto border-b border-[#e7cb83]/25 bg-[#102b20] px-6 py-4 text-[#f8f9f3] shadow-lg sm:px-12 lg:hidden"
             >
-              <ul className="divide-y divide-[#173c2d]/10">
+              <ul className="space-y-1.5">
                 {NAV_ITEMS.map((item) => {
                   const Icon = item.icon
                   const current = item.getCurrent(pathname)
@@ -306,8 +308,10 @@ export function SeekerTopBar({
                         aria-current={current}
                         onClick={() => setMenuOpenPath(null)}
                         className={cn(
-                          'flex min-h-14 w-full items-center justify-between gap-3 py-2 text-[18px] font-medium text-[#173c2d] transition-colors hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f]',
-                          active && 'font-semibold text-[#215c3f]',
+                          'flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-[17px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83]',
+                          active
+                            ? 'bg-[#e7cb83] font-semibold text-[#102b20]'
+                            : 'text-[#f8f9f3]/85 hover:bg-white/10 hover:text-[#e7cb83]',
                         )}
                       >
                         <span className="inline-flex items-center gap-3">
@@ -315,7 +319,7 @@ export function SeekerTopBar({
                             aria-hidden="true"
                             className={cn(
                               'size-5 shrink-0',
-                              active ? 'text-[#215c3f]' : 'text-[#536356]',
+                              active ? 'text-[#102b20]' : 'text-[#abb8ae]',
                             )}
                           />
                           <span>{item.label}</span>
@@ -323,7 +327,7 @@ export function SeekerTopBar({
                         {active && (
                           <span
                             aria-hidden="true"
-                            className="size-2 rounded-full bg-[#215c3f]"
+                            className="size-2 rounded-full bg-[#102b20]"
                           />
                         )}
                       </Link>

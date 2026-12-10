@@ -97,8 +97,8 @@ export function SeekerProfileDialog({
             })
           }}
           className={cn(
-            'relative flex size-[48px] shrink-0 items-center justify-center rounded-full border border-[#173c2d]/22 bg-[#e5eddc] text-[#173c2d] transition-colors hover:border-[#215c3f] hover:bg-[#ddebcc] focus-visible:ring-2 focus-visible:ring-[#215c3f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f8f9f3] focus-visible:outline-none',
-            open && 'border-[#215c3f] bg-[#ddebcc]',
+            'relative flex size-[48px] shrink-0 items-center justify-center rounded-full border border-[#e7cb83]/45 bg-white/12 text-[#f8f9f3] transition-colors hover:border-[#e7cb83] hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-[#e7cb83] focus-visible:ring-offset-2 focus-visible:ring-offset-[#102b20] focus-visible:outline-none',
+            open && 'border-[#e7cb83] bg-white/20',
             triggerClassName,
           )}
         >
@@ -112,7 +112,7 @@ export function SeekerProfileDialog({
           ) : (
             <span
               aria-hidden="true"
-              className="font-heading text-sm font-semibold text-[#173c2d]"
+              className="font-heading text-sm font-semibold text-[#f8f9f3]"
             >
               {initial}
             </span>

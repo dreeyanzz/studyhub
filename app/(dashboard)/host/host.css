@@ -113,9 +113,10 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
   right: 0;
   z-index: 40;
   height: var(--wq-nav-h);
-  border-bottom: 1px solid rgba(23, 60, 45, 0.12);
-  background-color: var(--wq-ground);
-  color: var(--wq-ink);
+  border-bottom: 1px solid rgba(231, 203, 131, 0.25);
+  background: linear-gradient(90deg, #102b20 0%, #153628 50%, #102b20 100%);
+  color: #f8f9f3;
+  box-shadow: 0 6px 24px -8px rgba(16, 43, 32, 0.45);
 }
 
 .wq-hs-nav__bar {

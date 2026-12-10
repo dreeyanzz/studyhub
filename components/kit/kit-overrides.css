@@ -146,6 +146,32 @@
   flex: none;
 }
 
+/* Deep Pine & Champagne Gold top bar for Seeker & Host on kit pages (/spaces, /for-hosts, etc.) */
+:root:root .wq-seeker-nav {
+  background: linear-gradient(90deg, #102b20 0%, #153628 50%, #102b20 100%) !important;
+  border-bottom: 1px solid rgba(231, 203, 131, 0.25) !important;
+  color: #f8f9f3 !important;
+  box-shadow: 0 6px 24px -8px rgba(16, 43, 32, 0.45);
+}
+
+:root:root .wq-seeker-nav .nav__logo {
+  color: #f8f9f3 !important;
+}
+
+:root:root .wq-seeker-nav .nav__logo:hover {
+  color: #e7cb83 !important;
+}
+
+:root:root .wq-seeker-nav .wq-nav__toggle {
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f8f9f3 !important;
+}
+
+:root:root .wq-seeker-nav .wq-nav__toggle:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
 :root:root .wq-seeker-link {
   position: relative;
   display: inline-flex;

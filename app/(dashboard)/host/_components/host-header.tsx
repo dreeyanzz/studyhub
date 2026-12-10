@@ -59,7 +59,7 @@ export async function HostHeader() {
         <Link
           href="/host"
           aria-label="Worq Host dashboard"
-          className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[8px] font-heading text-[20px] leading-none font-medium tracking-[-0.02em] text-[#173c2d] transition-colors hover:text-[#215c3f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#215c3f] sm:text-[22px]"
+          className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[8px] font-heading text-[20px] leading-none font-medium tracking-[-0.02em] text-[#f8f9f3] transition-colors hover:text-[#e7cb83] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83] sm:text-[22px]"
         >
           <WorqMark className="size-6 shrink-0" />
           <span>Worq</span>
@@ -72,7 +72,7 @@ export async function HostHeader() {
             items={notifications}
             portalKey="host"
             align="right"
-            tone="light"
+            tone="dark"
           />
           <HostProfileMenu
             displayName={displayName}

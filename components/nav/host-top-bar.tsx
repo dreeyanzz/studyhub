@@ -55,7 +55,7 @@ export function HostTopBar({
               items={notifications}
               portalKey="host"
               align="right"
-              tone="light"
+              tone="dark"
             />
             <HostProfileMenu
               displayName={displayName}
