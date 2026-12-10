@@ -546,9 +546,10 @@ export async function getDiscoverySpaces(
 }
 
 /**
- * Enriches discovery spaces with all attached photo URLs from the `space-photos`
- * storage bucket and unit availability + Host-updated freshness from `unit_states`
- * (D-002, D-051).
+ * Enriches discovery spaces with unit availability + Host-updated freshness from
+ * `unit_states` (D-002, D-051) while reusing the `cover_photo_url` already returned
+ * by `public.discovery_spaces()` (eliminating 46+ redundant Storage `.list()` calls
+ * that slowed `/spaces` loads).
  */
 export async function attachDiscoverySpacePhotos(
   supabase: SupabaseClient<Database>,
@@ -556,79 +557,55 @@ export async function attachDiscoverySpacePhotos(
 ): Promise<VerifiedSpaceSearchResult[]> {
   return Promise.all(
     spaces.map(async (space) => {
-      const fallback = space.cover_photo_url ? [space.cover_photo_url] : []
+      const photoUrls = space.cover_photo_url ? [space.cover_photo_url] : []
 
-      const [photoUrls, availability] = await Promise.all([
-        (async () => {
-          try {
-            const { data: files } = await supabase.storage
-              .from('space-photos')
-              .list(space.id, {
-                limit: 6,
-                sortBy: { column: 'created_at', order: 'asc' },
-              })
-            const listed = (files ?? [])
-              .filter((f) => f.name && !f.name.startsWith('.'))
-              .map(
-                (f) =>
-                  supabase.storage
-                    .from('space-photos')
-                    .getPublicUrl(`${space.id}/${f.name}`).data.publicUrl,
-              )
-            return listed.length > 0 ? listed : fallback
-          } catch {
-            return fallback
-          }
-        })(),
-        (async () => {
-          try {
-            const { data: states, error } = await supabase.rpc('unit_states', {
-              p_space_id: space.id,
-            })
-            if (error || !states || states.length === 0) {
-              return {
-                available_units: null,
-                total_units: null,
-                host_updated_at: null,
+      let availability: {
+        available_units: number | null
+        total_units: number | null
+        host_updated_at: string | null
+      } = {
+        available_units: null,
+        total_units: null,
+        host_updated_at: null,
+      }
+
+      try {
+        const { data: states, error } = await supabase.rpc('unit_states', {
+          p_space_id: space.id,
+        })
+        if (!error && states && states.length > 0) {
+          const available = states.filter((u) => u.seat_state === 'available')
+          // D-051: oldest host_updated_at among Available units so freshness is never overstated;
+          // if every unit is taken, show the latest Host confirmation across all units.
+          let hostUpdatedAt: string | null = null
+          if (available.length > 0) {
+            let oldest = Infinity
+            for (const unit of available) {
+              const ts = new Date(unit.host_updated_at).getTime()
+              if (Number.isFinite(ts) && ts < oldest) {
+                oldest = ts
+                hostUpdatedAt = unit.host_updated_at
               }
             }
-            const available = states.filter((u) => u.seat_state === 'available')
-            // D-051: oldest host_updated_at among Available units so freshness is never overstated;
-            // if every unit is taken, show the latest Host confirmation across all units.
-            let hostUpdatedAt: string | null = null
-            if (available.length > 0) {
-              let oldest = Infinity
-              for (const unit of available) {
-                const ts = new Date(unit.host_updated_at).getTime()
-                if (Number.isFinite(ts) && ts < oldest) {
-                  oldest = ts
-                  hostUpdatedAt = unit.host_updated_at
-                }
+          } else {
+            let newest = -Infinity
+            for (const unit of states) {
+              const ts = new Date(unit.host_updated_at).getTime()
+              if (Number.isFinite(ts) && ts > newest) {
+                newest = ts
+                hostUpdatedAt = unit.host_updated_at
               }
-            } else {
-              let newest = -Infinity
-              for (const unit of states) {
-                const ts = new Date(unit.host_updated_at).getTime()
-                if (Number.isFinite(ts) && ts > newest) {
-                  newest = ts
-                  hostUpdatedAt = unit.host_updated_at
-                }
-              }
-            }
-            return {
-              available_units: available.length,
-              total_units: states.length,
-              host_updated_at: hostUpdatedAt,
-            }
-          } catch {
-            return {
-              available_units: null,
-              total_units: null,
-              host_updated_at: null,
             }
           }
-        })(),
-      ])
+          availability = {
+            available_units: available.length,
+            total_units: states.length,
+            host_updated_at: hostUpdatedAt,
+          }
+        }
+      } catch {
+        // Keep null availability on transient RPC failure
+      }
 
       return {
         ...space,

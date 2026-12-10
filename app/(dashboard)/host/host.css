@@ -268,13 +268,13 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
 }
 
 .wq-hs-section--ground {
-  background-color: var(--wq-ground);
+  background-color: transparent;
   border-top: 1px solid var(--wq-line);
 }
 
 .wq-hs-section--spaces {
   flex: 1 1 auto;
-  background-color: var(--wq-ground);
+  background-color: transparent;
 }
 
 .wq-hs-section--spaces[data-standalone='true'],
@@ -1560,7 +1560,7 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
 .wq-op-hero {
   position: relative;
   width: 100%;
-  background-color: var(--wq-ground);
+  background-color: transparent;
   height: 100svh;
   min-height: 100svh;
   display: flex;
@@ -1680,7 +1680,7 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
 }
 
 .wq-op-section--ground {
-  background-color: var(--wq-ground);
+  background-color: transparent;
 }
 
 @media (max-width: 1023px) and (min-width: 768px) {
