@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { unstable_cache } from 'next/cache'
 import type { CSSProperties } from 'react'
 import { connection } from 'next/server'
 
@@ -38,34 +37,21 @@ export const metadata: Metadata = {
 // Public Spaces catalog is identical for every visitor (D-055).
 export const revalidate = 60
 
-async function loadDiscoveryCatalog() {
+export default async function SpacesPage() {
+  if (process.env.PLAYWRIGHT_DISABLE_ISR === '1') {
+    await connection()
+  }
   const supabase = createPublicClient()
   const rawSpaces = await attachDiscoverySpacePhotos(
     supabase,
     await getDiscoverySpaces(supabase),
   )
   // Lead the default directory view with Spaces that have uploaded photography.
-  return [...rawSpaces].sort((a, b) => {
+  const spaces = [...rawSpaces].sort((a, b) => {
     const aPhoto = a.cover_photo_url ? 1 : 0
     const bPhoto = b.cover_photo_url ? 1 : 0
     return bPhoto - aPhoto
   })
-}
-
-const getCachedDiscoveryCatalog = unstable_cache(
-  loadDiscoveryCatalog,
-  ['discovery-spaces-catalog-v1'],
-  { revalidate: 30 },
-)
-
-export default async function SpacesPage() {
-  const disableCache = process.env.PLAYWRIGHT_DISABLE_ISR === '1'
-  if (disableCache) {
-    await connection()
-  }
-  const spaces = disableCache
-    ? await loadDiscoveryCatalog()
-    : await getCachedDiscoveryCatalog()
 
   return (
     <main id="top">
