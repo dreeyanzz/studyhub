@@ -946,7 +946,7 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   z-index: 2;
 }
 
-/* Noticeable yet calm sunlit co-working interior photo (Unsplash License, free to use) */
+/* Clearly visible, warm sunlit co-working interior photo (Unsplash License, free to use) */
 .wq-lp-hero__photo {
   position: absolute;
   inset: 0;
@@ -954,12 +954,12 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   background-image: url('/images/public-landing/hero-study-bg.jpg');
   background-size: cover;
   background-position: center 45%;
-  opacity: 0.36;
-  filter: saturate(0.88) contrast(0.96);
+  opacity: 0.62;
+  filter: saturate(1.02) contrast(1.04);
   transform: scale(1.02);
 }
 
-/* Warm multi-tonal atmospheric veil: protects left-column text contrast while letting the room show through */
+/* Warm multi-tonal atmospheric veil: protects left-column text contrast while letting the room shine through */
 .wq-lp-hero__veil {
   position: absolute;
   inset: 0;
@@ -967,17 +967,17 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   pointer-events: none;
   background:
     radial-gradient(
-      62% 68% at 16% 36%,
-      rgba(248, 249, 243, 0.88) 0%,
-      rgba(248, 249, 243, 0.54) 64%,
-      rgba(248, 249, 243, 0.14) 100%
+      54% 62% at 15% 42%,
+      rgba(248, 249, 243, 0.84) 0%,
+      rgba(248, 249, 243, 0.42) 60%,
+      rgba(248, 249, 243, 0) 100%
     ),
-    radial-gradient(50% 55% at 86% 20%, rgba(231, 203, 131, 0.2) 0%, transparent 72%),
+    radial-gradient(50% 55% at 86% 20%, rgba(231, 203, 131, 0.16) 0%, transparent 72%),
     linear-gradient(
       180deg,
-      rgba(248, 249, 243, 0.44) 0%,
-      rgba(248, 249, 243, 0.32) 55%,
-      rgba(248, 249, 243, 0.9) 88%,
+      rgba(248, 249, 243, 0.22) 0%,
+      rgba(248, 249, 243, 0.1) 52%,
+      rgba(248, 249, 243, 0.82) 90%,
       #f8f9f3 100%
     );
 }
