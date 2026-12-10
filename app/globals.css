@@ -182,6 +182,31 @@ html body {
   background-attachment: fixed;
 }
 
+/* Distinct architectural dividers between major stacked page bands and closing footers */
+main > section + section,
+main > .section + .section {
+  border-top: 1px solid rgba(23, 60, 45, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+
+footer.closing {
+  border-top: 2px solid rgba(23, 60, 45, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 -14px 32px -24px rgba(23, 60, 45, 0.22);
+  background-image:
+    linear-gradient(180deg, rgba(229, 237, 220, 0.42) 0%, rgba(248, 249, 243, 0.65) 100%),
+    var(--wq-drafting-dots), var(--wq-ambient-wash);
+  background-size:
+    100% 100%,
+    24px 24px,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

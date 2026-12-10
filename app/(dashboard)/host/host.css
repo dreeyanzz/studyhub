@@ -269,17 +269,22 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
 
 .wq-hs-section--ground {
   background-color: transparent;
-  border-top: 1px solid var(--wq-line);
+  border-top: 1px solid rgba(23, 60, 45, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62);
 }
 
 .wq-hs-section--spaces {
   flex: 1 1 auto;
   background-color: transparent;
+  border-top: 1px solid rgba(23, 60, 45, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62);
 }
 
 .wq-hs-section--spaces[data-standalone='true'],
 .wq-hs-section--spaces[data-empty='true'] {
   padding-top: calc(var(--wq-nav-h) + 32px);
+  border-top: 0;
+  box-shadow: none;
 }
 
 @media (min-width: 1280px) {
