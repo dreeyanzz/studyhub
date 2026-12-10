@@ -486,9 +486,6 @@
 @media (min-width: 1024px) {
   main > section.hero.wq-auth-hero {
     position: relative;
-    /* Lock a consistent hero height tall enough for Create account so the full-bleed
-       right-side photo panel never resizes when switching between Sign in and Create account. */
-    min-height: max(100svh, 900px);
   }
 
   main > section.hero.wq-auth-hero > .wrap {
@@ -499,13 +496,16 @@
     position: absolute;
     top: 72px;
     right: 0;
-    bottom: 0;
     width: 49%;
-    height: auto;
+    /* Fixed to the viewport height below the 72px nav so the photo panel and its caption
+       pill stay the exact same size across Sign in and Create account, never stretching or
+       clipping below the fold. */
+    height: calc(100svh - 72px);
     margin-top: 0;
     border-radius: 0;
     border: 0;
     border-left: 1px solid rgba(23, 60, 45, 0.14);
+    border-bottom: 1px solid rgba(23, 60, 45, 0.14);
     clip-path: inset(0);
   }
 }
