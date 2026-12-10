@@ -57,11 +57,11 @@ html:has(.wq-ad-shell) {
   --wq-r-lg: 20px;
   --wq-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  background-color: #ebf2e6;
+  background-color: #dbe8d5;
   background-image:
-    radial-gradient(circle at 88% 8%, rgba(231, 203, 131, 0.34) 0%, transparent 42%),
-    radial-gradient(circle at 12% 72%, rgba(33, 92, 63, 0.14) 0%, transparent 48%),
-    linear-gradient(155deg, #f3f7ee 0%, #e7f0e3 52%, #f5eedb 100%);
+    radial-gradient(circle at 86% 10%, rgba(231, 203, 131, 0.52) 0%, transparent 46%),
+    radial-gradient(circle at 12% 65%, rgba(33, 92, 63, 0.22) 0%, transparent 50%),
+    linear-gradient(145deg, #dcead5 0%, #e7f0e1 46%, #eee2be 100%);
   color: var(--wq-ink);
   font-family:
     var(--font-inter),
@@ -88,11 +88,11 @@ html:has(.wq-ad-shell) {
 
 /* Main workspace container */
 .wq-ad-main {
-  background-color: #ebf2e6;
+  background-color: #dbe8d5;
   background-image:
-    radial-gradient(circle at 88% 8%, rgba(231, 203, 131, 0.34) 0%, transparent 42%),
-    radial-gradient(circle at 12% 72%, rgba(33, 92, 63, 0.14) 0%, transparent 48%),
-    linear-gradient(155deg, #f3f7ee 0%, #e7f0e3 52%, #f5eedb 100%);
+    radial-gradient(circle at 86% 10%, rgba(231, 203, 131, 0.52) 0%, transparent 46%),
+    radial-gradient(circle at 12% 65%, rgba(33, 92, 63, 0.22) 0%, transparent 50%),
+    linear-gradient(145deg, #dcead5 0%, #e7f0e1 46%, #eee2be 100%);
   color: var(--wq-ink);
   font-family:
     var(--font-inter),

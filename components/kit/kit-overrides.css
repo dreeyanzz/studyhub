@@ -172,6 +172,16 @@
   background: rgba(255, 255, 255, 0.18) !important;
 }
 
+/* Rich Botanical Sage & Champagne gradient on Discovery / public pages when signed in as Seeker or Host */
+body:has(.wq-seeker-nav),
+body:has(.wq-seeker-nav) > main {
+  background-color: #dbe8d5 !important;
+  background-image:
+    radial-gradient(circle at 86% 10%, rgba(231, 203, 131, 0.52) 0%, transparent 46%),
+    radial-gradient(circle at 12% 65%, rgba(33, 92, 63, 0.22) 0%, transparent 50%),
+    linear-gradient(145deg, #dcead5 0%, #e7f0e1 46%, #eee2be 100%) !important;
+}
+
 :root:root .wq-seeker-link {
   position: relative;
   display: inline-flex;
