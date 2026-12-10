@@ -161,11 +161,11 @@
 
 /* Rich Botanical Sage & Champagne gradient canvas + elevated cards for Seeker portal */
 .wq-sk-shell {
-  background-color: #dbe8d5;
+  background-color: #e3ede0;
   background-image:
-    radial-gradient(circle at 86% 10%, rgba(231, 203, 131, 0.52) 0%, transparent 46%),
-    radial-gradient(circle at 12% 65%, rgba(33, 92, 63, 0.22) 0%, transparent 50%),
-    linear-gradient(145deg, #dcead5 0%, #e7f0e1 46%, #eee2be 100%);
+    radial-gradient(circle at 86% 10%, rgba(231, 203, 131, 0.38) 0%, transparent 46%),
+    radial-gradient(circle at 12% 68%, rgba(33, 92, 63, 0.16) 0%, transparent 50%),
+    linear-gradient(150deg, #e2ece0 0%, #ebf2e7 48%, #f2ead3 100%);
 }
 
 .wq-sk-shell

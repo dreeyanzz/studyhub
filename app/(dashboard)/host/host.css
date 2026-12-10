@@ -140,11 +140,11 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
   flex-direction: column;
   min-height: 100svh;
   width: 100%;
-  background-color: #dbe8d5;
+  background-color: #e3ede0;
   background-image:
-    radial-gradient(circle at 86% 10%, rgba(231, 203, 131, 0.52) 0%, transparent 46%),
-    radial-gradient(circle at 12% 65%, rgba(33, 92, 63, 0.22) 0%, transparent 50%),
-    linear-gradient(145deg, #dcead5 0%, #e7f0e1 46%, #eee2be 100%);
+    radial-gradient(circle at 86% 10%, rgba(231, 203, 131, 0.38) 0%, transparent 46%),
+    radial-gradient(circle at 12% 68%, rgba(33, 92, 63, 0.16) 0%, transparent 50%),
+    linear-gradient(150deg, #e2ece0 0%, #ebf2e7 48%, #f2ead3 100%);
   color: var(--wq-ink);
 }
 
@@ -208,7 +208,7 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
 .wq-hs-hero {
   position: relative;
   width: 100%;
-  background-color: var(--wq-ground);
+  background-color: transparent;
   border-bottom: 1px solid var(--wq-line);
   padding-top: calc(var(--wq-nav-h) + 32px);
   padding-bottom: 36px;
@@ -293,7 +293,7 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
 .wq-hs-section {
   position: relative;
   width: 100%;
-  background-color: var(--wq-paper);
+  background-color: transparent;
   padding-top: 44px;
   padding-bottom: 56px;
   display: flex;
@@ -301,13 +301,13 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
 }
 
 .wq-hs-section--ground {
-  background-color: var(--wq-ground);
+  background-color: transparent;
   border-top: 1px solid var(--wq-line);
 }
 
 .wq-hs-section--spaces {
   flex: 1 1 auto;
-  background-color: var(--wq-ground);
+  background-color: transparent;
 }
 
 .wq-hs-section--spaces[data-standalone='true'],
