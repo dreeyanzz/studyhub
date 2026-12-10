@@ -162,11 +162,22 @@ describe('60-space Metro Cebu demo catalog (D-097)', () => {
     }
 
     const allowed = new Set(DEMO_PHOTO_FILES)
+    const verifiedPrimaryPhotos = new Set<string>()
     for (const s of catalog.spaces) {
       for (const photo of s.photos) {
         expect(allowed.has(photo), `Unknown photo ${photo} on ${s.name}`).toBe(true)
       }
+      if (s.status === 'verified' && s.photos.length > 0) {
+        const primary = s.photos[0]
+        expect(
+          verifiedPrimaryPhotos.has(primary),
+          `Duplicate primary photo ${primary} on verified space #${s.index} (${s.name})`,
+        ).toBe(false)
+        verifiedPrimaryPhotos.add(primary)
+        expect(s.avatarPhoto).toBe(primary)
+      }
     }
+    expect(verifiedPrimaryPhotos.size).toBe(45)
   })
 
   it('keeps all 40 synthetic demo users on @example.test and covers every role & onboarding substate', () => {

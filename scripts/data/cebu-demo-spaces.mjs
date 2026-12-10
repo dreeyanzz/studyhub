@@ -19,21 +19,102 @@ const pad = (n, len = 12) => String(n).padStart(len, '0')
 export const demoUuid = (prefix, n) => `${prefix}-0000-4000-8000-${pad(n)}`
 
 export const DEMO_PHOTO_FILES = [
+  'cebu-cowork-1.jpg',
+  'cebu-cowork-2.jpg',
+  'cebu-cowork-3.jpg',
+  'cebu-cowork-4.jpg',
+  'cebu-cowork-5.jpg',
+  'cebu-cowork-6.jpg',
+  'cebu-cowork-7.jpg',
+  'cebu-cowork-8.jpg',
+  'cebu-cowork-9.jpg',
+  'cebu-cowork-10.jpg',
+  'cebu-cowork-11.jpg',
+  'cebu-cowork-12.jpg',
   'coworking-lounge.jpg',
-  'silent-study-hall.jpg',
-  'study-cafe.jpg',
+  'dothework-3.jpg',
+  'dothework-4.jpg',
+  'dothework-5.jpg',
+  'dothework-6.jpg',
   'dothework-mandaue-1.jpg',
   'dothework-mandaue-2.jpg',
+  'enspace-3.jpg',
+  'enspace-4.jpg',
+  'enspace-5.jpg',
   'enspace-cebu-2.jpg',
+  'from-here-1.jpg',
+  'from-here-2.jpg',
+  'from-here-3.jpg',
+  'from-here-4.jpg',
+  'from-here-5.jpg',
+  'from-here-6.jpg',
+  'gosocial-5.jpg',
+  'gosocial-6.jpg',
   'gosocial-desks-1.jpg',
   'gosocial-desks-2.jpg',
   'gosocial-meeting-room.jpg',
   'gosocial-reception.jpg',
+  'library-hall-3.jpg',
+  'silent-study-hall.jpg',
+  'study-cafe.jpg',
+  'study-cafe-3.jpg',
+  'study-desk-1.jpg',
   'the-company-itpark-1.jpg',
   'the-company-itpark-2.jpg',
   'the-company-mandaue-1.jpg',
   'the-company-mandaue-2.jpg',
+  'tropical-cowork-lounge.jpg',
 ]
+
+// Dedicated unique primary cover & avatar photo per verified space (45 verified spaces with photos).
+// Matches flagship Metro Cebu hubs to their own official venue photos and guarantees zero duplicates.
+const UNIQUE_PRIMARY_PHOTO_BY_SPACE_INDEX = {
+  1: 'study-cafe.jpg', // Workplace Cafe - Ramos
+  2: 'study-cafe-3.jpg', // Workplace Cafe - Banawa
+  3: 'dothework-3.jpg', // Workplace Cafe - Mandaue
+  4: 'tropical-cowork-lounge.jpg', // Workplace Cafe - IT Park
+  5: 'the-company-itpark-2.jpg', // The Company Cebu - IT Park
+  6: 'the-company-mandaue-1.jpg', // The Company Cebu - Mandaue
+  7: 'silent-study-hall.jpg', // Mindspace Study Hub - CIT-U
+  8: 'cebu-cowork-1.jpg', // Espacio Co-Working - Talisay
+  9: 'cebu-cowork-2.jpg', // Nomad's Hub - Lahug
+  10: 'dothework-4.jpg', // Sync Work + Study Hub - Talamban
+  11: 'from-here-1.jpg', // From Here Coworking - IT Park
+  12: 'enspace-cebu-2.jpg', // Enspace Cebu - IT Park
+  13: 'dothework-5.jpg', // Desko Study Lounge - P. del Rosario
+  14: 'from-here-2.jpg', // Productive Spaces - Banilad
+  15: 'from-here-3.jpg', // The Mill Lifestyle & Coworking - Ayala
+  16: 'dothework-6.jpg', // Study Nook - Urgello
+  17: 'library-hall-3.jpg', // Cebu City Public Library
+  18: 'study-desk-1.jpg', // USC Talamban Learning Commons
+  19: 'from-here-4.jpg', // UP Cebu Library Annex
+  20: 'cebu-cowork-3.jpg', // 24/7 Study Lounge - Banilad
+  21: 'cebu-cowork-4.jpg', // KMC Solutions - Skyrise 4B
+  22: 'cebu-cowork-5.jpg', // Regus - AppleOne Equicom Tower
+  23: 'from-here-5.jpg', // A Space Cebu - Crossroads Banilad
+  24: 'cebu-cowork-6.jpg', // Workstation 24 - Colon
+  25: 'cebu-cowork-7.jpg', // The Study Hub - N. Bacalso
+  26: 'cebu-cowork-8.jpg', // Focus Pod Cebu - Talamban
+  27: 'cebu-cowork-9.jpg', // Brainbox Study Center - Labangon
+  28: 'cebu-cowork-10.jpg', // CoLab Cebu - Mandaue North
+  29: 'from-here-6.jpg', // Loom Coworking - CDU Reclamation
+  32: 'coworking-lounge.jpg', // Breeze Open-Air Study Garden - Busay Rd
+  33: 'gosocial-5.jpg', // Sanciangko Desk Club
+  34: 'gosocial-6.jpg', // Magallanes Co-Study
+  35: 'cebu-cowork-11.jpg', // Basak Tech Study Lounge
+  36: 'cebu-cowork-12.jpg', // Mactan Bridge Workhub - UCLM
+  38: 'enspace-3.jpg', // Cebu IT Park Night Owl Desk
+  51: 'dothework-mandaue-1.jpg', // DOTHEWORK.PH - Mandaue
+  52: 'gosocial-desks-2.jpg', // Shift Working Space - Canduman
+  53: 'gosocial-desks-1.jpg', // Go|Social Coworking Space - ADG IT Center
+  54: 'dothework-mandaue-2.jpg', // Desko Work Space & Study Lounge - Mandaue
+  55: 'enspace-4.jpg', // Sync Work + Study Hub - St. Patrick's Square
+  56: 'gosocial-reception.jpg', // KITA Spaces - Capitol Square
+  57: 'enspace-5.jpg', // Enspace Cebu - Park Centrale IT Park
+  58: 'the-company-itpark-1.jpg', // KMC Solutions - Lexmark Plaza
+  59: 'the-company-mandaue-2.jpg', // Regus - Island Central Mactan
+  60: 'gosocial-meeting-room.jpg', // Thinking Cap Coworking & Study Hub - Mactan
+}
 
 export const CURATED_TAG_IDS = [
   'wifi_basic',
@@ -2203,12 +2284,21 @@ export function buildDemoCatalog() {
       position: idx,
     }))
 
-    const avatarPhoto = raw.photos[0] ?? null
+    const uniquePrimary = UNIQUE_PRIMARY_PHOTO_BY_SPACE_INDEX[raw.index]
+    const photos =
+      uniquePrimary && raw.photos.length > 0
+        ? [uniquePrimary, ...raw.photos.filter((p) => p !== uniquePrimary)].slice(
+            0,
+            Math.max(raw.photos.length, 1),
+          )
+        : raw.photos
+    const avatarPhoto = photos[0] ?? null
 
     return {
       ...raw,
       id,
       zones,
+      photos,
       avatarPhoto,
       overtimeRatePhp: pricing.overtimeRatePhp,
       allowsOpenTime: pricing.allowsOpenTime,
