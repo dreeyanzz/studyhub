@@ -140,8 +140,30 @@ main.wq-hs-main > :is(section, .section) > .wrap.wq-hs-section__wrap {
   flex-direction: column;
   min-height: 100svh;
   width: 100%;
-  background-color: var(--wq-ground);
+  background-color: #ebf2e6;
+  background-image:
+    radial-gradient(circle at 88% 8%, rgba(231, 203, 131, 0.34) 0%, transparent 42%),
+    radial-gradient(circle at 12% 72%, rgba(33, 92, 63, 0.14) 0%, transparent 48%),
+    linear-gradient(155deg, #f3f7ee 0%, #e7f0e3 52%, #f5eedb 100%);
   color: var(--wq-ink);
+}
+
+/* Emphasize cards & boxes across Host Portal */
+.wq-hs-main :is(.rounded-2xl.border, .rounded-xl.border, [data-slot='card']) {
+  border-color: rgba(16, 43, 32, 0.14);
+  box-shadow:
+    0 12px 28px -16px rgba(16, 43, 32, 0.22),
+    0 2px 6px rgba(16, 43, 32, 0.05);
+  transition:
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.wq-hs-main :is(.rounded-2xl.border, .rounded-xl.border, [data-slot='card']):hover {
+  border-color: rgba(33, 92, 63, 0.24);
+  box-shadow:
+    0 16px 34px -16px rgba(16, 43, 32, 0.26),
+    0 4px 10px rgba(16, 43, 32, 0.06);
 }
 
 /* Keep focus targets clear of the fixed 72px Host top bar and guarantee high-contrast focus rings */

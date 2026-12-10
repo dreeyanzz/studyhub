@@ -200,8 +200,8 @@ export function SeekerTopBar({
                   className={cn(
                     'wq-seeker-link group relative inline-flex min-h-11 min-w-12 items-center gap-2 rounded-[10px] px-3.5 py-2 text-[14px] font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83]',
                     active
-                      ? 'font-semibold text-[#102b20]'
-                      : 'text-[#f8f9f3]/80 hover:bg-white/10 hover:text-[#e7cb83]',
+                      ? 'font-semibold text-[#0a0f0d]'
+                      : 'text-[#f8f9f3]/85 hover:bg-white/10 hover:text-[#e7cb83]',
                   )}
                 >
                   {active && (
@@ -217,7 +217,7 @@ export function SeekerTopBar({
                     className={cn(
                       'relative z-10 size-4 shrink-0 transition-colors',
                       active
-                        ? 'text-[#102b20]'
+                        ? 'text-[#0a0f0d]'
                         : 'text-[#abb8ae] group-hover:text-[#e7cb83]',
                     )}
                   />
@@ -310,7 +310,7 @@ export function SeekerTopBar({
                         className={cn(
                           'flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-[17px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7cb83]',
                           active
-                            ? 'bg-[#e7cb83] font-semibold text-[#102b20]'
+                            ? 'bg-[#e7cb83] font-semibold text-[#0a0f0d]'
                             : 'text-[#f8f9f3]/85 hover:bg-white/10 hover:text-[#e7cb83]',
                         )}
                       >
@@ -319,7 +319,7 @@ export function SeekerTopBar({
                             aria-hidden="true"
                             className={cn(
                               'size-5 shrink-0',
-                              active ? 'text-[#102b20]' : 'text-[#abb8ae]',
+                              active ? 'text-[#0a0f0d]' : 'text-[#abb8ae]',
                             )}
                           />
                           <span>{item.label}</span>
