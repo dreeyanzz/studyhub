@@ -29,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       // On / the head script below sets the taste-skill kit's data-* attributes and classes on <html>
       // before hydration (STORY-17), so React must not warn that they differ.
       suppressHydrationWarning

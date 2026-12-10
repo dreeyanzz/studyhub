@@ -3,7 +3,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { SpacePackage } from '@/lib/data/packages'
-import { getSeatMap } from '@/lib/data/seat-map'
+import { getSeatMapsBatch } from '@/lib/data/seat-map'
 import type { SeatMapZone } from '@/lib/seat-map/grid'
 import type { Database } from '@/lib/supabase/database.types'
 import type { VerificationQueueTab } from '@/lib/validation/verification'
@@ -208,46 +208,46 @@ export async function getVerificationSpaces(
 
   if (!rowsData) return { ok: false }
 
-  const spaces = await Promise.all(
-    rowsData.map(async (space): Promise<VerificationSpace> => {
-      const rows = (space.space_events ?? []) as EventRow[]
-      const events = toSpaceEvents(rows)
-      const [photos, seatMapZones] = await Promise.all([
-        loadPhotos(supabase, space.id),
-        getSeatMap(supabase, space.id).catch(() => []),
-      ])
-      return {
-        id: space.id,
-        name: space.name,
-        description: space.description,
-        address: space.address,
-        opens_at: space.opens_at,
-        closes_at: space.closes_at,
-        status: space.status,
-        status_reason: space.status_reason,
-        status_changed_at: space.status_changed_at,
-        created_at: space.created_at,
-        updated_at: space.updated_at,
-        host_name: space.profiles?.full_name ?? null,
-        photos,
-        overtime_rate_php: space.overtime_rate_php ?? 50,
-        allows_open_time: Boolean(space.allows_open_time),
-        open_time_rate_php: space.open_time_rate_php ?? null,
-        packages: ((space.space_packages ?? []) as SpacePackage[]).sort(
-          (a, b) => a.position - b.position,
-        ),
-        seatMapZones,
-        origin: pendingOrigin(
-          space.status,
-          events.map((event) => ({
-            from_status: event.fromStatus,
-            to_status: event.toStatus,
-          })),
-        ),
-        events,
-      }
-    }),
-  )
+  const spaceIds = rowsData.map((s) => s.id)
+  const [seatMapsBySpaceId, photosBySpaceId] = await Promise.all([
+    getSeatMapsBatch(supabase, spaceIds),
+    Promise.all(spaceIds.map((id) => loadPhotos(supabase, id))),
+  ])
+
+  const spaces = rowsData.map((space, index): VerificationSpace => {
+    const rows = (space.space_events ?? []) as EventRow[]
+    const events = toSpaceEvents(rows)
+    return {
+      id: space.id,
+      name: space.name,
+      description: space.description,
+      address: space.address,
+      opens_at: space.opens_at,
+      closes_at: space.closes_at,
+      status: space.status,
+      status_reason: space.status_reason,
+      status_changed_at: space.status_changed_at,
+      created_at: space.created_at,
+      updated_at: space.updated_at,
+      host_name: space.profiles?.full_name ?? null,
+      photos: photosBySpaceId[index] ?? null,
+      overtime_rate_php: space.overtime_rate_php ?? 50,
+      allows_open_time: Boolean(space.allows_open_time),
+      open_time_rate_php: space.open_time_rate_php ?? null,
+      packages: ((space.space_packages ?? []) as SpacePackage[]).sort(
+        (a, b) => a.position - b.position,
+      ),
+      seatMapZones: seatMapsBySpaceId.get(space.id) ?? [],
+      origin: pendingOrigin(
+        space.status,
+        events.map((event) => ({
+          from_status: event.fromStatus,
+          to_status: event.toStatus,
+        })),
+      ),
+      events,
+    }
+  })
 
   return { ok: true, spaces }
 }

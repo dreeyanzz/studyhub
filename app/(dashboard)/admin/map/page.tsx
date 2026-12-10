@@ -9,7 +9,7 @@ import type { UnverifiedFocusSpace } from '@/app/(public)/spaces/_components/dis
 import { DiscoveryShell } from '@/app/(public)/spaces/_components/discovery-shell'
 import { buttonVariants } from '@/components/ui/button'
 import { dashboardFor } from '@/lib/auth/role-guard'
-import { getDiscoverySpaces } from '@/lib/data/spaces'
+import { getCachedDiscoverySpacesBasic } from '@/lib/data/cached-spaces'
 import { CEBU_CAMPUSES } from '@/lib/geo/campuses'
 import { haversineDistance } from '@/lib/geo/haversine'
 import { createClient } from '@/lib/supabase/server'
@@ -65,19 +65,12 @@ export default async function AdminDiscoveryMapPage({
 
   if (!user) redirect('/login?returnUrl=%2Fadmin%2Fmap')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle()
-
-  if (!profile || profile.role !== 'admin') {
-    redirect(profile ? dashboardFor(profile.role) : '/login')
-  }
-
   const { spaceId } = await searchParams
-  const [spaces, pendingRes] = await Promise.all([
-    getDiscoverySpaces(supabase),
+
+  // Parallelize Administrator role check, cached verified Spaces, and Pending Spaces.
+  const [profileRes, spaces, pendingRes] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    getCachedDiscoverySpacesBasic(),
     supabase
       .from('spaces')
       .select('id, name, address, latitude, longitude, status')
@@ -85,6 +78,11 @@ export default async function AdminDiscoveryMapPage({
       .order('status_changed_at', { ascending: true })
       .limit(12),
   ])
+  const profile = profileRes.data
+
+  if (!profile || profile.role !== 'admin') {
+    redirect(profile ? dashboardFor(profile.role) : '/login')
+  }
 
   const pendingSpaces = (pendingRes.data ?? []).map((item) => ({
     ...item,

@@ -4,11 +4,8 @@ import { redirect } from 'next/navigation'
 import { ArrowRight, LayoutGrid, ScanLine } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import {
-  fetchHostUnitStates,
-  getCuratedTagsCatalog,
-  getHostPortalAnalytics,
-} from '@/lib/data/host-analytics'
+import { getCachedCuratedTagsCatalog } from '@/lib/data/cached-spaces'
+import { fetchHostUnitStates, getHostPortalAnalytics } from '@/lib/data/host-analytics'
 import { getHostDashboardExtras } from '@/lib/data/host-dashboard'
 import { getSpaceAvatarPublicUrl, isMissingAvatarColumnError } from '@/lib/space/avatar'
 import { createClient } from '@/lib/supabase/server'
@@ -48,22 +45,19 @@ export default async function HostPage() {
   if (!user) redirect('/login?returnUrl=%2Fhost')
 
   // Only Hosts reach /host (D-099), and only Hosts may insert a Space (STORY-01).
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle()
-  const canCreate = profile?.role === 'host'
-
-  const [spacesResult, curatedTags] = await Promise.all([
+  // Parallelize profile, Host Spaces, and cached curated tags into a single round-trip.
+  const [profileRes, spacesResult, rawCuratedTags] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
     supabase
       .from('spaces')
       .select('id, name, status, avatar_path, opens_at, closes_at')
       .eq('host_id', user.id)
       .order('updated_at', { ascending: false })
       .order('name', { ascending: true }),
-    canCreate ? getCuratedTagsCatalog(supabase) : Promise.resolve([]),
+    getCachedCuratedTagsCatalog(),
   ])
+  const canCreate = profileRes.data?.role === 'host'
+  const curatedTags = canCreate ? rawCuratedTags : []
 
   let { data: spaces, error } = spacesResult
   if (error && isMissingAvatarColumnError(error)) {

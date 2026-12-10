@@ -21,6 +21,8 @@ interface ConfirmPhotoRemovalProps {
   /** The photo's place in the grid, counting from 1, so the Host can tell which one. */
   position: number
   total: number
+  /** When opened client-side, closes the confirmation without a server round-trip. */
+  onCancel?: () => void
 }
 
 export function ConfirmPhotoRemoval({
@@ -30,6 +32,7 @@ export function ConfirmPhotoRemoval({
   photoUrl,
   position,
   total,
+  onCancel,
 }: ConfirmPhotoRemovalProps) {
   const [state, formAction, pending] = useActionState<PhotoActionState, FormData>(
     deletePhoto,
@@ -101,6 +104,20 @@ export function ConfirmPhotoRemoval({
               <input type="hidden" name="fileName" value={fileName} />
               <Link
                 href={`/host/spaces/${spaceId}/photos`}
+                onClick={(event) => {
+                  if (
+                    !onCancel ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    event.button !== 0
+                  ) {
+                    return
+                  }
+                  event.preventDefault()
+                  onCancel()
+                }}
                 className="wq-hs-btn wq-hs-btn--outline"
               >
                 Cancel

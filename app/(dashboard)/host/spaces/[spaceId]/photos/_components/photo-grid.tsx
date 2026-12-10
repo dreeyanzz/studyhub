@@ -4,6 +4,7 @@
 // Displays uploaded interior workspace photos with zero captions under images,
 // crisp top file metadata headers, hover zoom inside frames, and 48px delete links.
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import { ImageOff, Trash2 } from 'lucide-react'
@@ -13,6 +14,8 @@ import {
   HOST_SPRING,
 } from '@/app/(dashboard)/host/_components/host-motion'
 import { formatDateTime } from '@/lib/space/format'
+
+import { ConfirmPhotoRemoval } from './confirm-photo-removal'
 
 export interface PhotoItem {
   name: string
@@ -36,6 +39,12 @@ function formatBytes(bytes?: number): string {
 
 export function PhotoGrid({ spaceId, spaceName, photos }: PhotoGridProps) {
   const shouldReduceMotion = useReducedMotion()
+  const [removingName, setRemovingName] = useState<string | null>(null)
+
+  const removingIndex = removingName
+    ? photos.findIndex((photo) => photo.name === removingName)
+    : -1
+  const removingPhoto = removingIndex >= 0 ? photos[removingIndex] : null
 
   if (photos.length === 0) {
     return (
@@ -195,6 +204,18 @@ export function PhotoGrid({ spaceId, spaceName, photos }: PhotoGridProps) {
           </a>
         </div>
 
+        {removingPhoto ? (
+          <ConfirmPhotoRemoval
+            spaceId={spaceId}
+            spaceName={spaceName}
+            fileName={removingPhoto.name}
+            photoUrl={removingPhoto.url}
+            position={removingIndex + 1}
+            total={photos.length}
+            onCancel={() => setRemovingName(null)}
+          />
+        ) : null}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {photos.map((photo, index) => (
             <motion.article
@@ -238,6 +259,19 @@ export function PhotoGrid({ spaceId, spaceName, photos }: PhotoGridProps) {
               >
                 <Link
                   href={`/host/spaces/${spaceId}/photos?remove=${encodeURIComponent(photo.name)}#confirm`}
+                  onClick={(event) => {
+                    if (
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey ||
+                      event.button !== 0
+                    ) {
+                      return
+                    }
+                    event.preventDefault()
+                    setRemovingName(photo.name)
+                  }}
                   className="wq-hs-btn wq-hs-btn--outline w-full text-[14px]"
                 >
                   <Trash2 className="size-4 shrink-0 text-[#7a1a12]" aria-hidden="true" />

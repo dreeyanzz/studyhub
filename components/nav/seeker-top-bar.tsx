@@ -8,6 +8,7 @@ import { History, LayoutDashboard, Search } from 'lucide-react'
 
 import { SeekerProfileDialog } from '@/app/(dashboard)/seeker/_components/seeker-profile-dialog'
 import { WorqMark } from '@/components/brand/worq-mark'
+import { NavLinkPendingIcon } from '@/components/nav/nav-link-pending-icon'
 import {
   NotificationBell,
   type PortalNotificationItem,
@@ -202,8 +203,8 @@ export function SeekerTopBar({
                     active && 'font-semibold text-[#173c2d]',
                   )}
                 >
-                  <Icon
-                    aria-hidden="true"
+                  <NavLinkPendingIcon
+                    icon={Icon}
                     className={cn(
                       'size-4 shrink-0 transition-colors',
                       active

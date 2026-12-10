@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from 'next'
 import { redirect } from 'next/navigation'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { getCuratedTagsCatalog, getHostPortalAnalytics } from '@/lib/data/host-analytics'
+import { getCachedCuratedTagsCatalog } from '@/lib/data/cached-spaces'
+import { getHostPortalAnalytics } from '@/lib/data/host-analytics'
 import { getSpaceAvatarPublicUrl, isMissingAvatarColumnError } from '@/lib/space/avatar'
 import { createClient } from '@/lib/supabase/server'
 
@@ -60,14 +61,9 @@ export default async function HostSpacesPage({
   } = await supabase.auth.getUser()
   if (!user) redirect('/login?returnUrl=%2Fhost%2Fspaces')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle()
-  const canCreate = profile?.role === 'host'
-
-  const [spacesResult, curatedTags] = await Promise.all([
+  // Parallelize profile, Host Spaces, and cached curated tags in one round-trip.
+  const [profileRes, spacesResult, rawCuratedTags] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
     supabase
       .from('spaces')
       .select(
@@ -76,8 +72,10 @@ export default async function HostSpacesPage({
       .eq('host_id', user.id)
       .order('updated_at', { ascending: false })
       .order('name', { ascending: true }),
-    canCreate ? getCuratedTagsCatalog(supabase) : Promise.resolve([]),
+    getCachedCuratedTagsCatalog(),
   ])
+  const canCreate = profileRes.data?.role === 'host'
+  const curatedTags = canCreate ? rawCuratedTags : []
 
   let { data: spaces, error } = spacesResult
   if (error && isMissingAvatarColumnError(error)) {
@@ -98,11 +96,19 @@ export default async function HostSpacesPage({
 
   const setupBySpaceId: Record<string, SpaceSetupStatus> = {}
   const avatarUrlBySpaceId: Record<string, string | null> = {}
-  if (spaces && spaces.length > 0) {
-    for (const s of spaces) {
+  const spaceRows = spaces ?? []
+
+  // Run setup checks (units, tags, photos) and Host portal analytics in parallel.
+  const analyticsPromise = getHostPortalAnalytics(
+    supabase,
+    spaceRows.map((s) => ({ id: s.id, name: s.name, status: s.status })),
+  )
+
+  if (spaceRows.length > 0) {
+    for (const s of spaceRows) {
       avatarUrlBySpaceId[s.id] = getSpaceAvatarPublicUrl(supabase, s.avatar_path)
     }
-    const spaceIds = spaces.map((s) => s.id)
+    const spaceIds = spaceRows.map((s) => s.id)
     const [unitsRes, curatedRes, customRes, photoLists] = await Promise.all([
       supabase.from('units').select('space_id').in('space_id', spaceIds),
       supabase.from('space_curated_tags').select('space_id').in('space_id', spaceIds),
@@ -120,7 +126,7 @@ export default async function HostSpacesPage({
       ...(customRes.data ?? []).map((r) => r.space_id),
     ])
 
-    spaces.forEach((s, index) => {
+    spaceRows.forEach((s, index) => {
       const files = photoLists[index]?.data ?? []
       const hasPhotos = files.some((f) => Boolean(f.name) && !f.name.startsWith('.'))
       setupBySpaceId[s.id] = {
@@ -131,10 +137,7 @@ export default async function HostSpacesPage({
     })
   }
 
-  const analytics = await getHostPortalAnalytics(
-    supabase,
-    (spaces ?? []).map((s) => ({ id: s.id, name: s.name, status: s.status })),
-  )
+  const analytics = await analyticsPromise
 
   return (
     <section

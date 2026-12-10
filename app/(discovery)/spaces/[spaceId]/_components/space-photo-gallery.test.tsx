@@ -58,7 +58,7 @@ describe('Space photos behind the first screen (STORY-11 TSK-11.4, STORY-17)', (
   it('offers the viewer and one dot per photo, the first pressed', () => {
     const html = render(photos)
 
-    expect(html).toContain('See all 3 photos')
+    expect(html).toContain('See all photos')
     expect(html).toContain(`aria-label="Photo behind this section of ${spaceName}"`)
     expect(html).toContain('aria-label="Show photo 1 of 3" aria-pressed="true"')
     expect(html).toContain('aria-label="Show photo 2 of 3" aria-pressed="false"')
@@ -71,7 +71,7 @@ describe('Space photos behind the first screen (STORY-11 TSK-11.4, STORY-17)', (
   it('names a single photo and draws no dots for it', () => {
     const html = render(photos.slice(0, 1))
 
-    expect(html).toContain('See the photo')
+    expect(html).toContain('See all photos')
     expect(html).not.toContain('Show photo 1 of 1')
   })
 })

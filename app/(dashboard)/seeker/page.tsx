@@ -1,14 +1,10 @@
 import type { Metadata, Viewport } from 'next'
 import { redirect } from 'next/navigation'
 
+import { getCachedDiscoverySpacesWithPhotos } from '@/lib/data/cached-spaces'
 import { getReservationHistory } from '@/lib/data/history'
 import { getMyReservation } from '@/lib/data/reservations'
-import {
-  attachDiscoverySpacePhotos,
-  getManilaMinutesFromDate,
-  isSpaceOpenNow,
-  searchVerifiedSpaces,
-} from '@/lib/data/spaces'
+import { getManilaMinutesFromDate, isSpaceOpenNow } from '@/lib/data/spaces'
 import { formatOpeningHours } from '@/lib/space/format'
 import { createClient } from '@/lib/supabase/server'
 
@@ -82,24 +78,20 @@ export default async function SeekerPage({
     redirect('/login')
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name, phone_number')
-    .eq('id', user.id)
-    .maybeSingle()
-
-  if (!profile) redirect('/login')
-
-  // Fetch active hold, personal reservation history, and verified Spaces in parallel.
-  const [hold, history, rawVerifiedSpaces] = await Promise.all([
+  // Fetch profile, active hold, personal reservation history, and cached verified Spaces in parallel.
+  const [profileRes, hold, history, verifiedSpaces] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('full_name, phone_number')
+      .eq('id', user.id)
+      .maybeSingle(),
     getMyReservation(supabase, reservationId),
     getReservationHistory(supabase, { shown: 20 }),
-    searchVerifiedSpaces(supabase, {}),
+    getCachedDiscoverySpacesWithPhotos(),
   ])
 
-  // Enrich verified Spaces with real cover photos, available/total unit counts, and
-  // Host-updated freshness timestamps (D-051) using the existing shared helper.
-  const verifiedSpaces = await attachDiscoverySpacePhotos(supabase, rawVerifiedSpaces)
+  const profile = profileRes.data
+  if (!profile) redirect('/login')
 
   const hasHold = hold !== null && HOLD_STATUSES.has(hold.status)
   const showEndedHold = !hasHold && Boolean(reservationId) && hold !== null

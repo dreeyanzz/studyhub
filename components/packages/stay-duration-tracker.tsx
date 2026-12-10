@@ -245,7 +245,9 @@ export function StayDurationTracker({
           className="text-right text-xs text-[#102b20]/70 tabular-nums"
           suppressHydrationWarning
         >
-          <p>Elapsed: {snapshot.elapsedLabel}</p>
+          {snapshot.phase !== 'open_time' ? (
+            <p>Elapsed: {snapshot.elapsedLabel}</p>
+          ) : null}
           {endsAtLabel ? <p>Scheduled end: {endsAtLabel}</p> : null}
           {openTimeEstimate ? (
             <p className="font-semibold text-[#215c3f]">

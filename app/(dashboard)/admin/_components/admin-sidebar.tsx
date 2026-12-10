@@ -18,6 +18,7 @@ import {
 
 import { LogoutButton } from '@/components/auth/logout-button'
 import { WorqMark } from '@/components/brand/worq-mark'
+import { NavLinkPendingIcon } from '@/components/nav/nav-link-pending-icon'
 import {
   NotificationBell,
   type PortalNotificationItem,
@@ -169,9 +170,9 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
             aria-current={isDashboard ? 'page' : undefined}
           >
             <div className="flex items-center gap-2.5">
-              <LayoutDashboard
+              <NavLinkPendingIcon
+                icon={LayoutDashboard}
                 className={cn('shrink-0', isCollapsed ? 'size-5' : 'size-4')}
-                aria-hidden="true"
               />
               {!isCollapsed && <span>Dashboard</span>}
             </div>
@@ -198,9 +199,9 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
             aria-current={isVerification ? 'page' : undefined}
           >
             <div className="relative flex items-center gap-2.5">
-              <ShieldCheck
+              <NavLinkPendingIcon
+                icon={ShieldCheck}
                 className={cn('shrink-0', isCollapsed ? 'size-5' : 'size-4')}
-                aria-hidden="true"
               />
               {!isCollapsed && <span>Space Verification</span>}
               {isCollapsed && pendingCount > 0 && (
@@ -247,9 +248,9 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
             aria-current={isModeration ? 'page' : undefined}
           >
             <div className="flex items-center gap-2.5">
-              <MessageSquare
+              <NavLinkPendingIcon
+                icon={MessageSquare}
                 className={cn('shrink-0', isCollapsed ? 'size-5' : 'size-4')}
-                aria-hidden="true"
               />
               {!isCollapsed && <span>Review Moderation</span>}
             </div>
@@ -272,9 +273,9 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
             aria-current={isPayments ? 'page' : undefined}
           >
             <div className="flex items-center gap-2.5">
-              <CreditCard
+              <NavLinkPendingIcon
+                icon={CreditCard}
                 className={cn('shrink-0', isCollapsed ? 'size-5' : 'size-4')}
-                aria-hidden="true"
               />
               {!isCollapsed && <span>Payments & Refunds</span>}
             </div>
@@ -367,12 +368,12 @@ export function AdminSidebar({ pendingCount, notifications = [] }: AdminSidebarP
             aria-label="View Discovery Map"
           >
             <span className="flex items-center gap-2.5">
-              <MapPin
+              <NavLinkPendingIcon
+                icon={MapPin}
                 className={cn(
                   isMap ? 'text-[#173c2d]' : 'text-[#e7cb83]',
                   isCollapsed ? 'size-5' : 'size-4',
                 )}
-                aria-hidden="true"
               />
               {!isCollapsed && <span>View Discovery Map</span>}
             </span>

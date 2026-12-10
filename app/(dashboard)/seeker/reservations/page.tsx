@@ -54,15 +54,19 @@ export default async function ReservationHistoryPage({
   const { show } = historyPageSchema.parse(query)
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [
+    {
+      data: { user },
+    },
+    history,
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    getReservationHistory(supabase, { shown: show }).catch(() => null),
+  ])
 
   if (!user) {
     redirect('/login?returnUrl=%2Fseeker%2Freservations')
   }
-
-  const history = await getReservationHistory(supabase, { shown: show })
 
   // Edit your review opens prefilled (design §3 Screen 4), so read the current values of
   // the visible reviews on the rows shown. If that read fails, those rows still say
