@@ -31,13 +31,12 @@ export function LandingScrollProgress() {
 
 /**
  * Subtle scroll-linked parallax for the hero's sunlit study-hall background photo.
- * Moves gently downward and zooms slightly as the user scrolls past the hero.
  */
 export function HeroParallaxPhoto() {
   const shouldReduceMotion = useReducedMotion()
   const { scrollY } = useScroll()
-  const y = useTransform(scrollY, [0, 720], [0, 72])
-  const scale = useTransform(scrollY, [0, 720], [1.02, 1.09])
+  const y = useTransform(scrollY, [0, 720], [0, 64])
+  const scale = useTransform(scrollY, [0, 720], [1.02, 1.08])
 
   return (
     <div className="wq-lp-hero__backdrop" aria-hidden="true">
@@ -50,71 +49,58 @@ export function HeroParallaxPhoto() {
 }
 
 /**
- * Hero entrance + subtle scroll depth for the floor-plan showcase & floating hold ticket.
+ * Preserves the exact `.wq-hero-media > .wq-window` + `.ly-float` DOM structure of the
+ * existing Worq UI while adding a gentle entrance and subtle scroll depth.
  */
-export function HeroStageMotion({
+export function HeroMediaMotion({
   children,
-  floatTicket,
   className,
 }: {
   children: ReactNode
-  floatTicket: ReactNode
   className?: string
 }) {
   const shouldReduceMotion = useReducedMotion()
   const { scrollY } = useScroll()
-  const frameY = useTransform(scrollY, [0, 640], [0, -18])
-  const ticketY = useTransform(scrollY, [0, 640], [0, -34])
+  const y = useTransform(scrollY, [0, 640], [0, -16])
 
   return (
     <MotionConfig reducedMotion="user">
       <motion.div
         className={className}
-        initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.12, ease: EASE_OUT_EXPO }}
+        initial={shouldReduceMotion ? false : { y: 16 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT_EXPO }}
+        style={shouldReduceMotion ? undefined : { y }}
       >
-        <motion.div
-          className="wq-lp-stage__frame"
-          style={shouldReduceMotion ? undefined : { y: frameY }}
-        >
-          {children}
-        </motion.div>
-        <motion.div
-          className="ly-float wq-lp-float"
-          aria-hidden="true"
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 14, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.65, delay: 0.3, ease: EASE_OUT_EXPO }}
-          style={shouldReduceMotion ? undefined : { y: ticketY }}
-        >
-          {floatTicket}
-        </motion.div>
+        {children}
       </motion.div>
     </MotionConfig>
   )
 }
 
 /**
- * Smooth, restrained scroll-triggered reveal for section headers, cards, and frames.
- * Uses GPU-composited opacity + translateY only, fires once per element on scroll.
+ * Smooth, restrained scroll-triggered reveal that keeps full contrast at rest
+ * (animates vertical settle only, never dimming opacity below 1 for WCAG AA).
  */
 export function ScrollReveal({
   children,
   className,
   delay = 0,
   y = 14,
+  as = 'div',
 }: {
   children: ReactNode
   className?: string
   delay?: number
   y?: number
+  as?: 'div' | 'article'
 }) {
   const shouldReduceMotion = useReducedMotion()
+  const Comp = as === 'article' ? motion.article : motion.div
 
   return (
     <MotionConfig reducedMotion="user">
-      <motion.div
+      <Comp
         className={className}
         initial={shouldReduceMotion ? false : { y }}
         whileInView={{ y: 0 }}
@@ -126,14 +112,14 @@ export function ScrollReveal({
         }}
       >
         {children}
-      </motion.div>
+      </Comp>
     </MotionConfig>
   )
 }
 
 /**
- * Scroll-linked gentle elevation & scale settle for large product showcase frames
- * (e.g. SpacesAppFrame and HostBuilder) as they enter the center of the viewport.
+ * Scroll-linked gentle settle for large existing Worq UI frames (`SpacesAppFrame`, `HostBuilder`)
+ * without dimming contrast or adding extra wrapper styling.
  */
 export function ScrollShowcaseFrame({
   children,

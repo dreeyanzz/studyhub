@@ -903,17 +903,6 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   pointer-events: none;
 }
 
-.wq-lp-card {
-  height: 100%;
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.wq-lp-card:hover {
-  transform: translateY(-2px);
-}
-
 .wq-lp-hero {
   position: relative;
   isolation: isolate;
@@ -932,20 +921,20 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   z-index: 2;
 }
 
-/* Soft, atmospheric study-hall photo — subtle enough to keep text crisp and calm */
+/* Noticeable yet calm sunlit co-working interior photo (Unsplash License, free to use) */
 .wq-lp-hero__photo {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: url('/images/public-landing/library.webp');
+  background-image: url('/images/public-landing/hero-study-bg.jpg');
   background-size: cover;
-  background-position: center 42%;
-  opacity: 0.2;
-  filter: saturate(0.82) contrast(0.95);
+  background-position: center 45%;
+  opacity: 0.36;
+  filter: saturate(0.88) contrast(0.96);
   transform: scale(1.02);
 }
 
-/* Warm multi-tonal atmospheric veil fading smoothly into the page ground */
+/* Warm multi-tonal atmospheric veil: protects left-column text contrast while letting the room show through */
 .wq-lp-hero__veil {
   position: absolute;
   inset: 0;
@@ -953,131 +942,31 @@ footer.closing.wq-landing-closing .closing__cta > .btn--xl {
   pointer-events: none;
   background:
     radial-gradient(
-      65% 60% at 14% 25%,
-      rgba(248, 249, 243, 0.92) 0%,
-      rgba(248, 249, 243, 0.52) 65%,
-      transparent 100%
+      62% 68% at 16% 36%,
+      rgba(248, 249, 243, 0.88) 0%,
+      rgba(248, 249, 243, 0.54) 64%,
+      rgba(248, 249, 243, 0.14) 100%
     ),
-    radial-gradient(50% 55% at 86% 20%, rgba(231, 203, 131, 0.26) 0%, transparent 72%),
+    radial-gradient(50% 55% at 86% 20%, rgba(231, 203, 131, 0.2) 0%, transparent 72%),
     linear-gradient(
       180deg,
-      rgba(248, 249, 243, 0.68) 0%,
-      rgba(248, 249, 243, 0.56) 52%,
-      rgba(248, 249, 243, 0.94) 88%,
+      rgba(248, 249, 243, 0.44) 0%,
+      rgba(248, 249, 243, 0.32) 55%,
+      rgba(248, 249, 243, 0.9) 88%,
       #f8f9f3 100%
     );
 }
 
-.wq-lp-h1 {
-  letter-spacing: -0.032em;
-  line-height: 1.06;
-  color: #102b20;
+/* Ensure scroll-animated showcase wrapper never collapses to 0px or overflows into #filters */
+.wq-lp-showcase {
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
 }
 
-.wq-lp-h1__accent {
-  color: #215c3f;
-}
-
-.wq-lp-lead {
-  color: #26382e;
-  max-width: 46ch;
-}
-
-.wq-lp-cta {
-  box-shadow: 0 10px 24px -10px rgba(16, 43, 32, 0.38);
-}
-
-.wq-lp-stage {
-  position: relative;
-}
-
-.wq-lp-stage__frame {
-  border-radius: 20px;
-  padding: 8px;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(16, 43, 32, 0.14);
-  box-shadow:
-    0 22px 48px -22px rgba(16, 43, 32, 0.22),
-    0 4px 12px -4px rgba(16, 43, 32, 0.08);
-}
-
-/* Fix mobile overlap: flow the hold toast cleanly under the grid below 1024px */
-@media (max-width: 1023px) {
-  .wq-lp-stage .ly-float.wq-lp-float {
-    position: static;
-    margin-top: 12px;
-    width: 100%;
-    max-width: none;
-    transform: none;
-    box-shadow: 0 10px 24px -12px rgba(16, 43, 32, 0.16);
-  }
-}
-
-/* Interactive Accordion FAQ */
-.wq-lp-faq__item {
-  border-bottom: 1px solid rgba(23, 60, 45, 0.12);
-  padding: 4px 0;
-}
-
-.wq-lp-faq__q {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 52px;
-  cursor: pointer;
-  list-style: none;
-  padding: 10px 0;
-}
-
-.wq-lp-faq__q::-webkit-details-marker {
-  display: none;
-}
-
-.wq-lp-faq__q h3 {
-  margin: 0;
-  font-size: 16.5px;
-  font-weight: 600;
-  color: #102b20;
-}
-
-.wq-lp-faq__chev {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(23, 60, 45, 0.18);
-  background: #f8f9f3;
-  color: #215c3f;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1;
-  transition:
-    transform 180ms ease,
-    background-color 180ms ease;
-}
-
-.wq-lp-faq__item[open] .wq-lp-faq__chev {
-  transform: rotate(45deg);
-  background: #eff4e8;
-}
-
-.wq-lp-faq__a {
-  margin: 0 0 14px;
-  color: #3c4d41;
-  font-size: 15px;
-  line-height: 1.6;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wq-lp-faq__chev {
-    transition: none;
-    transform: none;
-  }
+.wq-lp-showcase .app.ui.fill {
+  flex: 0 0 auto;
+  height: auto;
 }
 
 /* Eliminate giant forced 100svh/200svh blank vertical voids between sections */
@@ -1090,13 +979,29 @@ main.wq-landing-ambient > section#faq {
   padding-block: clamp(56px, 6.5vw, 88px);
 }
 
-main.wq-landing-ambient > section#filters > .wrap {
-  gap: 24px;
+main.wq-landing-ambient > section#how-it-works:not(.is-live) {
+  height: auto;
+  min-height: 0;
+  padding-block: clamp(56px, 6.5vw, 88px);
 }
 
-main.wq-landing-ambient > section#filters > .wrap > .group {
+main.wq-landing-ambient > section#spaces > .wrap,
+main.wq-landing-ambient > section#hosts > .wrap,
+main.wq-landing-ambient > section#faq > .wrap {
+  height: auto;
+}
+
+main.wq-landing-ambient > section#filters.g2 > .wrap {
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  row-gap: 28px;
+}
+
+main.wq-landing-ambient > section#filters.g2 > .wrap > .group {
   min-height: 0;
-  gap: 24px;
+  gap: 28px;
 }
 
 main.wq-landing-ambient > section#faq .wq-faq-grid {

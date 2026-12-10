@@ -46,14 +46,14 @@ const STAGE_SLIDES = [
 
 const MODE_COPY: Record<AuthMode, { title: string; subtitle: string }> = {
   login: {
-    title: 'Sign in for study seats',
+    title: 'Your study spot awaits',
     subtitle:
-      'Hold an open study unit for ₱50 with a 10-minute payment window, or manage your Space’s seat map.',
+      'Pick up where you left off—hold your next desk across Cebu in seconds, or manage your Space’s live seat map.',
   },
   register: {
-    title: 'Create a study seat account',
+    title: 'A quieter desk is waiting',
     subtitle:
-      'Join as a Seeker to hold exact study units for ₱50, or as a Host to keep your Space’s seat map current.',
+      'Join as a Seeker to reserve your exact study spot before you head out, or as a Host to keep your Space’s live seat map current.',
   },
 }
 
