@@ -1553,7 +1553,8 @@ main > section.section.wq-disc-section > .wrap {
   border-color: color-mix(in oklab, var(--disc-accent) 60%, var(--disc-line));
 }
 
-/* Sleek proportional photo frame so two Space cards sit comfortably above the fold beside the map */
+/* 16:9 photo frame, capped at 158px tall so two Space cards sit above the fold beside the map; a
+   card wider than 281px gets a shorter frame, and object-fit: cover crops the photo to it */
 .wq-card__media {
   position: relative;
   width: 100%;
