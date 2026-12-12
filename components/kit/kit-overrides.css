@@ -73,6 +73,24 @@
 }
 
 /*
+ * Keep the desktop mega-menu non-interactive and hidden even if PublicTopBar renders before
+ * system.css is re-enabled on a cross-group navigation (e.g. /seeker -> /spaces), so a resting
+ * pointer below the 72px bar can never accidentally latch .nav__item:hover open.
+ */
+.nav__menu {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .nav__item:hover > .nav__menu,
+  .nav__item:focus-within > .nav__menu {
+    pointer-events: auto;
+  }
+}
+
+/*
  * Unified Worq top bar (PublicTopBar & SeekerTopBar) mobile toggle and Framer Motion drawer.
  * Uses .wq-nav__toggle instead of .nav__toggle so system.js never double-toggles React state.
  */

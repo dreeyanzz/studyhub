@@ -255,7 +255,6 @@ export function AuthAccess({
                   initial={false}
                   animate={{
                     opacity: isCurrent ? 1 : 0,
-                    scale: shouldReduceMotion ? 1 : isCurrent ? 1 : 1.03,
                   }}
                   transition={{
                     duration: shouldReduceMotion ? 0 : 0.65,
