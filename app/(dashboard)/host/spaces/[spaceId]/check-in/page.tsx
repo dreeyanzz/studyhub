@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, LayoutGrid } from 'lucide-react'
+import { LayoutGrid } from 'lucide-react'
 
-import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
 import { CheckInShell } from './_components/check-in-shell'
 
 export const metadata: Metadata = {
@@ -59,47 +57,29 @@ export default async function HostCheckInPage({
     notFound()
   }
 
-  const coverUrl = await getSpaceCoverUrl(supabase, space.id)
-
   return (
-    <section
-      id="check-in-station"
-      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
-      data-enter
-      aria-labelledby="checkin-page-title"
-    >
-      <div className="wrap wq-op-hero__wrap">
-        <SpaceWorkspaceHeader
-          spaceId={space.id}
-          spaceName={space.name}
-          coverUrl={coverUrl}
-          crumb="Check-in desk"
-          current="check-in"
-          titleId="checkin-page-title"
-          title={`${space.name} Check-in desk`}
-          lead="Verify arrival booking codes scoped exclusively to this Space."
-          actions={
-            <>
-              <Link
-                href={`/host/spaces/${space.id}/occupancy`}
-                className="wq-hs-btn wq-hs-btn--outline"
-              >
-                <LayoutGrid
-                  className="size-4 shrink-0 text-[#215c3f]"
-                  aria-hidden="true"
-                />
-                Occupancy
-              </Link>
-              <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
-                <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-                Back to Spaces
-              </Link>
-            </>
-          }
-        />
-
-        <CheckInShell spaceId={space.id} spaceName={space.name} />
+    <section id="check-in-station" aria-labelledby="checkin-page-title">
+      <div className="wq-hs-section-head mb-4">
+        <div className="space-y-1">
+          <h2 id="checkin-page-title" className="wq-hs-section-title">
+            Check-in desk
+          </h2>
+          <p className="text-[15px] text-pretty text-[#3c4d41]">
+            Verify arrival booking codes scoped exclusively to {space.name}.
+          </p>
+        </div>
+        <div className="wq-hs-header__actions">
+          <Link
+            href={`/host/spaces/${space.id}/occupancy`}
+            className="wq-hs-btn wq-hs-btn--outline"
+          >
+            <LayoutGrid className="size-4 shrink-0 text-[#215c3f]" aria-hidden="true" />
+            Occupancy
+          </Link>
+        </div>
       </div>
+
+      <CheckInShell spaceId={space.id} spaceName={space.name} />
     </section>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useSelectedLayoutSegment } from 'next/navigation'
 import { LayoutGroup, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import {
   Camera,
@@ -60,12 +61,14 @@ export function SpaceSubNav({
   current,
 }: {
   spaceId: string
-  current: HostSpaceSection
+  current?: HostSpaceSection
 }) {
   const shouldReduceMotion = useReducedMotion()
+  const segment = useSelectedLayoutSegment()
+  const activeSection = (segment as HostSpaceSection | null) ?? current
 
   const renderLink = ({ key, label, srSuffix, icon: Icon, danger }: SectionItem) => {
-    const isCurrent = key === current
+    const isCurrent = key === activeSection
     return (
       <Link
         key={key}

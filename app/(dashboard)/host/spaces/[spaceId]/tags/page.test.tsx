@@ -134,7 +134,7 @@ describe('SpaceTagsPage (STORY-08, TSK-08.5)', () => {
     expect(mockNotFound).toHaveBeenCalled()
   })
 
-  it('renders breadcrumbs, status badge, and TagForm for the owning Host', async () => {
+  it('renders tags tool panel and TagForm for the owning Host', async () => {
     const page = await SpaceTagsPage({
       params: Promise.resolve({ spaceId: VALID_SPACE_ID }),
       searchParams: Promise.resolve({}),
@@ -142,9 +142,7 @@ describe('SpaceTagsPage (STORY-08, TSK-08.5)', () => {
     const html = renderToStaticMarkup(page)
 
     expect(html).toContain('Amenities &amp; Tags')
-    expect(html).toContain('Kapihan Study Hall')
-    expect(html).toContain('Pending verification')
-    expect(html).toContain('Back to Spaces')
+    expect(html).toContain('1 curated filters across 4 categories')
     expect(html).toContain('Wi-Fi: Fast (50+ Mbps)')
     expect(html).toContain('Pet friendly')
   })
