@@ -1,15 +1,15 @@
 import { redirect } from 'next/navigation'
 
 import { PrimeTopBarViewer } from '@/components/nav/prime-top-bar-viewer'
-import { SeekerTopBar } from '@/components/nav/seeker-top-bar'
 import { getSeekerNotifications } from '@/lib/data/notifications'
 import { createClient } from '@/lib/supabase/server'
 
 /**
- * SeekerHeader component (STORY-04, STORY-17, D-100): Server Component wrapper
- * that loads the signed-in Seeker's profile and notifications and renders the
- * unified SeekerTopBar shared across /seeker, /spaces, /spaces/[spaceId], and
- * /seeker/reservations.
+ * SeekerHeader component (STORY-04, STORY-17, D-100): Server Component guard
+ * that verifies the signed-in Seeker's session, loads their profile and
+ * notifications from Supabase, and primes the persistent SeekerTopBar rendered
+ * in the root layout (shared across /seeker, /seeker/reservations, /spaces,
+ * and /spaces/[spaceId]).
  */
 export async function SeekerHeader() {
   const supabase = await createClient()
@@ -41,21 +41,13 @@ export async function SeekerHeader() {
   }
   const email = user.email ?? null
 
+  if (profile.role !== 'seeker') {
+    return null
+  }
+
   return (
-    <>
-      <SeekerTopBar
-        position="sticky"
-        skipHref="#main-content"
-        profile={topBarProfile}
-        email={email}
-        notifications={notifications}
-      />
-      {/* Lets /spaces open with this bar, not the visitor's bar (PrimeTopBarViewer). */}
-      {profile.role === 'seeker' && (
-        <PrimeTopBarViewer
-          viewer={{ status: 'seeker', profile: topBarProfile, email, notifications }}
-        />
-      )}
-    </>
+    <PrimeTopBarViewer
+      viewer={{ status: 'seeker', profile: topBarProfile, email, notifications }}
+    />
   )
 }

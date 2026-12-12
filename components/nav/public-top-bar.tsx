@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -15,7 +15,9 @@ import { cn } from '@/lib/utils'
 import { HostTopBar } from './host-top-bar'
 import { SeekerTopBar } from './seeker-top-bar'
 import {
-  readCachedViewer,
+  getCachedViewerSnapshot,
+  getServerViewerSnapshot,
+  subscribeCachedViewer,
   writeCachedViewer,
   type ResolvedViewer,
 } from './top-bar-viewer-cache'
@@ -126,6 +128,11 @@ interface PublicTopBarProps {
   skipHref?: string
   /** Set false to skip client session resolution (e.g. static landing tests). */
   resolveViewer?: boolean
+  /**
+   * Keep the SeekerTopBar shell visible before client auth/priming settles (used on
+   * /seeker* routes so hard refreshes never flash the guest bar).
+   */
+  defaultToSeekerShell?: boolean
 }
 
 /**
@@ -145,15 +152,26 @@ interface PublicTopBarProps {
 export function PublicTopBar({
   skipHref = '#top',
   resolveViewer = true,
+  defaultToSeekerShell = false,
 }: PublicTopBarProps) {
   const pathname = usePathname() ?? ''
   const shouldReduceMotion = useReducedMotion()
-  const [viewer, setViewer] = useState<ResolvedViewer>(
-    () => (resolveViewer && readCachedViewer()) || { status: 'guest' },
+  const cachedViewer = useSyncExternalStore(
+    subscribeCachedViewer,
+    getCachedViewerSnapshot,
+    getServerViewerSnapshot,
   )
+  const viewer: ResolvedViewer = resolveViewer
+    ? (cachedViewer ?? { status: 'guest' })
+    : { status: 'guest' }
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null)
   const menuOpen = menuOpenPath === pathname
   const toggleRef = useRef<HTMLButtonElement>(null)
+  const defaultToSeekerShellRef = useRef(defaultToSeekerShell)
+
+  useEffect(() => {
+    defaultToSeekerShellRef.current = defaultToSeekerShell
+  }, [defaultToSeekerShell])
 
   const isHome = pathname === '/' || pathname === ''
   const isSpaces = pathname === '/spaces' || pathname.startsWith('/spaces/')
@@ -168,11 +186,12 @@ export function PublicTopBar({
     async function syncViewer(supabase: ReturnType<typeof createClient>) {
       try {
         const next = await resolveClientViewer(supabase)
+        if (!active) return
+        if (defaultToSeekerShellRef.current && next.status === 'guest') return
         writeCachedViewer(next)
-        if (active) setViewer(next)
       } catch {
+        if (!active || defaultToSeekerShellRef.current) return
         writeCachedViewer({ status: 'guest' })
-        if (active) setViewer({ status: 'guest' })
       }
     }
 
@@ -183,8 +202,9 @@ export function PublicTopBar({
           data: { subscription },
         } = supabase.auth.onAuthStateChange((_event, session) => {
           if (!session) {
-            writeCachedViewer({ status: 'guest' })
-            if (active) setViewer({ status: 'guest' })
+            if (!defaultToSeekerShellRef.current) {
+              writeCachedViewer({ status: 'guest' })
+            }
             return
           }
           void syncViewer(supabase)
@@ -196,8 +216,8 @@ export function PublicTopBar({
         unsubscribe = () => subscription.unsubscribe()
         await syncViewer(supabase)
       } catch {
+        if (!active || defaultToSeekerShellRef.current) return
         writeCachedViewer({ status: 'guest' })
-        if (active) setViewer({ status: 'guest' })
       }
     }
 
@@ -234,16 +254,26 @@ export function PublicTopBar({
     }
   }, [menuOpen])
 
-  // Signed-in Seekers always keep the unified Seeker top bar across /spaces,
-  // /spaces/[spaceId], /for-hosts, and /privacy.
+  // Signed-in Seekers always keep the unified Seeker top bar across /seeker*,
+  // /spaces, /spaces/[spaceId], /for-hosts, and /privacy.
   if (viewer.status === 'seeker') {
     return (
       <SeekerTopBar
-        position="fixed"
         skipHref={skipHref}
         profile={viewer.profile}
         email={viewer.email}
         notifications={viewer.notifications}
+      />
+    )
+  }
+
+  if (defaultToSeekerShell) {
+    return (
+      <SeekerTopBar
+        skipHref={skipHref}
+        profile={{ full_name: null, phone_number: null, avatar_url: null }}
+        email={null}
+        notifications={[]}
       />
     )
   }

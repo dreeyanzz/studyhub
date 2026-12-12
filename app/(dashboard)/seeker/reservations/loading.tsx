@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 
+import { NavLinkPendingIcon } from '@/components/nav/nav-link-pending-icon'
+
 import '../seeker.css'
 
 /**
@@ -15,7 +17,9 @@ export default function ReservationHistoryLoading() {
 
       <nav aria-label="Breadcrumb" className="wq-sk-topbar">
         <Link href="/seeker" className="wq-sk-back">
-          <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-[#215c3f]" />
+          <NavLinkPendingIcon className="size-4 shrink-0 text-[#215c3f]">
+            <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-[#215c3f]" />
+          </NavLinkPendingIcon>
           <span>Back to dashboard</span>
         </Link>
       </nav>

@@ -506,8 +506,6 @@
     border: 0;
     border-left: 1px solid rgba(23, 60, 45, 0.14);
     border-bottom: 1px solid rgba(23, 60, 45, 0.14);
-    /* overflow: clip prevents the 1.03x slide scale from adding 8px to page scrollWidth
-       at right: 0 without turning the stage into a scroll container. */
     overflow: clip;
     clip-path: inset(0);
   }
