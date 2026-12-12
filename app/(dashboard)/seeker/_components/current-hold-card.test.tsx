@@ -102,7 +102,7 @@ describe('CurrentHoldCard (STORY-09 & STORY-10 design §3)', () => {
     const raw = renderToStaticMarkup(<CurrentHoldCard hold={occupied} />)
     expect(text(raw)).toContain('Checked In · Unit S4 (Quiet desks)')
     expect(text(raw)).toContain('Arrived at 4:00 PM')
-    expect(raw).toContain('href="/seeker?checkout=1"')
+    expect(text(raw)).toContain('Check Out')
     // The seat map's Occupied colour, never Available's emerald.
     expect(raw).toContain('bg-amber-50')
     expect(raw).not.toContain('emerald')
@@ -114,7 +114,7 @@ describe('CurrentHoldCard (STORY-09 & STORY-10 design §3)', () => {
       'Are you ready to leave? This will release unit S4 for other Seekers.',
     )
     expect(text(confirmRaw)).toContain('Check Out')
-    expect(confirmRaw).toContain('href="/seeker"')
+    expect(text(confirmRaw)).toContain('Stay checked in')
 
     const errorRaw = renderToStaticMarkup(
       <CurrentHoldCard hold={occupied} checkOutError />,

@@ -95,7 +95,17 @@ export function SeatMapBuilder({
   const [error, setError] = useState<string | null>(null)
   const [extraRowsAdded, setExtraRowsAdded] = useState(0)
   const [extraColsAdded, setExtraColsAdded] = useState(0)
+  const [clientConfirm, setClientConfirm] = useState<RemovalTarget | null>(null)
   const [pending, startTransition] = useTransition()
+
+  const activeClientConfirm =
+    clientConfirm &&
+    (clientConfirm.kind === 'unit'
+      ? zones.some((zone) => zone.units.some((unit) => unit.id === clientConfirm.id))
+      : zones.some((zone) => zone.id === clientConfirm.id))
+      ? clientConfirm
+      : null
+  const activeConfirm = activeClientConfirm ?? confirm
 
   const focusAfterSave = useRef<string[]>([])
   const panelHeading = useRef<HTMLHeadingElement>(null)
@@ -103,7 +113,7 @@ export function SeatMapBuilder({
 
   useEffect(() => {
     const target = removing.current
-    if (!target || confirm) return
+    if (!target || activeConfirm) return
     removing.current = null
     const stillThere =
       target.kind === 'unit'
@@ -123,7 +133,7 @@ export function SeatMapBuilder({
         ? [`zone-heading-${target.zoneId}`]
         : [...zones.map((zone) => `zone-heading-${zone.id}`), 'add-zone']
     router.replace(baseHref, { scroll: false })
-  }, [confirm, zones, baseHref, router])
+  }, [activeConfirm, zones, baseHref, router])
 
   useEffect(() => {
     for (const id of focusAfterSave.current) {
@@ -373,6 +383,24 @@ export function SeatMapBuilder({
           <Link
             href={`${baseHref}?delete-zone=${zone.id}#confirm`}
             scroll={false}
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0
+              ) {
+                return
+              }
+              event.preventDefault()
+              setClientConfirm({
+                kind: 'zone',
+                id: zone.id,
+                name: zone.name,
+                unitCount: zone.units.length,
+              })
+            }}
             className="wq-hs-action-link wq-hs-action-link--danger px-2.5"
           >
             Delete<span className="sr-only"> {zone.name}</span>
@@ -642,12 +670,15 @@ export function SeatMapBuilder({
             className="grid gap-4"
           >
             <AnimatePresence mode="wait" initial={false}>
-              {confirm ? (
+              {activeConfirm ? (
                 <ConfirmRemoval
-                  key={`${confirm.kind}-${confirm.id}`}
+                  key={`${activeConfirm.kind}-${activeConfirm.id}`}
                   spaceId={spaceId}
-                  target={confirm}
+                  target={activeConfirm}
                   cancelHref={baseHref}
+                  onCancel={
+                    activeClientConfirm ? () => setClientConfirm(null) : undefined
+                  }
                   onSubmitted={(target) => {
                     removing.current = target
                   }}
@@ -753,6 +784,25 @@ export function SeatMapBuilder({
                       <Link
                         href={`${baseHref}?remove=${selected.id}#confirm`}
                         scroll={false}
+                        onClick={(event) => {
+                          if (
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey ||
+                            event.button !== 0
+                          ) {
+                            return
+                          }
+                          event.preventDefault()
+                          setClientConfirm({
+                            kind: 'unit',
+                            id: selected.id,
+                            label: selected.label,
+                            zoneId: selected.zoneId,
+                            zoneName: selected.zoneName,
+                          })
+                        }}
                         className="wq-hs-action-link wq-hs-action-link--danger px-3"
                       >
                         <Trash2 className="size-4" aria-hidden="true" />

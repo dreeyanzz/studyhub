@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { Fira_Code, Inter, Outfit } from 'next/font/google'
 import Script from 'next/script'
 
+import { SeekerDiscoveryTopBar } from '@/components/nav/top-bar-viewer-context'
+
 import { LANDING_HEAD_SCRIPT } from './(landing)/_components/head-script'
 import './globals.css'
 
@@ -29,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       // On / the head script below sets the taste-skill kit's data-* attributes and classes on <html>
       // before hydration (STORY-17), so React must not warn that they differ.
       suppressHydrationWarning
@@ -38,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <Script id="landing-head" strategy="beforeInteractive">
           {LANDING_HEAD_SCRIPT}
         </Script>
+        <SeekerDiscoveryTopBar />
         {children}
       </body>
     </html>

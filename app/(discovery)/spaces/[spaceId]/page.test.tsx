@@ -410,7 +410,7 @@ describe('SpaceProfilePage (STORY-11, TSK-11.3)', () => {
     // The photos crossfade behind the first screen, with a viewer and one dot each (STORY-17).
     expect(html).toContain('data-backdrop="photos"')
     expect(html.match(/class="sp-backdrop__slide"/g)).toHaveLength(2)
-    expect(html).toContain('See all 2 photos')
+    expect(html).toContain('See all photos')
     expect(html).toContain('aria-label="Show photo 1 of 2" aria-pressed="true"')
     expect(html).toContain(`aria-label="Photos of ${mockSpace!.name}"`)
   })
