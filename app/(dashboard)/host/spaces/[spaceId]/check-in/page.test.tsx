@@ -97,9 +97,8 @@ describe('HostCheckInPage (STORY-10, TSK-10.4, D-060)', () => {
     const element = await HostCheckInPage(makeProps(VALID_SPACE_ID))
     const html = renderToStaticMarkup(element)
 
-    expect(html).toContain('Kapihan Study Hall Check-in desk')
+    expect(html).toContain('Check-in desk')
     expect(html).toContain(`href="/host/spaces/${VALID_SPACE_ID}/occupancy"`)
-    expect(html).toContain('href="/host/spaces"')
     expect(html).toContain('Verify booking at Kapihan Study Hall')
     expect(html).toContain('QR Camera')
     expect(html).toContain('Booking Code')

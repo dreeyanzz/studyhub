@@ -133,7 +133,7 @@ describe('SpacePhotosPage (STORY-11, TSK-11.2)', () => {
     expect(mockNotFound).toHaveBeenCalled()
   })
 
-  it('renders Space photos page with breadcrumb, space title, upload form, and empty photos state', async () => {
+  it('renders Space photos tool panel with upload form and empty photos state', async () => {
     const page = await SpacePhotosPage({
       params: Promise.resolve({ spaceId: VALID_SPACE_ID }),
       searchParams: Promise.resolve({}),
@@ -141,9 +141,7 @@ describe('SpacePhotosPage (STORY-11, TSK-11.2)', () => {
     const html = renderToStaticMarkup(page)
 
     expect(html).toContain('Space Photos')
-    expect(html).toContain('Kapihan Study Hall')
-    expect(html).toContain('Verified')
-    expect(html).toContain('Back to Spaces')
+    expect(html).toContain('0 gallery photos uploaded')
     expect(html).toContain('Upload Space Photos')
     expect(html).toContain('No Space photos uploaded yet')
   })

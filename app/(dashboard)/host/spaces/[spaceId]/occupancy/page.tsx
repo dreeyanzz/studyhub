@@ -3,7 +3,6 @@ import { notFound, redirect } from 'next/navigation'
 
 import { getHostOccupiedSessions, getSpacePackages } from '@/lib/data/packages'
 import { getSeatMap } from '@/lib/data/seat-map'
-import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
@@ -62,9 +61,8 @@ export default async function OccupancyPage({
     notFound()
   }
 
-  const [zones, coverUrl, occupiedSessions, packagesOverview] = await Promise.all([
+  const [zones, occupiedSessions, packagesOverview] = await Promise.all([
     getSeatMap(supabase, space.id),
-    getSpaceCoverUrl(supabase, space.id),
     getHostOccupiedSessions(supabase, space.id).catch(() => ({})),
     getSpacePackages(supabase, space.id).catch(() => ({
       overtimeRatePhp: 50,
@@ -75,25 +73,17 @@ export default async function OccupancyPage({
   ])
 
   return (
-    <section
-      id="occupancy-overview"
-      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
-      data-enter
-      aria-labelledby="occupancy-page-title"
-    >
-      <div className="wrap wq-op-hero__wrap">
-        <OccupancyHeader space={space} zones={zones} coverUrl={coverUrl} />
-        <h2 className="sr-only">Live occupancy console</h2>
-        <OccupancyView
-          space={space}
-          initialZones={zones}
-          occupiedSessions={occupiedSessions}
-          packages={packagesOverview.packages}
-          overtimeRatePhp={packagesOverview.overtimeRatePhp}
-          allowsOpenTime={packagesOverview.allowsOpenTime}
-          openTimeRatePhp={packagesOverview.openTimeRatePhp}
-        />
-      </div>
+    <section id="occupancy-overview" aria-labelledby="occupancy-page-title">
+      <OccupancyHeader space={space} zones={zones} />
+      <OccupancyView
+        space={space}
+        initialZones={zones}
+        occupiedSessions={occupiedSessions}
+        packages={packagesOverview.packages}
+        overtimeRatePhp={packagesOverview.overtimeRatePhp}
+        allowsOpenTime={packagesOverview.allowsOpenTime}
+        openTimeRatePhp={packagesOverview.openTimeRatePhp}
+      />
     </section>
   )
 }

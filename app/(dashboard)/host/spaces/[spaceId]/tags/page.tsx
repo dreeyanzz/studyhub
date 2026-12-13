@@ -1,15 +1,10 @@
 import type { Metadata, Viewport } from 'next'
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 
-import { statusBadges } from '@/app/(dashboard)/host/_components/space-status'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { getSpaceCoverUrl } from '@/lib/data/space-cover'
 import { createClient } from '@/lib/supabase/server'
 import { spaceIdSchema } from '@/lib/validation/space'
 
-import { SpaceWorkspaceHeader } from '../_components/space-workspace-header'
 import { TagForm } from './_components/tag-form'
 
 export const metadata: Metadata = {
@@ -24,13 +19,6 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#f8f9f3',
-}
-
-function statusTone(status: string): 'verified' | 'pending' | 'attention' | 'neutral' {
-  if (status === 'verified') return 'verified'
-  if (status === 'pending') return 'pending'
-  if (status === 'rejected' || status === 'taken_down') return 'attention'
-  return 'neutral'
 }
 
 /**
@@ -62,7 +50,7 @@ export default async function SpaceTagsPage({
     .maybeSingle()
   if (!space) notFound()
 
-  const [catalogResult, curatedResult, customResult, coverUrl] = await Promise.all([
+  const [catalogResult, curatedResult, customResult] = await Promise.all([
     supabase
       .from('curated_tags')
       .select('id, category, label, description')
@@ -74,73 +62,48 @@ export default async function SpaceTagsPage({
       .select('name')
       .eq('space_id', space.id)
       .order('created_at'),
-    getSpaceCoverUrl(supabase, space.id),
   ])
   const loadFailed =
     Boolean(catalogResult.error || curatedResult.error || customResult.error) ||
     !catalogResult.data
 
-  const status = statusBadges[space.status]
   const curatedIds = (curatedResult.data ?? []).map((row) => row.tag_id)
   const customNames = (customResult.data ?? []).map((row) => row.name)
 
   return (
-    <section
-      id="tags-overview"
-      className="hero wq-op-hero wq-op-hero--workspace wrap-anywhere"
-      data-enter
-      aria-labelledby="tags-page-title"
-    >
-      <div className="wrap wq-op-hero__wrap">
-        <SpaceWorkspaceHeader
-          spaceId={space.id}
-          spaceName={space.name}
-          coverUrl={coverUrl}
-          crumb="Amenities & Tags"
-          current="tags"
-          titleId="tags-page-title"
-          title="Space Amenities & Tags"
-          badge={
-            <span className="wq-hs-status" data-tone={statusTone(space.status)}>
-              <span className="wq-hs-status-dot" aria-hidden="true" />
-              <span>{status.label}</span>
-            </span>
-          }
-          lead={
-            <>
-              {space.name} · {curatedIds.length} curated filters across 4 categories and{' '}
-              {customNames.length} of 10 custom tags. Saving tags doesn&apos;t change your
-              Space&apos;s Verification status.
-            </>
-          }
-          actions={
-            <Link href="/host/spaces" className="wq-hs-btn wq-hs-btn--outline">
-              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-              <span>Back to Spaces</span>
-            </Link>
-          }
-        />
-
-        <div id="tags-workspace">
-          {loadFailed ? (
-            // Never the raw Supabase error (STORY-05 design §4.2).
-            <Alert
-              variant="destructive"
-              className="rounded-[14px] border border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12] shadow-none"
-            >
-              <AlertDescription className="text-[15px] font-medium text-[#7a1a12]">
-                We could not load this Space&apos;s tags. Refresh the page to try again.
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <TagForm
-              spaceId={space.id}
-              catalog={catalogResult.data ?? []}
-              initialCuratedTagIds={curatedIds}
-              initialCustomTagNames={customNames}
-            />
-          )}
+    <section id="tags-overview" aria-labelledby="tags-page-title">
+      <div className="wq-hs-section-head mb-4">
+        <div className="space-y-1">
+          <h2 id="tags-page-title" className="wq-hs-section-title">
+            Amenities &amp; Tags
+          </h2>
+          <p className="text-[15px] text-pretty text-[#3c4d41]">
+            {curatedIds.length} curated filters across 4 categories and{' '}
+            {customNames.length} of 10 custom tags. Saving tags doesn&apos;t change your
+            Space&apos;s Verification status.
+          </p>
         </div>
+      </div>
+
+      <div id="tags-workspace">
+        {loadFailed ? (
+          // Never the raw Supabase error (STORY-05 design §4.2).
+          <Alert
+            variant="destructive"
+            className="rounded-[14px] border border-[#ad2929]/40 bg-[#fdf3f2] text-[#7a1a12] shadow-none"
+          >
+            <AlertDescription className="text-[15px] font-medium text-[#7a1a12]">
+              We could not load this Space&apos;s tags. Refresh the page to try again.
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <TagForm
+            spaceId={space.id}
+            catalog={catalogResult.data ?? []}
+            initialCuratedTagIds={curatedIds}
+            initialCustomTagNames={customNames}
+          />
+        )}
       </div>
     </section>
   )

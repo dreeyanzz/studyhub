@@ -210,7 +210,10 @@ async function readHostState(unitId: string) {
  */
 async function expectOccupancyPage(page: Page) {
   await expect(
-    page.getByRole('heading', { level: 1, name: /Kapihan Study Hall Occupancy/i }),
+    page.getByRole('heading', { level: 1, name: /Kapihan Study Hall/i }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('heading', { level: 2, name: /^Occupancy$/i }),
   ).toBeVisible()
 }
 
@@ -247,7 +250,9 @@ test.describe('Host live occupancy control journeys (STORY-12, TSK-12.7)', () =>
     await expect(
       page.getByRole('heading', { name: 'This page could not be found.' }),
     ).toBeVisible()
-    await expect(page.getByText('Kapihan Study Hall Occupancy')).toHaveCount(0)
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Kapihan Study Hall/i }),
+    ).toHaveCount(0)
   })
 
   test('Host marks walk-in as Occupied and performs same-state re-vouch (Moves H2, D-051)', async ({
@@ -256,9 +261,7 @@ test.describe('Host live occupancy control journeys (STORY-12, TSK-12.7)', () =>
     await logInAs(page, 'host@example.test', `/host/spaces/${SPACE_ID}/occupancy`)
     await expect(page).toHaveURL(new RegExp(`/host/spaces/${SPACE_ID}/occupancy$`))
 
-    await expect(
-      page.getByRole('heading', { level: 1, name: /Kapihan Study Hall Occupancy/i }),
-    ).toBeVisible()
+    await expectOccupancyPage(page)
     await expect(page.getByText('Back to Spaces')).toBeVisible()
 
     // 1. Select unit S1 (starts available)
@@ -727,7 +730,9 @@ test.describe('Host live occupancy control journeys (STORY-12, TSK-12.7)', () =>
 
     await page.goto(`/host/spaces/${SPACE_ID}/occupancy`)
     await expect(page).toHaveURL(/\/admin$/)
-    await expect(page.getByText('Kapihan Study Hall Occupancy')).toHaveCount(0)
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Kapihan Study Hall/i }),
+    ).toHaveCount(0)
   })
 
   test('Hold made after the page loaded is refused, not overridden (Negative N14)', async ({
